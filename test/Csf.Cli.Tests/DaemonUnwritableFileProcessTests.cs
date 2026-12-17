@@ -16,56 +16,46 @@ public sealed class DaemonUnwritableFileProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-unwritable-")
+        = Directory.CreateTempSubdirectory(
+            "csf-unwritable-")
             .FullName;
 
     public DaemonUnwritableFileProcessTests()
     {
-        Directory
-            .CreateDirectory(
-                RuntimeDirectory);
+        Directory.CreateDirectory(
+            RuntimeDirectory);
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
     }
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     public void Dispose()
     {
-        DaemonProcesses
-            .Kill(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        DaemonProcesses.Kill(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
 
-        foreach (var file in Directory
-            .EnumerateFiles(
-                Work))
+        foreach (var file in Directory.EnumerateFiles(
+            Work))
         {
-            File
-                .SetUnixFileMode(
-                    file,
-                    UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            File.SetUnixFileMode(
+                file,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     [Fact]
@@ -79,118 +69,97 @@ public sealed class DaemonUnwritableFileProcessTests
             = WriteSource(
                 "Ok.cs");
 
-        File
-            .SetUnixFileMode(
-                readOnly,
-                UnixFileMode.UserRead
-                    | UnixFileMode.GroupRead
-                    | UnixFileMode.OtherRead);
+        File.SetUnixFileMode(
+            readOnly,
+            UnixFileMode.UserRead
+                | UnixFileMode.GroupRead
+                | UnixFileMode.OtherRead);
 
         var command
             = Unprivileged();
 
         var first
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "."
-                    ],
-                    RuntimeDirectory,
-                    command: command);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "."
+                ],
+                RuntimeDirectory,
+                command: command);
 
-        Assert
-            .True(
-                first.ExitCode == 2,
-                first
-                    .ToString());
+        Assert.True(
+            first.ExitCode == 2,
+            first
+                .ToString());
 
-        Assert
-            .Contains(
-                "error: <copy>/Ro.cs: ",
-                first
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "error: <copy>/Ro.cs: ",
+            first.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .DoesNotContain(
-                "daemon unavailable",
-                first
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "daemon unavailable",
+            first.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .DoesNotContain(
-                "X{get;set;}",
-                File
-                    .ReadAllText(
-                        writable),
-                StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "X{get;set;}",
+            File.ReadAllText(
+                writable),
+            StringComparison.Ordinal);
 
-        Assert
-            .Contains(
-                "X{get;set;}",
-                File
-                    .ReadAllText(
-                        readOnly),
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "X{get;set;}",
+            File.ReadAllText(
+                readOnly),
+            StringComparison.Ordinal);
 
         var daemons
-            = DaemonProcesses
-                .WithRuntimeDirectory(
-                    RuntimeDirectory);
+            = DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory);
 
-        Assert
-            .True(
-                daemons.Count == 1,
-                $"{daemons.Count} daemons after the run: {string.Join(", ", daemons)}");
+        Assert.True(
+            daemons.Count == 1,
+            $"{daemons.Count} daemons after the run: {string.Join(", ", daemons)}");
 
         // The same daemon serves the next run: it did not crash on the file.
         var second
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "--check",
-                        readOnly
-                    ],
-                    RuntimeDirectory,
-                    command: command);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "--check",
+                    readOnly
+                ],
+                RuntimeDirectory,
+                command: command);
 
-        Assert
-            .True(
-                second.ExitCode == 1,
-                second
-                    .ToString());
+        Assert.True(
+            second.ExitCode == 1,
+            second
+                .ToString());
 
-        Assert
-            .DoesNotContain(
-                "daemon unavailable",
-                second
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "daemon unavailable",
+            second.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .Equal(
-                daemons,
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        Assert.Equal(
+            daemons,
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
     }
 
     private string WriteSource(
         string name)
     {
         var path
-            = Path
-                .Combine(
-                    Work,
-                    name);
+            = Path.Combine(
+                Work,
+                name);
 
-        File
-            .WriteAllText(
-                path,
-                "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
+        File.WriteAllText(
+            path,
+            "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
 
         return path;
     }
@@ -208,17 +177,15 @@ public sealed class DaemonUnwritableFileProcessTests
         }
 
         var setpriv
-            = (Environment
-                .GetEnvironmentVariable(
-                    "PATH")
+            = (Environment.GetEnvironmentVariable(
+                "PATH")
                 ?? "")
                 .Split(
                     Path.PathSeparator)
                 .Select(
-                    folder => Path
-                        .Combine(
-                            folder,
-                            "setpriv"))
+                    folder => Path.Combine(
+                        folder,
+                        "setpriv"))
                 .FirstOrDefault(
                     File.Exists)
                 ?? throw new InvalidOperationException(

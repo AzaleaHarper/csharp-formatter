@@ -30,14 +30,12 @@ public sealed class CommandLineSessionIdleCompositionTests
     public CommandLineSessionIdleCompositionTests()
     {
         _tempRoot
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-session-idle-comp-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-session-idle-comp-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempRoot);
+        Directory.CreateDirectory(
+            _tempRoot);
     }
 
     [Fact]
@@ -49,11 +47,9 @@ public sealed class CommandLineSessionIdleCompositionTests
         // bridges "unspecified daemon → eviction enabled" to the pool's proven
         // idle-eviction behaviour without waiting an hour.
         var poolSessionIdle
-            = Program
-                .ResolvePoolSessionIdle(
-                    TimeSpan
-                        .FromMilliseconds(
-                            100));
+            = Program.ResolvePoolSessionIdle(
+                TimeSpan.FromMilliseconds(
+                    100));
 
         ManualClock manualClock
             = new();
@@ -73,9 +69,8 @@ public sealed class CommandLineSessionIdleCompositionTests
         // timer on a loaded machine may not have fired yet, and a real sleep proves nothing.
         manualClock
             .Advance(
-                TimeSpan
-                    .FromMilliseconds(
-                        300));
+                TimeSpan.FromMilliseconds(
+                    300));
 
         workspaceSessionPool
             .SweepIdleNow();
@@ -90,72 +85,57 @@ public sealed class CommandLineSessionIdleCompositionTests
             = workspaceSessionPool
                 .Snapshot();
 
-        Assert
-            .Equal(
-                1,
-                poolSnapshot
-                    .SessionCount);
+        Assert.Equal(
+            1,
+            poolSnapshot.SessionCount);
 
-        Assert
-            .Equal(
-                1L,
-                poolSnapshot
-                    .Evictions);
+        Assert.Equal(
+            1L,
+            poolSnapshot.Evictions);
     }
 
     private string MakeDir(
         string relativePath)
     {
         var directoryPath
-            = Path
-                .Combine(
-                    _tempRoot,
-                    relativePath);
+            = Path.Combine(
+                _tempRoot,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                directoryPath);
+        Directory.CreateDirectory(
+            directoryPath);
 
         return directoryPath;
     }
 
     public void Dispose()
     {
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
 
-        if (Directory
-            .Exists(
-                _tempRoot))
+        if (Directory.Exists(
+            _tempRoot))
         {
-            Directory
-                .Delete(
-                    _tempRoot,
-                    recursive: true);
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
         }
     }
 
     [Fact]
     public void ResolvePoolSessionIdle_Maps_Positive_Duration_To_Itself()
-        => Assert
-            .Equal(
-                TimeSpan
-                    .FromMinutes(
-                        30),
-                Program
-                    .ResolvePoolSessionIdle(
-                        TimeSpan
-                            .FromMinutes(
-                                30)));
+        => Assert.Equal(
+            TimeSpan.FromMinutes(
+                30),
+            Program.ResolvePoolSessionIdle(
+                TimeSpan.FromMinutes(
+                    30)));
 
     [Fact]
     public void ResolvePoolSessionIdle_Maps_Zero_To_Null_Disabling_Eviction()
-        => Assert
-            .Null(
-                Program
-                    .ResolvePoolSessionIdle(
-                        TimeSpan.Zero));
+        => Assert.Null(
+            Program.ResolvePoolSessionIdle(
+                TimeSpan.Zero));
 
     [Fact]
     public void Unspecified_Daemon_Composes_To_Enabled_Eviction()
@@ -164,24 +144,19 @@ public sealed class CommandLineSessionIdleCompositionTests
         // SessionIdle through the same map the server uses: the result must be a
         // non-null 1h idle, i.e. eviction is ON for the immortal daemon's workspaces.
         var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "daemon"
-                    ]);
+            = CommandLineOptions.Parse(
+                [
+                    "daemon"
+                ]);
 
         var poolSessionIdle
-            = Program
-                .ResolvePoolSessionIdle(
-                    commandLineOptions
-                        .SessionIdle);
+            = Program.ResolvePoolSessionIdle(
+                commandLineOptions.SessionIdle);
 
-        Assert
-            .Equal(
-                TimeSpan
-                    .FromHours(
-                        1),
-                poolSessionIdle);
+        Assert.Equal(
+            TimeSpan.FromHours(
+                1),
+            poolSessionIdle);
     }
 
     [Fact]
@@ -191,23 +166,19 @@ public sealed class CommandLineSessionIdleCompositionTests
         // null pool idle, so the warm workspace is never evicted (immortal alongside
         // the daemon).
         var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "daemon",
-                        "--session-idle",
-                        "0"
-                    ]);
+            = CommandLineOptions.Parse(
+                [
+                    "daemon",
+                    "--session-idle",
+                    "0"
+                ]);
 
         var poolSessionIdle
-            = Program
-                .ResolvePoolSessionIdle(
-                    commandLineOptions
-                        .SessionIdle);
+            = Program.ResolvePoolSessionIdle(
+                commandLineOptions.SessionIdle);
 
-        Assert
-            .Null(
-                poolSessionIdle);
+        Assert.Null(
+            poolSessionIdle);
     }
 
     // A clock the test moves by hand; the pool's own sweep timer is a no-op under it.

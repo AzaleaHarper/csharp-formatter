@@ -12,6 +12,25 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class Atoms
 {
+    /// <summary>
+    /// True when every index of <paramref name="argumentList"/> is an atom, so the
+    /// brackets have nothing that could break (<c>[0]</c>, <c>[i, j]</c>).
+    /// </summary>
+    public static bool EveryIndexIsAnAtom(
+        BracketedArgumentListSyntax argumentList)
+    {
+        foreach (var argument in argumentList.Arguments)
+        {
+            if (!IsAtom(
+                argument.Expression))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static bool IsAtom(
         ExpressionSyntax expression)
         => expression switch
@@ -25,14 +44,11 @@ internal static class Atoms
                 or BaseExpressionSyntax
                 or TypeSyntax => true,
             MemberAccessExpressionSyntax memberAccess => IsHead(
-                memberAccess
-                    .Expression),
+                memberAccess.Expression),
             ConditionalAccessExpressionSyntax conditionalAccess => IsHead(
-                conditionalAccess
-                    .Expression)
+                conditionalAccess.Expression)
                 && IsAtomConditionalTail(
-                    conditionalAccess
-                        .WhenNotNull),
+                    conditionalAccess.WhenNotNull),
             InvocationExpressionSyntax invocation => IsAtomCall(
                 invocation),
             BaseObjectCreationExpressionSyntax
@@ -49,34 +65,26 @@ internal static class Atoms
                 Elements.Count: 0
             } => true,
             ElementAccessExpressionSyntax elementAccess => IsAtom(
-                elementAccess
-                    .Expression)
+                elementAccess.Expression)
                 && EveryIndexIsAnAtom(
-                    elementAccess
-                        .ArgumentList),
+                    elementAccess.ArgumentList),
             DeclarationExpressionSyntax
             {
                 Designation: SingleVariableDesignationSyntax
                     or DiscardDesignationSyntax
             } => true,
             PrefixUnaryExpressionSyntax prefix => IsAtom(
-                prefix
-                    .Operand),
+                prefix.Operand),
             PostfixUnaryExpressionSyntax postfix => IsAtom(
-                postfix
-                    .Operand),
+                postfix.Operand),
             CastExpressionSyntax cast => IsAtom(
-                cast
-                    .Expression),
+                cast.Expression),
             AwaitExpressionSyntax @await => IsAtom(
-                @await
-                    .Expression),
+                @await.Expression),
             RefExpressionSyntax @ref => IsAtom(
-                @ref
-                    .Expression),
+                @ref.Expression),
             CheckedExpressionSyntax @checked => IsAtom(
-                @checked
-                    .Expression),
+                @checked.Expression),
             BinaryExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.AsExpression,
@@ -84,54 +92,11 @@ internal static class Atoms
             } => IsAtom(
                 tested),
             IsPatternExpressionSyntax isPattern => IsAtom(
-                isPattern
-                    .Expression)
+                isPattern.Expression)
                 && IsAtomPattern(
-                    isPattern
-                        .Pattern),
+                    isPattern.Pattern),
             _ => false,
         };
-
-    /// <summary>
-    /// True when every index of <paramref name="argumentList"/> is an atom, so the
-    /// brackets have nothing that could break (<c>[0]</c>, <c>[i, j]</c>).
-    /// </summary>
-    public static bool EveryIndexIsAnAtom(
-        BracketedArgumentListSyntax argumentList)
-    {
-        foreach (var argument in argumentList
-            .Arguments)
-        {
-            if (!IsAtom(
-                argument
-                    .Expression))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    // `nameof(x)` and its kin are operators, not calls; a call with an empty argument list
-    // on a bare name (`Reset()`) or a type (`Guid.NewGuid()`) has nothing that could break,
-    // where `o.Reset()` is a one-link chain with an argument list and breaks (spec § 4).
-    private static bool IsAtomCall(
-        InvocationExpressionSyntax invocation)
-        => InvocationVisitor
-            .IsCompileTimeOperator(
-                invocation)
-            || invocation.ArgumentList.Arguments.Count == 0
-                && invocation
-                    .Expression switch
-                {
-                    IdentifierNameSyntax
-                        or GenericNameSyntax => true,
-                    MemberAccessExpressionSyntax memberAccess => IsTypeOrNamespace(
-                        memberAccess
-                            .Expression),
-                    _ => false,
-                };
 
     // The receiver of a single link: a name, `this`, `base` or a type; not a link itself, so
     // `o.Id` is an atom and `o.Owner.Id` a chain of two. A dotted name that resolves to a
@@ -149,12 +114,6 @@ internal static class Atoms
                 && IsTypeOrNamespace(
                     receiver);
 
-    private static bool IsTypeOrNamespace(
-        ExpressionSyntax receiver)
-        => !ReceiverClassifier
-            .ReceiverChops(
-                receiver);
-
     // The one link after `?.` that makes the access an atom: a member (`o?.Ok`) or an
     // element (`o?[0]`, `o?.Items[i]`) with atom indexes; a call, even argument-free, breaks
     // as `o.Reset()` does.
@@ -164,8 +123,7 @@ internal static class Atoms
         {
             MemberBindingExpressionSyntax => true,
             ElementBindingExpressionSyntax elementBinding => EveryIndexIsAnAtom(
-                elementBinding
-                    .ArgumentList),
+                elementBinding.ArgumentList),
             ElementAccessExpressionSyntax
             {
                 Expression: MemberBindingExpressionSyntax,
@@ -175,20 +133,39 @@ internal static class Atoms
             _ => false,
         };
 
+    // `nameof(x)` and its kin are operators, not calls; a call with an empty argument list
+    // on a bare name (`Reset()`) or a type (`Guid.NewGuid()`) has nothing that could break,
+    // where `o.Reset()` is a one-link chain with an argument list and breaks (spec § 4).
+    private static bool IsAtomCall(
+        InvocationExpressionSyntax invocation)
+        => InvocationVisitor.IsCompileTimeOperator(
+            invocation)
+            || invocation.ArgumentList.Arguments.Count == 0
+                && invocation.Expression switch
+                {
+                    IdentifierNameSyntax
+                        or GenericNameSyntax => true,
+                    MemberAccessExpressionSyntax memberAccess => IsTypeOrNamespace(
+                        memberAccess.Expression),
+                    _ => false,
+                };
+
+    private static bool IsTypeOrNamespace(
+        ExpressionSyntax receiver)
+        => !ReceiverClassifier.ReceiverChops(
+            receiver);
+
     // A pattern with no sub-pattern: `null`, `not null`, `> 0`, `int n`, `var x`, `_`, `T`.
     private static bool IsAtomPattern(
         PatternSyntax pattern)
         => pattern switch
         {
             ConstantPatternSyntax constant => IsAtom(
-                constant
-                    .Expression),
+                constant.Expression),
             RelationalPatternSyntax relational => IsAtom(
-                relational
-                    .Expression),
+                relational.Expression),
             UnaryPatternSyntax unary => IsAtomPattern(
-                unary
-                    .Pattern),
+                unary.Pattern),
             DeclarationPatternSyntax
                 or DiscardPatternSyntax
                 or TypePatternSyntax => true,
@@ -209,11 +186,9 @@ internal static class Atoms
         => new(
             [
                 new DocText(
-                    NormalizedText
-                        .SafeFlatText(
-                            atom)),
-                CommentVisitor
-                    .OwnedTrailingComment(
-                        atom),
+                    NormalizedText.SafeFlatText(
+                        atom)),
+                CommentVisitor.OwnedTrailingComment(
+                    atom),
             ]);
 }

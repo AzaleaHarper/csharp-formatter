@@ -19,9 +19,8 @@ namespace Csf.Cli;
 internal static class ChangedFiles
 {
     private static readonly TimeSpan Timeout
-        = TimeSpan
-            .FromMinutes(
-                2);
+        = TimeSpan.FromMinutes(
+            2);
 
     /// <summary>
     /// The full paths to format, in git's order. Throws <see cref="FileNotFoundException"/>
@@ -33,20 +32,17 @@ internal static class ChangedFiles
         string? since)
     {
         var scope
-            = Path
-                .GetFullPath(
-                    path
-                        ?? ".");
+            = Path.GetFullPath(
+                path
+                    ?? ".");
 
         var scopeIsFile
-            = File
-                .Exists(
-                    scope);
+            = File.Exists(
+                scope);
 
         if (!scopeIsFile
-            && !Directory
-                .Exists(
-                    scope))
+            && !Directory.Exists(
+                scope))
         {
             throw new FileNotFoundException(
                 $"Path not found: {path}");
@@ -54,9 +50,8 @@ internal static class ChangedFiles
 
         var folder
             = scopeIsFile
-                ? Path
-                    .GetDirectoryName(
-                        scope)
+                ? Path.GetDirectoryName(
+                    scope)
                     ?? scope
                 : scope;
 
@@ -74,23 +69,19 @@ internal static class ChangedFiles
             since))
         {
             var file
-                = Path
-                    .GetFullPath(
-                        Path
-                            .Combine(
-                                root,
-                                relative));
+                = Path.GetFullPath(
+                    Path.Combine(
+                        root,
+                        relative));
 
-            if (FileDiscovery
-                .IsSupported(
-                    file)
+            if (FileDiscovery.IsSupported(
+                file)
                 && IsWithin(
                     file,
                     scope,
                     scopeIsFile)
-                && File
-                    .Exists(
-                        file))
+                && File.Exists(
+                    file))
             {
                 files
                     .Add(
@@ -111,8 +102,7 @@ internal static class ChangedFiles
                 "rev-parse",
                 "--show-toplevel");
 
-        if (!result
-            .Succeeded)
+        if (!result.Succeeded)
         {
             throw new InvalidOperationException(
                 $"{shown} is not in a git repository: {FirstLine(result.StandardError) ?? $"git exited with code {result.ExitCode}"}");
@@ -152,8 +142,7 @@ internal static class ChangedFiles
                     since,
                     "--");
 
-        if (!result
-            .Succeeded)
+        if (!result.Succeeded)
         {
             throw new InvalidOperationException(
                 $"git could not list the changes: {FirstLine(result.StandardError) ?? $"git exited with code {result.ExitCode}"}");
@@ -173,13 +162,12 @@ internal static class ChangedFiles
         params string[] arguments)
     {
         var result
-            = GitProcess
-                .Run(
-                    inheritRepository: true,
-                    standardInput: null,
-                    Timeout,
-                    folder,
-                    arguments);
+            = GitProcess.Run(
+                inheritRepository: true,
+                standardInput: null,
+                Timeout,
+                folder,
+                arguments);
 
         if (result is null)
         {
@@ -187,8 +175,7 @@ internal static class ChangedFiles
                 "git was not found on PATH; --staged and --since ask git which files changed");
         }
 
-        if (result
-            .TimedOut)
+        if (result.TimedOut)
         {
             throw new InvalidOperationException(
                 $"git gave no answer within {Timeout.TotalMinutes:0} minutes");
@@ -220,11 +207,9 @@ internal static class ChangedFiles
     {
         if (scopeIsFile)
         {
-            return FileDiscovery
-                .PathComparer
-                .Equals(
-                    file,
-                    scope);
+            return FileDiscovery.PathComparer.Equals(
+                file,
+                scope);
         }
 
         var folder

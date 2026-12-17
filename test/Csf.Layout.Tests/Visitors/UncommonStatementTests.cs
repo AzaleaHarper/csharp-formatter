@@ -32,20 +32,17 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "checked\n",
-                formatted);
+        Assert.Contains(
+            "checked\n",
+            formatted);
 
         // The declaration's `=` always breaks; the static member-access value stays inline.
-        Assert
-            .Contains(
-                "int x\n                = int.MaxValue;",
-                formatted);
+        Assert.Contains(
+            "int x\n                = int.MaxValue;",
+            formatted);
     }
 
     [Fact]
@@ -71,14 +68,12 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "goto case 2;",
-                formatted);
+        Assert.Contains(
+            "goto case 2;",
+            formatted);
     }
 
     [Fact]
@@ -100,19 +95,16 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "Retry:",
-                formatted);
+        Assert.Contains(
+            "Retry:",
+            formatted);
 
-        Assert
-            .Contains(
-                "goto Retry;",
-                formatted);
+        Assert.Contains(
+            "goto Retry;",
+            formatted);
     }
 
     [Fact]
@@ -135,14 +127,12 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "unchecked\n",
-                formatted);
+        Assert.Contains(
+            "unchecked\n",
+            formatted);
     }
 
     [Fact]
@@ -166,15 +156,13 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
         // Plan 4 Task 24f gap 2: a blank line follows the label.
-        Assert
-            .Contains(
-                "\n    Retry:\n\n        Console.WriteLine();",
-                formatted);
+        Assert.Contains(
+            "\n    Retry:\n\n        Console.WriteLine();",
+            formatted);
     }
 
     [Theory]
@@ -210,14 +198,12 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                $"= 0;\n\n    outer:\n        {expectedKeyword}",
-                formatted);
+        Assert.Contains(
+            $"= 0;\n\n    outer:\n        {expectedKeyword}",
+            formatted);
     }
 
     [Fact]
@@ -244,21 +230,18 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                ";\n",
-                formatted
-                    .Replace(
-                        "WriteLine();",
-                        "WriteLine()"));
+        Assert.Contains(
+            ";\n",
+            formatted
+                .Replace(
+                    "WriteLine();",
+                    "WriteLine()"));
 
-        Assert
-            .Contains(
-                "Console.WriteLine();",
-                formatted);
+        Assert.Contains(
+            "Console.WriteLine();",
+            formatted);
     }
 }

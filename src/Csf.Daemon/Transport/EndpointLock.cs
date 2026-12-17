@@ -15,9 +15,8 @@ public sealed class EndpointLock
     : IDisposable
 {
     private static readonly TimeSpan PollInterval
-        = TimeSpan
-            .FromMilliseconds(
-                10);
+        = TimeSpan.FromMilliseconds(
+            10);
 
     private readonly FileStream _file;
 
@@ -51,9 +50,8 @@ public sealed class EndpointLock
                     $"the lock '{lockPath}' was held by another process for {timeout.TotalMilliseconds:F0}ms");
             }
 
-            Thread
-                .Sleep(
-                    PollInterval);
+            Thread.Sleep(
+                PollInterval);
         }
     }
 
@@ -81,14 +79,12 @@ public sealed class EndpointLock
     private static string LockPath(
         string endpoint,
         string kind)
-        => Path
-            .IsPathRooted(
-                endpoint)
+        => Path.IsPathRooted(
+            endpoint)
             ? $"{endpoint}.{kind}.lock"
-            : Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-{endpoint}.{kind}.lock");
+            : Path.Combine(
+                Path.GetTempPath(),
+                $"csf-{endpoint}.{kind}.lock");
 
     /// <summary>
     /// Takes the lock at <paramref name="lockPath"/> if nobody holds it; null when another

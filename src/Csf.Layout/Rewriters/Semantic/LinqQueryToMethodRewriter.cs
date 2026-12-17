@@ -34,9 +34,8 @@ public sealed class LinqQueryToMethodRewriter
     public LinqQueryToMethodRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -71,17 +70,14 @@ public sealed class LinqQueryToMethodRewriter
         QueryExpressionSyntax queryExpression)
     {
         var queryBodySyntax
-            = queryExpression
-                .Body;
+            = queryExpression.Body;
 
-        if (queryBodySyntax
-                .Continuation is not null)
+        if (queryBodySyntax.Continuation is not null)
         {
             return false;
         }
 
-        if (queryBodySyntax
-                .SelectOrGroup is not SelectClauseSyntax selectClause)
+        if (queryBodySyntax.SelectOrGroup is not SelectClauseSyntax selectClause)
         {
             return false;
         }
@@ -98,8 +94,7 @@ public sealed class LinqQueryToMethodRewriter
         // the compiler elides an identity select only after another clause.
         if (queryBodySyntax.Clauses.Count == 0
             && IsIdentityProjection(
-                selectClause
-                    .Expression,
+                selectClause.Expression,
                 queryExpression
                     .FromClause
                     .Identifier))
@@ -286,8 +281,7 @@ public sealed class LinqQueryToMethodRewriter
         WhereClauseSyntax whereClause)
         => FluentCall(
             Lambda(
-                whereClause
-                    .Condition,
+                whereClause.Condition,
                 rangeVariable),
             "Where",
             receiver);
@@ -303,14 +297,12 @@ public sealed class LinqQueryToMethodRewriter
         var isFirstKey
             = true;
 
-        foreach (OrderingSyntax ordering in orderByClause
-            .Orderings)
+        foreach (OrderingSyntax ordering in orderByClause.Orderings)
         {
             expressionSyntax
                 = FluentCall(
                     Lambda(
-                        ordering
-                            .Expression,
+                        ordering.Expression,
                         rangeVariable),
                     OrderingMethodName(
                         isFirstKey,
@@ -352,8 +344,7 @@ public sealed class LinqQueryToMethodRewriter
         SelectClauseSyntax selectClause)
     {
         if (IsIdentityProjection(
-            selectClause
-                .Expression,
+            selectClause.Expression,
             rangeVariable))
         {
             return receiver;
@@ -361,8 +352,7 @@ public sealed class LinqQueryToMethodRewriter
 
         return FluentCall(
             Lambda(
-                selectClause
-                    .Expression,
+                selectClause.Expression,
                 rangeVariable),
             """Select""",
             receiver);

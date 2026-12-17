@@ -32,9 +32,8 @@ public sealed class VarVsExplicitRewriter
     public VarVsExplicitRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -62,8 +61,7 @@ public sealed class VarVsExplicitRewriter
     private static bool IsConvertibleLocalDeclaration(
         VariableDeclarationSyntax variableDeclaration)
     {
-        if (variableDeclaration
-                .Parent is not LocalDeclarationStatementSyntax localDeclaration)
+        if (variableDeclaration.Parent is not LocalDeclarationStatementSyntax localDeclaration)
         {
             return false;
         }
@@ -125,8 +123,7 @@ public sealed class VarVsExplicitRewriter
         return visitedDeclaration
             .WithType(
                 BuildVarType(
-                    visitedDeclaration
-                        .Type));
+                    visitedDeclaration.Type));
     }
 
     private bool InitializerTypeEqualsDeclaredType(
@@ -135,8 +132,7 @@ public sealed class VarVsExplicitRewriter
         var declaredType
             = _model
                 .GetTypeInfo(
-                    variableDeclaration
-                        .Type)
+                    variableDeclaration.Type)
                 .Type;
 
         if (!IsInferableType(
@@ -172,11 +168,9 @@ public sealed class VarVsExplicitRewriter
         // IncludeNullability: `var` infers the initializer's nullable annotation, so a
         // declared type that differs only in annotation (`T?[] xs = nonNullable`) must stay
         // explicit or a later `xs[i] = null` stops compiling.
-        return SymbolEqualityComparer
-            .IncludeNullability
-            .Equals(
-                declaredType,
-                initializerType);
+        return SymbolEqualityComparer.IncludeNullability.Equals(
+            declaredType,
+            initializerType);
     }
 
     private static bool IsInferableType(

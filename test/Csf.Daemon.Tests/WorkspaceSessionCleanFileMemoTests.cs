@@ -33,31 +33,26 @@ public sealed class WorkspaceSessionCleanFileMemoTests
     public WorkspaceSessionCleanFileMemoTests()
     {
         _root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-session-clean-")
+            = Directory.CreateTempSubdirectory(
+                "csf-session-clean-")
                 .FullName;
 
         _projectFolder
-            = Path
-                .Combine(
-                    _root,
-                    "App");
+            = Path.Combine(
+                _root,
+                "App");
 
-        Directory
-            .CreateDirectory(
-                _projectFolder);
+        Directory.CreateDirectory(
+            _projectFolder);
 
         _projectPath
-            = Path
-                .Combine(
-                    _projectFolder,
-                    "App.csproj");
+            = Path.Combine(
+                _projectFolder,
+                "App.csproj");
 
-        File
-            .WriteAllText(
-                _projectPath,
-                """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>""");
+        File.WriteAllText(
+            _projectPath,
+            """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>""");
 
         Write(
             "A.cs",
@@ -67,10 +62,9 @@ public sealed class WorkspaceSessionCleanFileMemoTests
             = new WorkspaceSession(
                 _projectPath,
                 [
-                    Path
-                        .Combine(
-                            _projectFolder,
-                            "A.cs")
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs")
                 ]);
     }
 
@@ -87,31 +81,26 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         var warmWorkspace
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Refreshed,
-                warmWorkspace
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Refreshed,
+            warmWorkspace.Use);
 
-        Assert
-            .Equal(
-                1,
-                warmWorkspace
-                    .Analyses
-                    .CleanFiles
-                    .Count);
+        Assert.Equal(
+            1,
+            warmWorkspace
+                .Analyses
+                .CleanFiles
+                .Count);
     }
 
     private void Write(
         string name,
         string text)
-        => File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _projectFolder,
-                        name),
-                text);
+        => File.WriteAllText(
+            Path.Combine(
+                _projectFolder,
+                name),
+            text);
 
     [Fact]
     public void A_Load_Clears_The_Clean_Files()
@@ -119,27 +108,23 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         RecordThrough(
             Use());
 
-        File
-            .WriteAllText(
-                _projectPath,
-                """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>""");
+        File.WriteAllText(
+            _projectPath,
+            """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>""");
 
         var warmWorkspace
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Loaded,
-                warmWorkspace
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Loaded,
+            warmWorkspace.Use);
 
-        Assert
-            .Equal(
-                0,
-                warmWorkspace
-                    .Analyses
-                    .CleanFiles
-                    .Count);
+        Assert.Equal(
+            0,
+            warmWorkspace
+                .Analyses
+                .CleanFiles
+                .Count);
     }
 
     public void Dispose()
@@ -147,10 +132,9 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         _session
             .Dispose();
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     [Fact]
@@ -165,43 +149,37 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         var second
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Reused,
-                second
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Reused,
+            second.Use);
 
-        Assert
-            .Same(
-                first
-                    .Analyses
-                    .CleanFiles,
-                second
-                    .Analyses
-                    .CleanFiles);
+        Assert.Same(
+            first
+                .Analyses
+                .CleanFiles,
+            second
+                .Analyses
+                .CleanFiles);
 
-        Assert
-            .True(
-                second
-                    .Analyses
-                    .CleanFiles
-                    .IsKnownClean(
-                        Path
-                            .Combine(
-                                _projectFolder,
-                                "A.cs"),
-                        AnyKey,
-                        out _));
+        Assert.True(
+            second
+                .Analyses
+                .CleanFiles
+                .IsKnownClean(
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs"),
+                    AnyKey,
+                    out _));
     }
 
     private WarmWorkspace Use()
         => _session
             .Use(
                 [
-                    Path
-                        .Combine(
-                            _projectFolder,
-                            "A.cs")
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs")
                 ],
                 FakeLoad,
                 new SolutionScope(
@@ -214,11 +192,10 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         IReadOnlyList<string> formattingScope)
     {
         var files
-            = Directory
-                .EnumerateFiles(
-                    _projectFolder,
-                    "*.cs",
-                    SearchOption.AllDirectories)
+            = Directory.EnumerateFiles(
+                _projectFolder,
+                "*.cs",
+                SearchOption.AllDirectories)
                 .Order(
                     StringComparer.Ordinal)
                 .ToList();
@@ -243,17 +220,14 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                 ]);
 
         var compilation
-            = CSharpCompilation
-                .Create(
-                    "App",
-                    files
-                        .Select(
-                            file => CSharpSyntaxTree
-                                .ParseText(
-                                    File
-                                        .ReadAllText(
-                                            file),
-                                    path: file)));
+            = CSharpCompilation.Create(
+                "App",
+                files
+                    .Select(
+                        file => CSharpSyntaxTree.ParseText(
+                            File.ReadAllText(
+                                file),
+                            path: file)));
 
         return new LoadResult(
             new WorkspaceModel(
@@ -282,10 +256,9 @@ public sealed class WorkspaceSessionCleanFileMemoTests
             .Analyses
             .CleanFiles
             .Record(
-                Path
-                    .Combine(
-                        _projectFolder,
-                        "A.cs"),
+                Path.Combine(
+                    _projectFolder,
+                    "A.cs"),
                 AnyKey,
                 []);
 }

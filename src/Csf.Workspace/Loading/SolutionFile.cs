@@ -14,11 +14,9 @@ public static partial class SolutionFile
         string solutionPath)
     {
         var directory
-            = Path
-                .GetDirectoryName(
-                    Path
-                        .GetFullPath(
-                            solutionPath))!;
+            = Path.GetDirectoryName(
+                Path.GetFullPath(
+                    solutionPath))!;
 
         return IsSlnx(
             solutionPath)
@@ -32,9 +30,8 @@ public static partial class SolutionFile
 
     private static bool IsSlnx(
         string solutionPath)
-        => Path
-            .GetExtension(
-                solutionPath)
+        => Path.GetExtension(
+            solutionPath)
             .Equals(
                 ".slnx",
                 StringComparison.OrdinalIgnoreCase);
@@ -46,9 +43,8 @@ public static partial class SolutionFile
         string solutionPath)
     {
         var document
-            = XDocument
-                .Load(
-                    solutionPath);
+            = XDocument.Load(
+                solutionPath);
 
         List<string> projectPaths
             = new();
@@ -60,8 +56,7 @@ public static partial class SolutionFile
         {
             if (projectElement
                     .Attribute(
-                        "Path")
-                    ?.Value is not { } relativePath)
+                        "Path")?.Value is not { } relativePath)
             {
                 continue;
             }
@@ -80,9 +75,8 @@ public static partial class SolutionFile
         string solutionPath)
     {
         var content
-            = File
-                .ReadAllText(
-                    solutionPath);
+            = File.ReadAllText(
+                solutionPath);
 
         List<string> projectPaths
             = new();
@@ -129,11 +123,9 @@ public static partial class SolutionFile
 
         projectPaths
             .Add(
-                Path
-                    .GetFullPath(
-                        Path
-                            .Combine(
-                                solutionDirectory,
-                                nativeRelativePath)));
+                Path.GetFullPath(
+                    Path.Combine(
+                        solutionDirectory,
+                        nativeRelativePath)));
     }
 }

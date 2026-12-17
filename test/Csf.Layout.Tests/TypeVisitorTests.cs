@@ -21,11 +21,10 @@ public class TypeVisitorTests
         var source
             = "public record Foo;";
 
-        Assert
-            .Equal(
-                "public record Foo;\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public record Foo;\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -34,11 +33,10 @@ public class TypeVisitorTests
         var source
             = "public record Point(int X, int Y);";
 
-        Assert
-            .Equal(
-                "public record Point(\n    int X,\n    int Y);\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public record Point(\n    int X,\n    int Y);\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -47,11 +45,10 @@ public class TypeVisitorTests
         var source
             = "public class Outer { public class Inner { } }";
 
-        Assert
-            .Equal(
-                "public class Outer\n{\n    public class Inner { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class Outer\n{\n    public class Inner { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -60,11 +57,10 @@ public class TypeVisitorTests
         var source
             = """public static class E { extension (string text) { public int Size() { return 0; } } }""";
 
-        Assert
-            .Equal(
-                "public static class E\n{\n    extension(\n        string text)\n    {\n        public int Size()\n        {\n            return 0;\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public static class E\n{\n    extension(\n        string text)\n    {\n        public int Size()\n        {\n            return 0;\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -73,11 +69,10 @@ public class TypeVisitorTests
         var source
             = "public static class E { extension <T> (IEnumerable<T>) where T : notnull { } }";
 
-        Assert
-            .Equal(
-                "public static class E\n{\n    extension<T>(\n        IEnumerable<T>)\n        where T : notnull { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public static class E\n{\n    extension<T>(\n        IEnumerable<T>)\n        where T : notnull { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -86,11 +81,10 @@ public class TypeVisitorTests
         var source
             = """public class Outer { public class Inner { private int _x; } }""";
 
-        Assert
-            .Equal(
-                "public class Outer\n{\n    public class Inner\n    {\n        private int _x;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class Outer\n{\n    public class Inner\n    {\n        private int _x;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -102,11 +96,10 @@ public class TypeVisitorTests
         var source
             = """public class Outer { public class A { private int _x; } public class B { } }""";
 
-        Assert
-            .Equal(
-                "public class Outer\n{\n    public class A\n    {\n        private int _x;\n    }\n\n    public class B { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class Outer\n{\n    public class A\n    {\n        private int _x;\n    }\n\n    public class B { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -115,11 +108,10 @@ public class TypeVisitorTests
         var source
             = "public class C { public delegate void Handler(int x); }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public delegate void Handler(\n        int x);\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public delegate void Handler(\n        int x);\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -128,11 +120,10 @@ public class TypeVisitorTests
         var source
             = "public class C { public enum Color { Red, Blue, } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public enum Color\n    {\n        Red,\n        Blue,\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public enum Color\n    {\n        Red,\n        Blue,\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -141,11 +132,10 @@ public class TypeVisitorTests
         var source
             = "public record Point(int X) { public int Y { get; } }";
 
-        Assert
-            .Equal(
-                "public record Point(\n    int X)\n{\n    public int Y { get; }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public record Point(\n    int X)\n{\n    public int Y { get; }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -156,11 +146,10 @@ public class TypeVisitorTests
         var source
             = "public record class Point(int X);";
 
-        Assert
-            .Equal(
-                "public record class Point(\n    int X);\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public record class Point(\n    int X);\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -169,11 +158,10 @@ public class TypeVisitorTests
         var source
             = "public record struct Point(int X);";
 
-        Assert
-            .Equal(
-                "public record struct Point(\n    int X);\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public record struct Point(\n    int X);\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -184,11 +172,10 @@ public class TypeVisitorTests
         var source
             = """public class Outer { public class A { } public class B { } }""";
 
-        Assert
-            .Equal(
-                "public class Outer\n{\n    public class A { }\n\n    public class B { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class Outer\n{\n    public class A { }\n\n    public class B { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -197,11 +184,10 @@ public class TypeVisitorTests
         var source
             = "public union Pet(Cat, Dog);";
 
-        Assert
-            .Equal(
-                "public union Pet(\n    Cat,\n    Dog);\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public union Pet(\n    Cat,\n    Dog);\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -210,11 +196,10 @@ public class TypeVisitorTests
         var source
             = """public class Outer { public union First(int, long); public union Second(int, long) { } public class Third { } }""";
 
-        Assert
-            .Equal(
-                "public class Outer\n{\n    public union First(\n        int,\n        long);\n\n    public union Second(\n        int,\n        long) { }\n\n    public class Third { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class Outer\n{\n    public union First(\n        int,\n        long);\n\n    public union Second(\n        int,\n        long) { }\n\n    public class Third { }\n}\n",
+            Render(
+                source));
     }
 
     [Theory]
@@ -230,11 +215,10 @@ public class TypeVisitorTests
     public void Union_Outside_A_Type_Renders_Between_Its_Sibling_Types(
         string source,
         string expected)
-        => Assert
-            .Equal(
-                expected,
-                Render(
-                    source));
+        => Assert.Equal(
+            expected,
+            Render(
+                source));
 
     [Fact]
     public void Union_With_Type_Parameters_Constraints_And_Body_Renders_Like_A_Type()
@@ -242,18 +226,16 @@ public class TypeVisitorTests
         var source
             = """[Serializable] public union Result<T>(T, Exception) where T : notnull { public bool Failed => this is Exception; }""";
 
-        Assert
-            .Equal(
-                "[Serializable]\npublic union Result<T>(\n    T,\n    Exception)\n    where T : notnull\n{\n    public bool Failed\n        => this is Exception;\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "[Serializable]\npublic union Result<T>(\n    T,\n    Exception)\n    where T : notnull\n{\n    public bool Failed\n        => this is Exception;\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

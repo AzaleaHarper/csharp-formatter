@@ -28,12 +28,10 @@ internal sealed class WholeSetReorderPlan
         => _byFamilyKey = byFamilyKey;
 
     public int Count
-        => _byFamilyKey
-            .Count;
+        => _byFamilyKey.Count;
 
     public IEnumerable<string> FamilyKeys
-        => _byFamilyKey
-            .Keys;
+        => _byFamilyKey.Keys;
 
     public bool IsEmpty
         => _byFamilyKey.Count == 0;
@@ -46,8 +44,7 @@ internal sealed class WholeSetReorderPlan
     public int[]? PermutationFor(
         ISymbol symbol)
         => ReorderFor(
-            symbol)
-            ?.Permutation;
+            symbol)?.Permutation;
 
     public int[]? PermutationForFamilyKey(
         string familyKey)
@@ -66,10 +63,9 @@ internal sealed class WholeSetReorderPlan
         ISymbol symbol)
     {
         var familyKey
-            = FamilyKey
-                .Of(
-                    FamilyRootOrSelf(
-                        symbol));
+            = FamilyKey.Of(
+                FamilyRootOrSelf(
+                    symbol));
 
         return _byFamilyKey
             .TryGetValue(
@@ -88,23 +84,13 @@ internal sealed class WholeSetReorderPlan
         ISymbol symbol)
         => symbol switch
         {
-            IMethodSymbol method => Csf
-                .Layout
-                .Rewriters
-                .Semantic
-                .ParameterReorder
-                .FamilyRootOf(
-                    method),
+            IMethodSymbol method => Csf.Layout.Rewriters.Semantic.ParameterReorder.FamilyRootOf(
+                method),
             IPropertySymbol
             {
                 IsIndexer: true
-            } indexer => Csf
-                .Layout
-                .Rewriters
-                .Semantic
-                .ParameterReorder
-                .IndexerFamilyRootOf(
-                    indexer),
+            } indexer => Csf.Layout.Rewriters.Semantic.ParameterReorder.IndexerFamilyRootOf(
+                indexer),
             _ => symbol,
         };
 
@@ -116,13 +102,10 @@ internal sealed class WholeSetReorderPlan
                 .Where(
                     entry => !familyKeys
                         .Contains(
-                            entry
-                                .Key))
+                            entry.Key))
                 .ToDictionary(
-                    entry => entry
-                        .Key,
-                    entry => entry
-                        .Value,
+                    entry => entry.Key,
+                    entry => entry.Value,
                     StringComparer.Ordinal));
 }
 

@@ -49,11 +49,10 @@ public sealed class UncompiledCodeTests
     public void AliasTargets_Names_The_Type_Each_Alias_Stands_For()
     {
         var aliasTargets
-            = UncompiledCode
-                .AliasTargets(
-                    [
-                        Parse(
-                            """
+            = UncompiledCode.AliasTargets(
+                [
+                    Parse(
+                        """
                             using B = Box;
                             global using Q = Outer.Inner.Qualified<int>;
                             using G = global::Outer.Thing;
@@ -64,80 +63,73 @@ public sealed class UncompiledCodeTests
                                 using K = Outer.Inner.Keyed;
                             }
                             """)
-                    ]);
+                ]);
 
-        Assert
-            .Equal(
-                [
-                    "B",
-                    "G",
-                    "K",
-                    "Q"
-                ],
-                aliasTargets
-                    .Keys
-                    .Order(
-                        StringComparer.Ordinal));
+        Assert.Equal(
+            [
+                "B",
+                "G",
+                "K",
+                "Q"
+            ],
+            aliasTargets
+                .Keys
+                .Order(
+                    StringComparer.Ordinal));
 
-        Assert
-            .Equal(
-                [
-                    "Box"
-                ],
-                aliasTargets["B"]
-                    .Order(
-                        StringComparer.Ordinal));
+        Assert.Equal(
+            [
+                "Box"
+            ],
+            aliasTargets["B"]
+                .Order(
+                    StringComparer.Ordinal));
 
-        Assert
-            .Equal(
-                [
-                    "Qualified"
-                ],
-                aliasTargets["Q"]
-                    .Order(
-                        StringComparer.Ordinal));
+        Assert.Equal(
+            [
+                "Qualified"
+            ],
+            aliasTargets["Q"]
+                .Order(
+                    StringComparer.Ordinal));
 
-        Assert
-            .Equal(
-                [
-                    "Thing"
-                ],
-                aliasTargets["G"]
-                    .Order(
-                        StringComparer.Ordinal));
+        Assert.Equal(
+            [
+                "Thing"
+            ],
+            aliasTargets["G"]
+                .Order(
+                    StringComparer.Ordinal));
 
-        Assert
-            .Equal(
-                [
-                    "Keyed"
-                ],
-                aliasTargets["K"]
-                    .Order(
-                        StringComparer.Ordinal));
+        Assert.Equal(
+            [
+                "Keyed"
+            ],
+            aliasTargets["K"]
+                .Order(
+                    StringComparer.Ordinal));
     }
 
     [Fact]
     public void AliasTargets_Unites_The_Targets_Of_One_Alias_Across_Trees()
     {
         var aliasTargets
-            = UncompiledCode
-                .AliasTargets(
-                    [
-                        Parse(
-                            "using B = Box;"),
-                        Parse(
-                            "using B = Crate;")
-                    ]);
-
-        Assert
-            .Equal(
+            = UncompiledCode.AliasTargets(
                 [
-                    "Box",
-                    "Crate"
-                ],
-                aliasTargets["B"]
-                    .Order(
-                        StringComparer.Ordinal));
+                    Parse(
+                        "using B = Box;"),
+                    Parse(
+                        "using B = Crate;")
+                ]);
+
+        Assert.Equal(
+            [
+                "Box",
+                "Crate"
+            ],
+            aliasTargets["B"]
+                .Order(
+                    StringComparer.Ordinal));
     }
 
     [Fact]
@@ -149,39 +141,35 @@ public sealed class UncompiledCodeTests
                 "global using B = Box; public class Box { public Box(int a, int b) { } } public class Crate { public Crate(int a, int b) { } }");
 
         var compilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        library
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    library
+                ]);
 
         var references
-            = UncompiledCode
-                .In(
-                    [
-                        ParseFile(
-                            "/repo/Broken.cs",
-                            "class X { void M() { new B(1, 2); }"),
-                        library
-                    ]);
+            = UncompiledCode.In(
+                [
+                    ParseFile(
+                        "/repo/Broken.cs",
+                        "class X { void M() { new B(1, 2); }"),
+                    library
+                ]);
 
-        Assert
-            .True(
-                references
-                    .CouldReach(
-                        Member(
-                            compilation,
-                            ".ctor",
-                            "Box")));
+        Assert.True(
+            references
+                .CouldReach(
+                    Member(
+                        compilation,
+                        ".ctor",
+                        "Box")));
 
-        Assert
-            .False(
-                references
-                    .CouldReach(
-                        Member(
-                            compilation,
-                            ".ctor",
-                            "Crate")));
+        Assert.False(
+            references
+                .CouldReach(
+                    Member(
+                        compilation,
+                        ".ctor",
+                        "Crate")));
     }
 
     [Fact]
@@ -195,33 +183,30 @@ public sealed class UncompiledCodeTests
                 "public static class Lib { public static void Make(int a, int b) { } }");
 
         var compilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        library
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    library
+                ]);
 
         var references
-            = UncompiledCode
-                .In(
-                    [
-                        ParseFile(
-                            "/repo/Caller.cs",
-                            "class X { void M() { Lib.Make(1, 2); }"),
-                        ParseFile(
-                            "/repo/Caller.cs",
-                            "class X { void M() { Lib.Make(1, 2); } }"),
-                        library
-                    ]);
+            = UncompiledCode.In(
+                [
+                    ParseFile(
+                        "/repo/Caller.cs",
+                        "class X { void M() { Lib.Make(1, 2); }"),
+                    ParseFile(
+                        "/repo/Caller.cs",
+                        "class X { void M() { Lib.Make(1, 2); } }"),
+                    library
+                ]);
 
-        Assert
-            .False(
-                references
-                    .CouldReach(
-                        Member(
-                            compilation,
-                            "Make",
-                            "Lib")));
+        Assert.False(
+            references
+                .CouldReach(
+                    Member(
+                        compilation,
+                        "Make",
+                        "Lib")));
     }
 
     [Fact]
@@ -233,48 +218,43 @@ public sealed class UncompiledCodeTests
                 "public static class Lib { public static void Make(int a, int b) { } public static void Other(int a, int b) { } }");
 
         var compilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        library
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    library
+                ]);
 
         var references
-            = UncompiledCode
-                .In(
-                    [
-                        ParseFile(
-                            "/repo/Broken.cs",
-                            "class X { void M() { Lib.Make(1, 2); }"),
-                        library
-                    ]);
+            = UncompiledCode.In(
+                [
+                    ParseFile(
+                        "/repo/Broken.cs",
+                        "class X { void M() { Lib.Make(1, 2); }"),
+                    library
+                ]);
 
-        Assert
-            .True(
-                references
-                    .CouldReach(
-                        Member(
-                            compilation,
-                            "Make",
-                            "Lib")));
+        Assert.True(
+            references
+                .CouldReach(
+                    Member(
+                        compilation,
+                        "Make",
+                        "Lib")));
 
-        Assert
-            .False(
-                references
-                    .CouldReach(
-                        Member(
-                            compilation,
-                            "Other",
-                            "Lib")));
+        Assert.False(
+            references
+                .CouldReach(
+                    Member(
+                        compilation,
+                        "Other",
+                        "Lib")));
     }
 
     private static SyntaxTree ParseFile(
         string path,
         string source)
-        => CSharpSyntaxTree
-            .ParseText(
-                source,
-                path: path);
+        => CSharpSyntaxTree.ParseText(
+            source,
+            path: path);
 
     private static ISymbol Member(
         CSharpCompilation compilation,
@@ -295,47 +275,41 @@ public sealed class UncompiledCodeTests
                 ThreeBranches,
                 "A");
 
-        Assert
-            .Equal(
-                [
-                    "Three();"
-                ],
-                Texts(
-                    withA,
-                    UncompiledCode
-                        .InactiveEverywhere(
-                            [
-                                withA,
-                                Parse(
-                                    ThreeBranches,
-                                    "B")
-                            ])));
+        Assert.Equal(
+            [
+                "Three();"
+            ],
+            Texts(
+                withA,
+                UncompiledCode.InactiveEverywhere(
+                    [
+                        withA,
+                        Parse(
+                            ThreeBranches,
+                            "B")
+                    ])));
     }
 
     [Fact]
     public void InactiveEverywhere_Is_Empty_When_Every_Branch_Compiles_Somewhere()
-        => Assert
-            .Empty(
-                UncompiledCode
-                    .InactiveEverywhere(
-                        [
-                            Parse(
-                                TwoBranches),
-                            Parse(
-                                TwoBranches,
-                                "FLAG")
-                        ]));
+        => Assert.Empty(
+            UncompiledCode.InactiveEverywhere(
+                [
+                    Parse(
+                        TwoBranches),
+                    Parse(
+                        TwoBranches,
+                        "FLAG")
+                ]));
 
     [Fact]
     public void InactiveEverywhere_Is_Empty_When_No_Parse_Is_Without_An_Error()
-        => Assert
-            .Empty(
-                UncompiledCode
-                    .InactiveEverywhere(
-                        [
-                            Parse(
-                                TwoBranches + "\n}")
-                        ]));
+        => Assert.Empty(
+            UncompiledCode.InactiveEverywhere(
+                [
+                    Parse(
+                        TwoBranches + "\n}")
+                ]));
 
     [Fact]
     public void InactiveEverywhere_Reads_Only_The_Parses_Without_An_Error()
@@ -347,20 +321,18 @@ public sealed class UncompiledCodeTests
                 TwoBranches,
                 "FLAG");
 
-        Assert
-            .Equal(
-                [
-                    "Two();"
-                ],
-                Texts(
-                    clean,
-                    UncompiledCode
-                        .InactiveEverywhere(
-                            [
-                                Parse(
-                                    TwoBranches + "\n}"),
-                                clean
-                            ])));
+        Assert.Equal(
+            [
+                "Two();"
+            ],
+            Texts(
+                clean,
+                UncompiledCode.InactiveEverywhere(
+                    [
+                        Parse(
+                            TwoBranches + "\n}"),
+                        clean
+                    ])));
     }
 
     [Fact]
@@ -371,16 +343,14 @@ public sealed class UncompiledCodeTests
                 TwoBranches,
                 "FLAG");
 
-        Assert
-            .Equal(
-                [
-                    "Two();"
-                ],
-                Texts(
-                    syntaxTree,
-                    UncompiledCode
-                        .InactiveSpans(
-                            syntaxTree)));
+        Assert.Equal(
+            [
+                "Two();"
+            ],
+            Texts(
+                syntaxTree,
+                UncompiledCode.InactiveSpans(
+                    syntaxTree)));
     }
 
     [Fact]
@@ -390,16 +360,14 @@ public sealed class UncompiledCodeTests
             = Parse(
                 TwoBranches);
 
-        Assert
-            .Equal(
-                [
-                    "One();"
-                ],
-                Texts(
-                    syntaxTree,
-                    UncompiledCode
-                        .InactiveSpans(
-                            syntaxTree)));
+        Assert.Equal(
+            [
+                "One();"
+            ],
+            Texts(
+                syntaxTree,
+                UncompiledCode.InactiveSpans(
+                    syntaxTree)));
     }
 
     private static List<string> Texts(
@@ -416,21 +384,16 @@ public sealed class UncompiledCodeTests
 
     [Fact]
     public void InactiveSpans_Is_Empty_Without_Directives()
-        => Assert
-            .Empty(
-                UncompiledCode
-                    .InactiveSpans(
-                        Parse(
-                            "class C { void M() { One(); } }")));
+        => Assert.Empty(
+            UncompiledCode.InactiveSpans(
+                Parse(
+                    "class C { void M() { One(); } }")));
 
     private static SyntaxTree Parse(
         string source,
         params string[] symbols)
-        => CSharpSyntaxTree
-            .ParseText(
-                source,
-                CSharpParseOptions
-                    .Default
-                    .WithPreprocessorSymbols(
-                        symbols));
+        => CSharpSyntaxTree.ParseText(
+            source,
+            CSharpParseOptions.Default.WithPreprocessorSymbols(
+                symbols));
 }

@@ -29,27 +29,23 @@ public sealed class DaemonServerIdleTimeoutTests
     public DaemonServerIdleTimeoutTests()
     {
         _tempDir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-idle-timeout-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-idle-timeout-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
 
         _socketPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "idle.sock");
+            = Path.Combine(
+                _tempDir,
+                "idle.sock");
     }
 
     public void Dispose()
     {
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
 
         _cts
             .Cancel();
@@ -57,14 +53,12 @@ public sealed class DaemonServerIdleTimeoutTests
         _cts
             .Dispose();
 
-        if (Directory
-            .Exists(
-                _tempDir))
+        if (Directory.Exists(
+            _tempDir))
         {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
         }
     }
 
@@ -83,17 +77,14 @@ public sealed class DaemonServerIdleTimeoutTests
         var runTask
             = daemonServer
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
 
         // Wait long enough that an erroneously-active watchdog would have fired.
-        await Assert
-            .ThrowsAsync<TimeoutException>(
-                () => runTask
-                    .WaitAsync(
-                        TimeSpan
-                            .FromMilliseconds(
-                                500)));
+        await Assert.ThrowsAsync<TimeoutException>(
+            () => runTask
+                .WaitAsync(
+                    TimeSpan.FromMilliseconds(
+                        500)));
 
         // Tear it down explicitly via cancellation; runTask should then complete.
         _cts
@@ -101,11 +92,9 @@ public sealed class DaemonServerIdleTimeoutTests
 
         await runTask;
 
-        Assert
-            .Equal(
-                DaemonStopReason.Cancelled,
-                daemonServer
-                    .StopReason);
+        Assert.Equal(
+            DaemonStopReason.Cancelled,
+            daemonServer.StopReason);
     }
 
     [Fact]
@@ -118,9 +107,8 @@ public sealed class DaemonServerIdleTimeoutTests
             = new(
                 socketPath: _socketPath,
                 workspaceRoot: _tempDir,
-                idleTimeout: TimeSpan
-                    .FromMilliseconds(
-                        300));
+                idleTimeout: TimeSpan.FromMilliseconds(
+                    300));
 
         var stopwatch
             = Stopwatch.StartNew();
@@ -128,37 +116,27 @@ public sealed class DaemonServerIdleTimeoutTests
         var runTask
             = daemonServer
                 .RunAsync(
-                    _cts
-                        .Token);
+                    _cts.Token);
 
         await runTask
             .WaitAsync(
-                TimeSpan
-                    .FromSeconds(
-                        5));
+                TimeSpan.FromSeconds(
+                    5));
 
         // The server exited on its own; we never touched _cts.
-        Assert
-            .False(
-                _cts
-                    .IsCancellationRequested);
+        Assert.False(
+            _cts.IsCancellationRequested);
 
-        Assert
-            .Equal(
-                DaemonStopReason.IdleTimeout,
-                daemonServer
-                    .StopReason);
+        Assert.Equal(
+            DaemonStopReason.IdleTimeout,
+            daemonServer.StopReason);
 
-        Assert
-            .True(
-                stopwatch.ElapsedMilliseconds >= 250,
-                $"Server exited too early ({stopwatch
-                    .ElapsedMilliseconds}ms); idle watchdog may be firing before the configured 300ms timeout.");
+        Assert.True(
+            stopwatch.ElapsedMilliseconds >= 250,
+            $"Server exited too early ({stopwatch.ElapsedMilliseconds}ms); idle watchdog may be firing before the configured 300ms timeout.");
 
-        Assert
-            .True(
-                stopwatch.ElapsedMilliseconds < 5_000,
-                $"Server did not exit within 5s of becoming idle ({stopwatch
-                    .ElapsedMilliseconds}ms) — watchdog likely never observed the idle window.");
+        Assert.True(
+            stopwatch.ElapsedMilliseconds < 5_000,
+            $"Server did not exit within 5s of becoming idle ({stopwatch.ElapsedMilliseconds}ms) — watchdog likely never observed the idle window.");
     }
 }

@@ -16,29 +16,25 @@ public class CommandLineTuiTests
         // The TUI has exactly one entry point (`csf tui`); the old
         // `csf daemon --tui` form is removed, so --tui under daemon is rejected
         // like any unknown flag.
-        Assert
-            .Throws<ArgumentException>(
-                () => CommandLineOptions
-                    .Parse(
-                        [
-                            "daemon",
-                            "--tui"
-                        ]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(
+                [
+                    "daemon",
+                    "--tui"
+                ]));
     }
 
     [Fact]
     public void HelpText_Documents_Tui_Subcommand()
-        => Assert
-            .Contains(
-                "csf tui",
-                CommandLineOptions.HelpText);
+        => Assert.Contains(
+            "csf tui",
+            CommandLineOptions.HelpText);
 
     [Fact]
     public void HelpText_Does_Not_Document_Daemon_Subcommand()
-        => Assert
-            .DoesNotContain(
-                "csf daemon",
-                CommandLineOptions.HelpText);
+        => Assert.DoesNotContain(
+            "csf daemon",
+            CommandLineOptions.HelpText);
 
     [Fact]
     public void Tui_Subcommand_Does_Not_Set_DaemonServer()
@@ -46,31 +42,25 @@ public class CommandLineTuiTests
         // `csf tui` is its own top-level subcommand, not a daemon admin verb, so
         // it must not flip the daemon-server routing flag.
         var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "tui"
-                    ]);
+            = CommandLineOptions.Parse(
+                [
+                    "tui"
+                ]);
 
-        Assert
-            .False(
-                commandLineOptions
-                    .DaemonServer);
+        Assert.False(
+            commandLineOptions.DaemonServer);
     }
 
     [Fact]
     public void Tui_Subcommand_Sets_ShowTui()
     {
         var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "tui"
-                    ]);
+            = CommandLineOptions.Parse(
+                [
+                    "tui"
+                ]);
 
-        Assert
-            .True(
-                commandLineOptions
-                    .ShowTui);
+        Assert.True(
+            commandLineOptions.ShowTui);
     }
 }

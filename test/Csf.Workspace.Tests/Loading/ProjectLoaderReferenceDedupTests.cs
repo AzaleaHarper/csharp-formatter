@@ -9,21 +9,19 @@ public sealed class ProjectLoaderReferenceDedupTests
     public void DeduplicateBySimpleAssemblyName_Preserves_The_First_Occurrence_Of_Each_Name()
     {
         var deduped
-            = ProjectLoader
-                .DeduplicateBySimpleAssemblyName(
-                    [
-                        "/a/System.Runtime.dll",
-                        "/b/System.Runtime.dll",
-                        "/a/Newtonsoft.Json.dll"
-                    ]);
-
-        Assert
-            .Equal(
+            = ProjectLoader.DeduplicateBySimpleAssemblyName(
                 [
                     "/a/System.Runtime.dll",
+                    "/b/System.Runtime.dll",
                     "/a/Newtonsoft.Json.dll"
-                ],
-                deduped);
+                ]);
+
+        Assert.Equal(
+            [
+                "/a/System.Runtime.dll",
+                "/a/Newtonsoft.Json.dll"
+            ],
+            deduped);
     }
 
     [Fact]
@@ -38,70 +36,57 @@ public sealed class ProjectLoaderReferenceDedupTests
         try
         {
             var refPackDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "refpack",
-                                "ref",
-                                "net9.0"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "refpack",
+                        "ref",
+                        "net9.0"))
                     .FullName;
 
             var facadeDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "package",
-                                "ref",
-                                "netstandard1.5"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "package",
+                        "ref",
+                        "netstandard1.5"))
                     .FullName;
 
             var refPackDll
-                = Path
-                    .Combine(
-                        refPackDirectory,
-                        "System.Runtime.dll");
+                = Path.Combine(
+                    refPackDirectory,
+                    "System.Runtime.dll");
 
             var facadeDll
-                = Path
-                    .Combine(
-                        facadeDirectory,
-                        "System.Runtime.dll");
+                = Path.Combine(
+                    facadeDirectory,
+                    "System.Runtime.dll");
 
-            File
-                .WriteAllBytes(
-                    refPackDll,
-                    []);
+            File.WriteAllBytes(
+                refPackDll,
+                []);
 
-            File
-                .WriteAllBytes(
-                    facadeDll,
-                    []);
+            File.WriteAllBytes(
+                facadeDll,
+                []);
 
             // The dedup helper takes the ordered candidate list and returns
             // the deduped list. Ref-pack (first) wins.
             var deduped
-                = ProjectLoader
-                    .DeduplicateBySimpleAssemblyName(
-                        [
-                            refPackDll,
-                            facadeDll
-                        ]);
+                = ProjectLoader.DeduplicateBySimpleAssemblyName(
+                    [
+                        refPackDll,
+                        facadeDll
+                    ]);
 
-            Assert
-                .Contains(
-                    refPackDll,
-                    deduped);
+            Assert.Contains(
+                refPackDll,
+                deduped);
 
-            Assert
-                .DoesNotContain(
-                    facadeDll,
-                    deduped);
+            Assert.DoesNotContain(
+                facadeDll,
+                deduped);
         }
         finally
         {

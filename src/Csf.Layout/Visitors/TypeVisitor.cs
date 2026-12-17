@@ -59,25 +59,18 @@ internal static class TypeVisitor
         TypeDeclarationSyntax type)
         => new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        type),
-                AttributeVisitor
-                    .Build(
-                        type
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    type),
+                AttributeVisitor.Build(
+                    type.AttributeLists),
                 HeaderDoc(
                     type),
                 BuildPositionalParameters(
                     type),
-                BaseListVisitor
-                    .Build(
-                        type
-                            .BaseList),
-                ConstraintClauseVisitor
-                    .Build(
-                        type
-                            .ConstraintClauses),
+                BaseListVisitor.Build(
+                    type.BaseList),
+                ConstraintClauseVisitor.Build(
+                    type.ConstraintClauses),
                 new DocText(
                     ";"),
             ]);
@@ -90,11 +83,10 @@ internal static class TypeVisitor
         // swallow an inline `{ }`.
         if (BodyHasComments(
             type)
-            || CommentVisitor
-                .EndsWithLineComment(
-                    type
-                        .OpenBraceToken
-                        .GetPreviousToken()))
+            || CommentVisitor.EndsWithLineComment(
+                type
+                    .OpenBraceToken
+                    .GetPreviousToken()))
         {
             return BuildEmptyTypeWithComments(
                 type);
@@ -102,86 +94,62 @@ internal static class TypeVisitor
 
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        type),
-                AttributeVisitor
-                    .Build(
-                        type
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    type),
+                AttributeVisitor.Build(
+                    type.AttributeLists),
                 HeaderDoc(
                     type),
                 BuildPositionalParameters(
                     type),
-                BaseListVisitor
-                    .Build(
-                        type
-                            .BaseList),
-                ConstraintClauseVisitor
-                    .Build(
-                        type
-                            .ConstraintClauses),
+                BaseListVisitor.Build(
+                    type.BaseList),
+                ConstraintClauseVisitor.Build(
+                    type.ConstraintClauses),
                 new DocText(
                     " { }"),
                 StraySemicolon(
-                    type
-                        .SemicolonToken),
+                    type.SemicolonToken),
             ]);
     }
 
     private static bool BodyHasComments(
         TypeDeclarationSyntax type)
-        => CommentVisitor
-            .HasLeadingCommentOrDirective(
-                type
-                    .CloseBraceToken)
-            || CommentVisitor
-                .HasLeadingCommentOrDirective(
-                    type
-                        .OpenBraceToken);
+        => CommentVisitor.HasLeadingCommentOrDirective(
+            type.CloseBraceToken)
+            || CommentVisitor.HasLeadingCommentOrDirective(
+                type.OpenBraceToken);
 
     private static DocConcat BuildEmptyTypeWithComments(
         TypeDeclarationSyntax type)
         => new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        type),
-                AttributeVisitor
-                    .Build(
-                        type
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    type),
+                AttributeVisitor.Build(
+                    type.AttributeLists),
                 HeaderDoc(
                     type),
                 BuildPositionalParameters(
                     type),
-                BaseListVisitor
-                    .Build(
-                        type
-                            .BaseList),
-                ConstraintClauseVisitor
-                    .Build(
-                        type
-                            .ConstraintClauses),
+                BaseListVisitor.Build(
+                    type.BaseList),
+                ConstraintClauseVisitor.Build(
+                    type.ConstraintClauses),
                 DocLine.Hard,
-                CommentVisitor
-                    .BuildLeading(
-                        type
-                            .OpenBraceToken),
+                CommentVisitor.BuildLeading(
+                    type.OpenBraceToken),
                 new DocText(
                     "{"),
                 new DocIndent(
                     1,
-                    CommentVisitor
-                        .BuildLeadingAsPreceding(
-                            type
-                                .CloseBraceToken)),
+                    CommentVisitor.BuildLeadingAsPreceding(
+                        type.CloseBraceToken)),
                 DocLine.Hard,
                 new DocText(
                     "}"),
                 StraySemicolon(
-                    type
-                        .SemicolonToken),
+                    type.SemicolonToken),
             ]);
 
     private static DocConcat BuildTypeWithMembers(
@@ -190,47 +158,34 @@ internal static class TypeVisitor
         // (an `#endregion`), sits in the brace's leading trivia.
         => new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        type),
-                AttributeVisitor
-                    .Build(
-                        type
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    type),
+                AttributeVisitor.Build(
+                    type.AttributeLists),
                 HeaderDoc(
                     type),
                 BuildPositionalParameters(
                     type),
-                BaseListVisitor
-                    .Build(
-                        type
-                            .BaseList),
-                ConstraintClauseVisitor
-                    .Build(
-                        type
-                            .ConstraintClauses),
+                BaseListVisitor.Build(
+                    type.BaseList),
+                ConstraintClauseVisitor.Build(
+                    type.ConstraintClauses),
                 DocLine.Hard,
-                CommentVisitor
-                    .BuildLeading(
-                        type
-                            .OpenBraceToken),
+                CommentVisitor.BuildLeading(
+                    type.OpenBraceToken),
                 new DocText(
                     "{"),
                 new DocIndent(
                     1,
                     BuildMemberList(
-                        type
-                            .Members)),
+                        type.Members)),
                 DocLine.Hard,
-                CommentVisitor
-                    .BuildLeading(
-                        type
-                            .CloseBraceToken),
+                CommentVisitor.BuildLeading(
+                    type.CloseBraceToken),
                 new DocText(
                     "}"),
                 StraySemicolon(
-                    type
-                        .SemicolonToken),
+                    type.SemicolonToken),
             ]);
 
     private static DocConcat HeaderDoc(
@@ -240,14 +195,12 @@ internal static class TypeVisitor
         var modifiers
             = type.Modifiers.Count == 0
                 ? ""
-                : string
-                    .Join(
-                        " ",
-                        type
-                            .Modifiers
-                            .Select(
-                                m => m
-                                    .ValueText))
+                : string.Join(
+                    " ",
+                    type
+                        .Modifiers
+                        .Select(
+                            m => m.ValueText))
                     + """ """;
 
         var keyword
@@ -269,10 +222,8 @@ internal static class TypeVisitor
             [
                 new DocText(
                     head),
-                TypeParameterVisitor
-                    .Build(
-                        type
-                            .TypeParameterList),
+                TypeParameterVisitor.Build(
+                    type.TypeParameterList),
             ]);
     }
 
@@ -308,13 +259,10 @@ internal static class TypeVisitor
 
     private static Doc BuildPositionalParameters(
         TypeDeclarationSyntax type)
-        => type
-            .ParameterList is null
+        => type.ParameterList is null
             ? DocEmpty.Instance
-            : ParameterListVisitor
-                .Build(
-                    type
-                        .ParameterList);
+            : ParameterListVisitor.Build(
+                type.ParameterList);
 
     private static DocConcat BuildMemberList(
         SyntaxList<MemberDeclarationSyntax> members)
@@ -366,39 +314,28 @@ internal static class TypeVisitor
         MemberDeclarationSyntax member)
         => member switch
         {
-            BaseFieldDeclarationSyntax field => FieldVisitor
-                .Build(
-                    field),
-            ConstructorDeclarationSyntax constructor => ConstructorVisitor
-                .Build(
-                    constructor),
-            ConversionOperatorDeclarationSyntax conversionOperator => OperatorVisitor
-                .Build(
-                    conversionOperator),
-            DelegateDeclarationSyntax @delegate => DelegateVisitor
-                .BuildAsMember(
-                    @delegate),
-            DestructorDeclarationSyntax destructor => DestructorVisitor
-                .Build(
-                    destructor),
-            EnumDeclarationSyntax @enum => EnumVisitor
-                .BuildAsMember(
-                    @enum),
-            EventDeclarationSyntax @event => EventVisitor
-                .Build(
-                    @event),
-            IndexerDeclarationSyntax indexer => IndexerVisitor
-                .Build(
-                    indexer),
-            MethodDeclarationSyntax method => MethodVisitor
-                .Build(
-                    method),
-            OperatorDeclarationSyntax @operator => OperatorVisitor
-                .Build(
-                    @operator),
-            PropertyDeclarationSyntax property => PropertyVisitor
-                .Build(
-                    property),
+            BaseFieldDeclarationSyntax field => FieldVisitor.Build(
+                field),
+            ConstructorDeclarationSyntax constructor => ConstructorVisitor.Build(
+                constructor),
+            ConversionOperatorDeclarationSyntax conversionOperator => OperatorVisitor.Build(
+                conversionOperator),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor.BuildAsMember(
+                @delegate),
+            DestructorDeclarationSyntax destructor => DestructorVisitor.Build(
+                destructor),
+            EnumDeclarationSyntax @enum => EnumVisitor.BuildAsMember(
+                @enum),
+            EventDeclarationSyntax @event => EventVisitor.Build(
+                @event),
+            IndexerDeclarationSyntax indexer => IndexerVisitor.Build(
+                indexer),
+            MethodDeclarationSyntax method => MethodVisitor.Build(
+                method),
+            OperatorDeclarationSyntax @operator => OperatorVisitor.Build(
+                @operator),
+            PropertyDeclarationSyntax property => PropertyVisitor.Build(
+                property),
             TypeDeclarationSyntax nestedType => BuildAsMember(
                 nestedType),
             _ => throw new NotImplementedException(
@@ -416,8 +353,7 @@ internal static class TypeVisitor
         => semicolon
             .IsKind(
                 SyntaxKind.SemicolonToken)
-            && !semicolon
-                .IsMissing
+            && !semicolon.IsMissing
             ? new DocText(
                 ";")
             : DocEmpty.Instance;

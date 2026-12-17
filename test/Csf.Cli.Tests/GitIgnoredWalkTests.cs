@@ -19,9 +19,8 @@ public sealed class GitIgnoredWalkTests
     public GitIgnoredWalkTests()
     {
         _root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-git-walk-")
+            = Directory.CreateTempSubdirectory(
+                "csf-git-walk-")
                 .FullName;
     }
 
@@ -50,13 +49,12 @@ public sealed class GitIgnoredWalkTests
             clone,
             "Pruning.cs");
 
-        Assert
-            .Equal(
-                [
-                    harvest
-                ],
-                Walk(
-                    orchard));
+        Assert.Equal(
+            [
+                harvest
+            ],
+            Walk(
+                orchard));
     }
 
     [Fact]
@@ -76,13 +74,12 @@ public sealed class GitIgnoredWalkTests
                 orchard,
                 "scratch/Draft.cs");
 
-        Assert
-            .Equal(
-                [
-                    scratch
-                ],
-                Walk(
-                    scratch));
+        Assert.Equal(
+            [
+                scratch
+            ],
+            Walk(
+                scratch));
     }
 
     [Fact]
@@ -125,37 +122,34 @@ public sealed class GitIgnoredWalkTests
             orchard,
             "Harvest.Scratch.cs");
 
-        Assert
-            .Equal(
-                new[]
-                {
-                    pruning,
-                    clonesScratch,
-                }
-                    .Order(),
-                Walk(
-                    orchard)
-                    .Order());
+        Assert.Equal(
+            new[]
+            {
+                pruning,
+                clonesScratch,
+            }
+                .Order(),
+            Walk(
+                orchard)
+                .Order());
     }
 
     [Fact]
     public void A_Repository_Git_Cannot_Read_Leaves_Every_File_Found_There_And_Says_So()
     {
         var orchard
-            = Path
-                .Combine(
-                    _root,
-                    "orchard");
+            = Path.Combine(
+                _root,
+                "orchard");
 
         Write(
             orchard,
             ".git",
             "gitdir: "
-                + Path
-                    .Combine(
-                        _root,
-                        "missing",
-                        ".git")
+                + Path.Combine(
+                    _root,
+                    "missing",
+                    ".git")
                 + "\n");
 
         Write(
@@ -173,27 +167,24 @@ public sealed class GitIgnoredWalkTests
                 orchard,
                 "scratch/Draft.cs");
 
-        Assert
-            .Equal(
-                new[]
-                {
-                    harvest,
-                    scratch,
-                }
-                    .Order(),
-                Walk(
-                    orchard)
-                    .Order());
+        Assert.Equal(
+            new[]
+            {
+                harvest,
+                scratch,
+            }
+                .Order(),
+            Walk(
+                orchard)
+                .Order());
 
         var warning
-            = Assert
-                .Single(
-                    _warnings);
+            = Assert.Single(
+                _warnings);
 
-        Assert
-            .Contains(
-                orchard,
-                warning);
+        Assert.Contains(
+            orchard,
+            warning);
     }
 
     [Fact]
@@ -252,26 +243,23 @@ public sealed class GitIgnoredWalkTests
             orchard,
             "vendor/pruning/tmp/Trial.cs");
 
-        Assert
-            .Equal(
-                new[]
-                {
-                    harvest,
-                    Path
-                        .Combine(
-                            orchard,
-                            "vendor",
-                            "pruning",
-                            "Pruning.cs"),
-                }
-                    .Order(),
-                Walk(
-                    orchard)
-                    .Order());
+        Assert.Equal(
+            new[]
+            {
+                harvest,
+                Path.Combine(
+                    orchard,
+                    "vendor",
+                    "pruning",
+                    "Pruning.cs"),
+            }
+                .Order(),
+            Walk(
+                orchard)
+                .Order());
 
-        Assert
-            .Empty(
-                _warnings);
+        Assert.Empty(
+            _warnings);
     }
 
     private static void Commit(
@@ -303,13 +291,12 @@ public sealed class GitIgnoredWalkTests
             orchard,
             ".git/hooks/Hook.cs");
 
-        Assert
-            .Equal(
-                [
-                    harvest
-                ],
-                Walk(
-                    orchard));
+        Assert.Equal(
+            [
+                harvest
+            ],
+            Walk(
+                orchard));
     }
 
     // Named, the clone is walked by its own rules, though the repository around it ignores its
@@ -335,17 +322,15 @@ public sealed class GitIgnoredWalkTests
                 clone,
                 "Pruning.cs");
 
-        Assert
-            .Equal(
-                [
-                    pruning
-                ],
-                Walk(
-                    clone));
+        Assert.Equal(
+            [
+                pruning
+            ],
+            Walk(
+                clone));
 
-        Assert
-            .Empty(
-                _warnings);
+        Assert.Empty(
+            _warnings);
     }
 
     [Fact]
@@ -370,20 +355,18 @@ public sealed class GitIgnoredWalkTests
                 orchard,
                 "scratch/Plan.cs");
 
-        Assert
-            .Equal(
-                new[]
-                {
-                    draft,
-                    plan,
-                }
-                    .Order(),
-                Walk(
-                    Path
-                        .Combine(
-                            orchard,
-                            "scratch"))
-                    .Order());
+        Assert.Equal(
+            new[]
+            {
+                draft,
+                plan,
+            }
+                .Order(),
+            Walk(
+                Path.Combine(
+                    orchard,
+                    "scratch"))
+                .Order());
     }
 
     [Fact]
@@ -407,16 +390,14 @@ public sealed class GitIgnoredWalkTests
             orchard,
             "src/generated/Rows.cs");
 
-        Assert
-            .Equal(
-                [
-                    harvest
-                ],
-                Walk(
-                    Path
-                        .Combine(
-                            orchard,
-                            "src")));
+        Assert.Equal(
+            [
+                harvest
+            ],
+            Walk(
+                Path.Combine(
+                    orchard,
+                    "src")));
     }
 
     [Fact]
@@ -440,17 +421,15 @@ public sealed class GitIgnoredWalkTests
             orchard,
             "scratch/Draft.cs");
 
-        Assert
-            .Equal(
-                [
-                    harvest
-                ],
-                Walk(
-                    orchard));
+        Assert.Equal(
+            [
+                harvest
+            ],
+            Walk(
+                orchard));
 
-        Assert
-            .Empty(
-                _warnings);
+        Assert.Empty(
+            _warnings);
     }
 
     [Fact]
@@ -480,27 +459,24 @@ public sealed class GitIgnoredWalkTests
             "--force",
             "Settings.Local.cs");
 
-        Assert
-            .Equal(
-                [
-                    tracked
-                ],
-                Walk(
-                    orchard));
+        Assert.Equal(
+            [
+                tracked
+            ],
+            Walk(
+                orchard));
     }
 
     private string Repository(
         string relative)
     {
         var directory
-            = Path
-                .Combine(
-                    _root,
-                    relative);
+            = Path.Combine(
+                _root,
+                relative);
 
-        Directory
-            .CreateDirectory(
-                directory);
+        Directory.CreateDirectory(
+            directory);
 
         Git(
             directory,
@@ -517,56 +493,46 @@ public sealed class GitIgnoredWalkTests
     {
         // Full, so a relative path written with `/` compares as the walk spells it on Windows.
         var path
-            = Path
-                .GetFullPath(
-                    Path
-                        .Combine(
-                            directory,
-                            relative));
+            = Path.GetFullPath(
+                Path.Combine(
+                    directory,
+                    relative));
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                path)!);
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        File.WriteAllText(
+            path,
+            text);
 
         return path;
     }
 
     private List<string> Walk(
         string path)
-        => FileDiscovery
-            .Discover(
-                [
-                    path
-                ],
-                _warnings
-                    .Add)
+        => FileDiscovery.Discover(
+            [
+                path
+            ],
+            _warnings.Add)
             .ToList();
 
     public void Dispose()
     {
-        foreach (var file in Directory
-            .EnumerateFiles(
-                _root,
-                "*",
-                SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(
+            _root,
+            "*",
+            SearchOption.AllDirectories))
         {
-            File
-                .SetAttributes(
-                    file,
-                    FileAttributes.Normal);
+            File.SetAttributes(
+                file,
+                FileAttributes.Normal);
         }
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     internal static void Git(
@@ -591,9 +557,8 @@ public sealed class GitIgnoredWalkTests
         }
 
         using var process
-            = Process
-                .Start(
-                    processStartInfo)!;
+            = Process.Start(
+                processStartInfo)!;
 
         var standardError
             = process
@@ -607,9 +572,8 @@ public sealed class GitIgnoredWalkTests
         process
             .WaitForExit();
 
-        Assert
-            .True(
-                process.ExitCode == 0,
-                $"git {string.Join(' ', arguments)}: {standardError.Result}");
+        Assert.True(
+            process.ExitCode == 0,
+            $"git {string.Join(' ', arguments)}: {standardError.Result}");
     }
 }

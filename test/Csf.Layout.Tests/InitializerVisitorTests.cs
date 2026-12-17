@@ -26,14 +26,12 @@ public class InitializerVisitorTests
             = ParseInitializer(
                 "new Widget { A = 1 /* x */, // y\n B = 2 }");
 
-        Assert
-            .Equal(
-                "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
-                _renderer
-                    .Render(
-                        InitializerVisitor
-                            .Build(
-                                initializerExpressionSyntax)));
+        Assert.Equal(
+            "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                        initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -43,14 +41,12 @@ public class InitializerVisitorTests
             = ParseInitializer(
                 """new List<int> { 1, 2, 3 }""");
 
-        Assert
-            .Equal(
-                "\n{\n    1,\n    2,\n    3\n}",
-                _renderer
-                    .Render(
-                        InitializerVisitor
-                            .Build(
-                                initializerExpressionSyntax)));
+        Assert.Equal(
+            "\n{\n    1,\n    2,\n    3\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                        initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -60,14 +56,12 @@ public class InitializerVisitorTests
             = ParseInitializer(
                 "new Point { }");
 
-        Assert
-            .Equal(
-                " { }",
-                _renderer
-                    .Render(
-                        InitializerVisitor
-                            .Build(
-                                initializerExpressionSyntax)));
+        Assert.Equal(
+            " { }",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                        initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -80,14 +74,12 @@ public class InitializerVisitorTests
             = ParseInitializer(
                 """new Outer { Inner = new Inner { X = 1 } }""");
 
-        Assert
-            .Equal(
-                "\n{\n    Inner\n        = new Inner\n        {\n            X = 1\n        }\n}",
-                _renderer
-                    .Render(
-                        InitializerVisitor
-                            .Build(
-                                initializerExpressionSyntax)));
+        Assert.Equal(
+            "\n{\n    Inner\n        = new Inner\n        {\n            X = 1\n        }\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                        initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -97,14 +89,12 @@ public class InitializerVisitorTests
             = ParseInitializer(
                 """new Point { X = 1, Y = 2, }""");
 
-        Assert
-            .Equal(
-                "\n{\n    X = 1,\n    Y = 2,\n}",
-                _renderer
-                    .Render(
-                        InitializerVisitor
-                            .Build(
-                                initializerExpressionSyntax)));
+        Assert.Equal(
+            "\n{\n    X = 1,\n    Y = 2,\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                        initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -114,14 +104,12 @@ public class InitializerVisitorTests
             = ParseInitializer(
                 """new Point { X = 1, Y = 2 }""");
 
-        Assert
-            .Equal(
-                "\n{\n    X = 1,\n    Y = 2\n}",
-                _renderer
-                    .Render(
-                        InitializerVisitor
-                            .Build(
-                                initializerExpressionSyntax)));
+        Assert.Equal(
+            "\n{\n    X = 1,\n    Y = 2\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                        initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -131,14 +119,12 @@ public class InitializerVisitorTests
             = ParseInitializer(
                 "new Point { X = 1 }");
 
-        Assert
-            .Equal(
-                "\n{\n    X = 1\n}",
-                _renderer
-                    .Render(
-                        InitializerVisitor
-                            .Build(
-                                initializerExpressionSyntax)));
+        Assert.Equal(
+            "\n{\n    X = 1\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                        initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -150,25 +136,21 @@ public class InitializerVisitorTests
             = ParseInitializer(
                 "new Widget { A = 1, /* x */ // y\n B = 2 }");
 
-        Assert
-            .Equal(
-                "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
-                _renderer
-                    .Render(
-                        InitializerVisitor
-                            .Build(
-                                initializerExpressionSyntax)));
+        Assert.Equal(
+            "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
+            _renderer
+                .Render(
+                    InitializerVisitor.Build(
+                        initializerExpressionSyntax)));
     }
 
     private static InitializerExpressionSyntax ParseInitializer(
         string source)
     {
         var objectCreationExpressionSyntax
-            = (ObjectCreationExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    source);
+            = (ObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(
+                source);
 
-        return objectCreationExpressionSyntax
-            .Initializer!;
+        return objectCreationExpressionSyntax.Initializer!;
     }
 }

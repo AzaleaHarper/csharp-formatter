@@ -10,21 +10,16 @@ public class ProgramIdleTimeoutLineTests
 {
     [Fact]
     public void A_Configured_Timeout_Is_Said_In_Seconds()
-        => Assert
-            .Equal(
-                "csf daemon: idle-timeout=7200s; stops after that long without a run",
-                Program
-                    .DescribeIdleTimeout(
-                        TimeSpan
-                            .FromHours(
-                                2)));
+        => Assert.Equal(
+            "csf daemon: idle-timeout=7200s; stops after that long without a run",
+            Program.DescribeIdleTimeout(
+                TimeSpan.FromHours(
+                    2)));
 
     [Fact]
     public void No_Timeout_Says_The_Daemon_Runs_Until_Stopped()
-        => Assert
-            .Equal(
-                "csf daemon: idle-timeout=none; runs until stopped",
-                Program
-                    .DescribeIdleTimeout(
-                        null));
+        => Assert.Equal(
+            "csf daemon: idle-timeout=none; runs until stopped",
+            Program.DescribeIdleTimeout(
+                null));
 }

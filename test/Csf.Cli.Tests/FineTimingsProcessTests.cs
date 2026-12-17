@@ -11,66 +11,54 @@ public sealed class FineTimingsProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-fine-timings-")
+        = Directory.CreateTempSubdirectory(
+            "csf-fine-timings-")
             .FullName;
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _root,
-                recursive: true);
+        => Directory.Delete(
+            _root,
+            recursive: true);
 
     [Fact]
     public async Task Fine_Timings_Alone_Print_The_Profile()
     {
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _root,
-                        ".editorconfig"),
-                "root = true\n");
+        File.WriteAllText(
+            Path.Combine(
+                _root,
+                ".editorconfig"),
+            "root = true\n");
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _root,
-                        "Orchard.cs"),
-                "namespace N;\n\npublic class C\n{\n}\n");
+        File.WriteAllText(
+            Path.Combine(
+                _root,
+                "Orchard.cs"),
+            "namespace N;\n\npublic class C\n{\n}\n");
 
         var run
-            = await CsfProcess
-                .RunAsync(
+            = await CsfProcess.RunAsync(
+                _root,
+                [
+                    "--no-daemon",
+                    "--no-workspace",
+                    "--check",
+                    "Orchard.cs"
+                ],
+                Path.Combine(
                     _root,
-                    [
-                        "--no-daemon",
-                        "--no-workspace",
-                        "--check",
-                        "Orchard.cs"
-                    ],
-                    Path
-                        .Combine(
-                            _root,
-                            "runtime"),
-                    new Dictionary<string, string>
-                    {
-                        ["CSF_FINE_TIMINGS"] = "1",
-                        ["CSF_PHASE_TIMINGS"] = "",
-                    });
+                    "runtime"),
+                new Dictionary<string, string>
+                {
+                    ["CSF_FINE_TIMINGS"] = "1",
+                    ["CSF_PHASE_TIMINGS"] = "",
+                });
 
-        Assert
-            .Contains(
-                "[perf] parse=",
-                run
-                    .StandardError);
+        Assert.Contains(
+            "[perf] parse=",
+            run.StandardError);
 
-        Assert
-            .DoesNotContain(
-                "[phase]",
-                run
-                    .StandardError);
+        Assert.DoesNotContain(
+            "[phase]",
+            run.StandardError);
     }
 }

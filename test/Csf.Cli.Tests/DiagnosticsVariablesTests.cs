@@ -19,41 +19,35 @@ public sealed partial class DiagnosticsVariablesTests
     [Fact]
     public void A_Set_Switch_Keeps_The_Run_In_Its_Process()
     {
-        Assert
-            .True(
-                DiagnosticsVariables
-                    .AnySet(
-                        new Dictionary<string, string>
-                        {
-                            ["CSF_PHASE_TIMINGS"] = "1",
-                        }));
+        Assert.True(
+            DiagnosticsVariables.AnySet(
+                new Dictionary<string, string>
+                {
+                    ["CSF_PHASE_TIMINGS"] = "1",
+                }));
 
-        Assert
-            .False(
-                DiagnosticsVariables
-                    .AnySet(
-                        new Dictionary<string, string>
-                        {
-                            ["CSF_PHASE_TIMINGS"] = "",
-                            ["CSF_HOOK"] = "check",
-                        }));
+        Assert.False(
+            DiagnosticsVariables.AnySet(
+                new Dictionary<string, string>
+                {
+                    ["CSF_PHASE_TIMINGS"] = "",
+                    ["CSF_HOOK"] = "check",
+                }));
     }
 
     [Fact]
     public void Every_Variable_The_Sources_Read_Is_Classified()
     {
         var sources
-            = Path
-                .Combine(
-                    RepoRoot(),
-                    "src");
+            = Path.Combine(
+                RepoRoot(),
+                "src");
 
         var read
-            = Directory
-                .EnumerateFiles(
-                    sources,
-                    "*.cs",
-                    SearchOption.AllDirectories)
+            = Directory.EnumerateFiles(
+                sources,
+                "*.cs",
+                SearchOption.AllDirectories)
                 .Where(
                     path => !path
                         .Contains(
@@ -62,9 +56,8 @@ public sealed partial class DiagnosticsVariablesTests
                 .SelectMany(
                     path => VariableName()
                         .Matches(
-                            File
-                                .ReadAllText(
-                                    path))
+                            File.ReadAllText(
+                                path))
                         .Select(
                             match => match
                                 .Groups[1]
@@ -72,17 +65,15 @@ public sealed partial class DiagnosticsVariablesTests
                 .ToHashSet(
                     StringComparer.Ordinal);
 
-        Assert
-            .Equal(
-                read
-                    .Order(
-                        StringComparer.Ordinal),
-                DiagnosticsVariables
-                    .Names
-                    .Concat(
-                        NotDiagnostics)
-                    .Order(
-                        StringComparer.Ordinal));
+        Assert.Equal(
+            read
+                .Order(
+                    StringComparer.Ordinal),
+            DiagnosticsVariables.Names
+                .Concat(
+                    NotDiagnostics)
+                .Order(
+                    StringComparer.Ordinal));
     }
 
     private static string RepoRoot()
@@ -92,23 +83,18 @@ public sealed partial class DiagnosticsVariablesTests
                 AppContext.BaseDirectory);
 
         while (folder is not null
-            && !File
-                .Exists(
-                    Path
-                        .Combine(
-                            folder
-                                .FullName,
-                            "src",
-                            "Csf.Cli",
-                            "Csf.Cli.csproj")))
+            && !File.Exists(
+                Path.Combine(
+                    folder.FullName,
+                    "src",
+                    "Csf.Cli",
+                    "Csf.Cli.csproj")))
         {
             folder
-                = folder
-                    .Parent;
+                = folder.Parent;
         }
 
-        return folder
-            ?.FullName
+        return folder?.FullName
             ?? throw new InvalidOperationException(
                 "the tests do not run inside the csf repository");
     }

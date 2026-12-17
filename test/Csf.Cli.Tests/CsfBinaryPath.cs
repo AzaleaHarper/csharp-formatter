@@ -13,26 +13,22 @@ internal static class CsfBinaryPath
     public static string Resolve()
     {
         var thisAssemblyDir
-            = Path
-                .GetDirectoryName(
-                    typeof(CsfBinaryPath)
-                        .Assembly
-                        .Location)
+            = Path.GetDirectoryName(
+                typeof(CsfBinaryPath)
+                    .Assembly
+                    .Location)
                 ?? throw new InvalidOperationException(
                     "Cannot resolve test assembly directory.");
 
         var configuration
             = new DirectoryInfo(
-                thisAssemblyDir)
-                .Parent
-                ?.Name
+                thisAssemblyDir).Parent?.Name
                 ?? throw new InvalidOperationException(
                     "Cannot resolve build configuration from test assembly directory.");
 
         var repoRoot
             = new DirectoryInfo(
-                thisAssemblyDir)
-                .Parent
+                thisAssemblyDir).Parent
                 ?.Parent
                 ?.Parent
                 ?.Parent
@@ -41,14 +37,13 @@ internal static class CsfBinaryPath
                 ?? throw new InvalidOperationException(
                     "Cannot resolve repo root from test assembly directory.");
 
-        return Path
-            .Combine(
-                repoRoot,
-                "src",
-                "Csf.Cli",
-                "bin",
-                configuration,
-                "net11.0",
-                "csf");
+        return Path.Combine(
+            repoRoot,
+            "src",
+            "Csf.Cli",
+            "bin",
+            configuration,
+            "net11.0",
+            "csf");
     }
 }

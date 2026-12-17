@@ -24,16 +24,15 @@ public class SwitchExpressionVisitorTests
     {
         // The result starts after the arrow as a `return` value does; a binary too long for
         // the line breaks with its operator first, one level in from the arm's line.
-        Assert
-            .Equal(
-                "x switch\n{\n"
-                    + "    SomeLongPatternValue => "
-                    + "AnotherQuiteLongResultValue\n"
-                    + "        + \" with text that runs the line long\"\n}",
-                Render(
-                    "x switch { SomeLongPatternValue => "
-                        + "AnotherQuiteLongResultValue + \" "
-                        + "with text that runs the line long\" }"));
+        Assert.Equal(
+            "x switch\n{\n"
+                + "    SomeLongPatternValue => "
+                + "AnotherQuiteLongResultValue\n"
+                + "        + \" with text that runs the line long\"\n}",
+            Render(
+                "x switch { SomeLongPatternValue => "
+                    + "AnotherQuiteLongResultValue + \" "
+                    + "with text that runs the line long\" }"));
     }
 
     [Fact]
@@ -41,36 +40,33 @@ public class SwitchExpressionVisitorTests
     {
         // A call is no atom: `when` starts the next line and the call chops from there, its
         // comment-labelled argument on a line of its own.
-        Assert
-            .Equal(
-                "x switch\n{\n    1\n        when Check(\n            /* strict: */ true)\n        => 1,\n    _ => 0\n}",
-                Render(
-                    "x switch { 1 when Check(/* strict: */ true) => 1, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n    1\n        when Check(\n            /* strict: */ true)\n        => 1,\n    _ => 0\n}",
+            Render(
+                "x switch { 1 when Check(/* strict: */ true) => 1, _ => 0 }"));
     }
 
     [Fact]
     public void A_Call_Condition_Starts_Below_The_Pattern_And_Breaks_From_There()
     {
-        Assert
-            .Equal(
-                "x switch\n{\n    ShipmentState.Held\n        when shipment\n"
-                    + "            .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(\n"
-                    + "                today,\n                depot)\n"
-                    + "        => 4,\n"
-                    + "    _ => 0\n}",
-                Render(
-                    "x switch { ShipmentState.Held when shipment.IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot("
-                        + "today, depot) => 4, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n    ShipmentState.Held\n        when shipment\n"
+                + "            .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(\n"
+                + "                today,\n                depot)\n"
+                + "        => 4,\n"
+                + "    _ => 0\n}",
+            Render(
+                "x switch { ShipmentState.Held when shipment.IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot("
+                    + "today, depot) => 4, _ => 0 }"));
     }
 
     [Fact]
     public void A_Chain_Condition_Starts_Below_The_Pattern()
     {
-        Assert
-            .Equal(
-                "x switch\n{\n    Kind.Ready\n        when item\n            .Owner\n            .Name\n            .StartsWith(\n                \"x\")\n        => 1,\n    _ => 0\n}",
-                Render(
-                    """x switch { Kind.Ready when item.Owner.Name.StartsWith("x") => 1, _ => 0 }"""));
+        Assert.Equal(
+            "x switch\n{\n    Kind.Ready\n        when item\n            .Owner\n            .Name\n            .StartsWith(\n                \"x\")\n        => 1,\n    _ => 0\n}",
+            Render(
+                """x switch { Kind.Ready when item.Owner.Name.StartsWith("x") => 1, _ => 0 }"""));
     }
 
     [Fact]
@@ -78,14 +74,16 @@ public class SwitchExpressionVisitorTests
     {
         // A pair stays on the pattern's line, and a comment inside it keeps it one text even
         // where no line fits: the broken form has no place for the comment.
-        Assert
-            .Equal(
-                "x switch\n{\n    Kind.Held when AVeryLongIdentifierNameForTheFirstOperandOfThisComparison"
-                    + " == /* the depot's */ AnotherVeryLongIdentifierNameForTheSecondOperand => 7,\n"
-                    + "    _ => 0\n}",
-                Render(
-                    "x switch { Kind.Held when AVeryLongIdentifierNameForTheFirstOperandOfThisComparison"
-                        + " == /* the depot's */ AnotherVeryLongIdentifierNameForTheSecondOperand => 7, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n"
+                + "    Kind.Held when "
+                + "AVeryLongIdentifierNameForTheFirstOperandOfThisComparison "
+                + "== /* the depot's */ "
+                + "AnotherVeryLongIdentifierNameForTheSecondOperand => 7,\n"
+                + "    _ => 0\n}",
+            Render(
+                "x switch { Kind.Held when AVeryLongIdentifierNameForTheFirstOperandOfThisComparison"
+                    + " == /* the depot's */ AnotherVeryLongIdentifierNameForTheSecondOperand => 7, _ => 0 }"));
     }
 
     [Fact]
@@ -93,31 +91,29 @@ public class SwitchExpressionVisitorTests
     {
         // One operand is a call, so the condition is no pair: `when` starts the next line,
         // where the single-operator comparison stays whole.
-        Assert
-            .Equal(
-                "x switch\n{\n    ShipmentState.Delayed\n"
-                    + "        when shipment.EstimatedArrival "
-                    + "< today.AddDays(-3)\n        => 1,\n    _ => 0\n}",
-                Render(
-                    "x switch { ShipmentState.Delayed when shipment.EstimatedArrival < today.AddDays(-3) => 1, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n    ShipmentState.Delayed\n"
+                + "        when shipment.EstimatedArrival "
+                + "< today.AddDays(-3)\n        => 1,\n    _ => 0\n}",
+            Render(
+                "x switch { ShipmentState.Delayed when shipment.EstimatedArrival < today.AddDays(-3) => 1, _ => 0 }"));
     }
 
     [Fact]
     public void A_Logical_Condition_Starts_Below_The_Pattern_With_Its_Operators_One_Level_Deeper()
     {
-        Assert
-            .Equal(
-                "x switch\n{\n    ShipmentState.Delayed\n"
-                    + "        when shipment.EstimatedArrivalAtTheDepot "
-                    + "< today.AddDays(-3)\n"
-                    + "            && shipment.Priority > 2\n"
-                    + "        => 1,\n    _ => 0\n"
-                    + "}",
-                Render(
-                    "x switch { ShipmentState.Delayed when "
-                        + "shipment.EstimatedArrivalAtTheDepot "
-                        + "< today.AddDays(-3) && "
-                        + "shipment.Priority > 2 => 1, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n    ShipmentState.Delayed\n"
+                + "        when shipment.EstimatedArrivalAtTheDepot "
+                + "< today.AddDays(-3)\n"
+                + "            && shipment.Priority > 2\n"
+                + "        => 1,\n    _ => 0\n"
+                + "}",
+            Render(
+                "x switch { ShipmentState.Delayed when "
+                    + "shipment.EstimatedArrivalAtTheDepot "
+                    + "< today.AddDays(-3) && "
+                    + "shipment.Priority > 2 => 1, _ => 0 }"));
     }
 
     [Theory]
@@ -134,85 +130,77 @@ public class SwitchExpressionVisitorTests
         // The first operand stays after the arrow and the chain's operator lines go one
         // level in from the arm's line, as a `return` value's do.
         var switchExpressionSyntax
-            = (SwitchExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    source);
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                source);
 
-        Assert
-            .Equal(
-                expected,
-                _renderer
-                    .Render(
-                        SwitchExpressionVisitor
-                            .Build(
-                                switchExpressionSyntax)));
+        Assert.Equal(
+            expected,
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void A_Positional_Pattern_Too_Long_For_Its_Line_Chops_And_Keeps_The_Result()
     {
-        Assert
-            .Equal(
-                "x switch\n{\n    (\n        Kind.StandardValidationKind,\n"
-                    + "        Reason.DeclinedForSomeReason,\n"
-                    + "        Flag.SomeOtherFlag) => Result.Declined\n}",
-                Render(
-                    """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)"""
-                        + " => Result.Declined }"));
+        Assert.Equal(
+            "x switch\n{\n    (\n        Kind.StandardValidationKind,\n"
+                + "        Reason.DeclinedForSomeReason,\n"
+                + "        Flag.SomeOtherFlag) => Result.Declined\n}",
+            Render(
+                """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)"""
+                    + " => Result.Declined }"));
     }
 
     [Fact]
     public void A_Result_That_Fits_Stays_On_The_Arm_Line_Even_With_A_Long_Comment_After_It()
     {
-        Assert
-            .Equal(
-                "x switch\n{\n"
-                    + "    1 => 2, // a note that runs this "
-                    + "line well past the width of eighty\n"
-                    + "    _ => 0\n}",
-                Render(
-                    "x switch { 1 => 2, // a note that runs "
-                        + "this line well past the width of eighty\n"
-                        + "_ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n"
+                + "    1 => 2, // a note that runs this "
+                + "line well past the width of eighty\n"
+                + "    _ => 0\n}",
+            Render(
+                "x switch { 1 => 2, // a note that runs "
+                    + "this line well past the width of eighty\n"
+                    + "_ => 0 }"));
     }
 
     [Fact]
     public void A_Short_Logical_Condition_Starts_Below_The_Pattern()
     {
-        Assert
-            .Equal(
-                "x switch\n{\n    1\n        when b\n            && c\n        => 10,\n    _ => 0\n}",
-                Render(
-                    "x switch { 1 when b && c => 10, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n    1\n        when b\n            && c\n        => 10,\n    _ => 0\n}",
+            Render(
+                "x switch { 1 when b && c => 10, _ => 0 }"));
     }
 
     [Fact]
     public void A_When_Clause_After_A_Chopped_Or_Pattern_Goes_One_Level_Below_Its_Last_Line()
     {
-        Assert
-            .Equal(
-                "x switch\n{\n    ShipmentState.Delayed\n"
-                    + "        or ShipmentState.Lost\n"
-                    + "        or ShipmentState.ReturnedToSender\n"
-                    + "            when shipment\n"
-                    + "                .IsOverdueSince(\n"
-                    + "                    today)\n"
-                    + "            => 3,\n"
-                    + "    _ => 0\n}",
-                Render(
-                    "x switch { ShipmentState.Delayed or ShipmentState.Lost or "
-                        + "ShipmentState.ReturnedToSender when "
-                        + "shipment.IsOverdueSince(today) => 3, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n    ShipmentState.Delayed\n"
+                + "        or ShipmentState.Lost\n"
+                + "        or ShipmentState.ReturnedToSender\n"
+                + "            when shipment\n"
+                + "                .IsOverdueSince(\n"
+                + "                    today)\n"
+                + "            => 3,\n"
+                + "    _ => 0\n}",
+            Render(
+                "x switch { ShipmentState.Delayed or ShipmentState.Lost or "
+                    + "ShipmentState.ReturnedToSender when "
+                    + "shipment.IsOverdueSince(today) => 3, _ => 0 }"));
     }
 
     [Fact]
     public void An_Atom_Or_Pair_Condition_Stays_On_The_Pattern_Line()
     {
-        Assert
-            .Equal(
-                "x switch\n{\n    Kind.Ready when ready => 1,\n    int v when v > 0 => 2,\n    _ => 0\n}",
-                Render(
-                    "x switch { Kind.Ready when ready => 1, int v when v > 0 => 2, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n    Kind.Ready when ready => 1,\n    int v when v > 0 => 2,\n    _ => 0\n}",
+            Render(
+                "x switch { Kind.Ready when ready => 1, int v when v > 0 => 2, _ => 0 }"));
     }
 
     [Fact]
@@ -220,29 +208,27 @@ public class SwitchExpressionVisitorTests
     {
         // An atom has no part to break at, so the result stays on the arrow's line whatever
         // the width (spec § 3).
-        Assert
-            .Equal(
-                "x switch\n{\n"
-                    + "    ShipmentState.Lost\n        when shipment\n"
-                    + "            .IsOverdue(\n                today)\n"
-                    + "        => "
-                    + "Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,\n"
-                    + "    _ => 0\n}",
-                Render(
-                    "x switch { ShipmentState.Lost when "
-                        + "shipment.IsOverdue(today) => "
-                        + "Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow, _ => 0 }"));
+        Assert.Equal(
+            "x switch\n{\n"
+                + "    ShipmentState.Lost\n        when shipment\n"
+                + "            .IsOverdue(\n                today)\n"
+                + "        => "
+                + "Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,\n"
+                + "    _ => 0\n}",
+            Render(
+                "x switch { ShipmentState.Lost when "
+                    + "shipment.IsOverdue(today) => "
+                    + "Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow, "
+                    + "_ => 0 }"));
     }
 
     private string Render(
         string switchExpression)
         => _renderer
             .Render(
-                SwitchExpressionVisitor
-                    .Build(
-                        (SwitchExpressionSyntax)SyntaxFactory
-                            .ParseExpression(
-                                switchExpression)));
+                SwitchExpressionVisitor.Build(
+                    (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                        switchExpression)));
 
     [Fact]
     public void Authored_Trailing_Comma_Is_Preserved()
@@ -250,90 +236,75 @@ public class SwitchExpressionVisitorTests
         // When the author wrote `..., _ => 0,}` we keep the comma after the
         // last arm — this is the shape Plan 3 will produce.
         var switchExpressionSyntax
-            = (SwitchExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    "x switch { 1 => 10, _ => 0, }");
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                "x switch { 1 => 10, _ => 0, }");
 
-        Assert
-            .Equal(
-                "x switch\n{\n    1 => 10,\n    _ => 0,\n}",
-                _renderer
-                    .Render(
-                        SwitchExpressionVisitor
-                            .Build(
-                                switchExpressionSyntax)));
+        Assert.Equal(
+            "x switch\n{\n    1 => 10,\n    _ => 0,\n}",
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void Empty_Switch_Expression_Renders_Empty_Brace_Block()
     {
         var switchExpressionSyntax
-            = (SwitchExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """x switch { }""");
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x switch { }""");
 
-        Assert
-            .Equal(
-                "x switch\n{\n}",
-                _renderer
-                    .Render(
-                        SwitchExpressionVisitor
-                            .Build(
-                                switchExpressionSyntax)));
+        Assert.Equal(
+            "x switch\n{\n}",
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void Single_Arm_With_Simple_Result_Renders_Inline()
     {
         var switchExpressionSyntax
-            = (SwitchExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """x switch { 1 => 2 }""");
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x switch { 1 => 2 }""");
 
-        Assert
-            .Equal(
-                "x switch\n{\n    1 => 2\n}",
-                _renderer
-                    .Render(
-                        SwitchExpressionVisitor
-                            .Build(
-                                switchExpressionSyntax)));
+        Assert.Equal(
+            "x switch\n{\n    1 => 2\n}",
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void Three_Arms_Each_On_Own_Line_Without_Authored_Trailing_Comma()
     {
         var switchExpressionSyntax
-            = (SwitchExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    "x switch { 1 => 10, 2 => 20, _ => 0 }");
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                "x switch { 1 => 10, 2 => 20, _ => 0 }");
 
-        Assert
-            .Equal(
-                "x switch\n{\n    1 => 10,\n    2 => 20,\n    _ => 0\n}",
-                _renderer
-                    .Render(
-                        SwitchExpressionVisitor
-                            .Build(
-                                switchExpressionSyntax)));
+        Assert.Equal(
+            "x switch\n{\n    1 => 10,\n    2 => 20,\n    _ => 0\n}",
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                        switchExpressionSyntax)));
     }
 
     [Fact]
     public void Throw_Expression_In_Arm_Renders_Inline()
     {
         var switchExpressionSyntax
-            = (SwitchExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    "x switch { _ => throw new InvalidOperationException() }");
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                "x switch { _ => throw new InvalidOperationException() }");
 
-        Assert
-            .Equal(
-                "x switch\n{\n    _ => throw new InvalidOperationException()\n}",
-                _renderer
-                    .Render(
-                        SwitchExpressionVisitor
-                            .Build(
-                                switchExpressionSyntax)));
+        Assert.Equal(
+            "x switch\n{\n    _ => throw new InvalidOperationException()\n}",
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                        switchExpressionSyntax)));
     }
 
     [Fact]
@@ -342,17 +313,14 @@ public class SwitchExpressionVisitorTests
         // The when filter sits on the pattern line before `=>`; only the result
         // expression wraps below.
         var switchExpressionSyntax
-            = (SwitchExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    "x switch { > 0 when y > 0 => 1, _ => 0 }");
+            = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                "x switch { > 0 when y > 0 => 1, _ => 0 }");
 
-        Assert
-            .Equal(
-                "x switch\n{\n    > 0 when y > 0 => 1,\n    _ => 0\n}",
-                _renderer
-                    .Render(
-                        SwitchExpressionVisitor
-                            .Build(
-                                switchExpressionSyntax)));
+        Assert.Equal(
+            "x switch\n{\n    > 0 when y > 0 => 1,\n    _ => 0\n}",
+            _renderer
+                .Render(
+                    SwitchExpressionVisitor.Build(
+                        switchExpressionSyntax)));
     }
 }

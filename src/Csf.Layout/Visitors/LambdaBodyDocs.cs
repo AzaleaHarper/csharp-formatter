@@ -34,9 +34,8 @@ internal sealed class LambdaBodyDocs
                 body,
                 node =>
                     {
-                        Interlocked
-                            .Increment(
-                                ref _builds);
+                        Interlocked.Increment(
+                            ref _builds);
 
                         return build(
                             node);

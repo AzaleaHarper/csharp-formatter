@@ -33,8 +33,7 @@ internal static class SplitTrivia
         }
 
         if (EndsLine(
-            separator
-                .TrailingTrivia))
+            separator.TrailingTrivia))
         {
             foreach (var comment in separator
                 .TrailingTrivia
@@ -55,9 +54,8 @@ internal static class SplitTrivia
             .Add(
                 SyntaxFactory.ElasticLineFeed);
 
-        return SyntaxFactory
-            .TriviaList(
-                trivia);
+        return SyntaxFactory.TriviaList(
+            trivia);
     }
 
     /// <summary>
@@ -72,8 +70,7 @@ internal static class SplitTrivia
             = new();
 
         if (!EndsLine(
-            separator
-                .TrailingTrivia))
+            separator.TrailingTrivia))
         {
             foreach (var comment in separator
                 .TrailingTrivia
@@ -99,9 +96,8 @@ internal static class SplitTrivia
                             .IsKind(
                                 SyntaxKind.WhitespaceTrivia)));
 
-        return SyntaxFactory
-            .TriviaList(
-                trivia);
+        return SyntaxFactory.TriviaList(
+            trivia);
     }
 
     private static bool EndsLine(
@@ -133,14 +129,12 @@ internal static class SplitTrivia
                 token
                     .LeadingTrivia
                     .Where(
-                        static trivia => !CommentTrivia
-                            .IsAny(
-                                trivia)))
+                        static trivia => !CommentTrivia.IsAny(
+                            trivia)))
             .WithTrailingTrivia(
                 token
                     .TrailingTrivia
                     .Where(
-                        static trivia => !CommentTrivia
-                            .IsAny(
-                                trivia)));
+                        static trivia => !CommentTrivia.IsAny(
+                            trivia)));
 }

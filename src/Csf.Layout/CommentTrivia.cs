@@ -57,6 +57,5 @@ internal static class CommentTrivia
         SyntaxTrivia trivia)
         => IsPlain(
             trivia)
-            || trivia
-                .IsDirective;
+            || trivia.IsDirective;
 }

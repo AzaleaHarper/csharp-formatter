@@ -44,23 +44,17 @@ public sealed class GeneratedFileTests
             = await FormatAsync(
                 file);
 
-        Assert
-            .Equal(
-                FormatStatus.NoChange,
-                result
-                    .Status);
+        Assert.Equal(
+            FormatStatus.NoChange,
+            result.Status);
 
-        Assert
-            .Empty(
-                result
-                    .Warnings);
+        Assert.Empty(
+            result.Warnings);
 
-        Assert
-            .Equal(
-                $"{header}{Unformatted}",
-                await File
-                    .ReadAllTextAsync(
-                        file));
+        Assert.Equal(
+            $"{header}{Unformatted}",
+            await File.ReadAllTextAsync(
+                file));
     }
 
     [Fact]
@@ -92,44 +86,35 @@ public sealed class GeneratedFileTests
                     "Plain.cs",
                     Unformatted);
 
-        Assert
-            .Equal(
-                FormatStatus.NoChange,
-                (await FormatAsync(
-                    hand))
-                    .Status);
+        Assert.Equal(
+            FormatStatus.NoChange,
+            (await FormatAsync(
+                hand)).Status);
 
-        Assert
-            .Equal(
-                Unformatted,
-                await File
-                    .ReadAllTextAsync(
-                        hand));
+        Assert.Equal(
+            Unformatted,
+            await File.ReadAllTextAsync(
+                hand));
 
         // generated_code = false: written by hand whatever its name says, so formatted.
-        Assert
-            .Equal(
-                FormatStatus.Changed,
-                (await FormatAsync(
-                    model))
-                    .Status);
+        Assert.Equal(
+            FormatStatus.Changed,
+            (await FormatAsync(
+                model)).Status);
 
-        Assert
-            .Equal(
-                FormatStatus.Changed,
-                (await FormatAsync(
-                    control))
-                    .Status);
+        Assert.Equal(
+            FormatStatus.Changed,
+            (await FormatAsync(
+                control)).Status);
     }
 
     private static async Task<FormatResult> FormatAsync(
         string file)
         => await new FormatRunner(
-            resolver: CsfConfigResolver
-                .ForScope(
-                    [
-                        file,
-                    ]))
+            resolver: CsfConfigResolver.ForScope(
+                [
+                    file,
+                ]))
             .FormatAsync(
                 checkOnly: false,
                 path: file,
@@ -142,25 +127,21 @@ public sealed class GeneratedFileTests
             = await RunPrePassAsync(
                 generated: true);
 
-        foreach (var (_, text) in prePassResult
-            .InScope)
+        foreach (var (_, text) in prePassResult.InScope)
         {
             for (
                 var k = 1;
                 k <= 3;
                 k++)
             {
-                Assert
-                    .DoesNotContain(
-                        $"int n{k}, string value{k}",
-                        text);
+                Assert.DoesNotContain(
+                    $"int n{k}, string value{k}",
+                    text);
             }
         }
 
-        Assert
-            .Empty(
-                prePassResult
-                    .OutOfScope);
+        Assert.Empty(
+            prePassResult.OutOfScope);
     }
 
     [Fact]
@@ -173,21 +154,19 @@ public sealed class GeneratedFileTests
                 generated: false);
 
         var reordered
-            = string
-                .Concat(
-                    prePassResult
-                        .InScope
-                        .Values);
+            = string.Concat(
+                prePassResult
+                    .InScope
+                    .Values);
 
         for (
             var k = 1;
             k <= 3;
             k++)
         {
-            Assert
-                .Contains(
-                    $"int n{k}, string value{k}",
-                    reordered);
+            Assert.Contains(
+                $"int n{k}, string value{k}",
+                reordered);
         }
     }
 
@@ -248,20 +227,18 @@ public sealed class GeneratedFileTests
                     "namespace Tiny { public class Wired { public void M() { Calls.Other(\"x\", 3); } } }\n"),
         ];
 
-        return await ParameterReorderPrePass
-            .RunAsync(
-                files,
-                memberReorderEnabled: false,
-                parameterReorderEnabled: true);
+        return await ParameterReorderPrePass.RunAsync(
+            files,
+            memberReorderEnabled: false,
+            parameterReorderEnabled: true);
     }
 
     private sealed class TempDirectory
         : IDisposable
     {
         private readonly DirectoryInfo _root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-generated-");
+            = Directory.CreateTempSubdirectory(
+                "csf-generated-");
 
         public void Dispose()
             => _root
@@ -273,16 +250,13 @@ public sealed class GeneratedFileTests
             string text)
         {
             var path
-                = Path
-                    .Combine(
-                        _root
-                            .FullName,
-                        relativePath);
+                = Path.Combine(
+                    _root.FullName,
+                    relativePath);
 
-            File
-                .WriteAllText(
-                    path,
-                    text);
+            File.WriteAllText(
+                path,
+                text);
 
             return path;
         }

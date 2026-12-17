@@ -66,9 +66,8 @@ public sealed class RedundantNullForgivingRewriter
         IReadOnlyList<SemanticModel> models,
         bool referencesAreApproximate = false)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                models);
+        ArgumentNullException.ThrowIfNull(
+            models);
 
         if (models.Count == 0)
         {
@@ -127,23 +126,19 @@ public sealed class RedundantNullForgivingRewriter
         var typeInfo
             = _model
                 .GetTypeInfo(
-                    node
-                        .Operand);
+                    node.Operand);
 
         var iTypeSymbol
-            = typeInfo
-                .Type;
+            = typeInfo.Type;
 
         if (iTypeSymbol is null
-            || iTypeSymbol
-                .TypeKind is TypeKind.Error
-                    or TypeKind.Dynamic)
+            || iTypeSymbol.TypeKind is TypeKind.Error
+                or TypeKind.Dynamic)
         {
             return false;
         }
 
-        if (iTypeSymbol
-            .IsValueType)
+        if (iTypeSymbol.IsValueType)
         {
             if (IsNullableValueType(
                 iTypeSymbol))
@@ -205,8 +200,7 @@ public sealed class RedundantNullForgivingRewriter
         }
 
         var boundTree
-            = node
-                .SyntaxTree;
+            = node.SyntaxTree;
 
         // The annotation finds the surviving operand in the stripped tree's coordinates; it
         // carries no text, so it cannot change a diagnostic either path compares.
@@ -285,52 +279,43 @@ public sealed class RedundantNullForgivingRewriter
                 case AccessorDeclarationSyntax accessorDeclarationSyntax:
                 {
                     return IsWithin(
-                        accessorDeclarationSyntax
-                            .Body,
+                        accessorDeclarationSyntax.Body,
                         node)
                         || IsWithin(
-                            accessorDeclarationSyntax
-                                .ExpressionBody,
+                            accessorDeclarationSyntax.ExpressionBody,
                             node);
                 }
                 case ConstructorDeclarationSyntax constructorDeclarationSyntax:
                 {
                     return IsWithin(
-                        constructorDeclarationSyntax
-                            .Body,
+                        constructorDeclarationSyntax.Body,
                         node)
                         || IsWithin(
-                            constructorDeclarationSyntax
-                                .ExpressionBody,
+                            constructorDeclarationSyntax.ExpressionBody,
                             node)
                         || IsWithin(
-                            constructorDeclarationSyntax
-                                .Initializer,
+                            constructorDeclarationSyntax.Initializer,
                             node);
                 }
                 case BaseMethodDeclarationSyntax baseMethodDeclarationSyntax:
                 {
                     return IsWithin(
-                        baseMethodDeclarationSyntax
-                            .Body,
+                        baseMethodDeclarationSyntax.Body,
                         node)
                         || IsWithin(
-                            baseMethodDeclarationSyntax
-                                .ExpressionBody,
+                            baseMethodDeclarationSyntax.ExpressionBody,
                             node);
                 }
                 case IndexerDeclarationSyntax indexerDeclarationSyntax:
                 {
                     return IsWithin(
-                        indexerDeclarationSyntax
-                            .ExpressionBody,
+                        indexerDeclarationSyntax.ExpressionBody,
                         node);
                 }
                 case PropertyDeclarationSyntax propertyDeclarationSyntax:
                 {
                     return IsWithin(
-                        propertyDeclarationSyntax
-                            .ExpressionBody,
+                        propertyDeclarationSyntax.ExpressionBody,
                         node);
                 }
                 case MemberDeclarationSyntax:
@@ -350,8 +335,7 @@ public sealed class RedundantNullForgivingRewriter
             && container
                 .Span
                 .Contains(
-                    node
-                        .Span);
+                    node.Span);
 
     // Baseline and candidate are both bound in this model's compilation from the same bound tree,
     // so the only variable is the strip itself under this framework's references. A baseline that
@@ -369,8 +353,7 @@ public sealed class RedundantNullForgivingRewriter
                 boundTree,
                 model);
 
-        if (fileBaseline
-            .HasErrors)
+        if (fileBaseline.HasErrors)
         {
             return false;
         }
@@ -420,8 +403,7 @@ public sealed class RedundantNullForgivingRewriter
             = new(
                 HasErrors: diagnostics
                     .Any(
-                        diagnostic => diagnostic
-                            .Severity
+                        diagnostic => diagnostic.Severity
                             == DiagnosticSeverity.Error),
                 NullableWarnings: diagnostics
                     .Where(
@@ -465,13 +447,10 @@ public sealed class RedundantNullForgivingRewriter
     private static SemanticModel BindingOf(
         SemanticModel model,
         SyntaxTree tree)
-        => CompilationVersion
-            .ModelFor(
-                model
-                    .Compilation,
-                model
-                    .SyntaxTree,
-                tree);
+        => CompilationVersion.ModelFor(
+            model.Compilation,
+            model.SyntaxTree,
+            tree);
 
     private static bool IsNullableWarning(
         Diagnostic diagnostic)

@@ -118,8 +118,7 @@ internal static class CommentConservation
         if (Same(
             before,
             Comments(
-                steps[^1]
-                    .Output)))
+                steps[^1].Output)))
         {
             return;
         }
@@ -131,12 +130,10 @@ internal static class CommentConservation
         {
             var next
                 = Comments(
-                    step
-                        .Output);
+                    step.Output);
 
             var kept
-                = step
-                    .MayDropComments
+                = step.MayDropComments
                     ? NoneAdded(
                         next,
                         current)
@@ -150,8 +147,7 @@ internal static class CommentConservation
                     Message(
                         next,
                         current,
-                        step
-                            .Name));
+                        step.Name));
             }
 
             current
@@ -170,9 +166,8 @@ internal static class CommentConservation
             .DescendantTrivia(
                 descendIntoTrivia: true))
         {
-            if (!CommentTrivia
-                .IsAny(
-                    trivia))
+            if (!CommentTrivia.IsAny(
+                trivia))
             {
                 continue;
             }
@@ -192,8 +187,7 @@ internal static class CommentConservation
                         out var seen)
                     ? (
                         seen.Count + 1,
-                        seen
-                            .Text)
+                        seen.Text)
                     : (
                         1,
                         text
@@ -208,20 +202,17 @@ internal static class CommentConservation
     {
         StringBuilder key
             = new(
-                text
-                    .Length);
+                text.Length);
 
         foreach (var character in text)
         {
-            if (!char
-                .IsWhiteSpace(
-                    character))
+            if (!char.IsWhiteSpace(
+                character))
             {
                 key
                     .Append(
-                        char
-                            .ToLowerInvariant(
-                                character));
+                        char.ToLowerInvariant(
+                            character));
             }
         }
 
@@ -237,8 +228,7 @@ internal static class CommentConservation
                 .All(
                     pair => right
                         .TryGetValue(
-                            pair
-                                .Key,
+                            pair.Key,
                             out var other)
                         && other.Count == pair.Value.Count);
 
@@ -249,8 +239,7 @@ internal static class CommentConservation
             .All(
                 pair => before
                     .TryGetValue(
-                        pair
-                            .Key,
+                        pair.Key,
                         out var other)
                     && pair.Value.Count <= other.Count);
 
@@ -277,8 +266,7 @@ internal static class CommentConservation
         {
             parts
                 .Add(
-                    $"drop {lost
-                        .Count} ({Sample(
+                    $"drop {lost.Count} ({Sample(
                         lost)})");
         }
 
@@ -286,15 +274,13 @@ internal static class CommentConservation
         {
             parts
                 .Add(
-                    $"duplicate {added
-                        .Count} ({Sample(
+                    $"duplicate {added.Count} ({Sample(
                         added)})");
         }
 
-        return $"comment check failed: {culprit} would {string
-            .Join(
-                " and ",
-                parts)}; file left unchanged";
+        return $"comment check failed: {culprit} would {string.Join(
+            " and ",
+            parts)}; file left unchanged";
     }
 
     private static List<string> Differences(
@@ -307,11 +293,9 @@ internal static class CommentConservation
                     .Count
                     > (to
                         .TryGetValue(
-                            pair
-                                .Key,
+                            pair.Key,
                             out var other)
-                        ? other
-                            .Count
+                        ? other.Count
                         : 0))
             .Select(
                 static pair => pair

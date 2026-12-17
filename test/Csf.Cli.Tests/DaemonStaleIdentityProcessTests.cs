@@ -17,50 +17,42 @@ public sealed class DaemonStaleIdentityProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-stale-")
+        = Directory.CreateTempSubdirectory(
+            "csf-stale-")
             .FullName;
 
     public DaemonStaleIdentityProcessTests()
     {
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        RuntimeDirectory,
-                        "csf"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                RuntimeDirectory,
+                "csf"));
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
     }
 
     private string LogPath
-        => Path
-            .Combine(
-                RuntimeDirectory,
-                "csf",
-                "csf-daemon.log");
+        => Path.Combine(
+            RuntimeDirectory,
+            "csf",
+            "csf-daemon.log");
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string SocketPath
-        => Path
-            .Combine(
-                RuntimeDirectory,
-                "csf",
-                "global.sock");
+        => Path.Combine(
+            RuntimeDirectory,
+            "csf",
+            "global.sock");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     [Fact]
     public async Task A_Run_Replaces_A_Daemon_Of_Another_Build_And_Goes_Through_The_New_One()
@@ -76,141 +68,110 @@ public sealed class DaemonStaleIdentityProcessTests
         var serving
             = staleDaemon
                 .RunAsync(
-                    stop
-                        .Token);
+                    stop.Token);
 
         var file
-            = Path
-                .Combine(
-                    Work,
-                    "F.cs");
+            = Path.Combine(
+                Work,
+                "F.cs");
 
-        File
-            .WriteAllText(
-                file,
-                "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
+        File.WriteAllText(
+            file,
+            "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
 
         var run
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "--check",
-                        file
-                    ],
-                    RuntimeDirectory);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "--check",
+                    file
+                ],
+                RuntimeDirectory);
 
         // The stale daemon was told to shut down and did, with nobody here stopping it.
         await serving
             .WaitAsync(
-                TimeSpan
-                    .FromSeconds(
-                        30));
+                TimeSpan.FromSeconds(
+                    30));
 
-        Assert
-            .False(
-                stop
-                    .IsCancellationRequested);
+        Assert.False(
+            stop.IsCancellationRequested);
 
         // The run went through a daemon: the unformatted file would change, and neither
         // fallback to the client's own process was taken.
-        Assert
-            .True(
-                run.ExitCode == 1,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 1,
+            run
+                .ToString());
 
-        Assert
-            .DoesNotContain(
-                "daemon unavailable",
-                run
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "daemon unavailable",
+            run.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .DoesNotContain(
-                Program.BusyFallbackMessage,
-                run
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            Program.BusyFallbackMessage,
+            run.StandardError,
+            StringComparison.Ordinal);
 
         // The daemon that served it is one csf process of this build, on the same socket,
         // logging beside it.
         var pid
-            = Assert
-                .Single(
-                    DaemonProcesses
-                        .WithRuntimeDirectory(
-                            RuntimeDirectory));
+            = Assert.Single(
+                DaemonProcesses.WithRuntimeDirectory(
+                    RuntimeDirectory));
 
         var ping
-            = await DaemonClient
-                .FromExplicitPath(
-                    SocketPath)
+            = await DaemonClient.FromExplicitPath(
+                SocketPath)
                 .SendAsync(
-                    DaemonRequest
-                        .Control(
-                            DaemonOp.Ping));
+                    DaemonRequest.Control(
+                        DaemonOp.Ping));
 
-        Assert
-            .Equal(
-                DaemonStatus.Ok,
-                ping
-                    .Status);
+        Assert.Equal(
+            DaemonStatus.Ok,
+            ping.Status);
 
-        Assert
-            .Equal(
-                FormatBuildIdentity
-                    .Current
-                    .ToString(),
-                ping
-                    .Identity);
+        Assert.Equal(
+            FormatBuildIdentity.Current
+                .ToString(),
+            ping.Identity);
 
-        Assert
-            .Contains(
-                $"csf daemon: pid={pid}",
-                await File
-                    .ReadAllTextAsync(
-                        LogPath),
-                StringComparison.Ordinal);
+        Assert.Contains(
+            $"csf daemon: pid={pid}",
+            await File.ReadAllTextAsync(
+                LogPath),
+            StringComparison.Ordinal);
 
         var stopRun
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "daemon",
-                        "--stop"
-                    ],
-                    RuntimeDirectory);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "daemon",
+                    "--stop"
+                ],
+                RuntimeDirectory);
 
-        Assert
-            .True(
-                stopRun.ExitCode == 0,
-                stopRun
-                    .ToString());
+        Assert.True(
+            stopRun.ExitCode == 0,
+            stopRun
+                .ToString());
 
-        Assert
-            .Empty(
-                await DaemonProcesses
-                    .WaitUntilGoneAsync(
-                        RuntimeDirectory,
-                        TimeSpan
-                            .FromSeconds(
-                                30)));
+        Assert.Empty(
+            await DaemonProcesses.WaitUntilGoneAsync(
+                RuntimeDirectory,
+                TimeSpan.FromSeconds(
+                    30)));
     }
 
     public void Dispose()
     {
-        DaemonProcesses
-            .Kill(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        DaemonProcesses.Kill(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 }

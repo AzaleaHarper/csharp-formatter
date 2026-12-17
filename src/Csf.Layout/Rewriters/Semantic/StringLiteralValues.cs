@@ -19,9 +19,8 @@ public static class StringLiteralValues
     public static HashSet<string> In(
         IEnumerable<SyntaxTree> syntaxTrees)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                syntaxTrees);
+        ArgumentNullException.ThrowIfNull(
+            syntaxTrees);
 
         HashSet<string> stringValues
             = new(
@@ -65,15 +64,14 @@ public static class StringLiteralValues
                     .Contents
                     .All(
                         content => content is InterpolatedStringTextSyntax)
-                => string
-                    .Concat(
-                        interpolatedString
-                            .Contents
-                            .Cast<InterpolatedStringTextSyntax>()
-                            .Select(
-                                text => text
-                                    .TextToken
-                                    .ValueText)),
+                => string.Concat(
+                    interpolatedString
+                        .Contents
+                        .Cast<InterpolatedStringTextSyntax>()
+                        .Select(
+                            text => text
+                                .TextToken
+                                .ValueText)),
             _ => null,
         };
 }

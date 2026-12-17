@@ -56,16 +56,15 @@ public sealed class ArgumentEvaluationOrderReorderTests
     [Fact]
     public void A_Call_From_Another_Project_To_An_Override_Whose_Arguments_Run_Code_Keeps_Its_Order()
     {
-        Assert
-            .True(
-                PlanAcrossProjects(
-                    """
+        Assert.True(
+            PlanAcrossProjects(
+                """
                     public static class Use
                     {
                         public static string Run(Reader reader, Derived shape) => shape.Area(reader.Next(), reader.Next());
                     }
                     """,
-                    """
+                """
                     public class Base
                     {
                         public virtual string Area(int width, int height) => "";
@@ -75,24 +74,21 @@ public sealed class ArgumentEvaluationOrderReorderTests
                     {
                         public override string Area(int width, int height) => "";
                     }
-                    """)
-                    .IsEmpty);
+                    """).IsEmpty);
     }
 
     [Fact]
     public void A_Call_From_Another_Project_Whose_Arguments_Run_Code_Keeps_Its_Order()
     {
-        Assert
-            .True(
-                PlanAcrossProjects(
-                    """
+        Assert.True(
+            PlanAcrossProjects(
+                """
                     public static class Use
                     {
                         public static string Run(Reader reader) => Shapes.Area(reader.Next(), reader.Next());
                     }
                     """,
-                    Shapes)
-                    .IsEmpty);
+                Shapes).IsEmpty);
     }
 
     // Lib declares the family; App, which references Lib, holds the only call.
@@ -101,59 +97,50 @@ public sealed class ArgumentEvaluationOrderReorderTests
         string libSource)
     {
         var libCompilation
-            = CSharpCompilation
-                .Create(
-                    "Lib",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                libSource,
-                                path: "/repo/Lib/Shapes.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        libSource,
+                        path: "/repo/Lib/Shapes.cs")
+                ],
+                FileSetCompilation.Create(
+                    [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var appCompilation
-            = CSharpCompilation
-                .Create(
-                    "App",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                $"{appSource}\n{Reader}",
-                                path: "/repo/App/Use.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References
-                        .Append(
-                            libCompilation
-                                .ToMetadataReference()),
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        return WholeSetReorderPlanBuilder
-            .Build(
+            = CSharpCompilation.Create(
+                "App",
                 [
-                    ProjectCompilationFactory
-                        .Of(
-                            libCompilation,
-                            "/repo/Lib/Lib.csproj",
-                            new TargetFramework(
-                                "net9.0")),
-                    ProjectCompilationFactory
-                        .Of(
-                            appCompilation,
-                            "/repo/App/App.csproj",
-                            new TargetFramework(
-                                "net9.0"))
+                    CSharpSyntaxTree.ParseText(
+                        $"{appSource}\n{Reader}",
+                        path: "/repo/App/Use.cs")
                 ],
-                []);
+                FileSetCompilation.Create(
+                    [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        return WholeSetReorderPlanBuilder.Build(
+            [
+                ProjectCompilationFactory.Of(
+                    libCompilation,
+                    "/repo/Lib/Lib.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    appCompilation,
+                    "/repo/App/App.csproj",
+                    new TargetFramework(
+                        "net9.0"))
+            ],
+            []);
     }
 
     [Fact]
@@ -434,65 +421,60 @@ public sealed class ArgumentEvaluationOrderReorderTests
                 declaring,
                 $"{calling}\n{Reader}");
 
-        Assert
-            .Equal(
-                declaring,
-                output[0]);
+        Assert.Equal(
+            declaring,
+            output[0]);
 
-        Assert
-            .Equal(
-                $"{calling}\n{Reader}",
-                output[1]);
+        Assert.Equal(
+            $"{calling}\n{Reader}",
+            output[1]);
     }
 
     [Fact]
     public void Arguments_That_Only_Read_Locals_Are_Reordered()
     {
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
             public static class Use
             {
                 public static string Run(int first, int second) => Shapes.Area(second, first);
             }
             """,
-                ReorderedCaller(
-                    """
+            ReorderedCaller(
+                """
                 public static class Use
                 {
                     public static string Run(int first, int second) => Shapes.Area(first, second);
                 }
                 """,
-                    Shapes));
+                Shapes));
     }
 
     [Fact]
     public void Constant_Arguments_Are_Reordered()
     {
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
             public static class Use
             {
                 public static string Run() => Shapes.Area(2, 1);
             }
             """,
-                ReorderedCaller(
-                    """
+            ReorderedCaller(
+                """
                 public static class Use
                 {
                     public static string Run() => Shapes.Area(1, 2);
                 }
                 """,
-                    Shapes));
+                Shapes));
     }
 
     [Fact]
     public void Constant_Indexer_Arguments_Are_Reordered()
     {
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
             public static class Use
             {
                 private static readonly Grid Shared = new();
@@ -500,8 +482,8 @@ public sealed class ArgumentEvaluationOrderReorderTests
                 public static int Run() => Shared[2, 1];
             }
             """,
-                ReorderedCaller(
-                    """
+            ReorderedCaller(
+                """
                 public static class Use
                 {
                     private static readonly Grid Shared = new();
@@ -509,7 +491,7 @@ public sealed class ArgumentEvaluationOrderReorderTests
                     public static int Run() => Shared[1, 2];
                 }
                 """,
-                    """
+                """
                 public sealed class Grid
                 {
                     public int this[int row, int column] => row * 10 + column;
@@ -520,22 +502,21 @@ public sealed class ArgumentEvaluationOrderReorderTests
     [Fact]
     public void Lambda_Arguments_Are_Reordered()
     {
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
             public static class Use
             {
                 public static int Run(Reader reader) => Lazy.Sum(() => reader.Next() * 2, () => reader.Next());
             }
             """,
-                ReorderedCaller(
-                    """
+            ReorderedCaller(
+                """
                 public static class Use
                 {
                     public static int Run(Reader reader) => Lazy.Sum(() => reader.Next(), () => reader.Next() * 2);
                 }
                 """,
-                    """
+                """
                 using System;
 
                 public static class Lazy
@@ -548,43 +529,41 @@ public sealed class ArgumentEvaluationOrderReorderTests
     [Fact]
     public void One_Argument_That_Runs_Code_Beside_A_Constant_Is_Reordered()
     {
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
             public static class Use
             {
                 public static string Run(Reader reader) => Shapes.Area(2, reader.Next());
             }
             """,
-                ReorderedCaller(
-                    """
+            ReorderedCaller(
+                """
                 public static class Use
                 {
                     public static string Run(Reader reader) => Shapes.Area(reader.Next(), 2);
                 }
                 """,
-                    Shapes));
+                Shapes));
     }
 
     [Fact]
     public void Two_Arguments_That_Swap_Past_No_Argument_That_Runs_Code_Are_Reordered()
     {
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
             public static class Use
             {
                 public static string Run(int h, Reader reader, int w) => Boxes.Volume(reader.Next(), h, w);
             }
             """,
-                ReorderedCaller(
-                    """
+            ReorderedCaller(
+                """
                 public static class Use
                 {
                     public static string Run(int h, Reader reader, int w) => Boxes.Volume(reader.Next(), w, h);
                 }
                 """,
-                    """
+                """
                 public static class Boxes
                 {
                     public static string Volume(int depth, int width, int height) => "";
@@ -602,15 +581,13 @@ public sealed class ArgumentEvaluationOrderReorderTests
                 declaring,
                 $"{calling}\n{Reader}");
 
-        Assert
-            .NotEqual(
-                declaring,
-                output[0]);
+        Assert.NotEqual(
+            declaring,
+            output[0]);
 
-        Assert
-            .EndsWith(
-                $"\n{Reader}",
-                output[1]);
+        Assert.EndsWith(
+            $"\n{Reader}",
+            output[1]);
 
         return output[1][..^(Reader.Length + 1)];
     }
@@ -618,18 +595,16 @@ public sealed class ArgumentEvaluationOrderReorderTests
     private static string[] Reordered(
         string first,
         string second)
-        => WholeSetParameterReorder
-            .Run(
-                [
-                    new WholeSetParameterReorder.FileText(
-                        "first.cs",
-                        first),
-                    new WholeSetParameterReorder.FileText(
-                        "second.cs",
-                        second),
-                ])
+        => WholeSetParameterReorder.Run(
+            [
+                new WholeSetParameterReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetParameterReorder.FileText(
+                    "second.cs",
+                    second),
+            ])
             .Select(
-                file => file
-                    .Source)
+                file => file.Source)
             .ToArray();
 }

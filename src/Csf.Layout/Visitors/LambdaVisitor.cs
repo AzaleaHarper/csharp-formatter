@@ -23,8 +23,7 @@ internal static class LambdaVisitor
             = HeaderDoc(
                 header);
 
-        return lambda
-            .Body switch
+        return lambda.Body switch
         {
             BlockSyntax block => BuildBlockBodied(
                 block,
@@ -95,15 +94,19 @@ internal static class LambdaVisitor
                 .NormalizeSpacing();
 
         return normalized
-            .ToFullString()[..(normalized.ArrowToken.SpanStart - normalized.FullSpan.Start)]
+            .ToFullString()[..(normalized
+                .ArrowToken
+                .SpanStart
+                - normalized
+                    .FullSpan
+                    .Start)]
             .Trim();
     }
 
     private static string ListText(
         ParameterListSyntax parameterList)
-        => NormalizedText
-            .FlatText(
-                parameterList);
+        => NormalizedText.FlatText(
+            parameterList);
 
     /// <summary>
     /// The header, everything before <c>=&gt;</c>: its text while the line fits; a
@@ -113,12 +116,10 @@ internal static class LambdaVisitor
     private static Doc HeaderDoc(
         LambdaHeader header)
     {
-        if (header
-                .LaidOutList is null)
+        if (header.LaidOutList is null)
         {
             return new DocText(
-                header
-                    .Text);
+                header.Text);
         }
 
         // A list whose text holds a line break (a line comment, a directive) cannot be one
@@ -129,18 +130,15 @@ internal static class LambdaVisitor
                 WhenBroken: new DocConcat(
                     [
                         new DocText(
-                            header
-                                .Text[..^header.LaidOutListText.Length]),
-                        ParameterListVisitor
-                            .Build(
-                                header
-                                    .LaidOutList),
+                            header.Text[..^header
+                                .LaidOutListText
+                                .Length]),
+                        ParameterListVisitor.Build(
+                            header.LaidOutList),
                     ]),
                 WhenFlat: new DocText(
-                    header
-                        .Text)),
-            ShouldBreak: header
-                .ListBreaks);
+                    header.Text)),
+            ShouldBreak: header.ListBreaks);
     }
 
     private static DocConcat BuildBlockBodied(
@@ -157,9 +155,8 @@ internal static class LambdaVisitor
                     1,
                     BodyDoc(
                         block,
-                        static node => BlockVisitor
-                            .Build(
-                                (BlockSyntax)node))),
+                        static node => BlockVisitor.Build(
+                            (BlockSyntax)node))),
             ]);
 
     private static Doc BuildExpressionBodied(
@@ -174,23 +171,20 @@ internal static class LambdaVisitor
         // lambda keeps its one-line text (spec § 3, exception 8). So does a lambda in an
         // interpolation hole kept on one line (exception 9).
         if (SemanticContext.InFlatInterpolationHole
-            || !CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    lambda,
-                    header
-                        .LaidOutList is { } list
-                        ? [
-                            list,
-                            expression
-                        ]
-                        : [
-                            expression
-                        ]))
+            || !CommentVisitor.HasNothingButWhitespaceInside(
+                lambda,
+                header.LaidOutList is { } list
+                    ? [
+                        list,
+                        expression
+                    ]
+                    : [
+                        expression
+                    ]))
         {
             return new DocText(
-                NormalizedText
-                    .SafeFlatText(
-                        lambda));
+                NormalizedText.SafeFlatText(
+                    lambda));
         }
 
         return new DocConcat(
@@ -224,15 +218,12 @@ internal static class LambdaVisitor
     private static Doc BuildBody(
         SyntaxNode body)
         => body is BinaryExpressionSyntax binary
-            && ExpressionWrapping
-                .IsSmallLambdaBinary(
-                    binary)
-            ? BinaryExpressionVisitor
-                .BuildWhole(
-                    binary)
-            : ExpressionVisitor
-                .Build(
-                    (ExpressionSyntax)body);
+            && ExpressionWrapping.IsSmallLambdaBinary(
+                binary)
+            ? BinaryExpressionVisitor.BuildWhole(
+                binary)
+            : ExpressionVisitor.Build(
+                (ExpressionSyntax)body);
 
     private static NotImplementedException UnsupportedBody(
         LambdaExpressionSyntax lambda)

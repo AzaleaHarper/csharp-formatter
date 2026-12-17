@@ -40,15 +40,13 @@ public sealed class InvertIfRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "if (items.Count < height)",
-                output);
+        Assert.Contains(
+            "if (items.Count < height)",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "if (!",
-                output);
+        Assert.DoesNotContain(
+            "if (!",
+            output);
     }
 
     [Theory]
@@ -75,11 +73,10 @@ public sealed class InvertIfRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -113,20 +110,17 @@ public sealed class InvertIfRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "if (ready)",
-                output);
+        Assert.Contains(
+            "if (ready)",
+            output);
 
-        Assert
-            .Contains(
-                "if (a && b)",
-                output);
+        Assert.Contains(
+            "if (a && b)",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "!!",
-                output);
+        Assert.DoesNotContain(
+            "!!",
+            output);
     }
 
     [Fact]
@@ -153,15 +147,13 @@ public sealed class InvertIfRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "if (!ok)",
-                output);
+        Assert.Contains(
+            "if (!ok)",
+            output);
 
-        Assert
-            .Contains(
-                "return;",
-                output);
+        Assert.Contains(
+            "return;",
+            output);
     }
 
     [Fact]
@@ -190,11 +182,10 @@ public sealed class InvertIfRewriterTests
             }
             """;
 
-        Assert
-            .Matches(
-                @"if \(!\(?!flag\)?\)",
-                Rewrite(
-                    source));
+        Assert.Matches(
+            @"if \(!\(?!flag\)?\)",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -218,15 +209,13 @@ public sealed class InvertIfRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "if (ok)",
-                output);
+        Assert.Contains(
+            "if (ok)",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "if (!ok)",
-                output);
+        Assert.DoesNotContain(
+            "if (!ok)",
+            output);
     }
 
     [Fact]
@@ -250,10 +239,9 @@ public sealed class InvertIfRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "if (ok)",
-                output);
+        Assert.Contains(
+            "if (ok)",
+            output);
     }
 
     [Fact]
@@ -278,10 +266,9 @@ public sealed class InvertIfRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "if (ok)",
-                output);
+        Assert.Contains(
+            "if (ok)",
+            output);
     }
 
     [Fact]
@@ -307,29 +294,25 @@ public sealed class InvertIfRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "if (Check())",
-                output);
+        Assert.Contains(
+            "if (Check())",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "if (!",
-                output);
+        Assert.DoesNotContain(
+            "if (!",
+            output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new InvertIfRewriter(
             semanticModel)

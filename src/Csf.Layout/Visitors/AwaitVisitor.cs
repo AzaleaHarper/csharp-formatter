@@ -12,16 +12,12 @@ internal static class AwaitVisitor
         AwaitExpressionSyntax awaitExpression)
         => new DocConcat(
             [
-                CommentVisitor
-                    .TokenThen(
-                        $"{awaitExpression
-                            .AwaitKeyword
-                            .Text} ",
-                        awaitExpression
-                            .AwaitKeyword,
-                        ExpressionVisitor
-                            .Build(
-                                awaitExpression
-                                    .Expression)),
+                CommentVisitor.TokenThen(
+                    $"{awaitExpression
+                        .AwaitKeyword
+                        .Text} ",
+                    awaitExpression.AwaitKeyword,
+                    ExpressionVisitor.Build(
+                        awaitExpression.Expression)),
             ]);
 }

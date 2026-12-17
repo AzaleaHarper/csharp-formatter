@@ -155,18 +155,16 @@ public class CommentsAfterOpenersTests
             = Render(
                 statement);
 
-        Assert
-            .True(
-                output
-                    .Contains(
-                        expected,
-                        StringComparison.Ordinal),
-                $"{because}:\n{output}");
+        Assert.True(
+            output
+                .Contains(
+                    expected,
+                    StringComparison.Ordinal),
+            $"{because}:\n{output}");
 
-        Assert
-            .Equal(
-                1,
-                output.Split("/* c */").Length - 1);
+        Assert.Equal(
+            1,
+            output.Split("/* c */").Length - 1);
     }
 
     [Theory]
@@ -207,18 +205,16 @@ public class CommentsAfterOpenersTests
             = Render(
                 statement);
 
-        Assert
-            .True(
-                output
-                    .Contains(
-                        expected,
-                        StringComparison.Ordinal),
-                $"{because}:\n{output}");
+        Assert.True(
+            output
+                .Contains(
+                    expected,
+                    StringComparison.Ordinal),
+            $"{because}:\n{output}");
 
-        Assert
-            .Equal(
-                1,
-                output.Split("// c").Length - 1);
+        Assert.Equal(
+            1,
+            output.Split("// c").Length - 1);
     }
 
     [Theory]
@@ -255,28 +251,26 @@ public class CommentsAfterOpenersTests
             = Render(
                 statement);
 
-        Assert
-            .True(
-                output
-                    .Contains(
-                        expected,
-                        StringComparison.Ordinal),
-                $"{because}:\n{output}");
+        Assert.True(
+            output
+                .Contains(
+                    expected,
+                    StringComparison.Ordinal),
+            $"{because}:\n{output}");
     }
 
     private string Render(
         string statement)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        "using System;\n"
-                            + "using System.Threading.Tasks;\n\n"
-                            + "public class C\n{\n"
-                            + "    public int P { get; set; }\n\n"
-                            + "    public C F(int x = 0) => this;\n\n"
-                            + "    public async Task M(object o, "
-                            + "int a, bool b, C c, Task t)\n    {\n"
-                            + $"        {statement}\n"
-                            + "    }\n}\n"));
+                CSharpDocBuilder.BuildFromSource(
+                    "using System;\n"
+                        + "using System.Threading.Tasks;\n\n"
+                        + "public class C\n{\n"
+                        + "    public int P { get; set; }\n\n"
+                        + "    public C F(int x = 0) => this;\n\n"
+                        + "    public async Task M(object o, "
+                        + "int a, bool b, C c, Task t)\n    {\n"
+                        + $"        {statement}\n"
+                        + "    }\n}\n"));
 }

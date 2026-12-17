@@ -17,9 +17,7 @@ public sealed class ProjectLoaderSccTests
         // the regression guard that the SCC code never falsely groups acyclic projects.
         Dictionary<string, List<string>> outEdges
             = new(
-                System
-                    .StringComparer
-                    .Ordinal)
+                System.StringComparer.Ordinal)
             {
                 ["A"] =
                 [
@@ -37,28 +35,23 @@ public sealed class ProjectLoaderSccTests
             };
 
         var components
-            = ProjectLoader
-                .StronglyConnectedComponents(
-                    [
-                        "A",
-                        "B",
-                        "C",
-                        "D"
-                    ],
-                    outEdges);
+            = ProjectLoader.StronglyConnectedComponents(
+                [
+                    "A",
+                    "B",
+                    "C",
+                    "D"
+                ],
+                outEdges);
 
-        Assert
-            .Equal(
-                4,
-                components
-                    .Count);
+        Assert.Equal(
+            4,
+            components.Count);
 
-        Assert
-            .All(
-                components,
-                component => Assert
-                    .Single(
-                        component));
+        Assert.All(
+            components,
+            component => Assert.Single(
+                component));
     }
 
     [Fact]
@@ -68,9 +61,7 @@ public sealed class ProjectLoaderSccTests
         // three members form ONE component; D stays its own singleton.
         Dictionary<string, List<string>> outEdges
             = new(
-                System
-                    .StringComparer
-                    .Ordinal)
+                System.StringComparer.Ordinal)
             {
                 ["A"] =
                 [
@@ -91,37 +82,32 @@ public sealed class ProjectLoaderSccTests
             };
 
         var components
-            = ProjectLoader
-                .StronglyConnectedComponents(
-                    [
-                        "A",
-                        "B",
-                        "C",
-                        "D"
-                    ],
-                    outEdges);
-
-        Assert
-            .Equal(
+            = ProjectLoader.StronglyConnectedComponents(
                 [
                     "A",
                     "B",
-                    "C"
+                    "C",
+                    "D"
                 ],
-                ComponentContaining(
-                    components,
-                    "A")
-                    .OrderBy(
-                        node => node,
-                        System
-                            .StringComparer
-                            .Ordinal));
+                outEdges);
 
-        Assert
-            .Single(
-                ComponentContaining(
-                    components,
-                    "D"));
+        Assert.Equal(
+            [
+                "A",
+                "B",
+                "C"
+            ],
+            ComponentContaining(
+                components,
+                "A")
+                .OrderBy(
+                    node => node,
+                    System.StringComparer.Ordinal));
+
+        Assert.Single(
+            ComponentContaining(
+                components,
+                "D"));
     }
 
     [Fact]
@@ -131,9 +117,7 @@ public sealed class ProjectLoaderSccTests
         // C is its own singleton. Mirrors the WithTwoProjectCycle integration fixture.
         Dictionary<string, List<string>> outEdges
             = new(
-                System
-                    .StringComparer
-                    .Ordinal)
+                System.StringComparer.Ordinal)
             {
                 ["A"] =
                 [
@@ -147,35 +131,30 @@ public sealed class ProjectLoaderSccTests
             };
 
         var components
-            = ProjectLoader
-                .StronglyConnectedComponents(
-                    [
-                        "A",
-                        "B",
-                        "C"
-                    ],
-                    outEdges);
-
-        Assert
-            .Equal(
+            = ProjectLoader.StronglyConnectedComponents(
                 [
                     "A",
-                    "B"
+                    "B",
+                    "C"
                 ],
-                ComponentContaining(
-                    components,
-                    "A")
-                    .OrderBy(
-                        node => node,
-                        System
-                            .StringComparer
-                            .Ordinal));
+                outEdges);
 
-        Assert
-            .Single(
-                ComponentContaining(
-                    components,
-                    "C"));
+        Assert.Equal(
+            [
+                "A",
+                "B"
+            ],
+            ComponentContaining(
+                components,
+                "A")
+                .OrderBy(
+                    node => node,
+                    System.StringComparer.Ordinal));
+
+        Assert.Single(
+            ComponentContaining(
+                components,
+                "C"));
     }
 
     // The component that contains <paramref name="node"/> (exactly one does — components
@@ -197,9 +176,7 @@ public sealed class ProjectLoaderSccTests
         // reverse-topological order CondensationLevels relies on being able to re-level.
         Dictionary<string, List<string>> outEdges
             = new(
-                System
-                    .StringComparer
-                    .Ordinal)
+                System.StringComparer.Ordinal)
             {
                 ["A"] =
                 [
@@ -213,25 +190,23 @@ public sealed class ProjectLoaderSccTests
             };
 
         var components
-            = ProjectLoader
-                .StronglyConnectedComponents(
-                    [
-                        "A",
-                        "B",
-                        "C"
-                    ],
-                    outEdges);
-
-        Assert
-            .Equal(
+            = ProjectLoader.StronglyConnectedComponents(
                 [
-                    "C",
+                    "A",
                     "B",
-                    "A"
+                    "C"
                 ],
-                components
-                    .Select(
-                        component => component
-                            .Single()));
+                outEdges);
+
+        Assert.Equal(
+            [
+                "C",
+                "B",
+                "A"
+            ],
+            components
+                .Select(
+                    component => component
+                        .Single()));
     }
 }

@@ -16,25 +16,19 @@ internal static class IndexerVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        indexer),
-                AttributeVisitor
-                    .Build(
-                        indexer
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    indexer),
+                AttributeVisitor.Build(
+                    indexer.AttributeLists),
                 new DocText(
                     HeaderText(
                         indexer)),
-                ParameterListVisitor
-                    .Build(
-                        indexer
-                            .ParameterList),
+                ParameterListVisitor.Build(
+                    indexer.ParameterList),
                 BuildBody(
                     indexer),
-                CommentVisitor
-                    .BuildTrailing(
-                        indexer),
+                CommentVisitor.BuildTrailing(
+                    indexer),
             ]);
     }
 
@@ -44,27 +38,21 @@ internal static class IndexerVisitor
         var modifiers
             = indexer.Modifiers.Count == 0
                 ? ""
-                : string
-                    .Join(
-                        " ",
-                        indexer
-                            .Modifiers
-                            .Select(
-                                m => m
-                                    .ValueText))
+                : string.Join(
+                    " ",
+                    indexer
+                        .Modifiers
+                        .Select(
+                            m => m.ValueText))
                     + """ """;
 
         var type
-            = TypeReferenceVisitor
-                .Render(
-                    indexer
-                        .Type);
+            = TypeReferenceVisitor.Render(
+                indexer.Type);
 
         var explicitInterface
-            = ExplicitInterfaceVisitor
-                .Render(
-                    indexer
-                        .ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor.Render(
+                indexer.ExplicitInterfaceSpecifier);
 
         return $"{modifiers}{type} {explicitInterface}this";
     }
@@ -75,27 +63,21 @@ internal static class IndexerVisitor
         if (HasExpressionBody(
             indexer))
         {
-            return ExpressionBodyDoc
-                .IndentedArrowLine(
-                    indexer
-                        .ExpressionBody!);
+            return ExpressionBodyDoc.IndentedArrowLine(
+                indexer.ExpressionBody!);
         }
 
-        if (indexer
-                .AccessorList is null)
+        if (indexer.AccessorList is null)
         {
             return new DocText(
                 ";");
         }
 
-        return AccessorListVisitor
-            .Build(
-                indexer
-                    .AccessorList);
+        return AccessorListVisitor.Build(
+            indexer.AccessorList);
     }
 
     private static bool HasExpressionBody(
         IndexerDeclarationSyntax indexer)
-        => indexer
-            .ExpressionBody is not null;
+        => indexer.ExpressionBody is not null;
 }

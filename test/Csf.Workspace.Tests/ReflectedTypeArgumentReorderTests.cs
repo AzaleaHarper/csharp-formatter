@@ -57,18 +57,15 @@ public sealed class ReflectedTypeArgumentReorderTests
                 """,
                 warnings);
 
-        Assert
-            .Contains(
-                "InvokeAsync(string configuration, object context)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(string configuration, object context)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "hands 'Gate'",
-                Assert
-                    .Single(
-                        warnings)
-                    .Message);
+        Assert.Contains(
+            "hands 'Gate'",
+            Assert.Single(
+                warnings)
+                .Message);
     }
 
     [Fact]
@@ -90,10 +87,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     }
                     """);
 
-        Assert
-            .Contains(
-                "Point(int y, int x)",
-                output[0]);
+        Assert.Contains(
+            "Point(int y, int x)",
+            output[0]);
     }
 
     [Fact]
@@ -109,10 +105,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(object context, string configuration)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(object context, string configuration)",
+            output[0]);
     }
 
     [Fact]
@@ -129,10 +124,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     }
                     """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(string configuration, object context)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(string configuration, object context)",
+            output[0]);
     }
 
     [Fact]
@@ -154,10 +148,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     }
                     """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(object context, string configuration)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(object context, string configuration)",
+            output[0]);
     }
 
     [Fact]
@@ -179,10 +172,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     }
                     """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(object context, string configuration)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(object context, string configuration)",
+            output[0]);
     }
 
     [Fact]
@@ -210,10 +202,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(object context, string configuration)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(object context, string configuration)",
+            output[0]);
     }
 
     [Fact]
@@ -230,10 +221,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     }
                     """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(object context, string configuration)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(object context, string configuration)",
+            output[0]);
     }
 
     [Fact]
@@ -255,36 +245,32 @@ public sealed class ReflectedTypeArgumentReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(object context, string configuration)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(object context, string configuration)",
+            output[0]);
     }
 
     [Fact]
     public void A_Type_Another_Project_Hands_To_A_Marked_Generic_Keeps_Its_Order()
     {
-        Assert
-            .True(
-                PlanAcrossProjects(
-                    Marked("PublicMethods") + """
+        Assert.True(
+            PlanAcrossProjects(
+                Marked("PublicMethods") + """
 
                         public static class Startup
                         {
                             public static void Build() => Pipeline.Use<Gate>();
                         }
-                        """)
-                    .IsEmpty,
-                "Gate.InvokeAsync must keep its order");
+                        """).IsEmpty,
+            "Gate.InvokeAsync must keep its order");
     }
 
     [Fact]
     public void A_Type_Another_Project_Hands_To_An_Unmarked_Generic_Is_Reordered()
     {
-        Assert
-            .False(
-                PlanAcrossProjects(
-                    """
+        Assert.False(
+            PlanAcrossProjects(
+                """
                     public static class Pipeline
                     {
                         public static void Use<T>() { }
@@ -294,9 +280,8 @@ public sealed class ReflectedTypeArgumentReorderTests
                     {
                         public static void Build() => Pipeline.Use<Gate>();
                     }
-                    """)
-                    .IsEmpty,
-                "Gate.InvokeAsync must be reordered");
+                    """).IsEmpty,
+            "Gate.InvokeAsync must be reordered");
     }
 
     // Lib declares Gate; App, which references Lib, is the other project. App's text spells no
@@ -305,59 +290,50 @@ public sealed class ReflectedTypeArgumentReorderTests
         string appSource)
     {
         var libCompilation
-            = CSharpCompilation
-                .Create(
-                    "Lib",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                Gate,
-                                path: "/repo/Lib/Gate.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        Gate,
+                        path: "/repo/Lib/Gate.cs")
+                ],
+                FileSetCompilation.Create(
+                    [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var appCompilation
-            = CSharpCompilation
-                .Create(
-                    "App",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                appSource,
-                                path: "/repo/App/Startup.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References
-                        .Append(
-                            libCompilation
-                                .ToMetadataReference()),
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        return WholeSetReorderPlanBuilder
-            .Build(
+            = CSharpCompilation.Create(
+                "App",
                 [
-                    ProjectCompilationFactory
-                        .Of(
-                            libCompilation,
-                            "/repo/Lib/Lib.csproj",
-                            new TargetFramework(
-                                "net9.0")),
-                    ProjectCompilationFactory
-                        .Of(
-                            appCompilation,
-                            "/repo/App/App.csproj",
-                            new TargetFramework(
-                                "net9.0"))
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App/Startup.cs")
                 ],
-                []);
+                FileSetCompilation.Create(
+                    [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        return WholeSetReorderPlanBuilder.Build(
+            [
+                ProjectCompilationFactory.Of(
+                    libCompilation,
+                    "/repo/Lib/Lib.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    appCompilation,
+                    "/repo/App/App.csproj",
+                    new TargetFramework(
+                        "net9.0"))
+            ],
+            []);
     }
 
     [Fact]
@@ -375,10 +351,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(string configuration, object context)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(string configuration, object context)",
+            output[0]);
     }
 
     [Fact]
@@ -399,10 +374,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(string configuration, object context)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(string configuration, object context)",
+            output[0]);
     }
 
     [Fact]
@@ -424,10 +398,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     }
                     """);
 
-        Assert
-            .Contains(
-                "this[string row, int column]",
-                output[0]);
+        Assert.Contains(
+            "this[string row, int column]",
+            output[0]);
     }
 
     private static string[] Reordered(
@@ -442,20 +415,18 @@ public sealed class ReflectedTypeArgumentReorderTests
         string first,
         string second,
         ICollection<InactiveCodeWarning>? warnings)
-        => WholeSetParameterReorder
-            .Run(
-                [
-                    new WholeSetParameterReorder.FileText(
-                        "first.cs",
-                        first),
-                    new WholeSetParameterReorder.FileText(
-                        "second.cs",
-                        second),
-                ],
-                warnings)
+        => WholeSetParameterReorder.Run(
+            [
+                new WholeSetParameterReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetParameterReorder.FileText(
+                    "second.cs",
+                    second),
+            ],
+            warnings)
             .Select(
-                file => file
-                    .Source)
+                file => file.Source)
             .ToArray();
 
     // The Pipeline class with its Use<T> marked for the given DynamicallyAccessedMemberTypes.

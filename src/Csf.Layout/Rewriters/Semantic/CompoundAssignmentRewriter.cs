@@ -104,9 +104,8 @@ public sealed class CompoundAssignmentRewriter
     public CompoundAssignmentRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -129,8 +128,7 @@ public sealed class CompoundAssignmentRewriter
 
         return BuildCompoundAssignment(
             assignmentExpressionSyntax,
-            (BinaryExpressionSyntax)assignmentExpressionSyntax
-                .Right);
+            (BinaryExpressionSyntax)assignmentExpressionSyntax.Right);
     }
 
     private bool IsFoldable(
@@ -149,8 +147,7 @@ public sealed class CompoundAssignmentRewriter
             return false;
         }
 
-        if (assignment
-                .Right is not BinaryExpressionSyntax binary)
+        if (assignment.Right is not BinaryExpressionSyntax binary)
         {
             return false;
         }
@@ -164,17 +161,14 @@ public sealed class CompoundAssignmentRewriter
         }
 
         if (!IsSideEffectFreeTarget(
-            binary
-                .Left))
+            binary.Left))
         {
             return false;
         }
 
         if (!TargetsSameSymbol(
-            assignment
-                .Left,
-            binary
-                .Left))
+            assignment.Left,
+            binary.Left))
         {
             return false;
         }
@@ -210,15 +204,13 @@ public sealed class CompoundAssignmentRewriter
             return false;
         }
 
-        if (memberAccess
-                .Name is not IdentifierNameSyntax)
+        if (memberAccess.Name is not IdentifierNameSyntax)
         {
             return false;
         }
 
         return IsSideEffectFreeTarget(
-            memberAccess
-                .Expression);
+            memberAccess.Expression);
     }
 
     private bool TargetsSameSymbol(
@@ -243,11 +235,9 @@ public sealed class CompoundAssignmentRewriter
             return false;
         }
 
-        return SymbolEqualityComparer
-            .Default
-            .Equals(
-                assignmentSymbol,
-                binarySymbol);
+        return SymbolEqualityComparer.Default.Equals(
+            assignmentSymbol,
+            binarySymbol);
     }
 
     // A compound form that does not bind (ambiguous, say) proves nothing and is not folded.
@@ -257,8 +247,8 @@ public sealed class CompoundAssignmentRewriter
     {
         var compoundAssignment
             = AssignmentExpression(
-                CompoundByBinary[binary.Kind()]
-                    .Expression,
+                CompoundByBinary[binary
+                    .Kind()].Expression,
                 assignment
                     .Left
                     .WithoutTrivia(),
@@ -269,8 +259,7 @@ public sealed class CompoundAssignmentRewriter
         var iSymbol
             = _model
                 .GetSpeculativeSymbolInfo(
-                    assignment
-                        .SpanStart,
+                    assignment.SpanStart,
                     compoundAssignment,
                     SpeculativeBindingOption.BindAsExpression)
                 .Symbol;
@@ -288,8 +277,7 @@ public sealed class CompoundAssignmentRewriter
         } method
             && UserDefinedCompoundOperatorNames
                 .Contains(
-                    method
-                        .Name);
+                    method.Name);
 
     private static AssignmentExpressionSyntax BuildCompoundAssignment(
         AssignmentExpressionSyntax assignment,
@@ -298,7 +286,8 @@ public sealed class CompoundAssignmentRewriter
         var (
             expressionKind,
             operatorTokenKind)
-            = CompoundByBinary[binary.Kind()];
+            = CompoundByBinary[binary
+                .Kind()];
 
         // The assignment's outer trivia is reattached so comments and blank lines around the
         // statement survive.

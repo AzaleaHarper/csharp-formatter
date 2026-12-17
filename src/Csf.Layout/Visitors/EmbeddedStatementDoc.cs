@@ -21,9 +21,8 @@ internal static class EmbeddedStatementDoc
     {
         if (body is BlockSyntax block)
         {
-            return BlockVisitor
-                .Build(
-                    block);
+            return BlockVisitor.Build(
+                block);
         }
 
         // BlockVisitor.Build emits the leading hard line for a braced body; a bare body
@@ -34,9 +33,8 @@ internal static class EmbeddedStatementDoc
                 [
                     new DocLine(
                         LineMode.Hard),
-                    BlockVisitor
-                        .BuildEmbedded(
-                            body),
+                    BlockVisitor.BuildEmbedded(
+                        body),
                 ]));
     }
 }

@@ -97,9 +97,8 @@ internal static class ChainChop
         // The receiver is built only once the chain is known to chop: the caller's inline
         // form builds it itself otherwise.
         return new ChainLayout(
-            ExpressionVisitor
-                .Build(
-                    expressionSyntax),
+            ExpressionVisitor.Build(
+                expressionSyntax),
             segments);
     }
 
@@ -120,13 +119,11 @@ internal static class ChainChop
                     invokedMember))
         {
             inner
-                = invokedMember
-                    .Expression;
+                = invokedMember.Expression;
 
             segment
                 = SegmentFrom(
-                    invocation
-                        .ArgumentList,
+                    invocation.ArgumentList,
                     core,
                     expression,
                     invokedMember,
@@ -140,8 +137,7 @@ internal static class ChainChop
                 memberAccess))
         {
             inner
-                = memberAccess
-                    .Expression;
+                = memberAccess.Expression;
 
             segment
                 = SegmentFrom(
@@ -176,19 +172,17 @@ internal static class ChainChop
                 case ElementAccessExpressionSyntax elementAccess:
                 {
                     expression
-                        = elementAccess
-                            .Expression;
+                        = elementAccess.Expression;
 
                     continue;
                 }
                 case PostfixUnaryExpressionSyntax
-                {
-                    RawKind: (int)SyntaxKind.SuppressNullableWarningExpression
-                } suppression:
+                    {
+                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression
+                    } suppression:
                 {
                     expression
-                        = suppression
-                            .Operand;
+                        = suppression.Operand;
 
                     continue;
                 }
@@ -204,10 +198,8 @@ internal static class ChainChop
     // is left to MemberAccessVisitor, which lays it out token by token.
     private static bool LineCommentAfterDot(
         MemberAccessExpressionSyntax memberAccess)
-        => CommentVisitor
-            .HasSameLineTrailingLineComment(
-                memberAccess
-                    .OperatorToken);
+        => CommentVisitor.HasSameLineTrailingLineComment(
+            memberAccess.OperatorToken);
 
     private static ChainSegment SegmentFrom(
         ArgumentListSyntax? argumentList,
@@ -217,34 +209,33 @@ internal static class ChainChop
         ExpressionSyntax receiver)
     {
         var chops
-            = ReceiverClassifier
-                .ReceiverChops(
-                    receiver);
+            = ReceiverClassifier.ReceiverChops(
+                receiver);
 
         return new(
             ArgumentList: argumentList,
             Chops: chops,
-            LeadingComment: CommentVisitor
-                .BuildLeading(
-                    memberAccess
-                        .OperatorToken),
+            LeadingComment: CommentVisitor.BuildLeading(
+                memberAccess.OperatorToken),
             // A link's type arguments stay on its line, however long.
-            NameText: SimpleNameRendering
-                .TextWithoutTrivia(
-                    memberAccess
-                        .Name),
+            NameText: SimpleNameRendering.TextWithoutTrivia(
+                memberAccess.Name),
             OperatorText: DotText(
-                memberAccess
-                    .OperatorToken),
+                memberAccess.OperatorToken),
             Postfixes: PostfixesOf(
                 chops,
                 core,
                 expression),
-            TrailingComment: CommentVisitor
-                .BuildTrailing(
-                    expression
-                        .GetLastToken()));
+            TrailingComment: CommentVisitor.BuildTrailing(
+                expression
+                    .GetLastToken()));
     }
+
+    // A segment is text, so the block comments after its dot (`./* why */ Name`) must be
+    // carried in the text.
+    private static string DotText(
+        SyntaxToken dot)
+        => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
 
     // The indexes and `!` between `core` and the segment's end, innermost first. The cast
     // throws rather than loops should CoreOf and this walk ever disagree.
@@ -268,18 +259,13 @@ internal static class ChainChop
                 docList
                     .Add(
                         afterChoppedLink
-                            ? ElementAccessVisitor
-                                .BuildBracketsAfterChoppedLink(
-                                    elementAccess
-                                        .ArgumentList)
-                            : ElementAccessVisitor
-                                .BuildBrackets(
-                                    elementAccess
-                                        .ArgumentList));
+                            ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(
+                                elementAccess.ArgumentList)
+                            : ElementAccessVisitor.BuildBrackets(
+                                elementAccess.ArgumentList));
 
                 expression
-                    = elementAccess
-                        .Expression;
+                    = elementAccess.Expression;
             }
             else
             {
@@ -294,8 +280,7 @@ internal static class ChainChop
                                 .Text));
 
                 expression
-                    = suppression
-                        .Operand;
+                    = suppression.Operand;
             }
         }
 
@@ -306,19 +291,12 @@ internal static class ChainChop
             docList);
     }
 
-    // A segment is text, so the block comments after its dot (`./* why */ Name`) must be
-    // carried in the text.
-    private static string DotText(
-        SyntaxToken dot)
-        => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
-
     private static bool AnySegmentChops(
         List<ChainSegment> segments)
     {
         foreach (var segment in segments)
         {
-            if (segment
-                .Chops)
+            if (segment.Chops)
             {
                 return true;
             }
@@ -334,12 +312,10 @@ internal static class ChainChop
             = new(
                 chainLayout.Segments.Count + 1)
             {
-                chainLayout
-                    .Receiver,
+                chainLayout.Receiver,
             };
 
-        foreach (var segment in chainLayout
-            .Segments)
+        foreach (var segment in chainLayout.Segments)
         {
             docList
                 .Add(
@@ -353,8 +329,7 @@ internal static class ChainChop
 
     private static DocConcat BuildChainSegment(
         ChainSegment chainSegment)
-        => chainSegment
-            .Chops
+        => chainSegment.Chops
             ? BuildChoppingSegment(
                 chainSegment)
             : BuildInlineSegment(
@@ -367,18 +342,15 @@ internal static class ChainChop
         => new DocConcat(
             [
                 DocLine.Hard,
-                chainSegment
-                    .LeadingComment,
+                chainSegment.LeadingComment,
                 LinkText(
                     ChainDotIndentText,
                     chainSegment),
                 LinkArguments(
                     ChainDotIndentText,
                     chainSegment),
-                chainSegment
-                    .Postfixes,
-                chainSegment
-                    .TrailingComment,
+                chainSegment.Postfixes,
+                chainSegment.TrailingComment,
             ]);
 
     private static DocConcat BuildInlineSegment(
@@ -386,18 +358,15 @@ internal static class ChainChop
         // The segment did not break, so its argument list chops at the ordinary indent.
         => new DocConcat(
             [
-                chainSegment
-                    .LeadingComment,
+                chainSegment.LeadingComment,
                 LinkText(
                     "",
                     chainSegment),
                 LinkArguments(
                     "",
                     chainSegment),
-                chainSegment
-                    .Postfixes,
-                chainSegment
-                    .TrailingComment,
+                chainSegment.Postfixes,
+                chainSegment.TrailingComment,
             ]);
 
     private static DocText LinkText(
@@ -409,14 +378,11 @@ internal static class ChainChop
     private static Doc LinkArguments(
         string prefix,
         ChainSegment chainSegment)
-        => chainSegment
-            .ArgumentList is null
+        => chainSegment.ArgumentList is null
             ? DocEmpty.Instance
-            : ArgumentListVisitor
-                .Build(
-                    chainSegment
-                        .ArgumentList,
-                    prefix);
+            : ArgumentListVisitor.Build(
+                chainSegment.ArgumentList,
+                prefix);
 
     private readonly record struct ChainLayout(
         Doc Receiver,

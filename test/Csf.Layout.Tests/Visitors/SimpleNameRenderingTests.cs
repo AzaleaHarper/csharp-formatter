@@ -25,16 +25,13 @@ public sealed class SimpleNameRenderingTests
         // the source to round-trip (otherwise the identifier becomes the `class` keyword,
         // which the parser rejects). SyntaxToken.Text keeps the `@`; ValueText strips it.
         var identifierNameSyntax
-            = (IdentifierNameSyntax)SyntaxFactory
-                .ParseName(
-                    "@class");
+            = (IdentifierNameSyntax)SyntaxFactory.ParseName(
+                "@class");
 
-        Assert
-            .Equal(
-                "@class",
-                SimpleNameRendering
-                    .TextWithoutTrivia(
-                        identifierNameSyntax));
+        Assert.Equal(
+            "@class",
+            SimpleNameRendering.TextWithoutTrivia(
+                identifierNameSyntax));
     }
 
     [Fact]
@@ -44,16 +41,13 @@ public sealed class SimpleNameRenderingTests
         // type-argument subtree which must render through NormalizeWhitespace; the helper
         // must take that path for correctness.
         var genericNameSyntax
-            = (GenericNameSyntax)SyntaxFactory
-                .ParseName(
-                    "List<int>");
+            = (GenericNameSyntax)SyntaxFactory.ParseName(
+                "List<int>");
 
-        Assert
-            .Equal(
-                "List<int>",
-                SimpleNameRendering
-                    .TextWithoutTrivia(
-                        genericNameSyntax));
+        Assert.Equal(
+            "List<int>",
+            SimpleNameRendering.TextWithoutTrivia(
+                genericNameSyntax));
     }
 
     [Fact]
@@ -62,31 +56,25 @@ public sealed class SimpleNameRenderingTests
         // Confirms the fall-back path handles arbitrary type-argument nesting (the
         // case the fast path can't shortcut).
         var genericNameSyntax
-            = (GenericNameSyntax)SyntaxFactory
-                .ParseName(
-                    "Dictionary<string, List<int>>");
+            = (GenericNameSyntax)SyntaxFactory.ParseName(
+                "Dictionary<string, List<int>>");
 
-        Assert
-            .Equal(
-                "Dictionary<string, List<int>>",
-                SimpleNameRendering
-                    .TextWithoutTrivia(
-                        genericNameSyntax));
+        Assert.Equal(
+            "Dictionary<string, List<int>>",
+            SimpleNameRendering.TextWithoutTrivia(
+                genericNameSyntax));
     }
 
     [Fact]
     public void Plain_Identifier_Returns_Identifier_Text()
     {
         var identifierNameSyntax
-            = (IdentifierNameSyntax)SyntaxFactory
-                .ParseName(
-                    "Foo");
+            = (IdentifierNameSyntax)SyntaxFactory.ParseName(
+                "Foo");
 
-        Assert
-            .Equal(
-                "Foo",
-                SimpleNameRendering
-                    .TextWithoutTrivia(
-                        identifierNameSyntax));
+        Assert.Equal(
+            "Foo",
+            SimpleNameRendering.TextWithoutTrivia(
+                identifierNameSyntax));
     }
 }

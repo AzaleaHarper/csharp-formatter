@@ -58,17 +58,13 @@ public sealed class CrossProjectReferenceReorderTests
                 }
                 """);
 
-        Assert
-            .DoesNotContain(
-                ShapeAreaKey,
-                plan
-                    .FamilyKeys);
+        Assert.DoesNotContain(
+            ShapeAreaKey,
+            plan.FamilyKeys);
 
-        Assert
-            .Contains(
-                BaseAreaKey,
-                plan
-                    .FamilyKeys);
+        Assert.Contains(
+            BaseAreaKey,
+            plan.FamilyKeys);
     }
 
     [Fact]
@@ -85,35 +81,29 @@ public sealed class CrossProjectReferenceReorderTests
                 }
                 """);
 
-        Assert
-            .DoesNotContain(
-                BaseAreaKey,
-                plan
-                    .FamilyKeys);
+        Assert.DoesNotContain(
+            BaseAreaKey,
+            plan.FamilyKeys);
 
-        Assert
-            .Contains(
-                ShapeAreaKey,
-                plan
-                    .FamilyKeys);
+        Assert.Contains(
+            ShapeAreaKey,
+            plan.FamilyKeys);
     }
 
     [Fact]
     public void A_Method_Group_Of_The_Root_In_Another_Project_Keeps_Its_Order()
     {
-        Assert
-            .DoesNotContain(
-                BaseAreaKey,
-                PlanAcrossProjects(
-                    """
+        Assert.DoesNotContain(
+            BaseAreaKey,
+            PlanAcrossProjects(
+                """
                     using System;
 
                     public static class Use
                     {
                         public static readonly Func<int, string, string> Area = new Base().Area;
                     }
-                    """)
-                    .FamilyKeys);
+                    """).FamilyKeys);
     }
 
     [Fact]
@@ -125,17 +115,13 @@ public sealed class CrossProjectReferenceReorderTests
                 public static class Use { }
                 """);
 
-        Assert
-            .Contains(
-                BaseAreaKey,
-                plan
-                    .FamilyKeys);
+        Assert.Contains(
+            BaseAreaKey,
+            plan.FamilyKeys);
 
-        Assert
-            .Contains(
-                ShapeAreaKey,
-                plan
-                    .FamilyKeys);
+        Assert.Contains(
+            ShapeAreaKey,
+            plan.FamilyKeys);
     }
 
     // Lib declares Hierarchy; App, which references Lib, holds the only reference.
@@ -143,58 +129,49 @@ public sealed class CrossProjectReferenceReorderTests
         string appSource)
     {
         var libCompilation
-            = CSharpCompilation
-                .Create(
-                    "Lib",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                Hierarchy,
-                                path: "/repo/Lib/Hierarchy.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        Hierarchy,
+                        path: "/repo/Lib/Hierarchy.cs")
+                ],
+                FileSetCompilation.Create(
+                    [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var appCompilation
-            = CSharpCompilation
-                .Create(
-                    "App",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                appSource,
-                                path: "/repo/App/Use.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References
-                        .Append(
-                            libCompilation
-                                .ToMetadataReference()),
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        return WholeSetReorderPlanBuilder
-            .Build(
+            = CSharpCompilation.Create(
+                "App",
                 [
-                    ProjectCompilationFactory
-                        .Of(
-                            libCompilation,
-                            "/repo/Lib/Lib.csproj",
-                            new TargetFramework(
-                                "net9.0")),
-                    ProjectCompilationFactory
-                        .Of(
-                            appCompilation,
-                            "/repo/App/App.csproj",
-                            new TargetFramework(
-                                "net9.0"))
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App/Use.cs")
                 ],
-                []);
+                FileSetCompilation.Create(
+                    [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        return WholeSetReorderPlanBuilder.Build(
+            [
+                ProjectCompilationFactory.Of(
+                    libCompilation,
+                    "/repo/Lib/Lib.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    appCompilation,
+                    "/repo/App/App.csproj",
+                    new TargetFramework(
+                        "net9.0"))
+            ],
+            []);
     }
 }

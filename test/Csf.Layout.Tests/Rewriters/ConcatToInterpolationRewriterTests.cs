@@ -38,18 +38,16 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 $"class C {{ string F(string x) => \"{escapeInSource}[0m\" + x; }}");
 
-        Assert
-            .Contains(
-                $"$\"{escapeInOutput}[0m{{x}}\"",
-                rewritten);
+        Assert.Contains(
+            $"$\"{escapeInOutput}[0m{{x}}\"",
+            rewritten);
 
         // Ordinal: a culture-aware search treats a control character as ignorable and
         // "finds" it at position 0 of any string.
-        Assert
-            .DoesNotContain(
-                "\u001b",
-                rewritten,
-                StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "\u001b",
+            rewritten,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -67,23 +65,21 @@ public sealed class ConcatToInterpolationRewriterTests
                 .PadLeft(
                     80);
 
-        Assert
-            .False(
-                ledger
-                    .ExcludeMergesPastTheLimit(
-                        $"{line}\n",
-                        80));
+        Assert.False(
+            ledger
+                .ExcludeMergesPastTheLimit(
+                    $"{line}\n",
+                    80));
 
         Rewrite(
             "class C { string F(string a) => \"x \" + a; }",
             ledger);
 
-        Assert
-            .True(
-                ledger
-                    .ExcludeMergesPastTheLimit(
-                        $" {line}\n",
-                        80));
+        Assert.True(
+            ledger
+                .ExcludeMergesPastTheLimit(
+                    $" {line}\n",
+                    80));
     }
 
     [Fact]
@@ -99,22 +95,20 @@ public sealed class ConcatToInterpolationRewriterTests
             "class C { string Name; string F() => \"long \" + this.Name; }",
             ledger);
 
-        Assert
-            .True(
-                ledger
-                    .ExcludeMergesPastTheLimit(
-                        $"    string F() => $\"long {{this.Name}}\";{new string(' ', 70)}\n",
-                        80));
+        Assert.True(
+            ledger
+                .ExcludeMergesPastTheLimit(
+                    $"    string F() => $\"long {{this.Name}}\";{new string(' ', 70)}\n",
+                    80));
 
         var again
             = Rewrite(
                 "class C { string Name; string F()\n        => \"long \"\n            + this\n                .Name; }",
                 ledger);
 
-        Assert
-            .DoesNotContain(
-                "$\"",
-                again);
+        Assert.DoesNotContain(
+            "$\"",
+            again);
     }
 
     [Fact]
@@ -126,10 +120,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string Name; string F() { return \"hi \" + this\n            .Name + \"!\"; } }");
 
-        Assert
-            .Contains(
-                "$\"hi {this.Name}!\"",
-                output);
+        Assert.Contains(
+            "$\"hi {this.Name}!\"",
+            output);
     }
 
     [Fact]
@@ -150,39 +143,34 @@ public sealed class ConcatToInterpolationRewriterTests
             """;
 
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var rewritten
             = new ConcatToInterpolationRewriter(
-                SemanticModelProvider
-                    .ForSingleTree(
-                        syntaxTree))
+                SemanticModelProvider.ForSingleTree(
+                    syntaxTree))
                 .Visit(
                     syntaxTree
                         .GetRoot());
 
-        Assert
-            .Contains(
-                "=> $\"{s}\";",
-                rewritten
-                    .ToFullString());
+        Assert.Contains(
+            "=> $\"{s}\";",
+            rewritten
+                .ToFullString());
 
-        Assert
-            .Contains(
-                "=> $\"{Prefix}x\";",
-                rewritten
-                    .ToFullString());
+        Assert.Contains(
+            "=> $\"{Prefix}x\";",
+            rewritten
+                .ToFullString());
 
-        Assert
-            .DoesNotContain(
-                rewritten
-                    .DescendantTokens(),
-                static token => token
-                    .IsKind(
-                        SyntaxKind.InterpolatedStringTextToken)
-                    && token.Text.Length == 0);
+        Assert.DoesNotContain(
+            rewritten
+                .DescendantTokens(),
+            static token => token
+                .IsKind(
+                    SyntaxKind.InterpolatedStringTextToken)
+                && token.Text.Length == 0);
     }
 
     [Fact]
@@ -196,10 +184,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 """class C { string F(string domain) { return M(("test@" + domain)); } string M(string s) => s; }""");
 
-        Assert
-            .Contains(
-                "M($\"test@{domain}\")",
-                output);
+        Assert.Contains(
+            "M($\"test@{domain}\")",
+            output);
     }
 
     [Fact]
@@ -210,10 +197,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string x) { return \"a\\\"c\\\\d\" + x; } }");
 
-        Assert
-            .Contains(
-                "$\"a\\\"c\\\\d{x}\"",
-                output);
+        Assert.Contains(
+            "$\"a\\\"c\\\\d{x}\"",
+            output);
     }
 
     [Theory]
@@ -326,22 +312,18 @@ public sealed class ConcatToInterpolationRewriterTests
                 .ToArray();
 
         var declarations
-            = string
-                .Join(
-                    ", ",
-                    values
-                        .Split(
-                            ';')
-                        .Select(
-                            (
-                                value,
-                                index) => $"{names[index]} = {value.Trim()}"));
+            = string.Join(
+                ", ",
+                values
+                    .Split(
+                        ';')
+                    .Select(
+                        (value, index) => $"{names[index]} = {value.Trim()}"));
 
         var chain
-            = string
-                .Join(
-                    " + \"|\" + ",
-                    names);
+            = string.Join(
+                " + \"|\" + ",
+                names);
 
         var source
             = InGermanCulture(
@@ -351,19 +333,15 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        source),
-                Executed
-                    .Run(
-                        rewritten));
+        Assert.Equal(
+            Executed.Run(
+                source),
+            Executed.Run(
+                rewritten));
 
-        Assert
-            .Contains(
-                "return $\"x{v0}",
-                rewritten);
+        Assert.Contains(
+            "return $\"x{v0}",
+            rewritten);
     }
 
     [Fact]
@@ -374,20 +352,16 @@ public sealed class ConcatToInterpolationRewriterTests
             = InGermanCulture(
                 """double fraction = -1234.5; DateTime moment = new DateTime(2024, 3, 5, 14, 7, 9); return "x" + fraction + "|" + moment;""");
 
-        Assert
-            .Equal(
-                "x-1234,5|05.03.2024 14:07:09",
-                Executed
-                    .Run(
-                        source));
+        Assert.Equal(
+            "x-1234,5|05.03.2024 14:07:09",
+            Executed.Run(
+                source));
 
-        Assert
-            .Equal(
-                "x-1234,5|05.03.2024 14:07:09",
-                Executed
-                    .Run(
-                        Rewrite(
-                            source)));
+        Assert.Equal(
+            "x-1234,5|05.03.2024 14:07:09",
+            Executed.Run(
+                Rewrite(
+                    source)));
     }
 
     // A probe whose body runs in the de-DE culture, put back afterwards, with a flags enum,
@@ -443,55 +417,48 @@ public sealed class ConcatToInterpolationRewriterTests
                 source,
                 ledger);
 
-        Assert
-            .Contains(
-                "$\"long {a}\"",
-                merged);
+        Assert.Contains(
+            "$\"long {a}\"",
+            merged);
 
         var rendered
             = $"        var x = $\"long {{a}}\";{new string(' ', 60)}\n        var y = $\"short {{b}}\";\n";
 
-        Assert
-            .True(
-                ledger
-                    .ExcludeMergesPastTheLimit(
-                        rendered,
-                        80));
+        Assert.True(
+            ledger
+                .ExcludeMergesPastTheLimit(
+                    rendered,
+                    80));
 
-        Assert
-            .True(
-                ledger
-                    .IsExcluded(
-                        "$\"long {a}\""));
+        Assert.True(
+            ledger
+                .IsExcluded(
+                    "$\"long {a}\""));
 
-        Assert
-            .False(
-                ledger
-                    .IsExcluded(
-                        "$\"short {b}\""));
+        Assert.False(
+            ledger
+                .IsExcluded(
+                    "$\"short {b}\""));
 
         var again
             = Rewrite(
                 source,
                 ledger);
 
-        Assert
-            .Contains(
-                "\"long \" + a",
-                again);
+        Assert.Contains(
+            "\"long \" + a",
+            again);
 
-        Assert
-            .Contains(
-                "$\"short {b}\"",
-                again);
+        Assert.Contains(
+            "$\"short {b}\"",
+            again);
 
         // Nothing more past the limit: the pass is done.
-        Assert
-            .False(
-                ledger
-                    .ExcludeMergesPastTheLimit(
-                        "        var y = $\"short {b}\";\n",
-                        80));
+        Assert.False(
+            ledger
+                .ExcludeMergesPastTheLimit(
+                    "        var y = $\"short {b}\";\n",
+                    80));
     }
 
     [Fact]
@@ -501,10 +468,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string Name; string F() { return \"hi \" + this // note\n            .Name; } }");
 
-        Assert
-            .Contains(
-                "\"hi \" + this // note",
-                output);
+        Assert.Contains(
+            "\"hi \" + this // note",
+            output);
     }
 
     [Theory]
@@ -575,24 +541,19 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Equal(
-                "xplain",
-                Executed
-                    .Run(
-                        source));
+        Assert.Equal(
+            "xplain",
+            Executed.Run(
+                source));
 
-        Assert
-            .Equal(
-                "xplain",
-                Executed
-                    .Run(
-                        rewritten));
+        Assert.Equal(
+            "xplain",
+            Executed.Run(
+                rewritten));
 
-        Assert
-            .Contains(
-                kept,
-                rewritten);
+        Assert.Contains(
+            kept,
+            rewritten);
     }
 
     [Fact]
@@ -604,10 +565,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 """class C { string F(string domain) { return M(($"test@{domain}")); } string M(string s) => s; }""");
 
-        Assert
-            .Contains(
-                "M(($\"test@{domain}\"))",
-                output);
+        Assert.Contains(
+            "M(($\"test@{domain}\"))",
+            output);
     }
 
     [Theory]
@@ -624,10 +584,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 $"class C {{ string F(string count) {{ return {chain}; }} }}");
 
-        Assert
-            .Contains(
-                $"return {chain};",
-                output);
+        Assert.Contains(
+            $"return {chain};",
+            output);
     }
 
     [Fact]
@@ -642,15 +601,13 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { const string S = \"a\" + \"b\" + \"c\"; }");
 
-        Assert
-            .DoesNotContain(
-                "$\"",
-                output);
+        Assert.DoesNotContain(
+            "$\"",
+            output);
 
-        Assert
-            .Contains(
-                "\"a\" + \"b\" + \"c\"",
-                output);
+        Assert.Contains(
+            "\"a\" + \"b\" + \"c\"",
+            output);
     }
 
     [Fact]
@@ -661,10 +618,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string x) { return \"hi \" + $\"{x}\"; } }");
 
-        Assert
-            .DoesNotContain(
-                "$\"hi ",
-                output);
+        Assert.DoesNotContain(
+            "$\"hi ",
+            output);
     }
 
     [Fact]
@@ -675,20 +631,18 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { int F() { return 'a' + 'b'; } }");
 
-        Assert
-            .DoesNotContain(
-                "$\"",
-                output);
+        Assert.DoesNotContain(
+            "$\"",
+            output);
     }
 
     [Fact]
     public void Leaves_Integer_Addition_Alone()
     {
-        Assert
-            .Contains(
-                "a + b",
-                Rewrite(
-                    "class C { int F(int a, int b) { return a + b; } }"));
+        Assert.Contains(
+            "a + b",
+            Rewrite(
+                "class C { int F(int a, int b) { return a + b; } }"));
     }
 
     [Fact]
@@ -700,15 +654,13 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 """class C { string G() { return "y"; } string F() { return "hi " + G(); } }""");
 
-        Assert
-            .Contains(
-                "\"hi \" + G()",
-                output);
+        Assert.Contains(
+            "\"hi \" + G()",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "$\"",
-                output);
+        Assert.DoesNotContain(
+            "$\"",
+            output);
     }
 
     [Fact]
@@ -719,10 +671,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { void F(string x) { x += \"!\"; } }");
 
-        Assert
-            .Contains(
-                "x += \"!\"",
-                output);
+        Assert.Contains(
+            "x += \"!\"",
+            output);
     }
 
     [Fact]
@@ -735,21 +686,19 @@ public sealed class ConcatToInterpolationRewriterTests
             "class C { string F(string a) => \"x \" + a; }",
             ledger);
 
-        Assert
-            .False(
-                ledger
-                    .ExcludeMergesPastTheLimit(
-                        "    $\"x {a}\";\n",
-                        80));
+        Assert.False(
+            ledger
+                .ExcludeMergesPastTheLimit(
+                    "    $\"x {a}\";\n",
+                    80));
 
         // The merge was measured and fit: a later check with no merge since has nothing to
         // measure, however long the line now is.
-        Assert
-            .False(
-                ledger
-                    .ExcludeMergesPastTheLimit(
-                        $"{new string(' ', 80)}$\"x {{a}}\";\n",
-                        80));
+        Assert.False(
+            ledger
+                .ExcludeMergesPastTheLimit(
+                    $"{new string(' ', 80)}$\"x {{a}}\";\n",
+                    80));
     }
 
     [Fact]
@@ -760,10 +709,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F() { return \"x\" + 'a'; } }");
 
-        Assert
-            .Contains(
-                "$\"x{'a'}\"",
-                output);
+        Assert.Contains(
+            "$\"x{'a'}\"",
+            output);
     }
 
     [Fact]
@@ -773,10 +721,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 """class C { string Name; string F() { return "hi " + this.Name; } }""");
 
-        Assert
-            .Contains(
-                "$\"hi {this.Name}\"",
-                output);
+        Assert.Contains(
+            "$\"hi {this.Name}\"",
+            output);
     }
 
     [Fact]
@@ -786,10 +733,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string name) { return \"hi \" + name; } }");
 
-        Assert
-            .Contains(
-                "$\"hi {name}\"",
-                output);
+        Assert.Contains(
+            "$\"hi {name}\"",
+            output);
     }
 
     [Fact]
@@ -799,10 +745,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string x) { return \"a\" + x + \"b\"; } }");
 
-        Assert
-            .Contains(
-                "$\"a{x}b\"",
-                output);
+        Assert.Contains(
+            "$\"a{x}b\"",
+            output);
     }
 
     [Fact]
@@ -812,10 +757,9 @@ public sealed class ConcatToInterpolationRewriterTests
             = Rewrite(
                 "class C { string F(string x) => \"a\\tb\\nc\\\"d\\\\e\\0\" + x; }");
 
-        Assert
-            .Contains(
-                "$\"a\\tb\\nc\\\"d\\\\e\\0{x}\"",
-                rewritten);
+        Assert.Contains(
+            "$\"a\\tb\\nc\\\"d\\\\e\\0{x}\"",
+            rewritten);
     }
 
     private static string Rewrite(
@@ -823,14 +767,12 @@ public sealed class ConcatToInterpolationRewriterTests
         ConcatMergeLedger? ledger = null)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new ConcatToInterpolationRewriter(
             semanticModel,

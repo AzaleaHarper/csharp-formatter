@@ -30,9 +30,8 @@ internal static class ConstraintClauseVisitor
 
             docList
                 .Add(
-                    CommentVisitor
-                        .BuildLeading(
-                            clause));
+                    CommentVisitor.BuildLeading(
+                        clause));
 
             docList
                 .Add(
@@ -41,9 +40,8 @@ internal static class ConstraintClauseVisitor
 
             docList
                 .Add(
-                    CommentVisitor
-                        .BuildTrailing(
-                            clause));
+                    CommentVisitor.BuildTrailing(
+                        clause));
         }
 
         return new DocIndent(
@@ -66,9 +64,8 @@ internal static class ConstraintClauseVisitor
                 .ToList();
 
         if (typeConstraints.Count != 1
-            || !CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    clause)
+            || !CommentVisitor.HasNothingButWhitespaceInside(
+                clause)
             || !typeConstraints[0]
                 .Type
                 .DescendantNodesAndSelf()
@@ -76,9 +73,8 @@ internal static class ConstraintClauseVisitor
                 .Any(
                     TypeArgumentListDoc.CanChop))
         {
-            return NormalizedText
-                .SafeNormalizedDoc(
-                    clause);
+            return NormalizedText.SafeNormalizedDoc(
+                clause);
         }
 
         List<Doc> items =
@@ -102,16 +98,11 @@ internal static class ConstraintClauseVisitor
 
             items
                 .Add(
-                    clause
-                        .Constraints[index] is TypeConstraintSyntax typeConstraint
-                        ? TypeReferenceVisitor
-                            .Build(
-                                typeConstraint
-                                    .Type)
-                        : NormalizedText
-                            .SafeNormalizedDoc(
-                                clause
-                                    .Constraints[index]));
+                    clause.Constraints[index] is TypeConstraintSyntax typeConstraint
+                        ? TypeReferenceVisitor.Build(
+                            typeConstraint.Type)
+                        : NormalizedText.SafeNormalizedDoc(
+                            clause.Constraints[index]));
         }
 
         return new DocConcat(

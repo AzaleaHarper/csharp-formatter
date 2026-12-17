@@ -49,8 +49,7 @@ internal static class BranchConfigurations
         IReadOnlyList<IReadOnlySet<string>> compiledUnder)
     {
         // Most files have no directive at all: a flag on the root says so, with no walk.
-        if (!root
-            .ContainsDirectives)
+        if (!root.ContainsDirectives)
         {
             return [];
         }
@@ -66,8 +65,7 @@ internal static class BranchConfigurations
         var symbols
             = branches
                 .SelectMany(
-                    branch => branch
-                        .Symbols)
+                    branch => branch.Symbols)
                 .Distinct(
                     StringComparer.Ordinal)
                 .Order(
@@ -79,8 +77,7 @@ internal static class BranchConfigurations
                 .Select(
                     branch => compiledUnder
                         .Any(
-                            branch
-                                .IsActive))
+                            branch.IsActive))
                 .ToArray();
 
         List<IReadOnlyList<string>> sets
@@ -174,15 +171,13 @@ internal static class BranchConfigurations
                         .Push(
                             (
                                 [
-                                    ifDirective
-                                        .Condition
+                                    ifDirective.Condition
                                 ],
                                 current));
 
                     current
                         = new Branch(
-                            ifDirective
-                                .Condition,
+                            ifDirective.Condition,
                             current,
                             []);
 
@@ -205,20 +200,16 @@ internal static class BranchConfigurations
 
                     current
                         = new Branch(
-                            elifDirective
-                                .Condition,
-                            elifChain
-                                .Parent,
+                            elifDirective.Condition,
+                            elifChain.Parent,
                             [
-                                ..elifChain
-                                    .Conditions
+                                ..elifChain.Conditions
                             ]);
 
                     elifChain
                         .Conditions
                         .Add(
-                            elifDirective
-                                .Condition);
+                            elifDirective.Condition);
 
                     branches
                         .Add(
@@ -240,11 +231,9 @@ internal static class BranchConfigurations
                     current
                         = new Branch(
                             null,
-                            elseChain
-                                .Parent,
+                            elseChain.Parent,
                             [
-                                ..elseChain
-                                    .Conditions
+                                ..elseChain.Conditions
                             ]);
 
                     branches
@@ -278,8 +267,7 @@ internal static class BranchConfigurations
     {
         var largest
             = symbols.Count <= ExhaustiveLimit
-                ? symbols
-                    .Count
+                ? symbols.Count
                 : LargeFileSetSize;
 
         for (
@@ -336,8 +324,7 @@ internal static class BranchConfigurations
     public static IReadOnlyList<ConditionalRegion>? Regions(
         SyntaxNode root)
     {
-        if (!root
-            .ContainsDirectives)
+        if (!root.ContainsDirectives)
         {
             return [];
         }
@@ -360,10 +347,8 @@ internal static class BranchConfigurations
             ExpressionSyntax? condition
                 = directive switch
                 {
-                    IfDirectiveTriviaSyntax ifDirective => ifDirective
-                        .Condition,
-                    ElifDirectiveTriviaSyntax elifDirective => elifDirective
-                        .Condition,
+                    IfDirectiveTriviaSyntax ifDirective => ifDirective.Condition,
+                    ElifDirectiveTriviaSyntax elifDirective => elifDirective.Condition,
                     _ => null,
                 };
 
@@ -405,12 +390,11 @@ internal static class BranchConfigurations
                     new ConditionalRegion(
                         SymbolsNamedBy(
                             conditions),
-                        TextSpan
-                            .FromBounds(
-                                start,
-                                directive
-                                    .FullSpan
-                                    .Start)));
+                        TextSpan.FromBounds(
+                            start,
+                            directive
+                                .FullSpan
+                                .Start)));
 
             if (directive is EndIfDirectiveTriviaSyntax)
             {
@@ -513,47 +497,37 @@ internal static class BranchConfigurations
                         .IsKind(
                             SyntaxKind.LogicalNotExpression)
                     => !Holds(
-                        prefixUnary
-                            .Operand,
+                        prefixUnary.Operand,
                         defined),
                 ParenthesizedExpressionSyntax parenthesized => Holds(
-                    parenthesized
-                        .Expression,
+                    parenthesized.Expression,
                     defined),
                 BinaryExpressionSyntax binary => binary
                     .Kind() switch
                 {
                     SyntaxKind.EqualsExpression => Holds(
-                        binary
-                            .Left,
+                        binary.Left,
                         defined)
                         == Holds(
-                            binary
-                                .Right,
+                            binary.Right,
                             defined),
                     SyntaxKind.LogicalAndExpression => Holds(
-                        binary
-                            .Left,
+                        binary.Left,
                         defined)
                         && Holds(
-                            binary
-                                .Right,
+                            binary.Right,
                             defined),
                     SyntaxKind.LogicalOrExpression => Holds(
-                        binary
-                            .Left,
+                        binary.Left,
                         defined)
                         || Holds(
-                            binary
-                                .Right,
+                            binary.Right,
                             defined),
                     SyntaxKind.NotEqualsExpression => Holds(
-                        binary
-                            .Left,
+                        binary.Left,
                         defined)
                         != Holds(
-                            binary
-                                .Right,
+                            binary.Right,
                             defined),
                     _ => false,
                 },

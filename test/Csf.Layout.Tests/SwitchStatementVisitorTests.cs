@@ -25,61 +25,58 @@ public class SwitchStatementVisitorTests
     [Fact]
     public void A_Case_Label_With_A_Deeper_Condition_Puts_When_On_The_Next_Line()
     {
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n"
-                    + "        switch (state)\n        {\n"
-                    + "            case ShipmentState.Delayed\n"
-                    + "                when "
-                    + "shipment.EstimatedArrivalAtTheDepot "
-                    + "< today.AddDays(-3):\n"
-                    + "            {\n                D();\n\n"
-                    + "                break;\n            }\n        }\n"
-                    + "    }\n}\n",
-                Render(
-                    "public class C { public void M() { switch "
-                        + "(state) { case ShipmentState.Delayed "
-                        + "when shipment.EstimatedArrivalAtTheDepot "
-                        + "< today.AddDays(-3): { D(); break; } } } }"));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n"
+                + "        switch (state)\n        {\n"
+                + "            case ShipmentState.Delayed\n"
+                + "                when "
+                + "shipment.EstimatedArrivalAtTheDepot "
+                + "< today.AddDays(-3):\n"
+                + "            {\n                D();\n\n"
+                + "                break;\n            }\n        }\n"
+                + "    }\n}\n",
+            Render(
+                "public class C { public void M() { switch "
+                    + "(state) { case ShipmentState.Delayed "
+                    + "when shipment.EstimatedArrivalAtTheDepot "
+                    + "< today.AddDays(-3): { D(); break; } } } }"));
     }
 
     [Fact]
     public void A_Logical_Condition_Starts_Below_Its_Case_Label()
     {
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n"
-                    + "        switch (x)\n        {\n"
-                    + "            case 1\n                when b\n"
-                    + "                    && c:\n"
-                    + "            {\n                D();\n\n"
-                    + "                break;\n            }\n        }\n"
-                    + "    }\n}\n",
-                Render(
-                    "public class C { public void M() { switch (x) { case 1 when b && c: { D(); break; } } } }"));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n"
+                + "        switch (x)\n        {\n"
+                + "            case 1\n                when b\n"
+                + "                    && c:\n"
+                + "            {\n                D();\n\n"
+                + "                break;\n            }\n        }\n"
+                + "    }\n}\n",
+            Render(
+                "public class C { public void M() { switch (x) { case 1 when b && c: { D(); break; } } } }"));
     }
 
     [Fact]
     public void A_Long_Compound_Case_Label_Moves_When_With_Its_Operators_One_Level_Deeper()
     {
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n"
-                    + "        switch (state)\n        {\n"
-                    + "            case ShipmentState.Delayed\n"
-                    + "                when "
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n"
+                + "        switch (state)\n        {\n"
+                + "            case ShipmentState.Delayed\n"
+                + "                when "
+                + "shipment.EstimatedArrivalAtTheDepot "
+                + "< today.AddDays(-3)\n"
+                + "                    && shipment.Priority > 2:\n"
+                + "            {\n                D();\n\n"
+                + "                break;\n            }\n        }\n"
+                + "    }\n}\n",
+            Render(
+                "public class C { public void M() { switch "
+                    + "(state) { case ShipmentState.Delayed when "
                     + "shipment.EstimatedArrivalAtTheDepot "
-                    + "< today.AddDays(-3)\n"
-                    + "                    && shipment.Priority > 2:\n"
-                    + "            {\n                D();\n\n"
-                    + "                break;\n            }\n        }\n"
-                    + "    }\n}\n",
-                Render(
-                    "public class C { public void M() { switch "
-                        + "(state) { case ShipmentState.Delayed when "
-                        + "shipment.EstimatedArrivalAtTheDepot "
-                        + "< today.AddDays(-3) && shipment.Priority "
-                        + "> 2: { D(); break; } } } }"));
+                    + "< today.AddDays(-3) && shipment.Priority "
+                    + "> 2: { D(); break; } } } }"));
     }
 
     [Fact]
@@ -91,11 +88,10 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: A(); break; } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -108,11 +104,10 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { default: { D(); break; } } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            default:\n            {\n                D();\n\n                break;\n            }\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            default:\n            {\n                D();\n\n                break;\n            }\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -122,11 +117,10 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -137,11 +131,10 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: { A(); break; } case 2: { B(); break; } } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n            case 2:\n            {\n                B();\n\n                break;\n            }\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n            case 2:\n            {\n                B();\n\n                break;\n            }\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -152,11 +145,10 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { object x = null; switch (x) { case int n: { A(); break; } } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        object x\n            = null;\n\n        switch (x)\n        {\n            case int n:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        object x\n            = null;\n\n        switch (x)\n        {\n            case int n:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -167,18 +159,16 @@ public class SwitchStatementVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: { A(); break; } } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

@@ -40,14 +40,12 @@ public sealed class PlanVerifierTests
             """;
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source,
-                                path: "/repo/Sender.cs")
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source,
+                        path: "/repo/Sender.cs")
+                ]);
 
         var interfaceMethod
             = cSharpCompilation
@@ -59,9 +57,8 @@ public sealed class PlanVerifierTests
                 .Single();
 
         var familyKey
-            = FamilyKey
-                .Of(
-                    interfaceMethod);
+            = FamilyKey.Of(
+                interfaceMethod);
 
         // Reorder ONLY ICustomerEmailSender's family — the pre-fix planner's
         // broken output for the corpus shape.
@@ -78,25 +75,22 @@ public sealed class PlanVerifierTests
                 });
 
         var projectCompilation
-            = ProjectCompilationFactory
-                .Of(
-                    cSharpCompilation,
-                    "/repo/Sender.csproj",
-                    new TargetFramework(
-                        "net9.0"));
+            = ProjectCompilationFactory.Of(
+                cSharpCompilation,
+                "/repo/Sender.csproj",
+                new TargetFramework(
+                    "net9.0"));
 
         var blockedFamilyKeys
-            = PlanVerifier
-                .FamiliesIntroducingNewErrors(
-                    [
-                        projectCompilation
-                    ],
-                    wholeSetReorderPlan);
+            = PlanVerifier.FamiliesIntroducingNewErrors(
+                [
+                    projectCompilation
+                ],
+                wholeSetReorderPlan);
 
-        Assert
-            .Contains(
-                familyKey,
-                blockedFamilyKeys);
+        Assert.Contains(
+            familyKey,
+            blockedFamilyKeys);
     }
 
     [Fact]
@@ -114,14 +108,12 @@ public sealed class PlanVerifierTests
             """;
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source,
-                                path: "/repo/NewHiding.cs")
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source,
+                        path: "/repo/NewHiding.cs")
+                ]);
 
         var baseMethod
             = cSharpCompilation
@@ -133,9 +125,8 @@ public sealed class PlanVerifierTests
                 .Single();
 
         var familyKey
-            = FamilyKey
-                .Of(
-                    baseMethod);
+            = FamilyKey.Of(
+                baseMethod);
 
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
@@ -150,22 +141,19 @@ public sealed class PlanVerifierTests
                 });
 
         var blockedFamilyKeys
-            = PlanVerifier
-                .FamiliesIntroducingNewErrors(
-                    [
-                        ProjectCompilationFactory
-                            .Of(
-                                cSharpCompilation,
-                                "/repo/NewHiding.csproj",
-                                new TargetFramework(
-                                    "net9.0"))
-                    ],
-                    wholeSetReorderPlan);
+            = PlanVerifier.FamiliesIntroducingNewErrors(
+                [
+                    ProjectCompilationFactory.Of(
+                        cSharpCompilation,
+                        "/repo/NewHiding.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                wholeSetReorderPlan);
 
-        Assert
-            .Contains(
-                familyKey,
-                blockedFamilyKeys);
+        Assert.Contains(
+            familyKey,
+            blockedFamilyKeys);
     }
 
     [Fact]
@@ -197,41 +185,35 @@ public sealed class PlanVerifierTests
             """;
 
         var libCompilation
-            = CSharpCompilation
-                .Create(
-                    "Lib",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                libSource,
-                                path: "/repo/Lib.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        libSource,
+                        path: "/repo/Lib.cs")
+                ],
+                FileSetCompilation.Create(
+                    [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var appCompilation
-            = CSharpCompilation
-                .Create(
-                    "App",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                appSource,
-                                path: "/repo/App.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References
-                        .Append(
-                            libCompilation
-                                .ToMetadataReference()),
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "App",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App.cs")
+                ],
+                FileSetCompilation.Create(
+                    [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var libMethod
             = libCompilation
@@ -243,9 +225,8 @@ public sealed class PlanVerifierTests
                 .Single();
 
         var familyKey
-            = FamilyKey
-                .Of(
-                    libMethod);
+            = FamilyKey.Of(
+                libMethod);
 
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
@@ -260,28 +241,24 @@ public sealed class PlanVerifierTests
                 });
 
         var blockedFamilyKeys
-            = PlanVerifier
-                .FamiliesIntroducingNewErrors(
-                    [
-                        ProjectCompilationFactory
-                            .Of(
-                                libCompilation,
-                                "/repo/Lib.csproj",
-                                new TargetFramework(
-                                    "net9.0")),
-                        ProjectCompilationFactory
-                            .Of(
-                                appCompilation,
-                                "/repo/App.csproj",
-                                new TargetFramework(
-                                    "net9.0"))
-                    ],
-                    wholeSetReorderPlan);
+            = PlanVerifier.FamiliesIntroducingNewErrors(
+                [
+                    ProjectCompilationFactory.Of(
+                        libCompilation,
+                        "/repo/Lib.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                    ProjectCompilationFactory.Of(
+                        appCompilation,
+                        "/repo/App.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                wholeSetReorderPlan);
 
-        Assert
-            .Contains(
-                familyKey,
-                blockedFamilyKeys);
+        Assert.Contains(
+            familyKey,
+            blockedFamilyKeys);
     }
 
     [Fact]
@@ -299,14 +276,12 @@ public sealed class PlanVerifierTests
             """;
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source,
-                                path: "/repo/Hiding.cs")
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source,
+                        path: "/repo/Hiding.cs")
+                ]);
 
         var derivedMethod
             = cSharpCompilation
@@ -318,9 +293,8 @@ public sealed class PlanVerifierTests
                 .Single();
 
         var familyKey
-            = FamilyKey
-                .Of(
-                    derivedMethod);
+            = FamilyKey.Of(
+                derivedMethod);
 
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
@@ -335,21 +309,18 @@ public sealed class PlanVerifierTests
                 });
 
         var blockedFamilyKeys
-            = PlanVerifier
-                .FamiliesIntroducingNewErrors(
-                    [
-                        ProjectCompilationFactory
-                            .Of(
-                                cSharpCompilation,
-                                "/repo/Hiding.csproj",
-                                new TargetFramework(
-                                    "net9.0"))
-                    ],
-                    wholeSetReorderPlan);
+            = PlanVerifier.FamiliesIntroducingNewErrors(
+                [
+                    ProjectCompilationFactory.Of(
+                        cSharpCompilation,
+                        "/repo/Hiding.csproj",
+                        new TargetFramework(
+                            "net9.0"))
+                ],
+                wholeSetReorderPlan);
 
-        Assert
-            .Contains(
-                familyKey,
-                blockedFamilyKeys);
+        Assert.Contains(
+            familyKey,
+            blockedFamilyKeys);
     }
 }

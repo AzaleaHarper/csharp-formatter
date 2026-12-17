@@ -49,8 +49,7 @@ internal static class SemanticContext
 
     /// <summary>Gets the model for the tree being rendered, or null.</summary>
     public static SemanticModel? Current
-        => Slot
-            .Value;
+        => Slot.Value;
 
     /// <summary>
     /// True while the layout is building the expression of an interpolation hole that must
@@ -59,16 +58,14 @@ internal static class SemanticContext
     /// of width — consult this and fall back to their inline form so the hole never wraps.
     /// </summary>
     public static bool InFlatInterpolationHole
-        => InFlatInterpolationHoleSlot
-            .Value;
+        => InFlatInterpolationHoleSlot.Value;
 
     /// <summary>
     /// Gets one indentation level as text, from the file's <c>indent_style</c> and
     /// <c>indent_size</c>: a tab, or that many spaces; four spaces when no scope set it.
     /// </summary>
     public static string IndentUnit
-        => IndentUnitSlot
-            .Value
+        => IndentUnitSlot.Value
             ?? DefaultIndentUnit;
 
     /// <summary>
@@ -78,18 +75,15 @@ internal static class SemanticContext
     /// (<see cref="DocShape.LastLineIndent"/>) does no string compare.
     /// </summary>
     public static int IndentUnitWidth
-        => IndentUnitWidthSlot
-            .Value
-            ?? DefaultIndentUnit
-                .Length;
+        => IndentUnitWidthSlot.Value
+            ?? DefaultIndentUnit.Length;
 
     /// <summary>
     /// Gets the lambda-body layouts of the current <see cref="Scope"/>; null outside a scope,
     /// where every form lays its body out.
     /// </summary>
     public static LambdaBodyDocs? LambdaBodies
-        => LambdaBodyDocsSlot
-            .Value;
+        => LambdaBodyDocsSlot.Value;
 
     /// <summary>
     /// Gets whether the tree being rendered may carry a newline inside an interpolation hole
@@ -97,16 +91,14 @@ internal static class SemanticContext
     /// to avoid CS8967. True when no scope is entered.
     /// </summary>
     public static bool NewlinesInInterpolationsAllowed
-        => !ForbidNewlinesInInterpolationsSlot
-            .Value;
+        => !ForbidNewlinesInInterpolationsSlot.Value;
 
     /// <summary>
     /// Gets whether the tree being rendered separates using-directive groups with a blank
     /// line (<c>dotnet_separate_import_directive_groups</c>). False when no scope is entered.
     /// </summary>
     public static bool SeparateImportDirectiveGroups
-        => SeparateImportDirectiveGroupsSlot
-            .Value;
+        => SeparateImportDirectiveGroupsSlot.Value;
 
     /// <summary>
     /// Opens a render scope; disposing it restores the previous values, so nested renders
@@ -134,8 +126,7 @@ internal static class SemanticContext
         string indentUnit)
         => indentUnit == "\t"
             ? TabWidth
-            : indentUnit
-                .Length;
+            : indentUnit.Length;
 
     internal readonly struct FlatHoleScope
         : IDisposable
@@ -145,17 +136,14 @@ internal static class SemanticContext
         public FlatHoleScope()
         {
             _isPrevious
-                = InFlatInterpolationHoleSlot
-                    .Value;
+                = InFlatInterpolationHoleSlot.Value;
 
-            InFlatInterpolationHoleSlot
-                .Value
+            InFlatInterpolationHoleSlot.Value
                 = true;
         }
 
         public void Dispose()
-            => InFlatInterpolationHoleSlot
-                .Value = _isPrevious;
+            => InFlatInterpolationHoleSlot.Value = _isPrevious;
     }
 
     internal readonly struct Scope
@@ -180,81 +168,63 @@ internal static class SemanticContext
             bool separateImportDirectiveGroups)
         {
             _previousIndentUnit
-                = IndentUnitSlot
-                    .Value;
+                = IndentUnitSlot.Value;
 
             _previousIndentUnitWidth
-                = IndentUnitWidthSlot
-                    .Value;
+                = IndentUnitWidthSlot.Value;
 
-            IndentUnitSlot
-                .Value
+            IndentUnitSlot.Value
                 = indentUnit;
 
-            IndentUnitWidthSlot
-                .Value
+            IndentUnitWidthSlot.Value
                 = indentUnit is null
                     ? null
                     : WidthOf(
                         indentUnit);
 
             _isPreviousForbidNewlines
-                = ForbidNewlinesInInterpolationsSlot
-                    .Value;
+                = ForbidNewlinesInInterpolationsSlot.Value;
 
             _isPreviousSeparate
-                = SeparateImportDirectiveGroupsSlot
-                    .Value;
+                = SeparateImportDirectiveGroupsSlot.Value;
 
             _previousModel
-                = Slot
-                    .Value;
+                = Slot.Value;
 
             _previousLambdaBodies
-                = LambdaBodyDocsSlot
-                    .Value;
+                = LambdaBodyDocsSlot.Value;
 
-            ForbidNewlinesInInterpolationsSlot
-                .Value
+            ForbidNewlinesInInterpolationsSlot.Value
                 = !newlinesInInterpolationsAllowed;
 
-            LambdaBodyDocsSlot
-                .Value
+            LambdaBodyDocsSlot.Value
                 = new LambdaBodyDocs();
 
-            SeparateImportDirectiveGroupsSlot
-                .Value
+            SeparateImportDirectiveGroupsSlot.Value
                 = separateImportDirectiveGroups;
 
-            Slot
-                .Value
+            Slot.Value
                 = model;
         }
 
         public void Dispose()
         {
-            IndentUnitSlot
-                .Value
+            IndentUnitSlot.Value
                 = _previousIndentUnit;
 
-            IndentUnitWidthSlot
-                .Value
+            IndentUnitWidthSlot.Value
                 = _previousIndentUnitWidth;
 
-            ForbidNewlinesInInterpolationsSlot
-                .Value
+            ForbidNewlinesInInterpolationsSlot.Value
                 = _isPreviousForbidNewlines;
 
-            SeparateImportDirectiveGroupsSlot
-                .Value
+            SeparateImportDirectiveGroupsSlot.Value
                 = _isPreviousSeparate;
 
-            Slot
-                .Value
+            Slot.Value
                 = _previousModel;
 
-            LambdaBodyDocsSlot
-                .Value
+            LambdaBodyDocsSlot.Value
                 = _previousLambdaBodies;
         }
     }

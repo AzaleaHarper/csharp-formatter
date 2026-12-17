@@ -38,8 +38,7 @@ internal static class GeneratedTrees
         var paths
             = trees
                 .Select(
-                    tree => tree
-                        .FilePath)
+                    tree => tree.FilePath)
                 .Where(
                     Path.IsPathRooted)
                 .Distinct(
@@ -47,32 +46,26 @@ internal static class GeneratedTrees
                 .ToList();
 
         var resolver
-            = CsfConfigResolver
-                .ForScope(
-                    paths);
+            = CsfConfigResolver.ForScope(
+                paths);
 
         if (!resolver
             .AnyConfigSets(
                 GeneratedCode.EditorConfigKey))
         {
-            return tree => GeneratedCode
-                .IsGenerated(
-                    editorConfig: null,
-                    tree: tree);
+            return tree => GeneratedCode.IsGenerated(
+                editorConfig: null,
+                tree: tree);
         }
 
-        return tree => GeneratedCode
-            .IsGenerated(
-                Path
-                    .IsPathRooted(
-                        tree
-                            .FilePath)
-                    ? resolver
-                        .For(
-                            tree
-                                .FilePath)
-                        .RawKeys
-                    : null,
-                tree);
+        return tree => GeneratedCode.IsGenerated(
+            Path.IsPathRooted(
+                tree.FilePath)
+                ? resolver
+                    .For(
+                        tree.FilePath)
+                    .RawKeys
+                : null,
+            tree);
     }
 }

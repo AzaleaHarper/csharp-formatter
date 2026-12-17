@@ -20,9 +20,8 @@ internal static class ExpressionWrapping
             || CountBinaryOperators(binary) >= 2
             || AnyOperandCarriesSameLineTrailingComment(
                 binary)
-            || BinaryExpressionVisitor
-                .HasCommentBeforeAnOperator(
-                    binary);
+            || BinaryExpressionVisitor.HasCommentBeforeAnOperator(
+                binary);
 
     // `&&`, `||` and `??` chains chop from one operator (spec § 3); every other binary keeps
     // the two-operator rule.
@@ -50,24 +49,21 @@ internal static class ExpressionWrapping
                 .IsKind(
                     syntaxKind))
         {
-            if (CommentVisitor
-                .HasSameLineTrailingComment(
-                    inner
-                        .Right
-                        .GetLastToken()))
+            if (CommentVisitor.HasSameLineTrailingComment(
+                inner
+                    .Right
+                    .GetLastToken()))
             {
                 return true;
             }
 
             expression
-                = inner
-                    .Left;
+                = inner.Left;
         }
 
-        return CommentVisitor
-            .HasSameLineTrailingComment(
-                expression
-                    .GetLastToken());
+        return CommentVisitor.HasSameLineTrailingComment(
+            expression
+                .GetLastToken());
     }
 
     /// <summary>
@@ -79,11 +75,9 @@ internal static class ExpressionWrapping
         BinaryExpressionSyntax binary)
         => CountBinaryOperators(binary) == 1
             && IsShallowOperand(
-                binary
-                    .Left)
+                binary.Left)
             && IsShallowOperand(
-                binary
-                    .Right);
+                binary.Right);
 
     private static int CountBinaryOperators(
         ExpressionSyntax expression)
@@ -95,11 +89,9 @@ internal static class ExpressionWrapping
 
         return 1
             + CountBinaryOperators(
-                binary
-                    .Left)
+                binary.Left)
             + CountBinaryOperators(
-                binary
-                    .Right);
+                binary.Right);
     }
 
     private static bool IsShallowOperand(

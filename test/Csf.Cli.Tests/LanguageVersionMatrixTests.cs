@@ -52,15 +52,13 @@ public sealed class LanguageVersionMatrixTests
         """;
 
     private static IReadOnlyList<MetadataReference> PlatformReferences
-        => ((string)AppContext
-            .GetData(
-                "TRUSTED_PLATFORM_ASSEMBLIES")!)
+        => ((string)AppContext.GetData(
+            "TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(
                 Path.PathSeparator)
             .Select(
-                path => (MetadataReference)MetadataReference
-                    .CreateFromFile(
-                        path))
+                path => (MetadataReference)MetadataReference.CreateFromFile(
+                    path))
             .ToList();
 
     // The compile check has teeth: the output for the newest version, read at the oldest, is
@@ -68,36 +66,31 @@ public sealed class LanguageVersionMatrixTests
     [Fact]
     public async Task The_Newest_Output_Does_Not_Compile_At_The_Oldest_Version()
     {
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null);
 
         var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    prefix: "csf-langver-teeth-");
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-langver-teeth-");
 
         try
         {
             var formatted
                 = await FormatThroughTheProductionPath(
                     WriteProject(
-                        directory: directoryInfo
-                            .FullName,
+                        directory: directoryInfo.FullName,
                         langVersion: null,
                         targetFrameworks: "net11.0"));
 
-            Assert
-                .NotEmpty(
-                    Errors(
-                        formatted,
-                        LanguageVersion.CSharp7_3));
+            Assert.NotEmpty(
+                Errors(
+                    formatted,
+                    LanguageVersion.CSharp7_3));
         }
         finally
         {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(
+                workspace: null);
 
             directoryInfo
                 .Delete(
@@ -194,36 +187,30 @@ public sealed class LanguageVersionMatrixTests
         string? langVersion,
         string compilesAt)
     {
-        Assert
-            .True(
-                LanguageVersionFacts
-                    .TryParse(
-                        compilesAt,
-                        out var version));
+        Assert.True(
+            LanguageVersionFacts.TryParse(
+                compilesAt,
+                out var version));
 
         var major
             = compilesAt == "preview"
                 ? int.MaxValue
-                : (int)decimal
-                    .Parse(
-                        compilesAt,
-                        CultureInfo.InvariantCulture);
+                : (int)decimal.Parse(
+                    compilesAt,
+                    CultureInfo.InvariantCulture);
 
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null);
 
         var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    prefix: "csf-langver-");
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-langver-");
 
         try
         {
             var sourcePath
                 = WriteProject(
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     langVersion,
                     targetFrameworks);
 
@@ -274,9 +261,8 @@ public sealed class LanguageVersionMatrixTests
         }
         finally
         {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(
+                workspace: null);
 
             directoryInfo
                 .Delete(
@@ -307,15 +293,13 @@ public sealed class LanguageVersionMatrixTests
                 : $"<LangVersion>{langVersion}</LangVersion>";
 
         var projectPath
-            = Path
-                .Combine(
-                    directory,
-                    "App.csproj");
+            = Path.Combine(
+                directory,
+                "App.csproj");
 
-        File
-            .WriteAllText(
-                projectPath,
-                $"""
+        File.WriteAllText(
+            projectPath,
+            $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     {frameworkElement}
@@ -325,57 +309,46 @@ public sealed class LanguageVersionMatrixTests
                 """);
 
         var assetsPath
-            = Path
-                .Combine(
-                    Directory
-                        .CreateDirectory(
-                            Path
-                                .Combine(
-                                    directory,
-                                    "obj"))
-                        .FullName,
-                    "project.assets.json");
+            = Path.Combine(
+                Directory.CreateDirectory(
+                    Path.Combine(
+                        directory,
+                        "obj"))
+                    .FullName,
+                "project.assets.json");
 
         var targets
-            = string
-                .Join(
-                    ", ",
-                    frameworks
-                        .Select(
-                            framework => $"\"{framework}\": {{}}"));
+            = string.Join(
+                ", ",
+                frameworks
+                    .Select(
+                        framework => $"\"{framework}\": {{}}"));
 
-        File
-            .WriteAllText(
-                assetsPath,
-                $$"""{ "targets": { {{targets}} }, "libraries": {}, "packageFolders": {} }""");
+        File.WriteAllText(
+            assetsPath,
+            $$"""{ "targets": { {{targets}} }, "libraries": {}, "packageFolders": {} }""");
 
-        File
-            .SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File.GetLastWriteTimeUtc(
+                projectPath)
+                .AddMinutes(
+                    1));
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        directory,
-                        ".editorconfig"),
-                "root = true\n");
+        File.WriteAllText(
+            Path.Combine(
+                directory,
+                ".editorconfig"),
+            "root = true\n");
 
         var sourcePath
-            = Path
-                .Combine(
-                    directory,
-                    "Program.cs");
+            = Path.Combine(
+                directory,
+                "Program.cs");
 
-        File
-            .WriteAllText(
-                sourcePath,
-                Input);
+        File.WriteAllText(
+            sourcePath,
+            Input);
 
         return sourcePath;
     }
@@ -390,30 +363,25 @@ public sealed class LanguageVersionMatrixTests
                 text,
                 version);
 
-        Assert
-            .True(
-                errors.Count == 0,
-                $"{what} does not compile at {version}:\n{string.Join("\n", errors)}\n{text}");
+        Assert.True(
+            errors.Count == 0,
+            $"{what} does not compile at {version}:\n{string.Join("\n", errors)}\n{text}");
     }
 
     private static List<string> Errors(
         string text,
         LanguageVersion version)
-        => CSharpCompilation
-            .Create(
-                "Matrix",
-                [
-                    CSharpSyntaxTree
-                        .ParseText(
-                            text,
-                            CSharpParseOptions
-                                .Default
-                                .WithLanguageVersion(
-                                    version))
-                ],
-                PlatformReferences,
-                new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary))
+        => CSharpCompilation.Create(
+            "Matrix",
+            [
+                CSharpSyntaxTree.ParseText(
+                    text,
+                    CSharpParseOptions.Default.WithLanguageVersion(
+                        version))
+            ],
+            PlatformReferences,
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary))
             .GetDiagnostics()
             .Where(
                 diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
@@ -429,54 +397,42 @@ public sealed class LanguageVersionMatrixTests
         string sourcePath)
     {
         var prePassResult
-            = await ParameterReorderPrePass
-                .RunAsync(
-                    [
-                        sourcePath
-                    ],
-                    memberReorderEnabled: true,
-                    parameterReorderEnabled: true);
+            = await ParameterReorderPrePass.RunAsync(
+                [
+                    sourcePath
+                ],
+                memberReorderEnabled: true,
+                parameterReorderEnabled: true);
 
-        Assert
-            .NotNull(
-                prePassResult
-                    .WorkspaceModel);
+        Assert.NotNull(
+            prePassResult.WorkspaceModel);
 
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                prePassResult
-                    .WorkspaceModel,
-                prePassResult
-                    .DeadCandidateFiles,
-                prePassResult
-                    .WorkspaceModel
-                    .IsFullySound);
+        SemanticModelProvider.SetActiveWorkspace(
+            prePassResult.WorkspaceModel,
+            prePassResult.DeadCandidateFiles,
+            prePassResult
+                .WorkspaceModel
+                .IsFullySound);
 
         var formatResult
             = await new FormatRunner(
-                resolver: CsfConfigResolver
-                    .ForScope(
-                        [
-                            sourcePath
-                        ]))
+                resolver: CsfConfigResolver.ForScope(
+                    [
+                        sourcePath
+                    ]))
                 .FormatAsync(
                     captureText: true,
                     checkOnly: false,
                     path: sourcePath,
                     useWorkspace: true);
 
-        Assert
-            .Null(
-                formatResult
-                    .ErrorMessage);
+        Assert.Null(
+            formatResult.ErrorMessage);
 
-        Assert
-            .NotNull(
-                formatResult
-                    .FormattedText);
+        Assert.NotNull(
+            formatResult.FormattedText);
 
-        return formatResult
-            .FormattedText;
+        return formatResult.FormattedText;
     }
 
     private static void AssertUpgrade(
@@ -491,11 +447,10 @@ public sealed class LanguageVersionMatrixTests
                     syntax,
                     StringComparison.Ordinal);
 
-        Assert
-            .True(
-                present == allowed,
-                allowed
-                    ? $"{feature} was allowed but not emitted:\n{formatted}"
-                    : $"{feature} was emitted where the version forbids it:\n{formatted}");
+        Assert.True(
+            present == allowed,
+            allowed
+                ? $"{feature} was allowed but not emitted:\n{formatted}"
+                : $"{feature} was emitted where the version forbids it:\n{formatted}");
     }
 }

@@ -17,9 +17,8 @@ public sealed class ReorderCallerCompletenessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-reorder-callers-")
+        = Directory.CreateTempSubdirectory(
+            "csf-reorder-callers-")
             .FullName;
 
     [Fact]
@@ -38,30 +37,25 @@ public sealed class ReorderCallerCompletenessTests
             "lib");
 
         var use
-            = File
-                .ReadAllText(
-                    Path
-                        .Combine(
-                            _root,
-                            "app/Use.cs"));
+            = File.ReadAllText(
+                Path.Combine(
+                    _root,
+                    "app/Use.cs"));
 
-        Assert
-            .Contains(
-                "Calc.Sub(3, 10)",
-                use);
+        Assert.Contains(
+            "Calc.Sub(3, 10)",
+            use);
 
-        Assert
-            .Equal(
-                4,
-                use.Split("\r\n").Length - 1);
+        Assert.Equal(
+            4,
+            use.Split("\r\n").Length - 1);
 
-        Assert
-            .DoesNotContain(
-                "\n",
-                use
-                    .Replace(
-                        "\r\n",
-                        string.Empty));
+        Assert.DoesNotContain(
+            "\n",
+            use
+                .Replace(
+                    "\r\n",
+                    string.Empty));
     }
 
     [Fact]
@@ -77,27 +71,23 @@ public sealed class ReorderCallerCompletenessTests
             = await FormatAsync(
                 "lib");
 
-        Assert
-            .Equal(
-                0,
-                exitCode);
+        Assert.Equal(
+            0,
+            exitCode);
 
-        Assert
-            .Contains(
-                "Sub(intminuend,intamount)",
-                Squeezed(
-                    "lib/Calc.cs"));
+        Assert.Contains(
+            "Sub(intminuend,intamount)",
+            Squeezed(
+                "lib/Calc.cs"));
     }
 
     [Fact]
     public async Task A_Consumer_No_Solution_Lists_Is_Rewritten()
     {
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        _root,
-                        ".git"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                _root,
+                ".git"));
 
         Library();
 
@@ -108,22 +98,19 @@ public sealed class ReorderCallerCompletenessTests
             = await FormatAsync(
                 "lib");
 
-        Assert
-            .Equal(
-                0,
-                exitCode);
+        Assert.Equal(
+            0,
+            exitCode);
 
-        Assert
-            .Contains(
-                "Sub(intamount,intminuend)",
-                Squeezed(
-                    "lib/Calc.cs"));
+        Assert.Contains(
+            "Sub(intamount,intminuend)",
+            Squeezed(
+                "lib/Calc.cs"));
 
-        Assert
-            .Contains(
-                "Calc.Sub(3,10)",
-                Squeezed(
-                    "app/Use.cs"));
+        Assert.Contains(
+            "Calc.Sub(3,10)",
+            Squeezed(
+                "app/Use.cs"));
     }
 
     [Fact]
@@ -146,22 +133,19 @@ public sealed class ReorderCallerCompletenessTests
             = await FormatAsync(
                 "lib");
 
-        Assert
-            .Equal(
-                2,
-                exitCode);
+        Assert.Equal(
+            2,
+            exitCode);
 
-        Assert
-            .Contains(
-                "Sub(intamount,intminuend)",
-                Squeezed(
-                    "lib/Calc.cs"));
+        Assert.Contains(
+            "Sub(intamount,intminuend)",
+            Squeezed(
+                "lib/Calc.cs"));
 
-        Assert
-            .Contains(
-                "Calc.Sub(3,10)",
-                Squeezed(
-                    "app/Use.cs"));
+        Assert.Contains(
+            "Calc.Sub(3,10)",
+            Squeezed(
+                "app/Use.cs"));
     }
 
     private void Library()
@@ -210,66 +194,53 @@ public sealed class ReorderCallerCompletenessTests
         string text)
     {
         var path
-            = Path
-                .Combine(
-                    _root,
-                    relativePath);
+            = Path.Combine(
+                _root,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                path)!);
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        File.WriteAllText(
+            path,
+            text);
     }
 
     private async Task<int> FormatAsync(
         string relativeFolder)
     {
         var folder
-            = Path
-                .Combine(
-                    _root,
-                    relativeFolder);
+            = Path.Combine(
+                _root,
+                relativeFolder);
 
-        return await Program
-            .RunInProcessAsync(
-                CommandLineOptions
-                    .Parse(
-                        [
-                            "--no-daemon",
-                            folder
-                        ]),
-                FileDiscovery
-                    .Discover(
-                        [
-                            folder
-                        ])
-                    .ToList());
+        return await Program.RunInProcessAsync(
+            CommandLineOptions.Parse(
+                [
+                    "--no-daemon",
+                    folder
+                ]),
+            FileDiscovery.Discover(
+                [
+                    folder
+                ])
+                .ToList());
     }
 
     private string Squeezed(
         string relativePath)
-        => string
-            .Concat(
-                File
-                    .ReadAllText(
-                        Path
-                            .Combine(
-                                _root,
-                                relativePath))
-                    .Where(
-                        character => !char
-                            .IsWhiteSpace(
-                                character)));
+        => string.Concat(
+            File.ReadAllText(
+                Path.Combine(
+                    _root,
+                    relativePath))
+                .Where(
+                    character => !char.IsWhiteSpace(
+                        character)));
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _root,
-                recursive: true);
+        => Directory.Delete(
+            _root,
+            recursive: true);
 }

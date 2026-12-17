@@ -22,14 +22,12 @@ internal static class ObjectCreationVisitor
             };
 
         AppendArgumentList(
-            creation
-                .ArgumentList,
+            creation.ArgumentList,
             docList);
 
         AppendInitializer(
             docList,
-            creation
-                .Initializer);
+            creation.Initializer);
 
         return new DocConcat(
             docList);
@@ -40,10 +38,8 @@ internal static class ObjectCreationVisitor
         => creation switch
         {
             ImplicitObjectCreationExpressionSyntax => "new",
-            ObjectCreationExpressionSyntax explicitCreation => $"new {NormalizedText
-                .FlatText(
-                    explicitCreation
-                        .Type)}",
+            ObjectCreationExpressionSyntax explicitCreation => $"new {NormalizedText.FlatText(
+                explicitCreation.Type)}",
             _ => throw new NotImplementedException(
                 $"object creation kind {creation.GetType().Name} is not supported"),
         };
@@ -59,9 +55,8 @@ internal static class ObjectCreationVisitor
 
         docList
             .Add(
-                ArgumentListVisitor
-                    .Build(
-                        argumentList));
+                ArgumentListVisitor.Build(
+                    argumentList));
     }
 
     private static void AppendInitializer(
@@ -75,8 +70,7 @@ internal static class ObjectCreationVisitor
 
         docList
             .Add(
-                InitializerVisitor
-                    .Build(
-                        initializer));
+                InitializerVisitor.Build(
+                    initializer));
     }
 }

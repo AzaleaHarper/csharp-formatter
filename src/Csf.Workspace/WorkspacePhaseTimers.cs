@@ -55,10 +55,9 @@ public static class WorkspacePhaseTimers
             return;
         }
 
-        Interlocked
-            .Add(
-                ref PhaseTicks[(int)phase],
-                Stopwatch.GetTimestamp() - startTimestamp);
+        Interlocked.Add(
+            ref PhaseTicks[(int)phase],
+            Stopwatch.GetTimestamp() - startTimestamp);
     }
 
     /// <summary>
@@ -75,10 +74,9 @@ public static class WorkspacePhaseTimers
             phase < PhaseTicks.Length;
             phase++)
         {
-            Interlocked
-                .Exchange(
-                    ref PhaseTicks[phase],
-                    0L);
+            Interlocked.Exchange(
+                ref PhaseTicks[phase],
+                0L);
         }
     }
 
@@ -115,21 +113,15 @@ public static class WorkspacePhaseTimers
     }
 
     private static bool EnvironmentSaysOn()
-        => Loading
-            .RunScope
-            .SwitchIsOn(
-                "CSF_PHASE_TIMINGS");
+        => Loading.RunScope.SwitchIsOn(
+            "CSF_PHASE_TIMINGS");
 
     private static string Seconds(
         WorkspacePhase phase)
-        => (Interlocked
-            .Read(
-                ref PhaseTicks[(int)phase])
+        => (Interlocked.Read(
+            ref PhaseTicks[(int)phase])
             / (double)Stopwatch.Frequency)
             .ToString(
                 "F1",
-                System
-                    .Globalization
-                    .CultureInfo
-                    .InvariantCulture);
+                System.Globalization.CultureInfo.InvariantCulture);
 }

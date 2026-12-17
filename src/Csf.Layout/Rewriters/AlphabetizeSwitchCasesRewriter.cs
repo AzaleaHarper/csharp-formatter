@@ -22,16 +22,13 @@ public sealed class AlphabetizeSwitchCasesRewriter
                     node)!;
 
         return CanReorderArms(
-            node
-                .Arms)
-            && !ConditionalDirectives
-                .Spans(
-                    node)
+            node.Arms)
+            && !ConditionalDirectives.Spans(
+                node)
             ? node
                 .WithArms(
                     SortArms(
-                        node
-                            .Arms))
+                        node.Arms))
             : node;
     }
 
@@ -40,14 +37,11 @@ public sealed class AlphabetizeSwitchCasesRewriter
         => arms.Count >= 2
             && arms
                 .All(
-                    arm => arm
-                        .WhenClause is null
-                        && arm
-                            .Pattern switch
+                    arm => arm.WhenClause is null
+                        && arm.Pattern switch
                         {
                             ConstantPatternSyntax constantPattern => IsOrderIndependent(
-                                constantPattern
-                                    .Expression),
+                                constantPattern.Expression),
                             DiscardPatternSyntax => true,
                             _ => false,
                         });
@@ -74,8 +68,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList
-                    .Count);
+                syntaxNodeOrTokenList.Count);
 
         for (
             int slot = 0;
@@ -90,9 +83,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory
-            .SeparatedList<SwitchExpressionArmSyntax>(
-                rebuilt);
+        return SyntaxFactory.SeparatedList<SwitchExpressionArmSyntax>(
+            rebuilt);
     }
 
     public override SyntaxNode? VisitSwitchStatement(
@@ -104,18 +96,14 @@ public sealed class AlphabetizeSwitchCasesRewriter
                     node)!;
 
         return CanReorderSections(
-            node
-                .Sections)
-            && !ConditionalDirectives
-                .Spans(
-                    node)
+            node.Sections)
+            && !ConditionalDirectives.Spans(
+                node)
             ? node
                 .WithSections(
-                    SyntaxFactory
-                        .List(
-                            SortSections(
-                                node
-                                    .Sections)))
+                    SyntaxFactory.List(
+                        SortSections(
+                            node.Sections)))
             : node;
     }
 
@@ -135,8 +123,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
                         label => label is DefaultSwitchLabelSyntax
                             || label is CaseSwitchLabelSyntax caseLabel
                                 && IsOrderIndependent(
-                                    caseLabel
-                                        .Value))
+                                    caseLabel.Value))
                     && !HasGotoCaseOrDefault(
                         section));
     }
@@ -215,8 +202,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
     private static string SectionSortKey(
         SwitchSectionSyntax section)
-        => section
-            .Labels[0] is CaseSwitchLabelSyntax caseLabel
+        => section.Labels[0] is CaseSwitchLabelSyntax caseLabel
             ? caseLabel
                 .Value
                 .ToString()

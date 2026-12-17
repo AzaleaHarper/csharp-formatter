@@ -39,25 +39,22 @@ public readonly partial record struct TargetFramework(
                     .Match(
                         BaseMoniker);
 
-            if (!match
-                .Success)
+            if (!match.Success)
             {
                 return null;
             }
 
             return new Version(
-                int
-                    .Parse(
-                        match
-                            .Groups[1]
-                            .Value,
-                        CultureInfo.InvariantCulture),
-                int
-                    .Parse(
-                        match
-                            .Groups[2]
-                            .Value,
-                        CultureInfo.InvariantCulture));
+                int.Parse(
+                    match
+                        .Groups[1]
+                        .Value,
+                    CultureInfo.InvariantCulture),
+                int.Parse(
+                    match
+                        .Groups[2]
+                        .Value,
+                    CultureInfo.InvariantCulture));
         }
     }
 
@@ -71,25 +68,22 @@ public readonly partial record struct TargetFramework(
                     .Match(
                         BaseMoniker);
 
-            if (!match
-                .Success)
+            if (!match.Success)
             {
                 return null;
             }
 
             return new Version(
-                int
-                    .Parse(
-                        match
-                            .Groups[1]
-                            .Value,
-                        CultureInfo.InvariantCulture),
-                int
-                    .Parse(
-                        match
-                            .Groups[2]
-                            .Value,
-                        CultureInfo.InvariantCulture));
+                int.Parse(
+                    match
+                        .Groups[1]
+                        .Value,
+                    CultureInfo.InvariantCulture),
+                int.Parse(
+                    match
+                        .Groups[2]
+                        .Value,
+                    CultureInfo.InvariantCulture));
         }
     }
 
@@ -103,25 +97,22 @@ public readonly partial record struct TargetFramework(
                     .Match(
                         BaseMoniker);
 
-            if (!match
-                .Success)
+            if (!match.Success)
             {
                 return null;
             }
 
             return new Version(
-                int
-                    .Parse(
-                        match
-                            .Groups[1]
-                            .Value,
-                        CultureInfo.InvariantCulture),
-                int
-                    .Parse(
-                        match
-                            .Groups[2]
-                            .Value,
-                        CultureInfo.InvariantCulture));
+                int.Parse(
+                    match
+                        .Groups[1]
+                        .Value,
+                    CultureInfo.InvariantCulture),
+                int.Parse(
+                    match
+                        .Groups[2]
+                        .Value,
+                    CultureInfo.InvariantCulture));
         }
     }
 

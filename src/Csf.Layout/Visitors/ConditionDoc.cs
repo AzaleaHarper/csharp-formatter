@@ -20,17 +20,16 @@ internal static class ConditionDoc
     public static Doc Build(
         SyntaxToken openParen,
         ExpressionSyntax expression)
-        => CommentVisitor
-            .TokenThen(
-                "(",
-                openParen,
-                new DocConcat(
-                    [
-                        Content(
-                            expression),
-                        new DocText(
-                            ")"),
-                    ]));
+        => CommentVisitor.TokenThen(
+            "(",
+            openParen,
+            new DocConcat(
+                [
+                    Content(
+                        expression),
+                    new DocText(
+                        ")"),
+                ]));
 
     /// <summary>
     /// The expression inside a header's parentheses. A list, a chain, an operator chain and a
@@ -50,20 +49,17 @@ internal static class ConditionDoc
                 [
                     new DocIndent(
                         1,
-                        IsPatternExpressionVisitor
-                            .Build(
-                                firstLineIndent: -1,
-                                isPattern: isPattern)),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            isPattern),
+                        IsPatternExpressionVisitor.Build(
+                            firstLineIndent: -1,
+                            isPattern: isPattern)),
+                    CommentVisitor.OwnedTrailingComment(
+                        isPattern),
                 ]);
         }
 
         var doc
-            = ExpressionVisitor
-                .Build(
-                    expression);
+            = ExpressionVisitor.Build(
+                expression);
 
         return OpensABlockOnItsFirstLine(
             expression)
@@ -112,19 +108,15 @@ internal static class ConditionDoc
                 RawKind: (int)SyntaxKind.IsExpression,
                 Right: TypeSyntax type
             }
-                when ArrayTypeListPatternVisitor
-                    .IsArrayTypeListPattern(
-                        type)
+                when ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
+                    type)
                 => true,
             BinaryExpressionSyntax binary => OpensABlockOnItsFirstLine(
-                binary
-                    .Left),
+                binary.Left),
             ConditionalExpressionSyntax ternary => OpensABlockOnItsFirstLine(
-                ternary
-                    .Condition),
+                ternary.Condition),
             AssignmentExpressionSyntax assignment => OpensABlockOnItsFirstLine(
-                assignment
-                    .Left),
+                assignment.Left),
             _ => false,
         };
 }

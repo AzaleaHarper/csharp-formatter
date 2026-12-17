@@ -14,25 +14,21 @@ public sealed class DaemonSilentProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-silent-")
+        = Directory.CreateTempSubdirectory(
+            "csf-silent-")
             .FullName;
 
     private readonly Socket _silent;
 
     public DaemonSilentProcessTests()
     {
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        RuntimeDirectory,
-                        "csf"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                RuntimeDirectory,
+                "csf"));
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
 
         _silent
             = new Socket(
@@ -43,154 +39,127 @@ public sealed class DaemonSilentProcessTests
         _silent
             .Bind(
                 new UnixDomainSocketEndPoint(
-                    Path
-                        .Combine(
-                            RuntimeDirectory,
-                            "csf",
-                            "global.sock")));
+                    Path.Combine(
+                        RuntimeDirectory,
+                        "csf",
+                        "global.sock")));
 
         _silent
             .Listen();
     }
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     public void Dispose()
     {
         _silent
             .Dispose();
 
-        DaemonProcesses
-            .Kill(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        DaemonProcesses.Kill(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     [Fact]
     public async Task Every_Command_Ends_With_A_Clear_Line_And_No_Second_Daemon()
     {
         var file
-            = Path
-                .Combine(
-                    Work,
-                    "F.cs");
+            = Path.Combine(
+                Work,
+                "F.cs");
 
-        File
-            .WriteAllText(
-                file,
-                "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
+        File.WriteAllText(
+            file,
+            "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
 
         var runs
-            = await Task
-                .WhenAll(
-                    CsfProcess
-                        .RunAsync(
-                            Work,
-                            [
-                                "--check",
-                                file
-                            ],
-                            RuntimeDirectory),
-                    CsfProcess
-                        .RunAsync(
-                            Work,
-                            [
-                                "daemon",
-                                "--stop"
-                            ],
-                            RuntimeDirectory),
-                    CsfProcess
-                        .RunAsync(
-                            Work,
-                            [
-                                "daemon",
-                                "--status"
-                            ],
-                            RuntimeDirectory));
+            = await Task.WhenAll(
+                CsfProcess.RunAsync(
+                    Work,
+                    [
+                        "--check",
+                        file
+                    ],
+                    RuntimeDirectory),
+                CsfProcess.RunAsync(
+                    Work,
+                    [
+                        "daemon",
+                        "--stop"
+                    ],
+                    RuntimeDirectory),
+                CsfProcess.RunAsync(
+                    Work,
+                    [
+                        "daemon",
+                        "--status"
+                    ],
+                    RuntimeDirectory));
 
         var check
             = runs[0];
 
         // The file would be formatted: the run went in-process after the daemon's silence.
-        Assert
-            .True(
-                check.ExitCode == 1,
-                check
-                    .ToString());
+        Assert.True(
+            check.ExitCode == 1,
+            check
+                .ToString());
 
-        Assert
-            .Contains(
-                "csf: daemon unavailable (the daemon at '",
-                check
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "csf: daemon unavailable (the daemon at '",
+            check.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .Contains(
-                "did not answer within 10s",
-                check
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "did not answer within 10s",
+            check.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .Contains(
-                "; formatting in-process",
-                check
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "; formatting in-process",
+            check.StandardError,
+            StringComparison.Ordinal);
 
         var stop
             = runs[1];
 
-        Assert
-            .True(
-                stop.ExitCode == 1,
-                stop
-                    .ToString());
+        Assert.True(
+            stop.ExitCode == 1,
+            stop
+                .ToString());
 
-        Assert
-            .Contains(
-                "did not answer within 10s",
-                stop
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "did not answer within 10s",
+            stop.StandardError,
+            StringComparison.Ordinal);
 
         var status
             = runs[2];
 
-        Assert
-            .True(
-                status.ExitCode == 1,
-                status
-                    .ToString());
+        Assert.True(
+            status.ExitCode == 1,
+            status
+                .ToString());
 
-        Assert
-            .Contains(
-                "csf: daemon unavailable: the daemon at '",
-                status
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "csf: daemon unavailable: the daemon at '",
+            status.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .Empty(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        Assert.Empty(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
     }
 }

@@ -43,8 +43,7 @@ internal static class StandardInputSource
                 .GetBuffer()
                 .AsMemory(
                     0,
-                    (int)buffer
-                        .Length);
+                    (int)buffer.Length);
 
         if (bytes
             .Span
@@ -57,7 +56,6 @@ internal static class StandardInputSource
 
         return StrictUtf8
             .GetString(
-                bytes
-                    .Span);
+                bytes.Span);
     }
 }

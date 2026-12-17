@@ -18,19 +18,17 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "/* keep me */ ;",
-                output);
+        Assert.Contains(
+            "/* keep me */ ;",
+            output);
     }
 
     [Fact]
     public void Keeps_A_Commented_Semicolon_After_A_Body()
-        => Assert
-            .Contains(
-                "}; // end of K",
-                Rewrite(
-                    "class K { }; // end of K"));
+        => Assert.Contains(
+            "}; // end of K",
+            Rewrite(
+                "class K { }; // end of K"));
 
     [Fact]
     public void Keeps_A_For_Loop_Empty_Body()
@@ -44,10 +42,9 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "for (;;) ;",
-                output);
+        Assert.Contains(
+            "for (;;) ;",
+            output);
     }
 
     [Fact]
@@ -62,10 +59,9 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "end: ;",
-                output);
+        Assert.Contains(
+            "end: ;",
+            output);
     }
 
     [Fact]
@@ -80,10 +76,9 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "while (F()) ;",
-                output);
+        Assert.Contains(
+            "while (F()) ;",
+            output);
     }
 
     [Theory]
@@ -91,11 +86,10 @@ public sealed class RedundantEmptyStatementRewriterTests
     [InlineData("class C;")]
     public void Keeps_The_Semicolon_Of_A_Bodyless_Declaration(
         string declaration)
-        => Assert
-            .Equal(
-                declaration,
-                Rewrite(
-                    declaration));
+        => Assert.Equal(
+            declaration,
+            Rewrite(
+                declaration));
 
     [Fact]
     public void Removes_A_Free_Standing_Empty_Statement_In_A_Block()
@@ -108,10 +102,9 @@ public sealed class RedundantEmptyStatementRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Equal(
-                """class C { void M() { DoThing(); MoreThing(); } }""",
-                output);
+        Assert.Equal(
+            """class C { void M() { DoThing(); MoreThing(); } }""",
+            output);
     }
 
     [Theory]
@@ -123,19 +116,17 @@ public sealed class RedundantEmptyStatementRewriterTests
     [InlineData("namespace N { class K { } };")]
     public void Removes_The_Semicolon_After_A_Body(
         string declaration)
-        => Assert
-            .DoesNotContain(
-                "};",
-                Rewrite(
-                    declaration));
+        => Assert.DoesNotContain(
+            "};",
+            Rewrite(
+                declaration));
 
     private static string Rewrite(
         string source)
     {
         var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
+            = CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot();
 
         return new RedundantEmptyStatementRewriter()

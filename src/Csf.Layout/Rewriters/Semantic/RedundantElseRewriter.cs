@@ -35,9 +35,8 @@ public sealed class RedundantElseRewriter
     public RedundantElseRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -76,8 +75,7 @@ public sealed class RedundantElseRewriter
         BlockSyntax visitedBlock)
     {
         var statementSyntax
-            = visitedBlock
-                .Statements[index];
+            = visitedBlock.Statements[index];
 
         if (originalStatement is not IfStatementSyntax originalIf
             || !IsFoldable(
@@ -125,8 +123,7 @@ public sealed class RedundantElseRewriter
     private static bool IsFoldableShape(
         IfStatementSyntax ifStatement)
     {
-        if (ifStatement
-                .Else is not ElseClauseSyntax elseClause)
+        if (ifStatement.Else is not ElseClauseSyntax elseClause)
         {
             return false;
         }
@@ -142,8 +139,7 @@ public sealed class RedundantElseRewriter
             return false;
         }
 
-        if (ifStatement
-            .ContainsDirectives)
+        if (ifStatement.ContainsDirectives)
         {
             return false;
         }
@@ -157,8 +153,7 @@ public sealed class RedundantElseRewriter
     // change between runs. Keeping the empty else closes that idempotency trap.
     private static bool ElseBodyIsEmpty(
         ElseClauseSyntax elseClause)
-        => elseClause
-            .Statement is BlockSyntax
+        => elseClause.Statement is BlockSyntax
         {
             Statements.Count: 0
         };
@@ -176,28 +171,23 @@ public sealed class RedundantElseRewriter
             return true;
         }
 
-        if (elseClause
-                .Statement is not BlockSyntax block)
+        if (elseClause.Statement is not BlockSyntax block)
         {
             return false;
         }
 
         return BraceHasComment(
-            block
-                .OpenBraceToken)
+            block.OpenBraceToken)
             || BraceHasComment(
-                block
-                    .CloseBraceToken);
+                block.CloseBraceToken);
     }
 
     private static bool BraceHasComment(
         SyntaxToken brace)
         => HasComment(
-            brace
-                .LeadingTrivia)
+            brace.LeadingTrivia)
             || HasComment(
-                brace
-                    .TrailingTrivia);
+                brace.TrailingTrivia);
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
@@ -211,8 +201,7 @@ public sealed class RedundantElseRewriter
         var controlFlowAnalysis
             = _model
                 .AnalyzeControlFlow(
-                    originalIf
-                        .Statement);
+                    originalIf.Statement);
 
         return controlFlowAnalysis is
         {
@@ -224,14 +213,13 @@ public sealed class RedundantElseRewriter
     private static bool ElseBodyLiftCollides(
         BlockSyntax enclosingBlock,
         IfStatementSyntax originalIf)
-        => LiftedLocalScope
-            .CollidesWith(
-                LiftDestinations(
-                    enclosingBlock,
-                    originalIf),
-                originalIf
-                    .Else!
-                    .Statement);
+        => LiftedLocalScope.CollidesWith(
+            LiftDestinations(
+                enclosingBlock,
+                originalIf),
+            originalIf
+                .Else!
+                .Statement);
 
     // The surviving then-branch counts too: `if (c) { int x; } else { int x; }` is legal, but a
     // lifted else-local would enclose and illegally shadow the then-local (CS0136).
@@ -243,24 +231,19 @@ public sealed class RedundantElseRewriter
             .Where(
                 statement => statement != originalIf)
             .Append(
-                originalIf
-                    .Statement);
+                originalIf.Statement);
 
     private static SyntaxList<StatementSyntax> ElseBodyToLift(
         IfStatementSyntax visitedIf)
     {
         var elseClauseSyntax
-            = visitedIf
-                .Else!;
+            = visitedIf.Else!;
 
         var statements
-            = elseClauseSyntax
-                .Statement is BlockSyntax block
-                ? block
-                    .Statements
+            = elseClauseSyntax.Statement is BlockSyntax block
+                ? block.Statements
                 : [
-                    elseClauseSyntax
-                        .Statement
+                    elseClauseSyntax.Statement
                 ];
 
         return RelocateElseKeywordComment(

@@ -16,68 +16,58 @@ public sealed class DaemonIdleTimeoutProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-idle-")
+        = Directory.CreateTempSubdirectory(
+            "csf-idle-")
             .FullName;
 
     public DaemonIdleTimeoutProcessTests()
     {
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        RuntimeDirectory,
-                        "csf"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                RuntimeDirectory,
+                "csf"));
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
     }
 
     private string LogPath
-        => Path
-            .Combine(
-                RuntimeDirectory,
-                "csf",
-                "csf-daemon.log");
+        => Path.Combine(
+            RuntimeDirectory,
+            "csf",
+            "csf-daemon.log");
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string SocketPath
-        => Path
-            .Combine(
-                RuntimeDirectory,
-                "csf",
-                "global.sock");
+        => Path.Combine(
+            RuntimeDirectory,
+            "csf",
+            "global.sock");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     [Fact]
     public async Task A_Daemon_With_An_Idle_Timeout_Answers_Then_Exits_On_Its_Own_When_Nobody_Comes()
     {
         using var daemon
-            = Process
-                .Start(
-                    CsfProcess
-                        .StartInfo(
-                            Work,
-                            [
-                                "daemon",
-                                "--idle-timeout",
-                                "3s",
-                                "--log",
-                                LogPath
-                            ],
-                            RuntimeDirectory))
+            = Process.Start(
+                CsfProcess.StartInfo(
+                    Work,
+                    [
+                        "daemon",
+                        "--idle-timeout",
+                        "3s",
+                        "--log",
+                        LogPath
+                    ],
+                    RuntimeDirectory))
                 ?? throw new InvalidOperationException(
                     "csf daemon did not start");
 
@@ -99,40 +89,32 @@ public sealed class DaemonIdleTimeoutProcessTests
 
             // Up and answering: the ping is the last connection the daemon sees.
             var ping
-                = await DaemonClient
-                    .FromExplicitPath(
-                        SocketPath)
+                = await DaemonClient.FromExplicitPath(
+                    SocketPath)
                     .SendAsync(
-                        DaemonRequest
-                            .Control(
-                                DaemonOp.Ping));
+                        DaemonRequest.Control(
+                            DaemonOp.Ping));
 
-            Assert
-                .True(
-                    ping.Status == DaemonStatus.Ok,
-                    ping
-                        .Error
-                        ?? ping
-                            .Status);
+            Assert.True(
+                ping.Status == DaemonStatus.Ok,
+                ping.Error
+                    ?? ping.Status);
 
             // Nobody connects again: the daemon leaves by itself, and cleanly.
             await WaitForExitAsync(
                 daemon);
 
-            await Task
-                .WhenAll(
-                    standardOutput,
-                    standardError);
+            await Task.WhenAll(
+                standardOutput,
+                standardError);
 
-            Assert
-                .True(
-                    daemon.ExitCode == 0,
-                    $"exit {daemon.ExitCode}\n--- stderr\n{await standardError}");
+            Assert.True(
+                daemon.ExitCode == 0,
+                $"exit {daemon.ExitCode}\n--- stderr\n{await standardError}");
         }
         finally
         {
-            if (!daemon
-                .HasExited)
+            if (!daemon.HasExited)
             {
                 daemon
                     .Kill(
@@ -141,47 +123,38 @@ public sealed class DaemonIdleTimeoutProcessTests
         }
 
         var log
-            = await File
-                .ReadAllTextAsync(
-                    LogPath);
+            = await File.ReadAllTextAsync(
+                LogPath);
 
-        Assert
-            .Contains(
-                $"csf daemon: socket={SocketPath}",
-                log,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            $"csf daemon: socket={SocketPath}",
+            log,
+            StringComparison.Ordinal);
 
-        Assert
-            .Contains(
-                $"csf daemon: pid={daemon.Id}",
-                log,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            $"csf daemon: pid={daemon.Id}",
+            log,
+            StringComparison.Ordinal);
 
-        Assert
-            .Contains(
-                "csf daemon: idle-timeout=3s; stops after that long without a run",
-                log,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "csf daemon: idle-timeout=3s; stops after that long without a run",
+            log,
+            StringComparison.Ordinal);
 
         // Its last line says why it left: a log without one would mean it died.
-        Assert
-            .Contains(
-                "csf daemon: stopped; idle for 3s without a run",
-                log,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "csf daemon: stopped; idle for 3s without a run",
+            log,
+            StringComparison.Ordinal);
 
         // Its socket file went with it, and no daemon of this runtime folder remains.
-        Assert
-            .False(
-                File
-                    .Exists(
-                        SocketPath));
+        Assert.False(
+            File.Exists(
+                SocketPath));
 
-        Assert
-            .Empty(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        Assert.Empty(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
     }
 
     // The socket file's appearance, or a failure that says why the daemon ended early.
@@ -192,12 +165,10 @@ public sealed class DaemonIdleTimeoutProcessTests
         var deadline
             = DateTime.UtcNow + TimeSpan.FromSeconds(30);
 
-        while (!File
-            .Exists(
-                SocketPath))
+        while (!File.Exists(
+            SocketPath))
         {
-            if (daemon
-                .HasExited)
+            if (daemon.HasExited)
             {
                 throw new InvalidOperationException(
                     $"the daemon exited before listening (exit {daemon.ExitCode})\n--- stderr\n{await standardError}\n--- log\n{ReadLogOrEmpty()}");
@@ -209,9 +180,8 @@ public sealed class DaemonIdleTimeoutProcessTests
                     $"no socket at {SocketPath} within 30s; log:\n{ReadLogOrEmpty()}");
             }
 
-            await Task
-                .Delay(
-                    100);
+            await Task.Delay(
+                100);
         }
     }
 
@@ -224,9 +194,8 @@ public sealed class DaemonIdleTimeoutProcessTests
             await daemon
                 .WaitForExitAsync()
                 .WaitAsync(
-                    TimeSpan
-                        .FromSeconds(
-                            60));
+                    TimeSpan.FromSeconds(
+                        60));
         }
         catch (TimeoutException)
         {
@@ -236,25 +205,20 @@ public sealed class DaemonIdleTimeoutProcessTests
     }
 
     private string ReadLogOrEmpty()
-        => File
-            .Exists(
+        => File.Exists(
+            LogPath)
+            ? File.ReadAllText(
                 LogPath)
-            ? File
-                .ReadAllText(
-                    LogPath)
             : string.Empty;
 
     public void Dispose()
     {
-        DaemonProcesses
-            .Kill(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        DaemonProcesses.Kill(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 }

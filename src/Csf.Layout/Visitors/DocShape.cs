@@ -37,49 +37,39 @@ internal static class DocShape
             DocLine line => line.Mode == LineMode.Hard,
             DocBreakBeforeTail breakBeforeTail => IsMultiLine(
                 assumeFlat,
-                breakBeforeTail
-                    .Head)
+                breakBeforeTail.Head)
                 || IsMultiLine(
                     assumeFlat,
-                    breakBeforeTail
-                        .Tail),
+                    breakBeforeTail.Tail),
             DocConcat concat => concat
                 .Items
                 .Any(
                     item => IsMultiLine(
                         assumeFlat,
                         item)),
-            DocGroup group => group
-                .ShouldBreak
+            DocGroup group => group.ShouldBreak
                 ? IsMultiLine(
                     assumeFlat: false,
-                    doc: group
-                        .Inner)
+                    doc: group.Inner)
                 : IsMultiLine(
                     assumeFlat: true,
-                    doc: group
-                        .Inner),
+                    doc: group.Inner),
             DocIfBreak ifBreak => assumeFlat
                 ? IsMultiLine(
                     assumeFlat: true,
-                    doc: ifBreak
-                        .WhenFlat)
+                    doc: ifBreak.WhenFlat)
                 : IsMultiLine(
                     assumeFlat: false,
-                    doc: ifBreak
-                        .WhenBroken)
+                    doc: ifBreak.WhenBroken)
                     || IsMultiLine(
                         assumeFlat: false,
-                        doc: ifBreak
-                            .WhenFlat),
+                        doc: ifBreak.WhenFlat),
             DocIndent indent => IsMultiLine(
                 assumeFlat,
-                indent
-                    .Inner),
+                indent.Inner),
             DocOutdent outdent => IsMultiLine(
                 assumeFlat,
-                outdent
-                    .Inner),
+                outdent.Inner),
             _ => false,
         };
 
@@ -109,11 +99,9 @@ internal static class DocShape
 
         // A chopped chain link's indent is text in the file's unit: a tab, or the unit's
         // width in spaces, is one level.
-        return lastLineProbe
-            .LineIndent is { } lineIndent
+        return lastLineProbe.LineIndent is { } lineIndent
             ? lineIndent
-                + lastLineProbe
-                    .LeadingTabs
+                + lastLineProbe.LeadingTabs
                 + lastLineProbe.LeadingSpaces / SemanticContext.IndentUnitWidth
             : null;
     }
@@ -197,8 +185,7 @@ internal static class DocShape
                 }
                 case DocConcat concat:
                 {
-                    foreach (var item in concat
-                        .Items)
+                    foreach (var item in concat.Items)
                     {
                         Visit(
                             assumeFlat,
@@ -210,19 +197,15 @@ internal static class DocShape
                 }
                 case DocGroup group:
                 {
-                    if (group
-                            .Id is { } id)
+                    if (group.Id is { } id)
                     {
                         _groupIsFlat[id]
-                            = !group
-                                .ShouldBreak;
+                            = !group.ShouldBreak;
                     }
 
                     Visit(
-                        assumeFlat: !group
-                            .ShouldBreak,
-                        doc: group
-                            .Inner,
+                        assumeFlat: !group.ShouldBreak,
+                        doc: group.Inner,
                         indent: indent);
 
                     return;
@@ -232,8 +215,7 @@ internal static class DocShape
                     // Read as its one-line form, the layout it prefers.
                     Visit(
                         assumeFlat,
-                        breakBeforeTail
-                            .Head,
+                        breakBeforeTail.Head,
                         indent);
 
                     Visit(
@@ -243,8 +225,7 @@ internal static class DocShape
 
                     Visit(
                         assumeFlat,
-                        breakBeforeTail
-                            .Tail,
+                        breakBeforeTail.Tail,
                         indent);
 
                     return;
@@ -253,8 +234,7 @@ internal static class DocShape
                 {
                     // A named group is read as any group is: flat unless forced.
                     var takesFlat
-                        = ifBreak
-                            .GroupId is { } groupId
+                        = ifBreak.GroupId is { } groupId
                             ? !_groupIsFlat
                                 .TryGetValue(
                                     groupId,
@@ -265,10 +245,8 @@ internal static class DocShape
                     Visit(
                         assumeFlat,
                         takesFlat
-                            ? ifBreak
-                                .WhenFlat
-                            : ifBreak
-                                .WhenBroken,
+                            ? ifBreak.WhenFlat
+                            : ifBreak.WhenBroken,
                         indent);
 
                     return;
@@ -277,8 +255,7 @@ internal static class DocShape
                 {
                     Visit(
                         assumeFlat,
-                        docIndent
-                            .Inner,
+                        docIndent.Inner,
                         indent + docIndent.Levels);
 
                     return;
@@ -287,8 +264,7 @@ internal static class DocShape
                 {
                     Visit(
                         assumeFlat,
-                        docOutdent
-                            .Inner,
+                        docOutdent.Inner,
                         indent - docOutdent.Levels);
 
                     return;

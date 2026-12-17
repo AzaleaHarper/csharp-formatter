@@ -27,8 +27,7 @@ internal static class IfStatementVisitor
                 BuildHeader(
                     @if),
                 BuildBody(
-                    @if
-                        .Statement),
+                    @if.Statement),
             };
 
         AppendElseClause(
@@ -45,20 +44,16 @@ internal static class IfStatementVisitor
             [
                 new DocText(
                     "if "),
-                ConditionDoc
-                    .Build(
-                        @if
-                            .OpenParenToken,
-                        @if
-                            .Condition)
+                ConditionDoc.Build(
+                    @if.OpenParenToken,
+                    @if.Condition)
             ]);
 
     private static void AppendElseClause(
         List<Doc> docList,
         IfStatementSyntax @if)
     {
-        if (@if
-                .Else is null)
+        if (@if.Else is null)
         {
             return;
         }
@@ -68,32 +63,28 @@ internal static class IfStatementVisitor
         // they are lost.
         docList
             .Add(
-                CommentVisitor
-                    .BuildPreceding(
-                        @if
-                            .Statement
-                            .GetLastToken()));
+                CommentVisitor.BuildPreceding(
+                    @if
+                        .Statement
+                        .GetLastToken()));
 
         docList
             .Add(
-                CommentVisitor
-                    .BuildLeadingAsPreceding(
-                        @if
-                            .Else
-                            .ElseKeyword));
+                CommentVisitor.BuildLeadingAsPreceding(
+                    @if
+                        .Else
+                        .ElseKeyword));
 
         docList
             .Add(
                 BuildElseClause(
-                    @if
-                        .Else));
+                    @if.Else));
     }
 
     private static DocConcat BuildElseClause(
         ElseClauseSyntax @else)
     {
-        if (@else
-                .Statement is IfStatementSyntax nestedIf)
+        if (@else.Statement is IfStatementSyntax nestedIf)
         {
             return new DocConcat(
                 [
@@ -111,14 +102,12 @@ internal static class IfStatementVisitor
                 new DocText(
                     "else"),
                 BuildBody(
-                    @else
-                        .Statement),
+                    @else.Statement),
             ]);
     }
 
     private static Doc BuildBody(
         StatementSyntax body)
-        => EmbeddedStatementDoc
-            .Build(
-                body);
+        => EmbeddedStatementDoc.Build(
+            body);
 }

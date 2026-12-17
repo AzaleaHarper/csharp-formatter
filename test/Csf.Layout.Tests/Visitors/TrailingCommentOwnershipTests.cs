@@ -36,10 +36,9 @@ public sealed class TrailingCommentOwnershipTests
             = Format(
                 "int M() { return y // note\n; }");
 
-        Assert
-            .Matches(
-                "\n {8}return y // note\n {12};\n",
-                formatted);
+        Assert.Matches(
+            "\n {8}return y // note\n {12};\n",
+            formatted);
     }
 
     [Fact]
@@ -49,10 +48,9 @@ public sealed class TrailingCommentOwnershipTests
             = Format(
                 "void M() { while (text.Trim().Contains(\"a\") // note\n) { } }");
 
-        Assert
-            .Matches(
-                "\n {8}while \\(text\n {12}\\.Trim\\(\\)\n {12}\\.Contains\\(\n {16}\"a\"\\) // note\n {12}\\)\n",
-                formatted);
+        Assert.Matches(
+            "\n {8}while \\(text\n {12}\\.Trim\\(\\)\n {12}\\.Contains\\(\n {16}\"a\"\\) // note\n {12}\\)\n",
+            formatted);
     }
 
     [Fact]
@@ -62,10 +60,9 @@ public sealed class TrailingCommentOwnershipTests
             = Format(
                 "void M() { if (first + second.GetHashCode().GetHashCode() > 0 // note\n && y > 0) { } }");
 
-        Assert
-            .Matches(
-                "> 0 // note\n {12}&& y > 0\\)",
-                formatted);
+        Assert.Matches(
+            "> 0 // note\n {12}&& y > 0\\)",
+            formatted);
     }
 
     [Fact]
@@ -75,15 +72,13 @@ public sealed class TrailingCommentOwnershipTests
             = Format(
                 "void M() { var x = 1 // note\n; y = 1 // note\n; }");
 
-        Assert
-            .Matches(
-                "\n {8}var x\n {12}= 1 // note\n {16};\n",
-                formatted);
+        Assert.Matches(
+            "\n {8}var x\n {12}= 1 // note\n {16};\n",
+            formatted);
 
-        Assert
-            .Matches(
-                "\n {8}y\n {12}= 1 // note\n {16};\n",
-                formatted);
+        Assert.Matches(
+            "\n {8}y\n {12}= 1 // note\n {16};\n",
+            formatted);
     }
 
     [Fact]
@@ -93,10 +88,9 @@ public sealed class TrailingCommentOwnershipTests
             = Format(
                 "void M() { F(first + second.GetHashCode().GetHashCode() // note\n, y); }");
 
-        Assert
-            .Matches(
-                @"\.GetHashCode\(\), // note\n {12}y\);",
-                formatted);
+        Assert.Matches(
+            @"\.GetHashCode\(\), // note\n {12}y\);",
+            formatted);
     }
 
     [Fact]
@@ -106,10 +100,9 @@ public sealed class TrailingCommentOwnershipTests
             = Format(
                 "enum E { A = 1 // note\n, B = 2, }");
 
-        Assert
-            .Matches(
-                "\n {8}A = 1, // note\n {8}B = 2,\n",
-                formatted);
+        Assert.Matches(
+            "\n {8}A = 1, // note\n {8}B = 2,\n",
+            formatted);
     }
 
     // EnumVisitor prints a member's comment after its comma and lays the value out as text,
@@ -132,20 +125,17 @@ public sealed class TrailingCommentOwnershipTests
             = because;
 
         var value
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
+            = CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<LiteralExpressionSyntax>()
                 .First();
 
-        Assert
-            .Equal(
-                owns,
-                CommentVisitor
-                    .OwnsTrailingComment(
-                        value));
+        Assert.Equal(
+            owns,
+            CommentVisitor.OwnsTrailingComment(
+                value));
     }
 
     [Theory]
@@ -409,9 +399,8 @@ public sealed class TrailingCommentOwnershipTests
             = because;
 
         _
-            = RoundTripRendering
-                .RenderKeepingEveryTokenAndComment(
-                    $"class C\n{{\n{Members}    {member}\n}}\n");
+            = RoundTripRendering.RenderKeepingEveryTokenAndComment(
+                $"class C\n{{\n{Members}    {member}\n}}\n");
     }
 
     [Fact]
@@ -421,17 +410,15 @@ public sealed class TrailingCommentOwnershipTests
             = Format(
                 "[System.Obsolete(\"first\" // note\n)] void M() { }");
 
-        Assert
-            .Matches(
-                "\\[System\\.Obsolete\\(\"first\" // note\n {8}\\)\\]",
-                formatted);
+        Assert.Matches(
+            "\\[System\\.Obsolete\\(\"first\" // note\n {8}\\)\\]",
+            formatted);
     }
 
     private static string Format(
         string member)
-        => RoundTripRendering
-            .RenderKeepingEveryTokenAndComment(
-                $"class C\n{{\n{Members}    {member}\n}}\n");
+        => RoundTripRendering.RenderKeepingEveryTokenAndComment(
+            $"class C\n{{\n{Members}    {member}\n}}\n");
 
     [Fact]
     public void The_Last_Enum_Member_Keeps_Its_Comment_After_The_Added_Comma()
@@ -441,23 +428,19 @@ public sealed class TrailingCommentOwnershipTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            "enum E { A = 1, B = 2 // note\n }"))
+                    CSharpDocBuilder.BuildFromSource(
+                        "enum E { A = 1, B = 2 // note\n }"))
                 .Replace(
                     "\r\n",
                     "\n");
 
-        Assert
-            .Matches(
-                "\n {4}B = 2, // note\n[}]",
-                formatted);
+        Assert.Matches(
+            "\n {4}B = 2, // note\n[}]",
+            formatted);
 
-        Assert
-            .Single(
-                Regex
-                    .Matches(
-                        formatted,
-                        "// note"));
+        Assert.Single(
+            Regex.Matches(
+                formatted,
+                "// note"));
     }
 }

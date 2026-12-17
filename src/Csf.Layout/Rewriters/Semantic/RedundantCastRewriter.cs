@@ -56,9 +56,8 @@ public sealed class RedundantCastRewriter
         IReadOnlyList<SemanticModel> models,
         bool referencesAreApproximate = false)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                models);
+        ArgumentNullException.ThrowIfNull(
+            models);
 
         if (models.Count == 0)
         {
@@ -134,18 +133,16 @@ public sealed class RedundantCastRewriter
         CastExpressionSyntax node)
     {
         if (IsTargetTypedOperand(
-            node
-                .Expression))
+            node.Expression))
         {
             return false;
         }
 
-        if (!SemanticModelRebind
-            .TryOntoNodeTree(
-                out var semanticModel,
-                out var castExpression,
-                model,
-                node))
+        if (!SemanticModelRebind.TryOntoNodeTree(
+            out var semanticModel,
+            out var castExpression,
+            model,
+            node))
         {
             return false;
         }
@@ -159,8 +156,7 @@ public sealed class RedundantCastRewriter
         var operandType
             = semanticModel
                 .GetTypeInfo(
-                    castExpression
-                        .Expression)
+                    castExpression.Expression)
                 .Type;
 
         if (castType is null
@@ -177,11 +173,9 @@ public sealed class RedundantCastRewriter
             return false;
         }
 
-        return SymbolEqualityComparer
-            .IncludeNullability
-            .Equals(
-                operandType,
-                castType);
+        return SymbolEqualityComparer.IncludeNullability.Equals(
+            operandType,
+            castType);
     }
 
     // Roslyn reports the type of a `default` literal or implicit `new()` as the cast type itself,
@@ -197,8 +191,7 @@ public sealed class RedundantCastRewriter
         while (expressionSyntax is ParenthesizedExpressionSyntax parenthesizedExpression)
         {
             expressionSyntax
-                = parenthesizedExpression
-                    .Expression;
+                = parenthesizedExpression.Expression;
         }
 
         return expressionSyntax
@@ -211,10 +204,9 @@ public sealed class RedundantCastRewriter
     // unsafe-context semantics: none can be shown a no-op by comparing types.
     private static bool IsUnprovable(
         ITypeSymbol type)
-        => type
-            .TypeKind is TypeKind.Error
-                or TypeKind.Dynamic
-                or TypeKind.Pointer;
+        => type.TypeKind is TypeKind.Error
+            or TypeKind.Dynamic
+            or TypeKind.Pointer;
 
     private bool IsReferenceTypeCast(
         CastExpressionSyntax node)

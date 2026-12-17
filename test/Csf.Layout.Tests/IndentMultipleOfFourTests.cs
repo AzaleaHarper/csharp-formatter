@@ -51,18 +51,16 @@ public class IndentMultipleOfFourTests
         var rendered
             = _renderer
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
         foreach (var line in rendered
             .Split(
                 '\n'))
         {
-            Assert
-                .Equal(
-                    0,
-                    LeadingSpaces(line) % 4);
+            Assert.Equal(
+                0,
+                LeadingSpaces(line) % 4);
         }
     }
 

@@ -28,22 +28,18 @@ internal static class DeclarationExpressionVisitor
 
     private static bool IsChoppedParenthesizedDesignation(
         DeclarationExpressionSyntax declaration)
-        => declaration
-            .Designation is ParenthesizedVariableDesignationSyntax parenthesized
+        => declaration.Designation is ParenthesizedVariableDesignationSyntax parenthesized
             && parenthesized.Variables.Count >= 2;
 
     private static DocConcat BuildChoppedDesignation(
         DeclarationExpressionSyntax declaration)
     {
         var typeText
-            = NormalizedText
-                .FlatText(
-                    declaration
-                        .Type);
+            = NormalizedText.FlatText(
+                declaration.Type);
 
         var parenthesizedVariableDesignationSyntax
-            = (ParenthesizedVariableDesignationSyntax)declaration
-                .Designation;
+            = (ParenthesizedVariableDesignationSyntax)declaration.Designation;
 
         var designatorDocs
             = parenthesizedVariableDesignationSyntax
@@ -66,9 +62,8 @@ internal static class DeclarationExpressionVisitor
     private static Doc BuildDesignator(
         VariableDesignationSyntax designator)
         => new DocText(
-            NormalizedText
-                .FlatText(
-                    designator));
+            NormalizedText.FlatText(
+                designator));
 
     private static DocConcat BuildChoppedItems(
         List<Doc> designatorDocs)
@@ -110,7 +105,6 @@ internal static class DeclarationExpressionVisitor
     private static DocText BuildInline(
         DeclarationExpressionSyntax declaration)
         => new DocText(
-            NormalizedText
-                .FlatText(
-                    declaration));
+            NormalizedText.FlatText(
+                declaration));
 }

@@ -41,20 +41,17 @@ public sealed class NamespaceUsingsScopeTests
                 fileScopedNamespacesAllowed: false,
                 source: source);
 
-        Assert
-            .Contains(
-                "namespace Acme.Inner\n{",
-                formatted);
+        Assert.Contains(
+            "namespace Acme.Inner\n{",
+            formatted);
 
-        Assert
-            .Contains(
-                "using Helpers;",
-                formatted);
+        Assert.Contains(
+            "using Helpers;",
+            formatted);
 
-        Assert
-            .True(
-                OpenBraceIndex(formatted) < UsingIndex(formatted),
-                $"body using escaped the block:\n{formatted}");
+        Assert.True(
+            OpenBraceIndex(formatted) < UsingIndex(formatted),
+            $"body using escaped the block:\n{formatted}");
     }
 
     private static int OpenBraceIndex(
@@ -90,22 +87,20 @@ public sealed class NamespaceUsingsScopeTests
                 source: source);
 
         // The disabled branch's global using is preserved verbatim...
-        Assert
-            .Contains(
-                "global using Unreachable = System.Exception;",
-                formatted);
+        Assert.Contains(
+            "global using Unreachable = System.Exception;",
+            formatted);
 
         // ...and the active branch's ordinary using is not lifted above the
         // namespace (and therefore not above the global using).
-        Assert
-            .True(
-                NamespaceIndex(
-                    formatted)
-                    < formatted
-                        .IndexOf(
-                            "using System;",
-                            StringComparison.Ordinal),
-                $"ordinary using hoisted above the namespace:\n{formatted}");
+        Assert.True(
+            NamespaceIndex(
+                formatted)
+                < formatted
+                    .IndexOf(
+                        "using System;",
+                        StringComparison.Ordinal),
+            $"ordinary using hoisted above the namespace:\n{formatted}");
     }
 
     [Fact]
@@ -127,22 +122,19 @@ public sealed class NamespaceUsingsScopeTests
                 source: source);
 
         // Upgraded to file-scoped, the using is kept (not dropped)...
-        Assert
-            .Contains(
-                "namespace Acme.Inner;",
-                formatted);
+        Assert.Contains(
+            "namespace Acme.Inner;",
+            formatted);
 
-        Assert
-            .Contains(
-                "using Helpers;",
-                formatted);
+        Assert.Contains(
+            "using Helpers;",
+            formatted);
 
         // ...and rendered BELOW the namespace declaration, so it still resolves
         // relative to Acme.Inner rather than being hoisted to global scope.
-        Assert
-            .True(
-                NamespaceIndex(formatted) < UsingIndex(formatted),
-                $"body using was hoisted above the namespace:\n{formatted}");
+        Assert.True(
+            NamespaceIndex(formatted) < UsingIndex(formatted),
+            $"body using was hoisted above the namespace:\n{formatted}");
     }
 
     private string Format(
@@ -150,19 +142,16 @@ public sealed class NamespaceUsingsScopeTests
         string source)
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot();
 
         return _renderer
             .Render(
-                CSharpDocBuilder
-                    .Build(
-                        CSharpDocBuilder
-                            .Rewrite(
-                                compilationUnitSyntax,
-                                fileScopedNamespacesAllowed)));
+                CSharpDocBuilder.Build(
+                    CSharpDocBuilder.Rewrite(
+                        compilationUnitSyntax,
+                        fileScopedNamespacesAllowed)));
     }
 
     private static int NamespaceIndex(

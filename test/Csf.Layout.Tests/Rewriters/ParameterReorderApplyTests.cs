@@ -13,24 +13,20 @@ public sealed class ParameterReorderApplyTests
     public void A_Call_Keeps_Its_Comments_With_Their_Arguments()
     {
         var list
-            = SyntaxFactory
-                .ParseArgumentList(
-                    "(\n    1, // one\n    2,\n    0)");
+            = SyntaxFactory.ParseArgumentList(
+                "(\n    1, // one\n    2,\n    0)");
 
-        Assert
-            .Equal(
-                "(\n    0,\n    2,\n    1 // one\n    )",
-                list
-                    .WithArguments(
-                        ParameterReorder
-                            .Apply(
-                                list
-                                    .Arguments,
-                                Reversal(
-                                    list
-                                        .Arguments
-                                        .Count)))
-                    .ToFullString());
+        Assert.Equal(
+            "(\n    0,\n    2,\n    1 // one\n    )",
+            list
+                .WithArguments(
+                    ParameterReorder.Apply(
+                        list.Arguments,
+                        Reversal(
+                            list
+                                .Arguments
+                                .Count)))
+                .ToFullString());
     }
 
     [Theory]
@@ -80,33 +76,28 @@ public sealed class ParameterReorderApplyTests
         string expected)
     {
         var list
-            = SyntaxFactory
-                .ParseParameterList(
-                    parameterList);
+            = SyntaxFactory.ParseParameterList(
+                parameterList);
 
-        Assert
-            .Equal(
-                expected,
-                list
-                    .WithParameters(
-                        ParameterReorder
-                            .Apply(
-                                list
-                                    .Parameters,
-                                Reversal(
-                                    list
-                                        .Parameters
-                                        .Count)))
-                    .ToFullString());
+        Assert.Equal(
+            expected,
+            list
+                .WithParameters(
+                    ParameterReorder.Apply(
+                        list.Parameters,
+                        Reversal(
+                            list
+                                .Parameters
+                                .Count)))
+                .ToFullString());
     }
 
     private static int[] Reversal(
         int count)
         => [
-            ..Enumerable
-                .Range(
-                    0,
-                    count)
+            ..Enumerable.Range(
+                0,
+                count)
                 .Select(
                     index => count
                         - 1

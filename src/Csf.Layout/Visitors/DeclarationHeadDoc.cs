@@ -38,9 +38,8 @@ internal static class DeclarationHeadDoc
                 [
                     new DocText(
                         prefix),
-                    TypeReferenceVisitor
-                        .Build(
-                            type),
+                    TypeReferenceVisitor.Build(
+                        type),
                 ]),
             Tail: new DocConcat(
                 [
@@ -79,12 +78,10 @@ internal static class DeclarationHeadDoc
         Microsoft.CodeAnalysis.SyntaxTokenList modifiers)
         => modifiers.Count == 0
             ? ""
-            : string
-                .Join(
-                    " ",
-                    modifiers
-                        .Select(
-                            modifier => modifier
-                                .ValueText))
+            : string.Join(
+                " ",
+                modifiers
+                    .Select(
+                        modifier => modifier.ValueText))
                 + " ";
 }

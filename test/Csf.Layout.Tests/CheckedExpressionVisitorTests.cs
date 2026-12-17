@@ -19,35 +19,29 @@ public class CheckedExpressionVisitorTests
     public void Checked_Wraps_Expression_Without_Spaces_Inside_Parens()
     {
         var checkedExpressionSyntax
-            = (CheckedExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """checked(a + b)""");
+            = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression(
+                """checked(a + b)""");
 
-        Assert
-            .Equal(
-                "checked(a + b)",
-                _renderer
-                    .Render(
-                        CheckedExpressionVisitor
-                            .Build(
-                                checkedExpressionSyntax)));
+        Assert.Equal(
+            "checked(a + b)",
+            _renderer
+                .Render(
+                    CheckedExpressionVisitor.Build(
+                        checkedExpressionSyntax)));
     }
 
     [Fact]
     public void Unchecked_Wraps_Expression_Without_Spaces_Inside_Parens()
     {
         var checkedExpressionSyntax
-            = (CheckedExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """unchecked(a * b)""");
+            = (CheckedExpressionSyntax)SyntaxFactory.ParseExpression(
+                """unchecked(a * b)""");
 
-        Assert
-            .Equal(
-                "unchecked(a * b)",
-                _renderer
-                    .Render(
-                        CheckedExpressionVisitor
-                            .Build(
-                                checkedExpressionSyntax)));
+        Assert.Equal(
+            "unchecked(a * b)",
+            _renderer
+                .Render(
+                    CheckedExpressionVisitor.Build(
+                        checkedExpressionSyntax)));
     }
 }

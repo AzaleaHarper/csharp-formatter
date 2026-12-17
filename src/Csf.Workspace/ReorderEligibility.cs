@@ -24,8 +24,7 @@ internal static class ReorderEligibility
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var familyKey in plan
-            .FamilyKeys)
+        foreach (var familyKey in plan.FamilyKeys)
         {
             if (!FamilyIsReorderSafe(
                 declaringProjectPathByFamilyKey,

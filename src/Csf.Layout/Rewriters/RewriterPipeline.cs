@@ -86,8 +86,7 @@ public sealed class RewriterPipeline
         => disabledRuleIds is not null
             && SyntacticRuleIds
                 .Any(
-                    disabledRuleIds
-                        .Contains);
+                    disabledRuleIds.Contains);
 
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,
@@ -198,11 +197,10 @@ public sealed class RewriterPipeline
         var rewritten
             = (CompilationUnitSyntax)syntaxNode;
 
-        CommentConservation
-            .Verify(
-                compilationUnit,
-                rewritten,
-                _rewriters);
+        CommentConservation.Verify(
+            compilationUnit,
+            rewritten,
+            _rewriters);
 
         return rewritten;
     }

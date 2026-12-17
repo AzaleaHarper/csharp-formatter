@@ -16,30 +16,21 @@ internal static class MethodVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        method),
-                AttributeVisitor
-                    .Build(
-                        method
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    method),
+                AttributeVisitor.Build(
+                    method.AttributeLists),
                 new DocText(
                     HeaderText(
                         method)),
-                ParameterListVisitor
-                    .Build(
-                        method
-                            .ParameterList),
-                ConstraintClauseVisitor
-                    .Build(
-                        method
-                            .ConstraintClauses),
-                MethodBodyDoc
-                    .Build(
-                        method),
-                CommentVisitor
-                    .BuildTrailing(
-                        method),
+                ParameterListVisitor.Build(
+                    method.ParameterList),
+                ConstraintClauseVisitor.Build(
+                    method.ConstraintClauses),
+                MethodBodyDoc.Build(
+                    method),
+                CommentVisitor.BuildTrailing(
+                    method),
             ]);
     }
 
@@ -50,35 +41,27 @@ internal static class MethodVisitor
         var modifiers
             = method.Modifiers.Count == 0
                 ? ""
-                : string
-                    .Join(
-                        " ",
-                        method
-                            .Modifiers
-                            .Select(
-                                m => m
-                                    .ValueText))
+                : string.Join(
+                    " ",
+                    method
+                        .Modifiers
+                        .Select(
+                            m => m.ValueText))
                     + """ """;
 
         // The central renderers keep canonicalisation (`int[,]`, not `int[, ]`) consistent
         // across visitors.
         var returnType
-            = TypeReferenceVisitor
-                .Render(
-                    method
-                        .ReturnType);
+            = TypeReferenceVisitor.Render(
+                method.ReturnType);
 
         var typeParameters
-            = TypeParameterVisitor
-                .Render(
-                    method
-                        .TypeParameterList);
+            = TypeParameterVisitor.Render(
+                method.TypeParameterList);
 
         var explicitInterface
-            = ExplicitInterfaceVisitor
-                .Render(
-                    method
-                        .ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor.Render(
+                method.ExplicitInterfaceSpecifier);
 
         var identifier
             = method

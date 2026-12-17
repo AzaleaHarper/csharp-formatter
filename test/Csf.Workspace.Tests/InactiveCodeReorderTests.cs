@@ -38,15 +38,13 @@ public sealed class InactiveCodeReorderTests
                 #endif
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(3, 10)",
-                output[1]);
+        Assert.Contains(
+            "Calc.Sub(3, 10)",
+            output[1]);
     }
 
     [Fact]
@@ -66,9 +64,8 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
                 class Use
                 {
                 #if FOO
@@ -77,7 +74,7 @@ public sealed class InactiveCodeReorderTests
                     int Run() => Calc.Sub(3, 10);
                 }
                 """,
-                output[1]);
+            output[1]);
     }
 
     [Fact]
@@ -100,31 +97,25 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Missing.Sub(10, 3)",
-                output[1]);
+        Assert.Contains(
+            "Missing.Sub(10, 3)",
+            output[1]);
 
         var warning
-            = Assert
-                .Single(
-                    warnings);
+            = Assert.Single(
+                warnings);
 
-        Assert
-            .Equal(
-                (
-                    "second.cs",
-                    5),
-                (
-                    warning
-                        .Path,
-                    warning
-                        .Line));
+        Assert.Equal(
+            (
+                "second.cs",
+                5),
+            (
+                warning.Path,
+                warning.Line));
     }
 
     [Fact]
@@ -148,15 +139,13 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Tally.Sub(10, 3)",
-                output[1]);
+        Assert.Contains(
+            "Tally.Sub(10, 3)",
+            output[1]);
     }
 
     [Fact]
@@ -177,15 +166,13 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Div(int numerator, int denominator)",
-                output[1]);
+        Assert.Contains(
+            "Div(int numerator, int denominator)",
+            output[1]);
 
-        Assert
-            .Contains(
-                "Div(10, 2)",
-                output[1]);
+        Assert.Contains(
+            "Div(10, 2)",
+            output[1]);
     }
 
     [Fact]
@@ -208,15 +195,13 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Area(int depth, int width) => width * depth",
-                output[0]);
+        Assert.Contains(
+            "Area(int depth, int width) => width * depth",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Area(int depth, int width) => width * width",
-                output[1]);
+        Assert.Contains(
+            "Area(int depth, int width) => width * width",
+            output[1]);
     }
 
     [Fact]
@@ -256,15 +241,13 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(this int start, long minuend, long amount)",
-                output[0]);
+        Assert.Contains(
+            "Sub(this int start, long minuend, long amount)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "0.Sub(10, 3)",
-                output[1]);
+        Assert.Contains(
+            "0.Sub(10, 3)",
+            output[1]);
     }
 
     [Fact]
@@ -287,31 +270,25 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Other() => Calc.Sub(10, 3)",
-                output[1]);
+        Assert.Contains(
+            "Other() => Calc.Sub(10, 3)",
+            output[1]);
 
         var warning
-            = Assert
-                .Single(
-                    warnings);
+            = Assert.Single(
+                warnings);
 
-        Assert
-            .Equal(
-                (
-                    "second.cs",
-                    5),
-                (
-                    warning
-                        .Path,
-                    warning
-                        .Line));
+        Assert.Equal(
+            (
+                "second.cs",
+                5),
+            (
+                warning.Path,
+                warning.Line));
     }
 
     [Fact]
@@ -339,15 +316,13 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(long minuend, long amount)",
-                output[0]);
+        Assert.Contains(
+            "Sub(long minuend, long amount)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Add(Calc.Sub(10, 3), Calc.Sub(20L, 7L))",
-                output[1]);
+        Assert.Contains(
+            "Add(Calc.Sub(10, 3), Calc.Sub(20L, 7L))",
+            output[1]);
     }
 
     [Fact]
@@ -372,20 +347,17 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(long minuend, long amount)",
-                output[0]);
+        Assert.Contains(
+            "Sub(long minuend, long amount)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Div(long denominator, long numerator)",
-                output[0]);
+        Assert.Contains(
+            "Div(long denominator, long numerator)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(10, 3) + Calc.Div(4, 12)",
-                output[1]);
+        Assert.Contains(
+            "Calc.Sub(10, 3) + Calc.Div(4, 12)",
+            output[1]);
     }
 
     [Fact]
@@ -412,25 +384,22 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(long minuend, long amount)",
-                output[0]);
+        Assert.Contains(
+            "Sub(long minuend, long amount)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(10, 3)",
-                output[1]);
+        Assert.Contains(
+            "Calc.Sub(10, 3)",
+            output[1]);
     }
 
     [Fact]
     public void A_Not_Debug_Branch_Under_A_Debug_Build_Is_Rewritten()
     {
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    Model(
-                        """
+            = WholeSetParameterReorder.Run(
+                Model(
+                    """
                         class Use
                         {
                         #if !DEBUG
@@ -438,17 +407,15 @@ public sealed class InactiveCodeReorderTests
                         #endif
                         }
                         """,
-                        "DEBUG"));
+                    "DEBUG"));
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                rewrites[CalcPath]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            rewrites[CalcPath]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(3, 10)",
-                rewrites[UsePath]);
+        Assert.Contains(
+            "Calc.Sub(3, 10)",
+            rewrites[UsePath]);
     }
 
     [Fact]
@@ -458,10 +425,9 @@ public sealed class InactiveCodeReorderTests
         // order: rewriting it for the long overload's new order would pass the int one its
         // arguments swapped.
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    TargetsModel(
-                        """
+            = WholeSetParameterReorder.Run(
+                TargetsModel(
+                    """
                         static class Calc
                         {
                             public static long Sub(long minuend, long amount) => minuend - amount;
@@ -470,34 +436,32 @@ public sealed class InactiveCodeReorderTests
                         #endif
                         }
                         """,
-                        """
+                    """
                         class Use
                         {
                             long Run() => Calc.Sub(10, 3);
                         }
                         """,
-                        (
-                            "net10.0",
-                            []),
-                        (
-                            "net11.0",
-                            [
-                                "NET11_0_OR_GREATER"
-                            ])));
+                    (
+                        "net10.0",
+                        []),
+                    (
+                        "net11.0",
+                        [
+                            "NET11_0_OR_GREATER"
+                        ])));
 
-        Assert
-            .Empty(
-                rewrites);
+        Assert.Empty(
+            rewrites);
     }
 
     [Fact]
     public void A_Method_One_Target_Framework_Keeps_In_Order_Leaves_Another_Reordered()
     {
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    TargetsModel(
-                        """
+            = WholeSetParameterReorder.Run(
+                TargetsModel(
+                    """
                         static class Calc
                         {
                             public static long Sub(long minuend, long amount) => minuend - amount;
@@ -507,35 +471,32 @@ public sealed class InactiveCodeReorderTests
                             public static long Div(long numerator, long denominator) => numerator / denominator;
                         }
                         """,
-                        """
+                    """
                         class Use
                         {
                             long Run() => Calc.Sub(10, 3) + Calc.Div(12, 4);
                         }
                         """,
-                        (
-                            "net10.0",
-                            []),
-                        (
-                            "net11.0",
-                            [
-                                "NET11_0_OR_GREATER"
-                            ])));
+                    (
+                        "net10.0",
+                        []),
+                    (
+                        "net11.0",
+                        [
+                            "NET11_0_OR_GREATER"
+                        ])));
 
-        Assert
-            .Contains(
-                "Sub(long minuend, long amount)",
-                rewrites[CalcPath]);
+        Assert.Contains(
+            "Sub(long minuend, long amount)",
+            rewrites[CalcPath]);
 
-        Assert
-            .Contains(
-                "Div(long denominator, long numerator)",
-                rewrites[CalcPath]);
+        Assert.Contains(
+            "Div(long denominator, long numerator)",
+            rewrites[CalcPath]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(10, 3) + Calc.Div(4, 12)",
-                rewrites[UsePath]);
+        Assert.Contains(
+            "Calc.Sub(10, 3) + Calc.Div(4, 12)",
+            rewrites[UsePath]);
     }
 
     [Fact]
@@ -558,35 +519,30 @@ public sealed class InactiveCodeReorderTests
             output,
             before);
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "FOO"),
-                Executed
-                    .Run(
-                        output,
-                        "FOO"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "FOO"),
+            Executed.Run(
+                output,
+                "FOO"));
 
-        Assert
-            .Contains(
-                "Calc.Div(4, 12)",
-                output[1]);
+        Assert.Contains(
+            "Calc.Div(4, 12)",
+            output[1]);
     }
 
     [Fact]
     public void A_Static_Form_Extension_Call_An_Inactive_Overload_Takes_Over_Keeps_The_Order_In_A_Project()
     {
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    TargetsModel(
-                        Extensions,
-                        ExtensionProbe,
-                        (
-                            "net10.0",
-                            [])));
+            = WholeSetParameterReorder.Run(
+                TargetsModel(
+                    Extensions,
+                    ExtensionProbe,
+                    (
+                        "net10.0",
+                        [])));
 
         string[] after =
         [
@@ -597,24 +553,20 @@ public sealed class InactiveCodeReorderTests
             rewrites[UsePath]
         ];
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        [
-                            Extensions,
-                            ExtensionProbe
-                        ],
-                        "FOO"),
-                Executed
-                    .Run(
-                        after,
-                        "FOO"));
+        Assert.Equal(
+            Executed.Run(
+                [
+                    Extensions,
+                    ExtensionProbe
+                ],
+                "FOO"),
+            Executed.Run(
+                after,
+                "FOO"));
 
-        Assert
-            .Contains(
-                "Calc.Div(4, 12)",
-                rewrites[UsePath]);
+        Assert.Contains(
+            "Calc.Div(4, 12)",
+            rewrites[UsePath]);
     }
 
     [Fact]
@@ -667,16 +619,13 @@ public sealed class InactiveCodeReorderTests
                 before[0],
                 before[1]);
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "FOO"),
-                Executed
-                    .Run(
-                        output,
-                        "FOO"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "FOO"),
+            Executed.Run(
+                output,
+                "FOO"));
     }
 
     [Fact]
@@ -707,30 +656,26 @@ public sealed class InactiveCodeReorderTests
                 before[0],
                 before[1]);
 
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
                 public static class Probe
                 {
                     public static string Run() => Calc.Mul(2, Calc.Sub(10, 3)).ToString();
                 }
                 """,
-                output[1]);
+            output[1]);
 
         AssertSameResults(
             output,
             before);
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "FOO"),
-                Executed
-                    .Run(
-                        output,
-                        "FOO"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "FOO"),
+            Executed.Run(
+                output,
+                "FOO"));
     }
 
     [Fact]
@@ -759,14 +704,13 @@ public sealed class InactiveCodeReorderTests
         ];
 
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    TargetsModel(
-                        before[0],
-                        before[1],
-                        (
-                            "net10.0",
-                            [])));
+            = WholeSetParameterReorder.Run(
+                TargetsModel(
+                    before[0],
+                    before[1],
+                    (
+                        "net10.0",
+                        [])));
 
         string[] after =
         [
@@ -780,29 +724,23 @@ public sealed class InactiveCodeReorderTests
                 ?? before[1]
         ];
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "BAR"),
-                Executed
-                    .Run(
-                        after,
-                        "BAR"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "BAR"),
+            Executed.Run(
+                after,
+                "BAR"));
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "BAR",
-                        "FOO"),
-                Executed
-                    .Run(
-                        after,
-                        "BAR",
-                        "FOO"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "BAR",
+                "FOO"),
+            Executed.Run(
+                after,
+                "BAR",
+                "FOO"));
     }
 
     [Fact]
@@ -836,14 +774,12 @@ public sealed class InactiveCodeReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Calc.Sub(3, 10)",
-                output[1]);
+        Assert.Contains(
+            "Calc.Sub(3, 10)",
+            output[1]);
 
-        Assert
-            .Empty(
-                warnings);
+        Assert.Empty(
+            warnings);
     }
 
     [Fact]
@@ -889,16 +825,13 @@ public sealed class InactiveCodeReorderTests
             output,
             before);
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "FOO"),
-                Executed
-                    .Run(
-                        output,
-                        "FOO"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "FOO"),
+            Executed.Run(
+                output,
+                "FOO"));
     }
 
     [Fact]
@@ -974,23 +907,20 @@ public sealed class InactiveCodeReorderTests
                 """);
 
         var inactiveCode
-            = InactiveCodeVariants
-                .For(
-                    [
-                        lib,
-                        app
-                    ]);
-
-        Assert
-            .Equal(
+            = InactiveCodeVariants.For(
                 [
-                    0
-                ],
-                inactiveCode
-                    .Variants
-                    .Select(
-                        variant => variant
-                            .Base));
+                    lib,
+                    app
+                ]);
+
+        Assert.Equal(
+            [
+                0
+            ],
+            inactiveCode
+                .Variants
+                .Select(
+                    variant => variant.Base));
     }
 
     [Fact]
@@ -1011,16 +941,15 @@ public sealed class InactiveCodeReorderTests
         ];
 
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    TargetsModel(
-                        before[0],
-                        before[1],
-                        (
-                            "net10.0",
-                            [
-                                "DEBUG"
-                            ])));
+            = WholeSetParameterReorder.Run(
+                TargetsModel(
+                    before[0],
+                    before[1],
+                    (
+                        "net10.0",
+                        [
+                            "DEBUG"
+                        ])));
 
         string[] after =
         [
@@ -1038,16 +967,13 @@ public sealed class InactiveCodeReorderTests
             after,
             before);
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "DEBUG"),
-                Executed
-                    .Run(
-                        after,
-                        "DEBUG"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "DEBUG"),
+            Executed.Run(
+                after,
+                "DEBUG"));
     }
 
     [Fact]
@@ -1084,30 +1010,25 @@ public sealed class InactiveCodeReorderTests
                 before[0],
                 before[1]);
 
-        Assert
-            .Contains(
-                "Calc.Apply(2, () =>",
-                output[1]);
+        Assert.Contains(
+            "Calc.Apply(2, () =>",
+            output[1]);
 
-        Assert
-            .Contains(
-                "return Calc.Sub(3, 10);",
-                output[1]);
+        Assert.Contains(
+            "return Calc.Sub(3, 10);",
+            output[1]);
 
         AssertSameResults(
             output,
             before);
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "FOO"),
-                Executed
-                    .Run(
-                        output,
-                        "FOO"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "FOO"),
+            Executed.Run(
+                output,
+                "FOO"));
     }
 
     [Fact]
@@ -1151,18 +1072,17 @@ public sealed class InactiveCodeReorderTests
             = new();
 
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    workspaceModel: TargetsModel(
-                        before[0],
-                        before[1],
-                        (
-                            "net8.0",
-                            []),
-                        (
-                            "net10.0",
-                            [])),
-                    warnings: warnings);
+            = WholeSetParameterReorder.Run(
+                workspaceModel: TargetsModel(
+                    before[0],
+                    before[1],
+                    (
+                        "net8.0",
+                        []),
+                    (
+                        "net10.0",
+                        [])),
+                warnings: warnings);
 
         string[] after =
         [
@@ -1176,43 +1096,33 @@ public sealed class InactiveCodeReorderTests
                 ?? before[1]
         ];
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        "A"),
-                Executed
-                    .Run(
-                        after,
-                        "A"));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                "A"),
+            Executed.Run(
+                after,
+                "A"));
 
-        Assert
-            .Contains(
-                "Calc.Div(4, 12)",
-                after[1]);
+        Assert.Contains(
+            "Calc.Div(4, 12)",
+            after[1]);
 
         var warning
-            = Assert
-                .Single(
-                    warnings);
+            = Assert.Single(
+                warnings);
 
-        Assert
-            .Equal(
-                (
-                    CalcPath,
-                    5),
-                (
-                    warning
-                        .Path,
-                    warning
-                        .Line));
+        Assert.Equal(
+            (
+                CalcPath,
+                5),
+            (
+                warning.Path,
+                warning.Line));
 
-        Assert
-            .Contains(
-                "5 #if symbols (A, B, C, D, E)",
-                warning
-                    .Message);
+        Assert.Contains(
+            "5 #if symbols (A, B, C, D, E)",
+            warning.Message);
     }
 
     private const string Extensions
@@ -1255,14 +1165,11 @@ public sealed class InactiveCodeReorderTests
     private static void AssertSameResults(
         IReadOnlyList<string> after,
         IReadOnlyList<string> before)
-        => Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before),
-                Executed
-                    .Run(
-                        after));
+        => Assert.Equal(
+            Executed.Run(
+                before),
+            Executed.Run(
+                after));
 
     // Lib and App reordered as two projects compute what they computed before, built with no
     // symbols and with the symbol.
@@ -1271,10 +1178,9 @@ public sealed class InactiveCodeReorderTests
         string symbol)
     {
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    ProjectsModel(
-                        lib));
+            = WholeSetParameterReorder.Run(
+                ProjectsModel(
+                    lib));
 
         string[] before =
         [
@@ -1298,49 +1204,41 @@ public sealed class InactiveCodeReorderTests
             after,
             before);
 
-        Assert
-            .Equal(
-                Executed
-                    .Run(
-                        before,
-                        symbol),
-                Executed
-                    .Run(
-                        after,
-                        symbol));
+        Assert.Equal(
+            Executed.Run(
+                before,
+                symbol),
+            Executed.Run(
+                after,
+                symbol));
     }
 
     private static readonly string Root
-        = Path
-            .Combine(
-                Path.GetTempPath(),
-                "csf-inactive-code");
+        = Path.Combine(
+            Path.GetTempPath(),
+            "csf-inactive-code");
 
     private static readonly string CalcPath
-        = Path
-            .Combine(
-                Root,
-                "Calc.cs");
+        = Path.Combine(
+            Root,
+            "Calc.cs");
 
     private static readonly string UsePath
-        = Path
-            .Combine(
-                Root,
-                "Use.cs");
+        = Path.Combine(
+            Root,
+            "Use.cs");
 
     private static readonly string LibPath
-        = Path
-            .Combine(
-                Root,
-                "Lib",
-                "Calc.cs");
+        = Path.Combine(
+            Root,
+            "Lib",
+            "Calc.cs");
 
     private static readonly string AppPath
-        = Path
-            .Combine(
-                Root,
-                "App",
-                "Probe.cs");
+        = Path.Combine(
+            Root,
+            "App",
+            "Probe.cs");
 
     // Two projects, App referencing Lib, each built for one target framework with no symbols:
     // Lib holds the given code, App calls Calc.Sub(10, 3).
@@ -1348,43 +1246,38 @@ public sealed class InactiveCodeReorderTests
         string lib)
     {
         var references
-            = FileSetCompilation
-                .Create(
-                    [])
+            = FileSetCompilation.Create(
+                [])
                 .References;
 
         var libCompilation
-            = CSharpCompilation
-                .Create(
-                    "Lib",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                lib,
-                                path: LibPath)
-                    ],
-                    references,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        lib,
+                        path: LibPath)
+                ],
+                references,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         return (
             libCompilation,
-            CSharpCompilation
-                .Create(
-                    "App",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                AppProbe,
-                                path: AppPath)
-                    ],
-                    [
-                        ..references,
-                        libCompilation
-                            .ToMetadataReference()
-                    ],
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary)));
+            CSharpCompilation.Create(
+                "App",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        AppProbe,
+                        path: AppPath)
+                ],
+                [
+                    ..references,
+                    libCompilation
+                        .ToMetadataReference()
+                ],
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary)));
     }
 
     private static WorkspaceModel ProjectsModel(
@@ -1398,26 +1291,22 @@ public sealed class InactiveCodeReorderTests
 
         return new(
             Compilations: [
-                ProjectCompilationFactory
-                    .Of(
-                        libCompilation,
-                        Path
-                            .Combine(
-                                Root,
-                                "Lib",
-                                "Lib.csproj"),
-                        new TargetFramework(
-                            "net10.0")),
-                ProjectCompilationFactory
-                    .Of(
-                        appCompilation,
-                        Path
-                            .Combine(
-                                Root,
-                                "App",
-                                "App.csproj"),
-                        new TargetFramework(
-                            "net10.0"))
+                ProjectCompilationFactory.Of(
+                    libCompilation,
+                    Path.Combine(
+                        Root,
+                        "Lib",
+                        "Lib.csproj"),
+                    new TargetFramework(
+                        "net10.0")),
+                ProjectCompilationFactory.Of(
+                    appCompilation,
+                    Path.Combine(
+                        Root,
+                        "App",
+                        "App.csproj"),
+                    new TargetFramework(
+                        "net10.0"))
             ],
             FormattingScope: [
                 LibPath,
@@ -1441,20 +1330,18 @@ public sealed class InactiveCodeReorderTests
         List<InactiveCodeWarning> warnings,
         string first,
         string second)
-        => WholeSetParameterReorder
-            .Run(
-                [
-                    new WholeSetParameterReorder.FileText(
-                        "first.cs",
-                        first),
-                    new WholeSetParameterReorder.FileText(
-                        "second.cs",
-                        second),
-                ],
-                warnings)
+        => WholeSetParameterReorder.Run(
+            [
+                new WholeSetParameterReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetParameterReorder.FileText(
+                    "second.cs",
+                    second),
+            ],
+            warnings)
             .Select(
-                file => file
-                    .Source)
+                file => file.Source)
             .ToArray();
 
     // One project, one target framework, the given symbols defined.
@@ -1486,17 +1373,15 @@ public sealed class InactiveCodeReorderTests
                 InternalsVisibleToAssemblies: [],
                 LangVersions: new Dictionary<TargetFramework, string>(),
                 NullableContextOptions: NullableContextOptions.Disable,
-                ProjectFilePath: Path
-                    .Combine(
-                        Root,
-                        "P.csproj"),
+                ProjectFilePath: Path.Combine(
+                    Root,
+                    "P.csproj"),
                 ProjectReferences: [],
                 TargetFrameworks: [
                     ..targets
                         .Select(
                             target => new TargetFramework(
-                                target
-                                    .Framework))
+                                target.Framework))
                 ]);
 
         return new(
@@ -1506,31 +1391,25 @@ public sealed class InactiveCodeReorderTests
                         target =>
                             {
                                 var parseOptions
-                                    = CSharpParseOptions
-                                        .Default
+                                    = CSharpParseOptions.Default
                                         .WithPreprocessorSymbols(
-                                            target
-                                                .Symbols);
+                                            target.Symbols);
 
                                 return new ProjectCompilation(
-                                    FileSetCompilation
-                                        .Create(
-                                            [
-                                                CSharpSyntaxTree
-                                                    .ParseText(
-                                                        calc,
-                                                        parseOptions,
-                                                        CalcPath),
-                                                CSharpSyntaxTree
-                                                    .ParseText(
-                                                        use,
-                                                        parseOptions,
-                                                        UsePath),
-                                            ]),
+                                    FileSetCompilation.Create(
+                                        [
+                                            CSharpSyntaxTree.ParseText(
+                                                calc,
+                                                parseOptions,
+                                                CalcPath),
+                                            CSharpSyntaxTree.ParseText(
+                                                use,
+                                                parseOptions,
+                                                UsePath),
+                                        ]),
                                     projectFile,
                                     new TargetFramework(
-                                        target
-                                            .Framework));
+                                        target.Framework));
                             })
             ],
             FormattingScope: [

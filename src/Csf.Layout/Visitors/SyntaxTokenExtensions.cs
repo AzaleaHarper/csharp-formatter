@@ -15,6 +15,5 @@ internal static class SyntaxTokenExtensions
     /// </summary>
     public static string IdentifierText(
         this SyntaxToken identifier)
-        => identifier
-            .Text;
+        => identifier.Text;
 }

@@ -72,8 +72,7 @@ internal sealed class ReorderCandidateNames
     /// the type to reflection (a <c>typeof</c>, a marked type argument) without naming a member.
     /// </summary>
     public IReadOnlyCollection<string> DeclaringTypeNames
-        => _familyKeysByDeclaringTypeName
-            .Keys;
+        => _familyKeysByDeclaringTypeName.Keys;
 
     public bool HasAddCandidate { get; private set; }
 
@@ -113,14 +112,12 @@ internal sealed class ReorderCandidateNames
         {
             MethodKind: MethodKind.LocalFunction
         }
-            && candidate
-                .ContainingType is { } declaringType)
+            && candidate.ContainingType is { } declaringType)
         {
             RecordFamilyKey(
                 candidate,
                 _familyKeysByDeclaringTypeName,
-                declaringType
-                    .Name);
+                declaringType.Name);
         }
 
         if (candidate is not IMethodSymbol method)
@@ -147,8 +144,7 @@ internal sealed class ReorderCandidateNames
 
         _methodNames
             .Add(
-                method
-                    .Name);
+                method.Name);
 
         HasCollectionBuilderShapedCandidate
             |= IsCollectionBuilderShaped(
@@ -157,8 +153,7 @@ internal sealed class ReorderCandidateNames
         RecordFamilyKey(
             method,
             _familyKeysByMethodName,
-            method
-                .Name);
+            method.Name);
 
         HasAddCandidate
             |= method.Name == CollectionAddMethodName;
@@ -167,22 +162,19 @@ internal sealed class ReorderCandidateNames
     private void AddConstructedTypeName(
         IMethodSymbol constructor)
     {
-        if (!(constructor
-            .ContainingType is { } containingType))
+        if (!(constructor.ContainingType is { } containingType))
         {
             return;
         }
 
         _constructedTypeNames
             .Add(
-                containingType
-                    .Name);
+                containingType.Name);
 
         RecordFamilyKey(
             constructor,
             _familyKeysByConstructedTypeName,
-            containingType
-                .Name);
+            containingType.Name);
     }
 
     private static void RecordFamilyKey(
@@ -205,9 +197,8 @@ internal sealed class ReorderCandidateNames
 
         keys
             .Add(
-                FamilyKey
-                    .Of(
-                        candidate));
+                FamilyKey.Of(
+                    candidate));
     }
 
     /// <summary>The constructor analogue of <see cref="FamilyKeysForMethodName"/>.</summary>
@@ -347,12 +338,10 @@ internal sealed class ReorderCandidateNames
     // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
     internal static bool IsCollectionBuilderShaped(
         IMethodSymbol method)
-        => method
-            .IsStatic
+        => method.IsStatic
             && method
                 .Parameters
-                .LastOrDefault()
-                ?.Type is INamedTypeSymbol
+                .LastOrDefault()?.Type is INamedTypeSymbol
             {
                 Name: "ReadOnlySpan",
                 Arity: 1

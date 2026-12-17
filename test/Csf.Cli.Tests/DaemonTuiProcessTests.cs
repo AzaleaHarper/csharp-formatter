@@ -14,9 +14,8 @@ public sealed class DaemonTuiProcessTests
     public async Task Tui_WithoutATerminal_ExitsTwoWithAMessage_AndSpawnsNoDaemon()
     {
         var xdgRuntimeDir
-            = PtyTuiTestHelpers
-                .CreateShortRuntimeDir(
-                    "csf-tui-nt");
+            = PtyTuiTestHelpers.CreateShortRuntimeDir(
+                "csf-tui-nt");
 
         try
         {
@@ -31,14 +30,12 @@ public sealed class DaemonTuiProcessTests
                     UseShellExecute = false,
                 };
 
-            processStartInfo
-                .EnvironmentVariables["XDG_RUNTIME_DIR"]
+            processStartInfo.EnvironmentVariables["XDG_RUNTIME_DIR"]
                 = xdgRuntimeDir;
 
             using var process
-                = Process
-                    .Start(
-                        processStartInfo)
+                = Process.Start(
+                    processStartInfo)
                     ?? throw new InvalidOperationException(
                         "csf did not start");
 
@@ -61,55 +58,44 @@ public sealed class DaemonTuiProcessTests
                     .WaitForExit(
                         15000);
 
-            Assert
-                .True(
-                    exited,
-                    "csf tui did not exit without a terminal");
+            Assert.True(
+                exited,
+                "csf tui did not exit without a terminal");
 
-            Assert
-                .Equal(
-                    2,
-                    process
-                        .ExitCode);
+            Assert.Equal(
+                2,
+                process.ExitCode);
 
-            Assert
-                .Contains(
-                    "interactive terminal",
-                    await stderr);
+            Assert.Contains(
+                "interactive terminal",
+                await stderr);
 
-            Assert
-                .Equal(
-                    "",
-                    await stdout);
+            Assert.Equal(
+                "",
+                await stdout);
 
             // Nothing was spawned: no socket appears, now or a moment later.
-            await Task
-                .Delay(
-                    1000);
+            await Task.Delay(
+                1000);
 
-            Assert
-                .False(
-                    File
-                        .Exists(
-                            Path
-                                .Combine(
-                                    xdgRuntimeDir,
-                                    "csf",
-                                    "global.sock")),
-                    "a daemon was spawned before the terminal check");
+            Assert.False(
+                File.Exists(
+                    Path.Combine(
+                        xdgRuntimeDir,
+                        "csf",
+                        "global.sock")),
+                "a daemon was spawned before the terminal check");
         }
         finally
         {
-            PtyTuiTestHelpers
-                .KillDetachedDaemons(
-                    xdgRuntimeDir);
+            PtyTuiTestHelpers.KillDetachedDaemons(
+                xdgRuntimeDir);
 
             try
             {
-                Directory
-                    .Delete(
-                        xdgRuntimeDir,
-                        recursive: true);
+                Directory.Delete(
+                    xdgRuntimeDir,
+                    recursive: true);
             }
             catch
             {

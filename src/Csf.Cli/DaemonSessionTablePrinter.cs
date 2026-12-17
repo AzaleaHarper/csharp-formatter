@@ -31,10 +31,9 @@ public static class DaemonSessionTablePrinter
         string? lastAcquiredAt)
     {
         if (lastAcquiredAt is null
-            || !DateTimeOffset
-                .TryParse(
-                    lastAcquiredAt,
-                    out var lastAcquired))
+            || !DateTimeOffset.TryParse(
+                lastAcquiredAt,
+                out var lastAcquired))
         {
             return "-";
         }
@@ -48,9 +47,7 @@ public static class DaemonSessionTablePrinter
                 = TimeSpan.Zero;
         }
 
-        return $"{(int)timeSpan
-            .TotalMinutes}m {timeSpan
-            .Seconds}s";
+        return $"{(int)timeSpan.TotalMinutes}m {timeSpan.Seconds}s";
     }
 
     /// <summary>The header and one row per session, or <c>(no warm sessions)</c>.</summary>

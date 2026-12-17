@@ -40,15 +40,14 @@ public sealed class ReceiverClassifierTests
         string because,
         string members,
         bool chops)
-        => Assert
-            .True(
-                ReceiverChops(
-                    Holder
-                        + "public class R { "
-                        + members
-                        + " }")
-                    == chops,
-                because);
+        => Assert.True(
+            ReceiverChops(
+                Holder
+                    + "public class R { "
+                    + members
+                    + " }")
+                == chops,
+            because);
 
     // Elsewhere both meanings are open, and the model's answer, the variable, stands.
     [Theory]
@@ -88,23 +87,21 @@ public sealed class ReceiverClassifierTests
     public void Elsewhere_The_Name_Is_The_Variable(
         string because,
         string members)
-        => Assert
-            .True(
-                ReceiverChops(
-                    "public class R { "
-                        + members
-                        + " }"),
-                because);
+        => Assert.True(
+            ReceiverChops(
+                "public class R { "
+                    + members
+                    + " }"),
+            because);
 
     // The property's getter in another file of a partial class is not this file's text,
     // whatever positions it spans there.
     [Fact]
     public void Its_Getter_In_Another_File_Is_Not_Where_It_Is_Read()
-        => Assert
-            .True(
-                ReceiverChops(
-                    "public partial class R { /* a read placed after the other file's getter starts */ public bool M() => ^CrewPositions.HasFlag(default); }",
-                    "public partial class R { public CrewPositions CrewPositions { get { /* a getter long enough to span the other file's read */ return default; } } }"));
+        => Assert.True(
+            ReceiverChops(
+                "public partial class R { /* a read placed after the other file's getter starts */ public bool M() => ^CrewPositions.HasFlag(default); }",
+                "public partial class R { public CrewPositions CrewPositions { get { /* a getter long enough to span the other file's read */ return default; } } }"));
 
     // C# "Color Color": a variable named as its type, the type unresolved. Where C# leaves
     // only the type as the name's meaning, the receiver is the type and its member stays with
@@ -199,13 +196,12 @@ public sealed class ReceiverClassifierTests
     public void Where_Only_The_Type_Can_Be_Meant_The_Name_Is_The_Type(
         string because,
         string members)
-        => Assert
-            .False(
-                ReceiverChops(
-                    "public class R { "
-                        + members
-                        + " }"),
-                because);
+        => Assert.False(
+            ReceiverChops(
+                "public class R { "
+                    + members
+                    + " }"),
+            because);
 
     private static bool ReceiverChops(
         string marked,
@@ -217,42 +213,36 @@ public sealed class ReceiverClassifierTests
                     '^');
 
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    marked
-                        .Remove(
-                            at,
-                            1));
+            = CSharpSyntaxTree.ParseText(
+                marked
+                    .Remove(
+                        at,
+                        1));
 
         var receiver
             = syntaxTree.GetRoot().FindToken(at).Parent as IdentifierNameSyntax;
 
-        Assert
-            .True(
-                receiver is
-                {
-                    Parent: MemberAccessExpressionSyntax access
-                }
-                    && access.Expression == receiver,
-                "the marked name is a member access's receiver");
+        Assert.True(
+            receiver is
+            {
+                Parent: MemberAccessExpressionSyntax access
+            }
+                && access.Expression == receiver,
+            "the marked name is a member access's receiver");
 
         using var scope
-            = SemanticContext
-                .Enter(
-                    CSharpCompilation
-                        .Create(
-                            "probe",
-                            [
-                                syntaxTree,
-                                CSharpSyntaxTree
-                                    .ParseText(
-                                        otherFile),
-                            ])
-                        .GetSemanticModel(
-                            syntaxTree));
+            = SemanticContext.Enter(
+                CSharpCompilation.Create(
+                    "probe",
+                    [
+                        syntaxTree,
+                        CSharpSyntaxTree.ParseText(
+                            otherFile),
+                    ])
+                    .GetSemanticModel(
+                        syntaxTree));
 
-        return ReceiverClassifier
-            .ReceiverChops(
-                receiver);
+        return ReceiverClassifier.ReceiverChops(
+            receiver);
     }
 }

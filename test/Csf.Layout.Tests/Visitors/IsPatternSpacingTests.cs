@@ -21,19 +21,16 @@ public sealed class IsPatternSpacingTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .DoesNotContain(
-                "isINullableVersionedModel",
-                formatted);
+        Assert.DoesNotContain(
+            "isINullableVersionedModel",
+            formatted);
 
-        Assert
-            .Contains(
-                "is INullableVersionedModel",
-                formatted);
+        Assert.Contains(
+            "is INullableVersionedModel",
+            formatted);
     }
 
     [Fact]
@@ -59,19 +56,16 @@ public sealed class IsPatternSpacingTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "is int[]\n",
-                formatted);
+        Assert.Contains(
+            "is int[]\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            [\n                1,\n                2,\n                ..\n            ])",
-                formatted);
+        Assert.Contains(
+            "            [\n                1,\n                2,\n                ..\n            ])",
+            formatted);
     }
 
     [Fact]
@@ -89,15 +83,13 @@ public sealed class IsPatternSpacingTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
         // The chopping pattern leads with a newline — `is` must NOT have a dangling
         // trailing space on the previous line.
-        Assert
-            .DoesNotContain(
-                "is \n",
-                formatted);
+        Assert.DoesNotContain(
+            "is \n",
+            formatted);
     }
 }

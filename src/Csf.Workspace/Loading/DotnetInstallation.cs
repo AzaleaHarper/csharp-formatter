@@ -29,25 +29,20 @@ internal static class DotnetInstallation
             ? runScope
                 .DotnetExecutable
                 .Value
-            : ProcessExecutable
-                .Value;
+            : ProcessExecutable.Value;
 
     /// <summary>Every dotnet root on this machine, in priority order, each one existing.</summary>
     public static IEnumerable<string> Roots()
         => Roots(
-            Environment
-                .GetEnvironmentVariable(
-                    "DOTNET_ROOT"),
+            Environment.GetEnvironmentVariable(
+                "DOTNET_ROOT"),
             RuntimeRoot(),
-            Environment
-                .GetEnvironmentVariable(
-                    "PATH"),
-            Environment
-                .GetEnvironmentVariable(
-                    "HOME")
-                ?? Environment
-                    .GetEnvironmentVariable(
-                        "USERPROFILE"),
+            Environment.GetEnvironmentVariable(
+                "PATH"),
+            Environment.GetEnvironmentVariable(
+                "HOME")
+                ?? Environment.GetEnvironmentVariable(
+                    "USERPROFILE"),
             StandardRoots(),
             LooksLikeRoot);
 
@@ -99,24 +94,18 @@ internal static class DotnetInstallation
     /// </summary>
     public static bool LooksLikeRoot(
         string folder)
-        => Directory
-            .Exists(
-                Path
-                    .Combine(
-                        folder,
-                        "shared"))
-            || Directory
-                .Exists(
-                    Path
-                        .Combine(
-                            folder,
-                            "packs"))
-            || File
-                .Exists(
-                    Path
-                        .Combine(
-                            folder,
-                            ExecutableName));
+        => Directory.Exists(
+            Path.Combine(
+                folder,
+                "shared"))
+            || Directory.Exists(
+                Path.Combine(
+                    folder,
+                    "packs"))
+            || File.Exists(
+                Path.Combine(
+                    folder,
+                    ExecutableName));
 
     private static string ExecutableName
         => OperatingSystem.IsWindows()
@@ -130,9 +119,8 @@ internal static class DotnetInstallation
         IEnumerable<string> standardRoots,
         string? userHome)
     {
-        if (!string
-            .IsNullOrEmpty(
-                dotnetRoot))
+        if (!string.IsNullOrEmpty(
+            dotnetRoot))
         {
             yield return dotnetRoot;
         }
@@ -150,10 +138,9 @@ internal static class DotnetInstallation
 
         if (userHome is not null)
         {
-            yield return Path
-                .Combine(
-                    userHome,
-                    ".dotnet");
+            yield return Path.Combine(
+                userHome,
+                ".dotnet");
         }
 
         foreach (var standardRoot in standardRoots)
@@ -167,9 +154,8 @@ internal static class DotnetInstallation
     private static string? PathExecutableRoot(
         string? path)
     {
-        if (string
-            .IsNullOrEmpty(
-                path))
+        if (string.IsNullOrEmpty(
+            path))
         {
             return null;
         }
@@ -180,14 +166,12 @@ internal static class DotnetInstallation
                 StringSplitOptions.RemoveEmptyEntries))
         {
             var executable
-                = Path
-                    .Combine(
-                        folder,
-                        ExecutableName);
+                = Path.Combine(
+                    folder,
+                    ExecutableName);
 
-            if (!File
-                .Exists(
-                    executable))
+            if (!File.Exists(
+                executable))
             {
                 continue;
             }
@@ -196,9 +180,8 @@ internal static class DotnetInstallation
                 = FinalLinkTarget(
                     executable);
 
-            return Path
-                .GetDirectoryName(
-                    target);
+            return Path.GetDirectoryName(
+                target);
         }
 
         return null;
@@ -212,8 +195,7 @@ internal static class DotnetInstallation
             return new FileInfo(
                 executable)
                 .ResolveLinkTarget(
-                    returnFinalTarget: true)
-                ?.FullName
+                    returnFinalTarget: true)?.FullName
                 ?? executable;
         }
         catch (IOException)
@@ -232,24 +214,20 @@ internal static class DotnetInstallation
     private static string? RuntimeRoot()
     {
         var runtimeDirectory
-            = RuntimeEnvironment
-                .GetRuntimeDirectory()
+            = RuntimeEnvironment.GetRuntimeDirectory()
                 .TrimEnd(
                     Path.DirectorySeparatorChar);
 
         var sharedVersion
-            = Path
-                .GetDirectoryName(
-                    runtimeDirectory);
+            = Path.GetDirectoryName(
+                runtimeDirectory);
 
         var shared
-            = Path
-                .GetDirectoryName(
-                    sharedVersion);
+            = Path.GetDirectoryName(
+                sharedVersion);
 
-        return Path
-            .GetDirectoryName(
-                shared);
+        return Path.GetDirectoryName(
+            shared);
     }
 
     // The distributions' install folders, for a binary that runs on no runtime and sees no
@@ -260,32 +238,21 @@ internal static class DotnetInstallation
         {
             foreach (var folder in new[]
                 {
-                    Environment
-                        .GetFolderPath(
-                            Environment
-                                .SpecialFolder
-                                .ProgramFiles),
-                    Environment
-                        .GetFolderPath(
-                            Environment
-                                .SpecialFolder
-                                .ProgramFilesX86),
-                    Path
-                        .Combine(
-                            Environment
-                                .GetFolderPath(
-                                    Environment
-                                        .SpecialFolder
-                                        .LocalApplicationData),
-                            "Microsoft"),
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.ProgramFiles),
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.ProgramFilesX86),
+                    Path.Combine(
+                        Environment.GetFolderPath(
+                            Environment.SpecialFolder.LocalApplicationData),
+                        "Microsoft"),
                 })
             {
                 if (folder.Length > 0)
                 {
-                    yield return Path
-                        .Combine(
-                            folder,
-                            "dotnet");
+                    yield return Path.Combine(
+                        folder,
+                        "dotnet");
                 }
             }
 
@@ -308,9 +275,8 @@ internal static class DotnetInstallation
     internal static string ResolveExecutable()
     {
         var path
-            = Environment
-                .GetEnvironmentVariable(
-                    "PATH");
+            = Environment.GetEnvironmentVariable(
+                "PATH");
 
         if (PathExecutableRoot(
                 path) is not null)
@@ -321,14 +287,12 @@ internal static class DotnetInstallation
         foreach (var root in Roots())
         {
             var executable
-                = Path
-                    .Combine(
-                        root,
-                        ExecutableName);
+                = Path.Combine(
+                    root,
+                    ExecutableName);
 
-            if (File
-                .Exists(
-                    executable))
+            if (File.Exists(
+                executable))
             {
                 return executable;
             }

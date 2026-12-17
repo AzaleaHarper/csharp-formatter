@@ -14,23 +14,18 @@ public sealed class AssetsFileTests
         try
         {
             var assetsPath
-                = Path
-                    .Combine(
-                        directory
-                            .FullName,
-                        "project.assets.json");
+                = Path.Combine(
+                    directory.FullName,
+                    "project.assets.json");
 
-            File
-                .WriteAllText(
-                    assetsPath,
-                    """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+            File.WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
 
-            Assert
-                .Empty(
-                    AssetsFile
-                        .Parse(
-                            assetsPath)
-                        .RestoreErrors);
+            Assert.Empty(
+                AssetsFile.Parse(
+                    assetsPath)
+                    .RestoreErrors);
         }
         finally
         {
@@ -49,16 +44,13 @@ public sealed class AssetsFileTests
         try
         {
             var assetsPath
-                = Path
-                    .Combine(
-                        directory
-                            .FullName,
-                        "project.assets.json");
+                = Path.Combine(
+                    directory.FullName,
+                    "project.assets.json");
 
-            File
-                .WriteAllText(
-                    assetsPath,
-                    """
+            File.WriteAllText(
+                assetsPath,
+                """
                     {
                       "targets": { "net9.0": {} },
                       "libraries": {},
@@ -72,18 +64,15 @@ public sealed class AssetsFileTests
                     """);
 
             var assetsFile
-                = AssetsFile
-                    .Parse(
-                        assetsPath);
+                = AssetsFile.Parse(
+                    assetsPath);
 
-            Assert
-                .Equal(
-                    [
-                        "NU1101: Unable to find package No.Such.Package. No packages exist with this id in source(s): local",
-                        "a message without a code",
-                    ],
-                    assetsFile
-                        .RestoreErrors);
+            Assert.Equal(
+                [
+                    "NU1101: Unable to find package No.Such.Package. No packages exist with this id in source(s): local",
+                    "a message without a code",
+                ],
+                assetsFile.RestoreErrors);
         }
         finally
         {
@@ -102,60 +91,46 @@ public sealed class AssetsFileTests
         try
         {
             var firstFolder
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directory
-                                    .FullName,
-                                "first"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directory.FullName,
+                        "first"))
                     .FullName;
 
             var secondFolder
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directory
-                                    .FullName,
-                                "second"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directory.FullName,
+                        "second"))
                     .FullName;
 
             // The library's DLL exists ONLY under the second package folder.
             var libraryDir
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                secondFolder,
-                                "pkg",
-                                "1.0.0",
-                                "lib",
-                                "net9.0"));
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        secondFolder,
+                        "pkg",
+                        "1.0.0",
+                        "lib",
+                        "net9.0"));
 
             var dllPath
-                = Path
-                    .Combine(
-                        libraryDir
-                            .FullName,
-                        "Pkg.dll");
+                = Path.Combine(
+                    libraryDir.FullName,
+                    "Pkg.dll");
 
-            File
-                .WriteAllBytes(
-                    dllPath,
-                    []);
+            File.WriteAllBytes(
+                dllPath,
+                []);
 
             var assetsPath
-                = Path
-                    .Combine(
-                        directory
-                            .FullName,
-                        "project.assets.json");
+                = Path.Combine(
+                    directory.FullName,
+                    "project.assets.json");
 
-            File
-                .WriteAllText(
-                    assetsPath,
-                    $$"""
+            File.WriteAllText(
+                assetsPath,
+                $$"""
                 {
                   "targets": {
                     "net9.0": {
@@ -167,29 +142,26 @@ public sealed class AssetsFileTests
                   },
                   "libraries": { "Pkg/1.0.0": { "type": "package", "path": "pkg/1.0.0" } },
                   "packageFolders": { "{{firstFolder
-                        .Replace(
-                            '\\',
-                            '/')}}": {}, "{{secondFolder
-                        .Replace(
-                            '\\',
-                            '/')}}": {} }
+                    .Replace(
+                        '\\',
+                        '/')}}": {}, "{{secondFolder
+                    .Replace(
+                        '\\',
+                        '/')}}": {} }
                 }
                 """);
 
             var assetsFile
-                = AssetsFile
-                    .Parse(
-                        assetsPath);
+                = AssetsFile.Parse(
+                    assetsPath);
 
-            Assert
-                .Equal(
-                    Path
-                        .GetFullPath(
-                            dllPath),
-                    assetsFile
-                        .References
-                        .Single()
-                        .DllPath);
+            Assert.Equal(
+                Path.GetFullPath(
+                    dllPath),
+                assetsFile
+                    .References
+                    .Single()
+                    .DllPath);
         }
         finally
         {
@@ -208,23 +180,18 @@ public sealed class AssetsFileTests
         try
         {
             var packagesFolder
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "packages");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "packages");
 
             var assetsPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "project.assets.json");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
 
-            File
-                .WriteAllText(
-                    assetsPath,
-                    $$"""
+            File.WriteAllText(
+                assetsPath,
+                $$"""
                 {
                   "targets": {
                     "net9.0": {
@@ -237,48 +204,42 @@ public sealed class AssetsFileTests
                     "MyLib/1.0.0": { "type": "project" }
                   },
                   "packageFolders": { "{{packagesFolder
-                        .Replace(
-                            "\\",
-                            "\\\\")}}": {} }
+                    .Replace(
+                        "\\",
+                        "\\\\")}}": {} }
                 }
                 """);
 
             var assetsFile
-                = AssetsFile
-                    .Parse(
-                        assetsPath);
+                = AssetsFile.Parse(
+                    assetsPath);
 
             var net9References
                 = assetsFile
                     .References
                     .Where(
-                        reference => reference
-                            .TargetFramework
+                        reference => reference.TargetFramework
                             == new TargetFramework(
                                 "net9.0"))
                     .Select(
-                        reference => reference
-                            .DllPath)
+                        reference => reference.DllPath)
                     .ToList();
 
             var expectedSerilog
-                = Path
-                    .GetFullPath(
-                        Path
-                            .Combine(
-                                packagesFolder,
-                                "serilog",
-                                "3.1.1",
-                                "lib",
-                                "net8.0",
-                                "Serilog.dll"));
+                = Path.GetFullPath(
+                    Path.Combine(
+                        packagesFolder,
+                        "serilog",
+                        "3.1.1",
+                        "lib",
+                        "net8.0",
+                        "Serilog.dll"));
 
-            Assert
-                .Equal(
-                    [
-                        expectedSerilog
-                    ],
-                    net9References);
+            Assert.Equal(
+                [
+                    expectedSerilog
+                ],
+                net9References);
         }
         finally
         {
@@ -297,77 +258,62 @@ public sealed class AssetsFileTests
         try
         {
             var packageFolder
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "packages"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "packages"))
                     .FullName;
 
             // The library's restore folder exists on disk under the package folder.
             var libraryFolder
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                packageFolder,
-                                "netstandard.library",
-                                "2.0.3"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        packageFolder,
+                        "netstandard.library",
+                        "2.0.3"))
                     .FullName;
 
             var assetsPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "project.assets.json");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
 
             // The library id casing in the assets (NETStandard.Library) differs from the
             // lookup (NETStandard.Library) AND from the on-disk path stem (netstandard.library):
             // resolution must be case-insensitive on the id.
-            File
-                .WriteAllText(
-                    assetsPath,
-                    $$"""
+            File.WriteAllText(
+                assetsPath,
+                $$"""
                 {
                   "libraries": { "NETStandard.Library/2.0.3": { "type": "package", "path": "netstandard.library/2.0.3" } },
                   "packageFolders": { "{{packageFolder
-                        .Replace(
-                            '\\',
-                            '/')}}": {} }
+                    .Replace(
+                        '\\',
+                        '/')}}": {} }
                 }
                 """);
 
             var assetsFile
-                = AssetsFile
-                    .Parse(
-                        assetsPath);
+                = AssetsFile.Parse(
+                    assetsPath);
 
             var resolved
                 = assetsFile
                     .ResolvePackageFolder(
                         "netstandard.library");
 
-            Assert
-                .NotNull(
-                    resolved);
+            Assert.NotNull(
+                resolved);
 
-            Assert
-                .True(
-                    Directory
-                        .Exists(
-                            resolved));
+            Assert.True(
+                Directory.Exists(
+                    resolved));
 
-            Assert
-                .Equal(
-                    Path
-                        .GetFullPath(
-                            libraryFolder),
-                    Path
-                        .GetFullPath(
-                            resolved));
+            Assert.Equal(
+                Path.GetFullPath(
+                    libraryFolder),
+                Path.GetFullPath(
+                    resolved));
         }
         finally
         {
@@ -386,45 +332,37 @@ public sealed class AssetsFileTests
         try
         {
             var packageFolder
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "packages"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "packages"))
                     .FullName;
 
             var assetsPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "project.assets.json");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
 
-            File
-                .WriteAllText(
-                    assetsPath,
-                    $$"""
+            File.WriteAllText(
+                assetsPath,
+                $$"""
                 {
                   "libraries": { "NETStandard.Library/2.0.3": { "type": "package", "path": "netstandard.library/2.0.3" } },
                   "packageFolders": { "{{packageFolder
-                        .Replace(
-                            '\\',
-                            '/')}}": {} }
+                    .Replace(
+                        '\\',
+                        '/')}}": {} }
                 }
                 """);
 
             var assetsFile
-                = AssetsFile
-                    .Parse(
-                        assetsPath);
+                = AssetsFile.Parse(
+                    assetsPath);
 
-            Assert
-                .Null(
-                    assetsFile
-                        .ResolvePackageFolder(
-                            "No.Such.Package"));
+            Assert.Null(
+                assetsFile
+                    .ResolvePackageFolder(
+                        "No.Such.Package"));
         }
         finally
         {

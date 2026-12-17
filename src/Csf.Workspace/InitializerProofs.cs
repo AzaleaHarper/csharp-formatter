@@ -45,13 +45,12 @@ public sealed class InitializerProofs(
                 return null;
             }
 
-            if (!string
-                .Equals(
-                    syntaxTree
-                        .GetText()
-                        .ToString(),
-                    source,
-                    StringComparison.Ordinal))
+            if (!string.Equals(
+                syntaxTree
+                    .GetText()
+                    .ToString(),
+                source,
+                StringComparison.Ordinal))
             {
                 return null;
             }
@@ -59,8 +58,7 @@ public sealed class InitializerProofs(
             bindings
                 .Add(
                     (
-                        projectCompilation
-                            .Compilation,
+                        projectCompilation.Compilation,
                         syntaxTree));
         }
 
@@ -86,14 +84,12 @@ internal sealed class FileInitializerProof(
                     binding,
                     out var bound,
                     member)
-                    && InitializerProof
-                        .RunsNoCode(
-                            binding
-                                .Compilation
-                                .GetSemanticModel(
-                                    binding
-                                        .Tree),
-                            bound));
+                    && InitializerProof.RunsNoCode(
+                        binding
+                            .Compilation
+                            .GetSemanticModel(
+                                binding.Tree),
+                        bound));
 
     // `member` is from a tree parsed from the same text, so the member the compilation
     // holds has the same span and kind; one parsed differently (a region `#if` leaves out
@@ -108,8 +104,7 @@ internal sealed class FileInitializerProof(
                 .Tree
                 .GetRoot()
                 .FindNode(
-                    member
-                        .Span) as MemberDeclarationSyntax;
+                    member.Span) as MemberDeclarationSyntax;
 
         return bound is not null
             && bound.RawKind == member.RawKind

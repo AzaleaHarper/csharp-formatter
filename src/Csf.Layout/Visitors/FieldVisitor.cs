@@ -17,18 +17,14 @@ internal static class FieldVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        field),
-                AttributeVisitor
-                    .Build(
-                        field
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    field),
+                AttributeVisitor.Build(
+                    field.AttributeLists),
                 BodyDoc(
                     field),
-                CommentVisitor
-                    .BuildTrailing(
-                        field),
+                CommentVisitor.BuildTrailing(
+                    field),
             ]);
     }
 
@@ -87,10 +83,8 @@ internal static class FieldVisitor
                 .Declaration
                 .Variables[0];
 
-        if (variableDeclaratorSyntax
-            .Initializer is null
-            || variableDeclaratorSyntax
-                .ArgumentList is not null)
+        if (variableDeclaratorSyntax.Initializer is null
+            || variableDeclaratorSyntax.ArgumentList is not null)
         {
             return null;
         }
@@ -99,12 +93,10 @@ internal static class FieldVisitor
         // level deeper (spec § 6).
         var doc
             = HeadDoc(
-                afterName: EqualsClauseDoc
-                    .BuildClause(
-                        variableDeclaratorSyntax
-                            .Initializer,
-                        "=",
-                        DocEmpty.Instance),
+                afterName: EqualsClauseDoc.BuildClause(
+                    variableDeclaratorSyntax.Initializer,
+                    "=",
+                    DocEmpty.Instance),
                 declarator: variableDeclaratorSyntax,
                 field: field,
                 headerText: HeaderText(
@@ -131,10 +123,8 @@ internal static class FieldVisitor
         string headerText)
     {
         var prefix
-            = DeclarationHeadDoc
-                .ModifiersText(
-                    field
-                        .Modifiers)
+            = DeclarationHeadDoc.ModifiersText(
+                field.Modifiers)
                 + (field is EventFieldDeclarationSyntax
                     ? "event "
                     : "");
@@ -144,15 +134,14 @@ internal static class FieldVisitor
                 .Identifier
                 .IdentifierText();
 
-        return DeclarationHeadDoc
-            .BuildWhenItIsTheText(
-                afterName: afterName,
-                headerText: headerText,
-                name: name,
-                prefix: prefix,
-                type: field
-                    .Declaration
-                    .Type);
+        return DeclarationHeadDoc.BuildWhenItIsTheText(
+            afterName: afterName,
+            headerText: headerText,
+            name: name,
+            prefix: prefix,
+            type: field
+                .Declaration
+                .Type);
     }
 
     private static string HeaderText(
@@ -163,18 +152,15 @@ internal static class FieldVisitor
         // optional component (modifiers, generic types) without a one-off builder; the
         // caller glues the `=` clause on in place of the dropped `;`.
         var variableDeclaratorSyntax
-            = SyntaxFactory
-                .VariableDeclarator(
-                    declarator
-                        .Identifier);
+            = SyntaxFactory.VariableDeclarator(
+                declarator.Identifier);
 
         var variableDeclarationSyntax
             = field
                 .Declaration
                 .WithVariables(
-                    SyntaxFactory
-                        .SingletonSeparatedList(
-                            variableDeclaratorSyntax));
+                    SyntaxFactory.SingletonSeparatedList(
+                        variableDeclaratorSyntax));
 
         var baseFieldDeclarationSyntax
             = field
@@ -185,9 +171,8 @@ internal static class FieldVisitor
                 .WithoutTrivia();
 
         var withoutInitializer
-            = NormalizedText
-                .FlatText(
-                    baseFieldDeclarationSyntax);
+            = NormalizedText.FlatText(
+                baseFieldDeclarationSyntax);
 
         return withoutInitializer
             .EndsWith(
@@ -208,8 +193,7 @@ internal static class FieldVisitor
                     default)
                 .WithoutTrivia();
 
-        return NormalizedText
-            .SafeFlatText(
-                baseFieldDeclarationSyntax);
+        return NormalizedText.SafeFlatText(
+            baseFieldDeclarationSyntax);
     }
 }

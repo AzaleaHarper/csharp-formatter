@@ -28,31 +28,26 @@ public sealed class WorkspaceSessionFreshnessTests
     public WorkspaceSessionFreshnessTests()
     {
         _root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-session-fresh-")
+            = Directory.CreateTempSubdirectory(
+                "csf-session-fresh-")
                 .FullName;
 
         _projectFolder
-            = Path
-                .Combine(
-                    _root,
-                    "App");
+            = Path.Combine(
+                _root,
+                "App");
 
-        Directory
-            .CreateDirectory(
-                _projectFolder);
+        Directory.CreateDirectory(
+            _projectFolder);
 
         _projectPath
-            = Path
-                .Combine(
-                    _projectFolder,
-                    "App.csproj");
+            = Path.Combine(
+                _projectFolder,
+                "App.csproj");
 
-        File
-            .WriteAllText(
-                _projectPath,
-                """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>""");
+        File.WriteAllText(
+            _projectPath,
+            """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>""");
 
         Write(
             "A.cs",
@@ -66,41 +61,35 @@ public sealed class WorkspaceSessionFreshnessTests
             = new WorkspaceSession(
                 _projectPath,
                 [
-                    Path
-                        .Combine(
-                            _projectFolder,
-                            "A.cs")
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs")
                 ]);
     }
 
     [Fact]
     public void A_Changed_Assets_File_Loads_Again()
     {
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        _projectFolder,
-                        "obj"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                _projectFolder,
+                "obj"));
 
         var assetsPath
-            = Path
-                .Combine(
-                    _projectFolder,
-                    "obj",
-                    "project.assets.json");
+            = Path.Combine(
+                _projectFolder,
+                "obj",
+                "project.assets.json");
 
-        File
-            .WriteAllText(
-                assetsPath,
-                "{}");
+        File.WriteAllText(
+            assetsPath,
+            "{}");
 
         Use();
 
-        File
-            .WriteAllText(
-                assetsPath,
-                "{ \"version\": 3 }");
+        File.WriteAllText(
+            assetsPath,
+            "{ \"version\": 3 }");
 
         AssertLoadedAgain(
             "project.assets.json changed");
@@ -116,20 +105,18 @@ public sealed class WorkspaceSessionFreshnessTests
         {
             Use();
 
-            Environment
-                .SetEnvironmentVariable(
-                    name,
-                    "1");
+            Environment.SetEnvironmentVariable(
+                name,
+                "1");
 
             AssertLoadedAgain(
                 "the environment changed");
         }
         finally
         {
-            Environment
-                .SetEnvironmentVariable(
-                    name,
-                    null);
+            Environment.SetEnvironmentVariable(
+                name,
+                null);
         }
     }
 
@@ -138,10 +125,9 @@ public sealed class WorkspaceSessionFreshnessTests
     {
         Use();
 
-        File
-            .WriteAllText(
-                _projectPath,
-                """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>8</LangVersion></PropertyGroup></Project>""");
+        File.WriteAllText(
+            _projectPath,
+            """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>8</LangVersion></PropertyGroup></Project>""");
 
         AssertLoadedAgain(
             "App.csproj changed");
@@ -156,34 +142,28 @@ public sealed class WorkspaceSessionFreshnessTests
             = _session
                 .Use(
                     [
-                        Path
-                            .Combine(
-                                _projectFolder,
-                                "A.cs")
+                        Path.Combine(
+                            _projectFolder,
+                            "A.cs")
                     ],
                     FakeLoad,
                     new SolutionScope(
                         [
                             _projectPath,
-                            Path
-                                .Combine(
-                                    _root,
-                                    "Other",
-                                    "Other.csproj")
+                            Path.Combine(
+                                _root,
+                                "Other",
+                                "Other.csproj")
                         ],
                         SolutionPath: null));
 
-        Assert
-            .Equal(
-                WorkspaceUse.Loaded,
-                warmWorkspace
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Loaded,
+            warmWorkspace.Use);
 
-        Assert
-            .Equal(
-                "the project set changed",
-                warmWorkspace
-                    .Reason);
+        Assert.Equal(
+            "the project set changed",
+            warmWorkspace.Reason);
     }
 
     [Fact]
@@ -191,13 +171,11 @@ public sealed class WorkspaceSessionFreshnessTests
     {
         Use();
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _root,
-                        "Directory.Build.props"),
-                "<Project />");
+        File.WriteAllText(
+            Path.Combine(
+                _root,
+                "Directory.Build.props"),
+            "<Project />");
 
         AssertLoadedAgain(
             "Directory.Build.props changed");
@@ -222,12 +200,10 @@ public sealed class WorkspaceSessionFreshnessTests
     {
         Use();
 
-        File
-            .Delete(
-                Path
-                    .Combine(
-                        _projectFolder,
-                        "B.cs"));
+        File.Delete(
+            Path.Combine(
+                _projectFolder,
+                "B.cs"));
 
         AssertLoadedAgain(
             "a file was added or removed",
@@ -247,91 +223,74 @@ public sealed class WorkspaceSessionFreshnessTests
         var second
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Refreshed,
-                second
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Refreshed,
+            second.Use);
 
-        Assert
-            .Equal(
-                1,
-                second
-                    .RefreshedFileCount);
+        Assert.Equal(
+            1,
+            second.RefreshedFileCount);
 
-        Assert
-            .Equal(
-                1,
-                _loads);
+        Assert.Equal(
+            1,
+            _loads);
 
-        Assert
-            .Equal(
-                1,
-                _session
-                    .RefreshCountForTesting);
+        Assert.Equal(
+            1,
+            _session.RefreshCountForTesting);
 
-        Assert
-            .NotSame(
-                first
-                    .LoadResult
-                    .Model,
-                second
-                    .LoadResult
-                    .Model);
+        Assert.NotSame(
+            first
+                .LoadResult
+                .Model,
+            second
+                .LoadResult
+                .Model);
 
-        Assert
-            .Contains(
-                "public int F() => 1;",
-                second
-                    .LoadResult
-                    .Model!
-                    .Compilations[0]
-                    .SyntaxTreeFor(
-                        Path
-                            .Combine(
-                                _projectFolder,
-                                "A.cs"))!
-                    .ToString());
+        Assert.Contains(
+            "public int F() => 1;",
+            second
+                .LoadResult
+                .Model!
+                .Compilations[0]
+                .SyntaxTreeFor(
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs"))!
+                .ToString());
 
-        Assert
-            .Equal(
-                first.Snapshot.Version + 1,
-                second
-                    .Snapshot
-                    .Version);
+        Assert.Equal(
+            first.Snapshot.Version + 1,
+            second
+                .Snapshot
+                .Version);
     }
 
     private void Write(
         string name,
         string text)
-        => File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _projectFolder,
-                        name),
-                text);
+        => File.WriteAllText(
+            Path.Combine(
+                _projectFolder,
+                name),
+            text);
 
     [Fact]
     public void An_Editorconfig_Appearing_In_A_Sub_Folder_Loads_Again()
     {
         Use();
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        _projectFolder,
-                        "sub"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                _projectFolder,
+                "sub"));
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _projectFolder,
-                        "sub",
-                        ".editorconfig"),
-                "[*.cs]\nindent_size = 2\n");
+        File.WriteAllText(
+            Path.Combine(
+                _projectFolder,
+                "sub",
+                ".editorconfig"),
+            "[*.cs]\nindent_size = 2\n");
 
         AssertLoadedAgain(
             "a file was added or removed",
@@ -347,29 +306,23 @@ public sealed class WorkspaceSessionFreshnessTests
         var warmWorkspace
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Loaded,
-                warmWorkspace
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Loaded,
+            warmWorkspace.Use);
 
-        Assert
-            .NotNull(
-                warmWorkspace
-                    .Reason);
+        Assert.NotNull(
+            warmWorkspace.Reason);
 
-        Assert
-            .Contains(
-                acceptableReasons,
-                reason => warmWorkspace
-                    .Reason
-                    .Contains(
-                        reason));
+        Assert.Contains(
+            acceptableReasons,
+            reason => warmWorkspace
+                .Reason
+                .Contains(
+                    reason));
 
-        Assert
-            .Equal(
-                2,
-                _loads);
+        Assert.Equal(
+            2,
+            _loads);
     }
 
     public void Dispose()
@@ -377,10 +330,9 @@ public sealed class WorkspaceSessionFreshnessTests
         _session
             .Dispose();
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     [Fact]
@@ -392,31 +344,25 @@ public sealed class WorkspaceSessionFreshnessTests
         var second
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Loaded,
-                first
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Loaded,
+            first.Use);
 
-        Assert
-            .Equal(
-                WorkspaceUse.Reused,
-                second
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Reused,
+            second.Use);
 
-        Assert
-            .Same(
-                first
-                    .LoadResult
-                    .Model,
-                second
-                    .LoadResult
-                    .Model);
+        Assert.Same(
+            first
+                .LoadResult
+                .Model,
+            second
+                .LoadResult
+                .Model);
 
-        Assert
-            .Equal(
-                1,
-                _loads);
+        Assert.Equal(
+            1,
+            _loads);
     }
 
     [Fact]
@@ -434,32 +380,29 @@ public sealed class WorkspaceSessionFreshnessTests
             var folder = _projectFolder;
             folder is not null;
             folder
-                = Path
-                    .GetDirectoryName(
-                        folder))
+                = Path.GetDirectoryName(
+                    folder))
         {
             ancestors++;
         }
 
-        Assert
-            .Equal(
-                2
-                    + 1
-                    + 2
-                    + 5 * ancestors,
-                warmWorkspace
-                    .Snapshot
-                    .TrackedFileCount);
+        Assert.Equal(
+            2
+                + 1
+                + 2
+                + 5 * ancestors,
+            warmWorkspace
+                .Snapshot
+                .TrackedFileCount);
     }
 
     private WarmWorkspace Use()
         => _session
             .Use(
                 [
-                    Path
-                        .Combine(
-                            _projectFolder,
-                            "A.cs")
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs")
                 ],
                 FakeLoad,
                 new SolutionScope(
@@ -475,11 +418,10 @@ public sealed class WorkspaceSessionFreshnessTests
         _loads++;
 
         var files
-            = Directory
-                .EnumerateFiles(
-                    _projectFolder,
-                    "*.cs",
-                    SearchOption.AllDirectories)
+            = Directory.EnumerateFiles(
+                _projectFolder,
+                "*.cs",
+                SearchOption.AllDirectories)
                 .Order(
                     StringComparer.Ordinal)
                 .ToList();
@@ -504,17 +446,14 @@ public sealed class WorkspaceSessionFreshnessTests
                 ]);
 
         var compilation
-            = CSharpCompilation
-                .Create(
-                    "App",
-                    files
-                        .Select(
-                            file => CSharpSyntaxTree
-                                .ParseText(
-                                    File
-                                        .ReadAllText(
-                                            file),
-                                    path: file)));
+            = CSharpCompilation.Create(
+                "App",
+                files
+                    .Select(
+                        file => CSharpSyntaxTree.ParseText(
+                            File.ReadAllText(
+                                file),
+                            path: file)));
 
         return new LoadResult(
             new WorkspaceModel(

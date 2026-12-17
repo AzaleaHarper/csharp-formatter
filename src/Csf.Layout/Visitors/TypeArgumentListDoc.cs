@@ -24,10 +24,8 @@ internal static class TypeArgumentListDoc
                 [
                     new DocText(
                         "<"),
-                    TypeReferenceVisitor
-                        .Build(
-                            typeArguments
-                                .Arguments[0]),
+                    TypeReferenceVisitor.Build(
+                        typeArguments.Arguments[0]),
                     new DocText(
                         ">"),
                 ]);
@@ -40,13 +38,11 @@ internal static class TypeArgumentListDoc
                     TypeReferenceVisitor.Build)
                 .ToList();
 
-        return ArgumentListVisitor
-            .ChoppedOrFlat(
-                argumentDocs,
-                ArgumentListVisitor.AngleBrackets,
-                NormalizedText
-                    .FlatText(
-                        typeArguments));
+        return ArgumentListVisitor.ChoppedOrFlat(
+            argumentDocs,
+            ArgumentListVisitor.AngleBrackets,
+            NormalizedText.FlatText(
+                typeArguments));
     }
 
     /// <summary>
@@ -72,9 +68,8 @@ internal static class TypeArgumentListDoc
             .Arguments
             .Any(
                 argument => argument is OmittedTypeArgumentSyntax)
-            && CanRebuild
-                .FromParts(
-                    typeArguments);
+            && CanRebuild.FromParts(
+                typeArguments);
 
     /// <summary>
     /// True when <paramref name="typeArguments"/> can chop (<see cref="CanChop"/>), or is a
@@ -89,8 +84,6 @@ internal static class TypeArgumentListDoc
             || typeArguments.Arguments.Count == 1
                 && CanHoldChops(
                     typeArguments)
-                && TypeReferenceVisitor
-                    .HoldsAList(
-                        typeArguments
-                            .Arguments[0]);
+                && TypeReferenceVisitor.HoldsAList(
+                    typeArguments.Arguments[0]);
 }

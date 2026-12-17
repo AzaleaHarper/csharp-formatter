@@ -26,16 +26,15 @@ public sealed class StringPieceRecutTests
                             + " end";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "one two three four five six seven "
                                 + "eight nine ten eleven twelve thirteen "
                                 + name
                                 + " end";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -51,16 +50,15 @@ public sealed class StringPieceRecutTests
                                 + "alpha beta gamma delta epsilon zeta eta theta iota kappa lam");
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             Log(
                                 "short "
                                     + "alpha beta gamma delta epsilon "
                                     + "zeta eta theta iota kappa lam");
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -74,15 +72,14 @@ public sealed class StringPieceRecutTests
                             + "https://example.com/a/very/long/path/that/cannot/be/cut/anywhere/at/all/x";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "Read the documentation which is "
                                 + "hosted on our website, and find it at"
                                 + "https://example.com/a/very/long/path/that/cannot/be/cut/anywhere/at/all/x";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -95,16 +92,15 @@ public sealed class StringPieceRecutTests
                             + "    _ => 0\n}";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "x switch\n{\n"
                                 + "    1 => 2, // a note that runs this "
                                 + "line well past the width of eighty\n"
                                 + "    _ => 0\n}";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -120,17 +116,16 @@ public sealed class StringPieceRecutTests
                             + "    private bool IsCondition() => true;\n\n    private void DoWork() { }\n}\n";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "namespace Demo;\n\npublic class FastPath\n{\n"
                                 + "    private object _x;\n\n"
                                 + "    public void M() { }\n"
                                 + "    private bool IsCondition() => true;\n\n"
                                 + "    private void DoWork() { }\n}\n";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -145,17 +140,16 @@ public sealed class StringPieceRecutTests
                                 + "\n\tdone");
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             Log(
                                 "Report:"
                                     + "\n\tname: {name}"
                                     + "\n\tlocation of the configuration file: {configurationPath}"
                                     + "\n\tdone");
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -172,10 +166,9 @@ public sealed class StringPieceRecutTests
                             + "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi";
                 """");
 
-        Assert
-            .Equal(
-                Body(
-                    """"
+        Assert.Equal(
+            Body(
+                """"
                             return @"C:\temp\"
                                 + "one two three four five six seven "
                                 + "eight nine ten eleven twelve thirteen "
@@ -183,7 +176,7 @@ public sealed class StringPieceRecutTests
                                 + "alpha beta gamma delta epsilon zeta "
                                 + "eta theta iota kappa lambda mu nu xi";
                     """"),
-                output);
+            output);
     }
 
     [Fact]
@@ -196,16 +189,15 @@ public sealed class StringPieceRecutTests
                             + "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "short "
                                 + "one two three four five six seven eight nine ten "
                                 + "eleven twelve thirteen fourteen fifteen sixteen "
                                 + "seventeen eighteen nineteen twenty twenty-one twenty-two";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -233,33 +225,28 @@ public sealed class StringPieceRecutTests
                     statement);
 
             var output
-                = StringPieceRecut
-                    .Apply(
-                        lineLimit: Limit,
-                        parseOptions: null,
-                        text: source);
+                = StringPieceRecut.Apply(
+                    lineLimit: Limit,
+                    parseOptions: null,
+                    text: source);
 
-            Assert
-                .NotEqual(
-                    source,
-                    output);
+            Assert.NotEqual(
+                source,
+                output);
 
-            Assert
-                .Equal(
-                    LiteralValues(
-                        source),
-                    LiteralValues(
-                        output));
+            Assert.Equal(
+                LiteralValues(
+                    source),
+                LiteralValues(
+                    output));
 
-            Assert
-                .All(
-                    output
-                        .Split(
-                            '\n'),
-                    line => Assert
-                        .True(
-                            line.Length <= Limit,
-                            line));
+            Assert.All(
+                output
+                    .Split(
+                        '\n'),
+                line => Assert.True(
+                    line.Length <= Limit,
+                    line));
         }
     }
 
@@ -273,15 +260,14 @@ public sealed class StringPieceRecutTests
                             + "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "short "
                                 + "alpha beta gamma delta epsilon zeta "
                                 + "eta theta iota kappa lambda mu nu xi";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -296,17 +282,16 @@ public sealed class StringPieceRecutTests
                                 + "\r\n\tdone");
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             Log(
                                 "Report:"
                                     + "\r\n\tname: {name}"
                                     + "\r\n\tlocation of the configuration file: {path}"
                                     + "\r\n\tdone");
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -320,46 +305,42 @@ public sealed class StringPieceRecutTests
                             + "1 more";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "one two three four five six seven "
                                 + "eight nine ten eleven twelve \x4"
                                 + "1 more";
                     """),
-                output);
+            output);
 
-        Assert
-            .Equal(
-                LiteralValues(
-                    Body(
-                        """
+        Assert.Equal(
+            LiteralValues(
+                Body(
+                    """
                                 return "one two three four five six seven eight nine ten eleven twelve \x4"
                                     + "1 more";
                         """)),
-                LiteralValues(
-                    output));
+            LiteralValues(
+                output));
     }
 
     private static string LiteralValues(
         string source)
-        => string
-            .Concat(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot()
-                    .DescendantNodes()
-                    .OfType<LiteralExpressionSyntax>()
-                    .Where(
-                        literal => literal
-                            .IsKind(
-                                SyntaxKind.StringLiteralExpression))
-                    .Select(
-                        literal => literal
-                            .Token
-                            .ValueText));
+        => string.Concat(
+            CSharpSyntaxTree.ParseText(
+                source)
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<LiteralExpressionSyntax>()
+                .Where(
+                    literal => literal
+                        .IsKind(
+                            SyntaxKind.StringLiteralExpression))
+                .Select(
+                    literal => literal
+                        .Token
+                        .ValueText));
 
     [Fact]
     public void Keeps_Escapes_As_Written()
@@ -371,14 +352,13 @@ public sealed class StringPieceRecutTests
                             + "end";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "say \"one\" two three four \\ five six seven eight nine ten "
                                 + "eleven twelve end";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -393,16 +373,15 @@ public sealed class StringPieceRecutTests
                             + "end";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "Title\n"
                                 + "\nfirst line of the paragraph\n"
                                 + "second line of the paragraph, a longer one\n"
                                 + "end";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -420,10 +399,9 @@ public sealed class StringPieceRecutTests
                                 + "\n\tpermitted: {permitted}");
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             Log(
                                 "Lookup finished."
                                     + "\n\tfirst: {first}"
@@ -431,7 +409,7 @@ public sealed class StringPieceRecutTests
                                     + "{durationSinceTheRecordWasCreated}"
                                     + "\n\tpermitted: {permitted}");
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -444,15 +422,14 @@ public sealed class StringPieceRecutTests
                             + "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return @"C:\Program Files\Some Vendor\Some Product\Version Eleven\Data\Logs\"
                                 + "alpha beta gamma delta epsilon zeta "
                                 + "eta theta iota kappa lambda mu nu xi";
                     """),
-                output);
+            output);
     }
 
     [Theory]
@@ -550,16 +527,14 @@ public sealed class StringPieceRecutTests
             = Body(
                 statement);
 
-        Assert
-            .True(
-                ReferenceEquals(
-                    source,
-                    StringPieceRecut
-                        .Apply(
-                            lineLimit: Limit,
-                            parseOptions: null,
-                            text: source)),
-                because);
+        Assert.True(
+            ReferenceEquals(
+                source,
+                StringPieceRecut.Apply(
+                    lineLimit: Limit,
+                    parseOptions: null,
+                    text: source)),
+            because);
     }
 
     [Fact]
@@ -572,14 +547,13 @@ public sealed class StringPieceRecutTests
                             + "fourteen fifteen";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "one two three four five six seven eight nine ten eleven twelve "
                                 + "thirteen fourteen fifteen";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -594,15 +568,14 @@ public sealed class StringPieceRecutTests
                             + "next";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "alpha beta gamma delta epsilon "
                                 + "zeta eta theta iota kappa lamb\n\n"
                                 + "next";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -618,16 +591,15 @@ public sealed class StringPieceRecutTests
                                 + "\n\tfirst: {first}");
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             Log(
                                 "Summary of the run, with every value "
                                     + "that was read from the configuration "
                                     + "\n\tfirst: {first}");
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -642,14 +614,13 @@ public sealed class StringPieceRecutTests
                             + "end";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "C:\\new folder\\notes has \x41 file that is named in a very "
                                 + "long way indeed ok end";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -666,29 +637,23 @@ public sealed class StringPieceRecutTests
                 #endif
                 """);
 
-        Assert
-            .Same(
-                source,
-                StringPieceRecut
-                    .Apply(
-                        lineLimit: Limit,
-                        parseOptions: null,
-                        text: source));
+        Assert.Same(
+            source,
+            StringPieceRecut.Apply(
+                lineLimit: Limit,
+                parseOptions: null,
+                text: source));
 
         var output
-            = StringPieceRecut
-                .Apply(
-                    Limit,
-                    CSharpParseOptions
-                        .Default
-                        .WithPreprocessorSymbols(
-                            "EXTRA"),
-                    source);
+            = StringPieceRecut.Apply(
+                Limit,
+                CSharpParseOptions.Default.WithPreprocessorSymbols(
+                    "EXTRA"),
+                source);
 
-        Assert
-            .Contains(
-                "\"one two three four five six seven eight nine ten eleven twelve \"\n            + \"thirteen fourteen fifteen\";",
-                output);
+        Assert.Contains(
+            "\"one two three four five six seven eight nine ten eleven twelve \"\n            + \"thirteen fourteen fifteen\";",
+            output);
     }
 
     [Fact]
@@ -703,16 +668,15 @@ public sealed class StringPieceRecutTests
                             + "example letters between careful measure balance quietly another pattern reading written kitchen morning evening machine orchards";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "short "
                                 + "example letters between careful measure "
                                 + "balance quietly another pattern reading "
                                 + "written kitchen morning evening machine orchards";
                     """),
-                output);
+            output);
     }
 
     [Fact]
@@ -728,26 +692,24 @@ public sealed class StringPieceRecutTests
                             + "<div class=\"body\">";
                 """);
 
-        Assert
-            .Equal(
-                Body(
-                    """
+        Assert.Equal(
+            Body(
+                """
                             return "<details>"
                                 + "<summary class=\"dashboard-summary\">Quality "
                                 + "assurance - wizard</summary>"
                                 + "<div class=\"body\">";
                     """),
-                output);
+            output);
     }
 
     private static string Recut(
         string statement)
-        => StringPieceRecut
-            .Apply(
-                lineLimit: Limit,
-                parseOptions: null,
-                text: Body(
-                    statement));
+        => StringPieceRecut.Apply(
+            lineLimit: Limit,
+            parseOptions: null,
+            text: Body(
+                statement));
 
     // Wraps a statement in a method two levels deep, as csf lays one out.
     private static string Body(

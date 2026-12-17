@@ -16,8 +16,7 @@ internal static class ExpressionShapes
     /// </summary>
     public static bool IsNameOf(
         InvocationExpressionSyntax invocation)
-        => invocation
-            .Expression is IdentifierNameSyntax
+        => invocation.Expression is IdentifierNameSyntax
         {
             Identifier.ValueText: "nameof"
         };

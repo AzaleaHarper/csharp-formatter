@@ -13,17 +13,15 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
     : IDisposable
 {
     private readonly string _tempRoot
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-pool-clock-")
+        = Directory.CreateTempSubdirectory(
+            "csf-pool-clock-")
             .FullName;
 
     public void Dispose()
     {
-        Directory
-            .Delete(
-                _tempRoot,
-                recursive: true);
+        Directory.Delete(
+            _tempRoot,
+            recursive: true);
     }
 
     [Fact]
@@ -38,19 +36,16 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
                 onEvict: evictionEvent => evicted
                     .TrySetResult(
                         evictionEvent),
-                sessionIdle: TimeSpan
-                    .FromMilliseconds(
-                        100));
+                sessionIdle: TimeSpan.FromMilliseconds(
+                    100));
 
         var root
-            = Path
-                .Combine(
-                    _tempRoot,
-                    "ws-a");
+            = Path.Combine(
+                _tempRoot,
+                "ws-a");
 
-        Directory
-            .CreateDirectory(
-                root);
+        Directory.CreateDirectory(
+            root);
 
         pool
             .Acquire(
@@ -61,25 +56,19 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
             = await evicted
                 .Task
                 .WaitAsync(
-                    TimeSpan
-                        .FromSeconds(
-                            30));
+                    TimeSpan.FromSeconds(
+                        30));
 
-        Assert
-            .Equal(
-                "idle",
-                eviction
-                    .Reason);
+        Assert.Equal(
+            "idle",
+            eviction.Reason);
 
-        Assert
-            .Equal(
-                root,
-                eviction
-                    .WorkspaceRoot);
+        Assert.Equal(
+            root,
+            eviction.WorkspaceRoot);
 
-        Assert
-            .Empty(
-                pool
-                    .Internal_LruOrderForTesting());
+        Assert.Empty(
+            pool
+                .Internal_LruOrderForTesting());
     }
 }

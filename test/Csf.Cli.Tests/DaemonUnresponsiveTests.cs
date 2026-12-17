@@ -12,9 +12,8 @@ public sealed class DaemonUnresponsiveTests
     : IDisposable
 {
     private readonly string _tempDir
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-unresponsive-")
+        = Directory.CreateTempSubdirectory(
+            "csf-unresponsive-")
             .FullName;
 
     [Fact]
@@ -23,13 +22,11 @@ public sealed class DaemonUnresponsiveTests
         var endpoint
             = Endpoint();
 
-        Assert
-            .Equal(
-                "no response within 2s; end the daemon process, and the next run starts a fresh one",
-                DaemonUnresponsive
-                    .Describe(
-                        endpoint,
-                        error: "no response within 2s"));
+        Assert.Equal(
+            "no response within 2s; end the daemon process, and the next run starts a fresh one",
+            DaemonUnresponsive.Describe(
+                endpoint,
+                error: "no response within 2s"));
     }
 
     [Fact]
@@ -38,20 +35,16 @@ public sealed class DaemonUnresponsiveTests
         var endpoint
             = Endpoint();
 
-        File
-            .WriteAllText(
-                DaemonPidFile
-                    .PathFor(
-                        endpoint),
-                "77");
+        File.WriteAllText(
+            DaemonPidFile.PathFor(
+                endpoint),
+            "77");
 
-        Assert
-            .Equal(
-                "no response within 2s; its process id is 77: end it, and the next run starts a fresh daemon",
-                DaemonUnresponsive
-                    .Describe(
-                        endpoint,
-                        error: "no response within 2s"));
+        Assert.Equal(
+            "no response within 2s; its process id is 77: end it, and the next run starts a fresh daemon",
+            DaemonUnresponsive.Describe(
+                endpoint,
+                error: "no response within 2s"));
     }
 
     [Fact]
@@ -60,28 +53,23 @@ public sealed class DaemonUnresponsiveTests
         var endpoint
             = Endpoint();
 
-        File
-            .WriteAllText(
-                DaemonPidFile
-                    .PathFor(
-                        endpoint),
-                "garbage");
+        File.WriteAllText(
+            DaemonPidFile.PathFor(
+                endpoint),
+            "garbage");
 
-        Assert
-            .EndsWith(
-                "; end the daemon process, and the next run starts a fresh one",
-                DaemonUnresponsive
-                    .Describe(
-                        endpoint,
-                        error: null));
+        Assert.EndsWith(
+            "; end the daemon process, and the next run starts a fresh one",
+            DaemonUnresponsive.Describe(
+                endpoint,
+                error: null));
     }
 
     public void Dispose()
     {
-        Directory
-            .Delete(
-                _tempDir,
-                recursive: true);
+        Directory.Delete(
+            _tempDir,
+            recursive: true);
     }
 
     [Fact]
@@ -90,20 +78,16 @@ public sealed class DaemonUnresponsiveTests
         var endpoint
             = Endpoint();
 
-        File
-            .WriteAllText(
-                DaemonPidFile
-                    .PathFor(
-                        endpoint),
-                "4242");
+        File.WriteAllText(
+            DaemonPidFile.PathFor(
+                endpoint),
+            "4242");
 
-        Assert
-            .Equal(
-                $"the daemon at '{endpoint}' did not answer; its process id is 4242: end it, and the next run starts a fresh daemon",
-                DaemonUnresponsive
-                    .Describe(
-                        endpoint,
-                        error: null));
+        Assert.Equal(
+            $"the daemon at '{endpoint}' did not answer; its process id is 4242: end it, and the next run starts a fresh daemon",
+            DaemonUnresponsive.Describe(
+                endpoint,
+                error: null));
     }
 
     [Fact]
@@ -112,18 +96,15 @@ public sealed class DaemonUnresponsiveTests
         var endpoint
             = Endpoint();
 
-        Assert
-            .Equal(
-                $"the daemon at '{endpoint}' did not answer; end the daemon process, and the next run starts a fresh one",
-                DaemonUnresponsive
-                    .Describe(
-                        endpoint,
-                        error: null));
+        Assert.Equal(
+            $"the daemon at '{endpoint}' did not answer; end the daemon process, and the next run starts a fresh one",
+            DaemonUnresponsive.Describe(
+                endpoint,
+                error: null));
     }
 
     private string Endpoint()
-        => Path
-            .Combine(
-                _tempDir,
-                "global.sock");
+        => Path.Combine(
+            _tempDir,
+            "global.sock");
 }

@@ -30,22 +30,19 @@ public static class MetadataReferenceCache
                 fileInfo
                     .LastWriteTimeUtc
                     .Ticks,
-                fileInfo
-                    .Length);
+                fileInfo.Length);
 
         return Cache
             .AddOrUpdate(
                 dllPath,
-                static (path, current) => Entry
-                    .Decode(
-                        path,
-                        current),
+                static (path, current) => Entry.Decode(
+                    path,
+                    current),
                 static (path, existing, current) => existing.Stamp == current
                     ? existing
-                    : Entry
-                        .Decode(
-                            path,
-                            current),
+                    : Entry.Decode(
+                        path,
+                        current),
                 stamp)
             .Reference;
     }
@@ -59,9 +56,8 @@ public static class MetadataReferenceCache
             FileStamp stamp)
             => new(
                 stamp,
-                MetadataReference
-                    .CreateFromFile(
-                        path));
+                MetadataReference.CreateFromFile(
+                    path));
     }
 
     /// <summary>What identifies a DLL's content without reading it: its write time and length.</summary>
