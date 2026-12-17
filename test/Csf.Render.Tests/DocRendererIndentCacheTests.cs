@@ -4,12 +4,10 @@ using Xunit;
 namespace Csf.Render.Tests;
 
 /// <summary>
-/// White-box tests for <see cref="DocRenderer.IndentStringFor"/> — the per-renderer
-/// indent-string cache that replaces the prior static <c>RenderState.IndentString</c>
-/// allocation. Verifies the cache HITS at the resolved (style, width) of each
-/// renderer instance (including non-default widths, the v2 motivation), grows
-/// safely beyond its initial capacity, and preserves identity of pre-existing
-/// entries across growth.
+/// White-box tests for <see cref="DocRenderer.IndentStringFor"/>, the per-renderer
+/// indent-string cache. Verifies the cache HITS at the resolved (style, width) of each
+/// renderer instance (non-default widths included), grows safely beyond its initial
+/// capacity, and preserves identity of pre-existing entries across growth.
 /// </summary>
 public class DocRendererIndentCacheTests
 {
@@ -242,9 +240,8 @@ public class DocRendererIndentCacheTests
     [Fact]
     public void IndentStringFor_Returns_Same_Instance_For_Repeated_Calls_At_Non_Default_Width()
     {
-        // The v2 design's specific motivation: a repo configured with indent_size = 2
-        // (via .editorconfig) ALSO gets a cached indent — not just the default width.
-        // This is the case the v1 (global-static, hardcoded-width-4) design missed.
+        // A repo configured with indent_size = 2 (via .editorconfig) ALSO gets a cached
+        // indent, not just the default width.
         DocRenderer docRenderer
             = new(
                 indentWidth: 2);

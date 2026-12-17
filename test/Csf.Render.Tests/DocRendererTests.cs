@@ -190,7 +190,7 @@ public class DocRendererTests
     public void A_Break_Before_Tail_Whose_Tail_Stays_Breaks_A_Head_Too_Long_Alone_And_Keeps_The_Tail_After_It()
     {
         // 78 + "<arg>" does not fit alone: the head's group breaks, and the tail stays on the
-        // head's last line (her ruling 2026-12-14: a parameter's name never wraps).
+        // head's last line (a parameter's name never wraps).
         Assert.Equal(
             $"{new string('h', 78)}<\n    arg> name;",
             _renderer
@@ -288,8 +288,7 @@ public class DocRendererTests
     public void A_Directive_First_In_The_File_Leaves_No_Empty_First_Line()
     {
         // With no line before it, the column-zero line's newline would be the whole
-        // first line of the file: `#nullable enable` at the top of a file came out
-        // below an empty line.
+        // first line of the file, leaving `#nullable enable` below an empty line.
         DocConcat docConcat
             = new(
                 [
@@ -428,7 +427,7 @@ public class DocRendererTests
         string literal)
     {
         // A blank line next to a `#` line, a run of blank lines, trailing spaces: inside a
-        // literal each is content, and the text passes changed it (2026-12-12).
+        // literal each is content, which the text passes must leave alone.
         DocConcat docConcat
             = new(
                 [
@@ -719,7 +718,7 @@ public class DocRendererTests
                     ]));
 
         // The whole thing fits in 80 cols, so outer goes flat. Inner must also be flat.
-        // If the bug is present, inner could independently decide to break and we'd get a newline.
+        // Otherwise inner could decide to break on its own, and we'd get a newline.
         Assert.Equal(
             "a ( )",
             _renderer
