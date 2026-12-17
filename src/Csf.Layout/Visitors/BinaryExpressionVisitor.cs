@@ -498,7 +498,9 @@ internal static class BinaryExpressionVisitor
         || HoldsALineCommentTheWrappedFormPlaces(
             binary);
 
-    // A `//` comment after an operand would swallow the rest of a one-line chain.
+    // A `//` comment after an operand would swallow the rest of a one-line chain. The last
+    // operand's comment is not one of them: it follows the chain's own last token, and its
+    // owner prints it after the chain whichever form the chain takes (see WrappedOperands).
     private static bool AnyOperandCarriesSameLineTrailingComment(
         BinaryExpressionSyntax binary)
     {
@@ -513,10 +515,11 @@ internal static class BinaryExpressionVisitor
                 .IsKind(
                     syntaxKind))
         {
-            if (CommentVisitor.HasSameLineTrailingComment(
-                inner
-                    .Right
-                    .GetLastToken()))
+            if (inner != binary
+                && CommentVisitor.HasSameLineTrailingComment(
+                    inner
+                        .Right
+                        .GetLastToken()))
             {
                 return true;
             }
