@@ -1092,12 +1092,11 @@ public static class ProjectLoader
             everyTfmResolved
                 &= allResolved;
 
-            alreadyBuilt[
-                (
-                    loadedProject
-                        .Project
-                        .ProjectFilePath,
-                    targetFramework.Moniker)]
+            alreadyBuilt[(
+                loadedProject
+                    .Project
+                    .ProjectFilePath,
+                targetFramework.Moniker)]
                 = cSharpCompilation;
 
             projectCompilations
