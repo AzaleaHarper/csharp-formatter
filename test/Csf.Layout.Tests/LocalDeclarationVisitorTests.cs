@@ -29,9 +29,9 @@ public class LocalDeclarationVisitorTests
                 "public class C { public void M() { OrchardHarvestPredictionComposite /* kind */ expectedOrchardHarvestPredictionComposite = Create(); } }"));
     }
 
-    // Her ruling 2026-12-13: "Locals with long names yes, that = should be indented to the
-    // right more for the name": a local too long for its type and name on one line puts the
-    // name below the type, as a field does, and its `=` one level deeper than the name.
+    // A local too long for its type and name on one line puts the name below the type, as a
+    // field does, and its `=` one level deeper than the name (spec § 6); a `using var` keeps a
+    // value written whole beside the name (spec § 3, exception 5).
     [Theory]
     [InlineData(
         "an initializer",
@@ -44,11 +44,11 @@ public class LocalDeclarationVisitorTests
     [InlineData(
         "a using declaration",
         "using GreenhouseClimateBenchmarkRunner<GerminationBenchmarkContext> benchmarkRunner = Create();",
-        "        using GreenhouseClimateBenchmarkRunner<GerminationBenchmarkContext>\n            benchmarkRunner\n                = Create();\n")]
+        "        using GreenhouseClimateBenchmarkRunner<GerminationBenchmarkContext>\n            benchmarkRunner = Create();\n")]
     [InlineData(
         "an awaited using declaration",
         "await using GreenhouseClimateBenchmarkRunner<GerminationContext> benchmarkRunner = Create();",
-        "        await using GreenhouseClimateBenchmarkRunner<GerminationContext>\n            benchmarkRunner\n                = Create();\n")]
+        "        await using GreenhouseClimateBenchmarkRunner<GerminationContext>\n            benchmarkRunner = Create();\n")]
     [InlineData(
         "a constant",
         "const OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real;",

@@ -12,8 +12,8 @@ namespace Csf.Layout.Tests;
 /// <remarks>
 /// The using-DECLARATION form (<c>using var x = GetIt();</c>) is a
 /// <c>LocalDeclarationStatementSyntax</c>, NOT a <c>UsingStatementSyntax</c>; it is
-/// already handled by <c>LocalDeclarationVisitor</c> via NormalizeWhitespace. This
-/// suite covers only the using-block form.
+/// handled by <c>LocalDeclarationVisitor</c>, which gives it the header's shape (spec § 3,
+/// exception 5), and one test here checks that.
 /// </remarks>
 public class UsingStatementVisitorTests
 {
@@ -93,18 +93,49 @@ public class UsingStatementVisitorTests
     }
 
     [Fact]
-    public void Using_Declaration_Form_Already_Works_Via_LocalDeclarationVisitor()
+    public void Using_Declaration_Keeps_A_Whole_Value_Beside_Equals()
     {
-        // `using var x = ...;` is a LocalDeclarationStatementSyntax with a UsingKeyword
-        // on the declaration — handled by LocalDeclarationVisitor, not this visitor.
-        // Smoke-test that the declaration form still renders cleanly so we know the
-        // existing arm covers it (no duplicate visitor needed). Plan 4 Task 24i: the
-        // two body statements breathe — a blank line separates them.
         var source
             = """public class C { public void M() { using var s = GetStream(); Use(s); } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using var s\n            = GetStream();\n\n        Use(\n            s);\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        using var s = GetStream();\n\n        Use(\n            s);\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void Using_Declaration_With_Parts_Splits_At_Equals()
+    {
+        var source
+            = """public class C { public void M() { using var s = Open(path, 1); } }""";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        using var s\n            = Open(\n                path,\n                1);\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void Using_Header_Declaration_With_Parts_Splits_At_Equals()
+    {
+        var source
+            = """public class C { public void M() { using (var s = Open(path, 1)) { } } }""";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        using (var s\n            = Open(\n                path,\n                1))\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void Using_Header_With_Several_Declarators_Puts_Later_Ones_One_Level_In()
+    {
+        var source
+            = """public class C { public void M() { using (var a = Open(), b = Open(path, 1)) { } } }""";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        using (var a = Open(),\n            b\n                = Open(\n                    path,\n                    1))\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

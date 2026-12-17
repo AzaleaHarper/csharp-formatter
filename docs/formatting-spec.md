@@ -74,7 +74,7 @@ public class Grid
 
 ## 3. Wrap policy
 
-csf lays code out by what a construct is, never by where it stands: the same expression takes the same shape as a statement, after `=`, after `return`, `throw` or `yield return`, as an operand, as an argument, inside the parentheses of an `if`, `while`, `do`, `switch`, `foreach`, `using`, `lock` or `catch ... when` header, as an expression body, as a lambda body, as a switch-expression arm's result, after `when`, in a `case` label and as an element of an initializer or collection expression.
+csf lays code out by what a construct is, never by where it stands: the same expression takes the same shape as a statement, after `=`, after `return`, `throw` or `yield return`, as an operand, as an argument, inside the parentheses of an `if`, `while`, `do`, `switch`, `for`, `foreach`, `using`, `lock`, `fixed` or `catch ... when` header, as an expression body, as a lambda body, as a switch-expression arm's result, after `when`, in a `case` label and as an element of an initializer or collection expression.
 
 **Atoms.** An atom has no splittable parts and is written whole on one line, however long: a literal (an interpolated string included, holes and all); an identifier; `this`, `base`, `default`, `typeof(...)`, `sizeof(...)`, `nameof(...)`; a type name; a single member access, one link and no argument list, on any receiver (`o.Id`, `p.IsActive`, `this.Count`, `o?.Ok`); a type-qualified member or argument-free static call (`Locale.EnGb`, `string.Empty`, `Guid.NewGuid()`), the semantic model deciding what is a type and a capitalised name it cannot resolve counting as one; an element access with its receiver (`_arr[0]`, `o.Items[i]`), an index that is not an atom breaking inside the brackets as it would anywhere; an empty list (`()`, `[]`, `new()`); a declaration expression with one designation (`out var x`); a pattern with no sub-pattern (`null`, `not null`, `> 0`, `int n`, `var x`, `_`); an attribute whose one argument is an atom (`[Collection("x")]`, `[InlineData(1)]`); and a prefix or postfix operator, a cast, `await`, `ref`, `checked(...)` or a type test (`is T`, `is T t`, `as T`) applied to an atom. As the value of an initializer member, an anonymous object member, an enum member or a parameter default an atom stays beside its `=` (`Id = 1`, `Stamp = Guid.NewGuid()`, `Flags = 0`), where any other value splits after the `=` as a declaration's does.
 
@@ -94,7 +94,8 @@ The constructs and their shapes:
 - **A pattern**: a property pattern `{ }` breaks as an initializer does (a trailing comma after every subpattern), a list pattern as a collection expression (`[` ends the line, one pattern per line, `]` below, a trailing comma after the last), a positional pattern of two or more items as a tuple (`Type(` or `(` ends the line, one item per line one level in, `)` hugging the last; a property pattern that follows opens `{` on the next line at the pattern's indent), an `and`/`or` chain as a `&&` chain (two atom patterns are a pair, `int or long`, `> 0 and < 10`; three break), its combinator lines at the position's level wherever the tested expression's own lines end (`var kind` / `    = node.Kind is 1 or 2` / `    or 3;`); a designation (`} order`), a `when` clause and `=>` or `:` follow on the pattern's last line. The same after `is`, in a switch-expression arm and in a `case` label.
 - **A switch expression**: one arm per line, a trailing comma after every arm; the result follows `=> ` on the arm's line and lays out as a `return` value does. A `when` clause whose condition is an atom or a pair (`when ready`, `when i > 0`, `when a && b`) stays on the pattern's line; any other starts the next line one level in, its condition breaking from there, and `=>` then starts a line of its own at that indent. The sections of a switch statement each take braces (§ 5); a `case` label's pattern and `when` clause break the same way, `:` hugging the last line.
 - **A lambda**: its header stays on its line, ` => ` follows it and the body starts on that same line (exception 1) and lays out as a `return` value does: `p => p.Age >= 18` is a pair and stays, `p => Make(` / `    p,` / `    1)` chops, `p => a` / `    && b` / `    && c` breaks. A block body opens `{` on the next line at the indent of the line the lambda starts on, as any Allman block does (§ 5, § 10): `x =>` / `{` / `    Use(` / `        x);` / `}`.
-- **An assignment or initialized declaration**: the `=` (or `+=`, `??=`, ...) starts a continuation line one level in, whatever the value, and the value starts on that line (exception 5 for statement headers).
+- **An assignment or initialized declaration**: the `=` (or `+=`, `??=`, ...) starts a continuation line one level in, whatever the value, and the value starts on that line. Inside a `for`, `using (...)` or `fixed (...)` header, and in a `using var` statement, a declaration whose value is written whole (an atom or a pair) keeps it beside `=` (exception 5); any other value splits at `=` the same way (`using (var r` / `    = Open(` / `        s,` / `        1))`).
+- **A `for` header** with any clause: `for (` ends the line, each clause on a line of its own one level in, `)` hugging the last (`for (` / `    var i = 0;` / `    i < n;` / `    i++)`); a clause of several declarators, initializers or incrementors puts the first on the clause's line and every later one on a line of its own one level in (`    int i = 0,` / `        j = n;`); `for (;;)` stays inline.
 - **A base list** (`: A, B`), the first base on the line after the type name, and each `where` constraint on a line of its own (§ 6).
 - **A member's expression body**: `=>` starts a line one level in (§ 6) and the body starts on that line and lays out as a `return` value does.
 - **A generic type argument list** breaks only when the line does not fit, one argument per line (§ 6); an interpolated string's holes never (a hole stays on one line, however long).
@@ -105,7 +106,7 @@ The constructs and their shapes:
 2. An attribute whose one argument is an atom stays inline, `[Collection("x")]`, `[InlineData(1)]`; a call with one argument chops, and so does an attribute whose one argument has parts (`[Attr(` / `    new[]` / `    {` / `        1,` / `        2,` / `    })]`).
 3. An element access is one unit with its receiver: `_arr[0]`, `o.Items[i]`, `m[i, j]`; an index that is not an atom breaks inside the brackets (`_arr[Compute(` / `    1)]`).
 4. A `foreach` header's deconstruction stays inline: `foreach (var (a, b) in pairs)`; the source after `in` lays out as any value.
-5. A `for`, `using (...)` or `fixed (...)` header's declaration keeps `= value` on the keyword's line, the value breaking from there (`using (var r = Open(` / `    path,` / `    1))`).
+5. A `for`, `using (...)` or `fixed (...)` header's declaration, and a `using var` statement, keep a value written whole (an atom or a pair) beside its `=`: `var i = 0`, `var i = list.Count`, `var i = n - 1`, `using (var r = Open())`, `using var s = Stream;`. Any other value splits at `=` as a declaration's does (`for (` / `    var i` / `        = Compute(` / `            n);`).
 6. A `using` directive and a namespace name never wrap (§ 6).
 7. A construct holding a comment or a directive that its broken form has no place for keeps the text it had (the comment is never dropped: the round-trip check would refuse the file).
 8. An interpolation hole that the language version keeps on one line (below C# 11) keeps every list inside it inline (CS8967).
@@ -743,6 +744,7 @@ public class Chains
 - csf keeps an empty method, constructor or type body inline as `{ }`, on the line that ends the signature.
 - csf puts a constructor's `: base(...)` or `: this(...)` on its own line below the signature, one level in; the argument list then chops as any other (§ 3).
 - csf puts one blank line before and after a `return`, `throw`, `break` or `continue` statement, except at the start or end of a block.
+- csf writes a `for` header one clause per line, `for (;;)` apart (§ 3); a `using (...)` or `fixed (...)` header's declaration keeps a value written whole beside `=` and splits any other at `=` (§ 3, exception 5).
 - csf wraps each switch section's statements in braces and indents `case` one level from `switch`, the body one more. Where the braces would hide a name the sections share (a local, a `const`, a local function, a label or a pattern variable declared in one section and used in another or in a `case ... when`), csf declares the local above the switch when that cannot change its meaning (one variable, a type it can prove is not a ref struct, no `const`, `scoped`, array initializer or `stackalloc`, the name used nowhere else in the block), and otherwise leaves the switch as written.
 
 ```csharp before id=5-1
@@ -783,6 +785,91 @@ public class Counter
         while (value < 10);
 
         return value;
+    }
+}
+```
+
+```csharp before id=5-2
+public class Pager
+{
+    public void Loop(List<int> list, string s)
+    {
+        for (var i = list.Count; i > 0; i--)
+        {
+            Step(i);
+        }
+        for (;;)
+        {
+            Spin();
+        }
+        using (var r = Open(s, 1))
+        {
+            Read(r);
+        }
+    }
+
+    public unsafe void Pin(byte[] array, string s)
+    {
+        fixed (byte* p = array)
+        {
+            Use(p);
+        }
+        fixed (char* q = GetString(s))
+        {
+            Use(q);
+        }
+    }
+}
+```
+
+```csharp after id=5-2
+public class Pager
+{
+    public void Loop(
+        List<int> list,
+        string s)
+    {
+        for (
+            var i = list.Count;
+            i > 0;
+            i--)
+        {
+            Step(
+                i);
+        }
+
+        for (;;)
+        {
+            Spin();
+        }
+
+        using (var r
+            = Open(
+                s,
+                1))
+        {
+            Read(
+                r);
+        }
+    }
+
+    public unsafe void Pin(
+        byte[] array,
+        string s)
+    {
+        fixed (byte* p = array)
+        {
+            Use(
+                p);
+        }
+
+        fixed (char* q
+            = GetString(
+                s))
+        {
+            Use(
+                q);
+        }
     }
 }
 ```

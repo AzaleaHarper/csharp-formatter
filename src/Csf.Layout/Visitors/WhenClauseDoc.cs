@@ -53,9 +53,6 @@ internal static class WhenClauseDoc
     // where the pattern leaves it no room of its own; a pair reads as one condition.
     public static bool StaysOnThePatternLine(
         WhenClauseSyntax whenClause)
-        => Atoms.IsAtom(
-            whenClause.Condition)
-        || whenClause.Condition is BinaryExpressionSyntax binary
-            && BinaryExpressionVisitor.StaysWhole(
-                binary);
+        => Pairs.IsWrittenWhole(
+            whenClause.Condition);
 }

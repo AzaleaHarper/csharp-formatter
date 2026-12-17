@@ -9,7 +9,9 @@ public sealed class Headers
     public unsafe void Pin(
         string path)
     {
-        fixed (char* start = Pick($"{path}"))
+        fixed (char* start
+            = Pick(
+                $"{path}"))
         {
             Use(
                 start);
@@ -19,18 +21,20 @@ public sealed class Headers
     public async Task Run(
         string path)
     {
-        using (var reader = Open(
-            $"{path}.txt"))
+        using (var reader
+            = Open(
+                $"{path}.txt"))
         {
             Use(
                 reader);
         }
 
-        await using (var scope = Create(
-            new Options
-            {
-                Name = "x",
-            }))
+        await using (var scope
+            = Create(
+                new Options
+                {
+                    Name = "x",
+                }))
         {
             Use(
                 scope);
