@@ -113,13 +113,9 @@ public sealed record CommandLineOptions(
         var noDaemon
             = false;
 
-        // Workspaces under the immortal daemon are the timed accessories: an
-        // UNSPECIFIED --session-idle evicts a warm workspace after 1h of no format
-        // activity. The composition root (Program.RunDaemonServerAsync) maps
-        // TimeSpan.Zero → null (eviction disabled), so the escape hatch is the
-        // explicit `--session-idle 0`; any other `--session-idle <dur>` overrides
-        // the 1h default. The auto-spawned `csf daemon` passes no --session-idle and
-        // therefore inherits 1h automatically.
+        // The daemon itself runs until stopped; its warm workspaces are what idle out, after
+        // an hour unless --session-idle says otherwise, and `--session-idle 0` turns the
+        // eviction off (Program.ResolvePoolSessionIdle reads zero as none).
         var sessionIdle
             = TimeSpan
                 .FromHours(
@@ -156,10 +152,8 @@ public sealed record CommandLineOptions(
             = args
                 .ToList();
 
-        // Handle the 'daemon' subcommand as the first non-option argument. The
-        // daemon is an implementation detail (auto-spawned to serve plain
-        // `csf <path>`); the subcommand stays parseable for the auto-spawn target
-        // and power users but is omitted from --help.
+        // The daemon is spawned to serve plain `csf <path>`, so the subcommand is kept out of
+        // --help.
         if (argList.Count > 0
             && argList[0] == "daemon")
         {
@@ -171,10 +165,7 @@ public sealed record CommandLineOptions(
                     0);
         }
 
-        // `csf tui` is the sole entry point to the interactive dashboard. It
-        // dispatches to the same TUI as before (which connects to / auto-spawns
-        // the daemon); the old `csf daemon --tui` form is gone so there is exactly
-        // one way to open it.
+        // `csf tui` is the one way to open the dashboard.
         if (argList.Count > 0
             && argList[0] == "tui")
         {
@@ -253,10 +244,8 @@ public sealed record CommandLineOptions(
                 }
                 case "--json":
                 {
-                    // --json gates tool-friendly output on the daemon admin verbs (--status,
-                    // --add-workspace, --remove-workspace). A format run has no JSON output, so
-                    // there the flag is refused rather than taken and ignored (audit CLI,
-                    // 2026-12-13).
+                    // A format run has no JSON output, so there the flag is refused rather than
+                    // taken and ignored.
                     RequireDaemonMode(
                         daemonServer,
                         "--json");
@@ -348,12 +337,8 @@ public sealed record CommandLineOptions(
                             ref i,
                             "a value (e.g. 30s, 5m, 2h, or 0 to disable)");
 
-                    // `--session-idle 0` is the escape hatch that DISABLES idle
-                    // eviction (TimeSpan.Zero → null at the composition root), keeping
-                    // a warm workspace immortal alongside the daemon. It bypasses
-                    // ParseDuration, which rejects a unit-less zero for --idle-timeout
-                    // (where 0 would trip the watchdog); here zero is a meaningful
-                    // sentinel, not user error.
+                    // `--session-idle 0` turns eviction off, so zero bypasses ParseDuration,
+                    // which refuses it for --idle-timeout (where it would trip the watchdog).
                     sessionIdle
                         = IsSessionIdleDisableToken(
                             value)
@@ -402,9 +387,6 @@ public sealed record CommandLineOptions(
                 }
                 case "--stop":
                 {
-                    // Hidden power-user verb
-                    // (op:shutdown the running daemon); kept out of --help per the
-                    // hidden daemon surface.
                     RequireDaemonMode(
                         daemonServer,
                         "--stop");
@@ -427,9 +409,8 @@ public sealed record CommandLineOptions(
                     useWorkspace
                         = true;
 
-                    // When used as `--workspace <root>` (in daemon mode), consume the
-                    // next arg as a workspace root value and append it. Repeatable flag:
-                    // each `--workspace` adds another root for pre-warm (#207 M1).
+                    // In daemon mode `--workspace <root>` is repeatable: each names a session to
+                    // reserve.
                     if (daemonServer
                         && HasNextValue(argList, i))
                     {
@@ -505,9 +486,8 @@ public sealed record CommandLineOptions(
             staged,
             stdin);
 
-        // The env opt-out composes with the flag: either one forces in-process
-        // formatting. CI runners that can't always rewrite argv (and the test
-        // suites) set CSF_NO_DAEMON=1 to keep one-shot invocations off the daemon.
+        // CSF_NO_DAEMON=1 keeps a run off the daemon where the arguments cannot be changed (a
+        // CI runner, the test suites).
         if (IsCsfNoDaemonEnvSet())
         {
             noDaemon
@@ -589,10 +569,8 @@ public sealed record CommandLineOptions(
                     '-');
 
     /// <summary>
-    /// Parses a duration like <c>30s</c>, <c>5m</c>, or <c>2h</c> into a <see cref="TimeSpan"/>.
-    /// Throws <see cref="ArgumentException"/> when the value is missing a unit suffix or
-    /// carries an unrecognised one. Kept strict so users get a clear error rather than a
-    /// silent fallback to a default unit.
+    /// A duration such as <c>30s</c>, <c>5m</c> or <c>2h</c>; a value without a unit is
+    /// refused rather than given a default one.
     /// </summary>
     private static TimeSpan ParseDuration(
         string flagName,
@@ -611,9 +589,7 @@ public sealed record CommandLineOptions(
         var numericPart
             = raw[..^1];
 
-        // Reject zero as well as negative: TimeSpan.Zero would trigger the
-        // daemon's watchdog on its first ~100ms tick, which is hostile UX
-        // disguised as a valid duration.
+        // Zero too: the daemon's watchdog would fire on its first tick.
         if (!double
                 .TryParse(
                     numericPart,
@@ -657,12 +633,7 @@ public sealed record CommandLineOptions(
         => new(
             $"Invalid {flagName} value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
 
-    /// <summary>
-    /// Parses a non-negative integer cap for the multi-workspace session pool.
-    /// <c>0</c> is accepted and signals "unbounded" to the pool ctor. Negative
-    /// values, non-integers, and empty input throw with a clear actionable
-    /// message — silently clamping would mask user error.
-    /// </summary>
+    /// <summary>The session pool's cap; <c>0</c> means unbounded.</summary>
     private static int ParseMaxSessions(
         string raw)
     {
@@ -692,9 +663,7 @@ public sealed record CommandLineOptions(
         => new(
             $"Invalid --max-sessions value: '{raw}'. Expected a non-negative integer (0 = unbounded).");
 
-    // `--session-idle 0` (and the equivalent "0s"/"0m"/"0h") is the disable token:
-    // it resolves to TimeSpan.Zero, which the composition root reads as "eviction
-    // off" — keeping a warm workspace immortal alongside the daemon.
+    // `0`, `0s`, `0m` or `0h`: eviction off.
     private static bool IsSessionIdleDisableToken(
         string raw)
         => string
@@ -778,10 +747,7 @@ public sealed record CommandLineOptions(
             $"{selections[0]} takes at most one path: the folder or file to keep to");
     }
 
-    // CSF_NO_DAEMON is honored as a secondary opt-out so CI runners and test
-    // harnesses that can't always rewrite argv can still force in-process
-    // formatting. Empty / "0" / "false" are treated as unset; anything else is
-    // truthy, matching the usual shell convention for an opt-in env switch.
+    // Empty, "0" and "false" read as unset, as a shell switch usually does.
     private static bool IsCsfNoDaemonEnvSet()
     {
         var csfNoDaemon

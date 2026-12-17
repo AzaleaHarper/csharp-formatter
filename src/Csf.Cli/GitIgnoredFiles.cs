@@ -12,10 +12,9 @@ namespace Csf.Cli;
 /// folder takes its files.
 /// </summary>
 /// <remarks>
-/// 2026-12-13, on a larger codebase: a walk of the repository formatted eleven untracked
-/// scratch files in an ignored folder, which git could not restore. When git cannot answer
-/// for a repository (not installed, a repository it refuses as another user's, no answer in
-/// time) every file found there is taken, as before, and a warning says so.
+/// An ignored file is skipped because git could not restore it if csf changed it. When git
+/// cannot answer for a repository (not installed, a repository it refuses as another user's,
+/// no answer in time) every file found there is taken and a warning says so (spec § 15).
 /// </remarks>
 internal static class GitIgnoredFiles
 {
