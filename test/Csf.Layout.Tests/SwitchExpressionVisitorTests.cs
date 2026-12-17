@@ -55,6 +55,28 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
+    public void A_Collection_Result_Puts_The_Arrow_On_Its_Own_Line_And_The_Bracket_Below_It()
+    {
+        // `[` opens on the line below the arrow, which takes a line of its own one level in
+        // from the pattern, after a `when` on the pattern line too (spec § 3).
+        Assert.Equal(
+            "x switch\n{\n    1\n        =>\n        [\n            1\n        ],\n"
+                + "    2 when ok\n        =>\n        [\n            2\n        ],\n"
+                + "    _ => []\n}",
+            Render(
+                "x switch { 1 => [1], 2 when ok => [2], _ => [] }"));
+    }
+
+    [Fact]
+    public void A_Pair_Result_Opening_A_Collection_Indents_The_Bracket_From_The_Arm_Line()
+    {
+        Assert.Equal(
+            "x switch\n{\n    1 => o.Tags ==\n        [\n            1\n        ],\n    _ => false\n}",
+            Render(
+                "x switch { 1 => o.Tags == [1], _ => false }"));
+    }
+
+    [Fact]
     public void A_Condition_Holding_A_Comment_Too_Long_For_Any_Line_Stays_One_Text()
     {
         // A pair stays on the pattern's line, and a comment inside it keeps it one text even

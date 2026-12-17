@@ -30,8 +30,9 @@ public class Grid
             = m[i, j];
 
         var d
-            = _arr[Compute(
-                1)];
+            = _arr[
+                Compute(
+                    1)];
 
         var e
             = o
@@ -48,7 +49,8 @@ public class Grid
             = o?.Items[i];
 
         var k
-            = _arr[i + 1];
+            = _arr[
+                i + 1];
 
         var l
             = _arr[^1];
@@ -58,23 +60,27 @@ public class Grid
 
         var p
             = o
-                .Items[Compute(
-                    i)]
+                .Items[
+                    Compute(
+                        i)]
                 .Id;
 
         var q
-            = m[Compute(
-                i), Compute(
-                j)];
+            = m[
+                Compute(
+                    i),
+                Compute(
+                    j)];
 
         var r
             = o
                 .Items[i]!
                 .Id;
 
-        return _arr[o
-            .Items
-            .Count];
+        return _arr[
+            o
+                .Items
+                .Count];
     }
 
     private static int Compute(

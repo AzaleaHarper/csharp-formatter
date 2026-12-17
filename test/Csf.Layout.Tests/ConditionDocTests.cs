@@ -20,6 +20,21 @@ public class ConditionDocTests
             RenderCondition(
                 "if (o == new Order { Id = 1 }) { }"));
 
+    [Theory]
+    [InlineData(
+        "if (o.Tags == [1, 2]) { }",
+        "(o.Tags ==\n    [\n        1,\n        2\n    ])")]
+    [InlineData(
+        "if (o is [1, ..]) { }",
+        "(o is\n    [\n        1,\n        ..\n    ])")]
+    public void A_Collection_Or_List_Pattern_Opens_Its_Bracket_One_Level_In(
+        string statement,
+        string expected)
+        => Assert.Equal(
+            expected,
+            RenderCondition(
+                statement));
+
     [Fact]
     public void A_Parenthesized_Sub_Group_Holding_A_Line_Comment_Keeps_Its_Parentheses()
         => Assert.Equal(

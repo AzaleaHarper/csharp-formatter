@@ -80,7 +80,8 @@ public sealed class Inventory
                 Defaults());
 
     private static int[] Defaults()
-        => [
+        =>
+        [
             1,
             2,
             3,

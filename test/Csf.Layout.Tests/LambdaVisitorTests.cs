@@ -41,6 +41,17 @@ public class LambdaVisitorTests
                 "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
 
     [Fact]
+    public void A_Collection_Body_Opens_Its_Bracket_One_Level_In_From_The_Lambda()
+    {
+        // The arrow ends the lambda's line and `[` opens below it one level in, as a
+        // `return` value's does (spec § 3).
+        Assert.Equal(
+            "() =>\n    [\n        1,\n        2\n    ]",
+            Render(
+                "() => [1, 2]"));
+    }
+
+    [Fact]
     public void A_Call_Body_Chops_Its_Arguments_From_The_Arrow_Line()
     {
         Assert.Equal(

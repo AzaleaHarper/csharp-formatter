@@ -22,11 +22,12 @@ public class Builder
                 Owner = owner.Name,
                 Stamp = Guid.NewGuid(),
                 Label = $"order-{x}",
-                Tags =
-                [
-                    1,
-                    2,
-                ],
+                Tags
+                    =
+                    [
+                        1,
+                        2,
+                    ],
                 Items
                     =
                     {

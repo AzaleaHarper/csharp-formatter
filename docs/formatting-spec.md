@@ -76,7 +76,7 @@ public class Grid
 
 csf lays code out by what a construct is, never by where it stands: the same expression takes the same shape as a statement, after `=`, after `return`, `throw` or `yield return`, as an operand, as an argument, inside the parentheses of an `if`, `while`, `do`, `switch`, `for`, `foreach`, `using`, `lock`, `fixed` or `catch ... when` header, as an expression body, as a lambda body, as a switch-expression arm's result, after `when`, in a `case` label and as an element of an initializer or collection expression.
 
-**Atoms.** An atom has no splittable parts and is written whole on one line, however long: a literal (an interpolated string included, holes and all); an identifier; `this`, `base`, `default`, `typeof(...)`, `sizeof(...)`, `nameof(...)`; a type name; a single link on a name, `this`, `base`, `field`, a type or an argument-free call on a bare name, the link a member (`o.Id`, `p.IsActive`, `this.Count`, `o?.Ok`, `Locale.EnGb`, `string.Empty`) or a call with an empty argument list (`o.Reset()`, `_items.Clear()`, `base.Sound()`, `o?.Reset()`, `Guid.NewGuid()`, `Open()`, `Make().Id`), the semantic model deciding what is a type and a capitalised name it cannot resolve counting as one, where two links (`this.Items.Clear()`, `Guid.NewGuid().ToString()`) or an argument (`o.Reset(1)`) make a chain (§ 4); an element access with its receiver (`_arr[0]`, `o.Items[i]`), an index that is not an atom breaking inside the brackets as it would anywhere; an empty list (`()`, `[]`, `new()`); a declaration expression with one designation (`out var x`); a pattern with no sub-pattern (`null`, `not null`, `> 0`, `int n`, `var x`, `_`); an attribute whose one argument is an atom (`[Collection("x")]`, `[InlineData(1)]`); and a prefix or postfix operator, a cast, `await`, `ref`, `checked(...)` or a type test (`is T`, `is T t`, `as T`) applied to an atom. As the value of an initializer member, an anonymous object member, an enum member or a parameter default an atom stays beside its `=` (`Id = 1`, `Stamp = Guid.NewGuid()`, `Flags = 0`), where any other value splits after the `=` as a declaration's does.
+**Atoms.** An atom has no splittable parts and is written whole on one line, however long: a literal (an interpolated string included, holes and all); an identifier; `this`, `base`, `default`, `typeof(...)`, `sizeof(...)`, `nameof(...)`; a type name; a single link on a name, `this`, `base`, `field`, a type or an argument-free call on a bare name, the link a member (`o.Id`, `p.IsActive`, `this.Count`, `o?.Ok`, `Locale.EnGb`, `string.Empty`) or a call with an empty argument list (`o.Reset()`, `_items.Clear()`, `base.Sound()`, `o?.Reset()`, `Guid.NewGuid()`, `Open()`, `Make().Id`), the semantic model deciding what is a type and a capitalised name it cannot resolve counting as one, where two links (`this.Items.Clear()`, `Guid.NewGuid().ToString()`) or an argument (`o.Reset(1)`) make a chain (§ 4); an element access with its receiver (`_arr[0]`, `o.Items[i]`, `s[1..^1]`), a list with an index that is not an atom chopping as an argument list does (exception 3); a range of atoms (`1..^1`, `2..`, `..`); an empty list (`()`, `[]`, `new()`); a declaration expression with one designation (`out var x`); a pattern with no sub-pattern (`null`, `not null`, `> 0`, `int n`, `var x`, `_`); an attribute whose one argument is an atom (`[Collection("x")]`, `[InlineData(1)]`); and a prefix or postfix operator, a cast, `await`, `ref`, `checked(...)` or a type test (`is T`, `is T t`, `as T`) applied to an atom. As the value of an initializer member, an anonymous object member, an enum member or a parameter default an atom stays beside its `=` (`Id = 1`, `Stamp = Guid.NewGuid()`, `Flags = 0`), where any other value splits after the `=` as a declaration's does.
 
 **Pairs.** Two atoms joined by one binary operator, whichever operator, are a pair (`i < n`, `a + b`, `count == 1`, `x & Mask`, `a && b`, `name ?? "none"`, `int or long`) and are written whole on one line wherever they stand: `if (i < n)`, `return a + b;`, `var ok` / `    = count == 1;`, `p => p.Age >= 18`, `case 2 or 3:`. A pair is not an atom: as an operand of an enclosing operator it has parts, so `a + b > 0` breaks at `>`, `a + b * c` breaks at `+` with `b * c` whole, and `a && b > 0` breaks at `&&`. A parenthesised expression has parts too: `(0.5 * mass) * (velocity * velocity)` breaks at the outer `*` with each product whole. An operand that opens a block, nothing of it breaking before the block (an object creation with an initializer and no arguments, a collection expression, an anonymous object, an array creation with an initializer, a `with` on an atom, a switch expression), counts as an atom for the pair rule: the pair's line holds its header and the block opens below at that line's indent (`if (o == new Order` / `    {` / `        Id = 1,` / `    })`; `x` / `    = a + new Order` / `    {` / `        Id = 1,` / `    };`), where `o == new Order(1, 2) { Id = 1 }` breaks at `==` as any chain with an operand that has parts does. As the value of an initializer member, an enum member or a parameter default a pair splits after the `=` as any value with parts does.
 
@@ -90,9 +90,9 @@ The constructs and their shapes:
 - **A binary chain**, whichever the operator: three or more operands of one operator, or two operands of which one has parts (a pair, a parenthesised expression, a call, a chain, a collection expression). The first operand stays and every later operand starts a line with its operator first, at the statement's continuation level (`var potential` / `    = mass` / `    * gravity` / `    * height;`; `return Weigh(` / `    2,` / `    1)` / `    + 1;`; `var y` / `    = name` / `    ?? Fallback(` / `        1);`). Every operand that is an atom or a pair is written whole on its line (`var m` / `    = a` / `    + b * c;`); a later operand that is a chain of another operator breaks one level past its operator line (`    + mass` / `        * gravity` / `        * height`); a chain of chains as a first operand flattens to the one level (`return mass` / `    * gravity` / `    * height` / `    > 1` / `    && velocity > 2;`). A type test (`is T`, `as T`) is a postfix on its operand: the operand breaks as it would anywhere and ` as T` follows on its last line (`var g` / `    = Weigh(` / `        2,` / `        1) as object;`). A chain holding a comment its one-line form cannot carry breaks however short (§ 9).
 - **A ternary** breaks in every position, however short: the condition stays on the line, its own operator lines at the statement's continuation level; `? whenTrue` and `: whenFalse` each start a line at that same level (`var label` / `    = ok` / `    ? "yes"` / `    : "no";`; `=> _maybe is null` / `    || _count == 0` / `    ? "a"` / `    : "b";`). A branch with parts puts its continuation one level past its `?` or `:` line, a nested ternary included (`    : n < 10` / `        ? "small"` / `        : "large";`). Where there is no statement continuation line (an argument, an arm's result, an element) the `?`/`:` lines sit one level past the line the ternary starts on (`Use(` / `    ok` / `        ? 1` / `        : 2);`). Only a ternary inside an atom (an interpolation hole) goes with that line; as an operand it has parts, so `a + (ok ? 1 : 2)` breaks at `+` and the ternary breaks after it (`    + (ok` / `        ? 1` / `        : 2)`).
 - **A tuple literal or a deconstruction** with two or more items: `(` ends the line, one item per line one level in, `)` hugging the last; a `foreach` header's deconstruction stays inline (exception 4).
-- **An object, collection or array initializer `{ }`, an anonymous object and a `with { }`** with one or more elements: `{` on a line of its own at the indent of the line that opens it, one element per line one level in, `}` on a line of its own, a trailing comma after every element, the last included (§ 12). A `Name = value` element whose value is an atom stays on one line (`Id = 1,`, `Owner = owner.Name,`); any other value splits at `=` as a declaration does (`Name` / `    = Make(` / `        x),`); a collection value keeps `Name =` on the element's line and opens `[` below it. An element that is itself an initializer (the `{ key, value }` of a dictionary, a row of a multi-dimensional array) opens `{` on its own element line, its items one level in, `}` closing on a line of its own, with no blank line around it and no trailing comma inside (the grammar forbids one there, CS1525). Below C# 12 an array initializer value (`int[] primes = { 2, 3 }`) puts `=` on the continuation line and `{` on the line after it at the same indent; from C# 12 it is a collection expression (§ 12). **A collection expression `[ ]`** with one or more elements: as the value of a declaration or an assignment the `=` stays on the target's line and `[` opens the next line at that line's indent (`int[] primes =` / `[` / `    2,` / `    3,` / `];`); everywhere else `[` ends the line it starts on (`=> [`, `return [`, `(` then `[` as an argument, `is [`); one element per line one level in, `]` on a line of its own at the opening line's indent, a trailing comma after every element.
-- **A pattern**: a property pattern `{ }` breaks as an initializer does (a trailing comma after every subpattern), a list pattern as a collection expression (`[` ends the line, one pattern per line, `]` below, a trailing comma after the last), a positional pattern of two or more items as a tuple (`Type(` or `(` ends the line, one item per line one level in, `)` hugging the last; a property pattern that follows opens `{` on the next line at the pattern's indent), an `and`/`or` chain as a `&&` chain (two atom patterns are a pair, `int or long`, `> 0 and < 10`; three break), its combinator lines at the position's level wherever the tested expression's own lines end (`var kind` / `    = node.Kind is 1 or 2` / `    or 3;`); a designation (`} order`), a `when` clause and `=>` or `:` follow on the pattern's last line. The same after `is`, in a switch-expression arm and in a `case` label.
-- **A switch expression**: one arm per line, a trailing comma after every arm; the result follows `=> ` on the arm's line and lays out as a `return` value does. A `when` clause whose condition is an atom or a pair (`when ready`, `when i > 0`, `when a && b`) stays on the pattern's line; any other starts the next line one level in, its condition breaking from there, and `=>` then starts a line of its own at that indent. The sections of a switch statement each take braces (§ 5); a `case` label's pattern and `when` clause break the same way, `:` hugging the last line.
+- **An object, collection or array initializer `{ }`, an anonymous object and a `with { }`** with one or more elements: `{` on a line of its own at the indent of the line that opens it, one element per line one level in, `}` on a line of its own, a trailing comma after every element, the last included (§ 12). A `Name = value` element whose value is an atom stays on one line (`Id = 1,`, `Owner = owner.Name,`); any other value splits at `=` as a declaration does (`Name` / `    = Make(` / `        x),`), a collection value included (`Tags` / `    =` / `    [` / `        1,` / `    ],`). An element that is itself an initializer (the `{ key, value }` of a dictionary, a row of a multi-dimensional array) opens `{` on its own element line, its items one level in, `}` closing on a line of its own, with no blank line around it and no trailing comma inside (the grammar forbids one there, CS1525). Below C# 12 an array initializer value (`int[] primes = { 2, 3 }`) puts `=` on the continuation line alone and `{` on the line after it at the same column; from C# 12 it is a collection expression (§ 12) and takes the same shape. **A collection expression `[ ]`** with one or more elements is laid out as an Allman brace block: after `=`, a member's `=>` or an arm's `=>` the operator takes its continuation line alone and `[` opens on the line below it at the same column (`int[] primes` / `    =` / `    [` / `        2,` / `        3,` / `    ];`; `Tags` / `    =` / `    [` as an initializer or anonymous member's value; `1` / `    =>` / `    [` as an arm's result); after `return`, `throw`, `yield return`, a lambda's `=>`, an `is` or a pair's operator the keyword or operator ends its line and `[` opens on the next line one level in from the statement (`return` / `    [` / `        1,` / `    ];`; `= () =>` / `        [`; `if (o is` / `    [` / `        1,` / `    ])`; `var same` / `    = o.Tags ==` / `    [`); where the collection starts a line of its own (an argument, an element) `[` starts that line (`Send(` / `    [` / `        1,` / `    ]);`). One element per line one level in from `[`, `]` on a line of its own at the `[` column, a trailing comma after every element; an empty `[]` stays on its line.
+- **A pattern**: a property pattern `{ }` breaks as an initializer does (a trailing comma after every subpattern), a list pattern as a collection expression (after `is` `[` opens on the line below, one level in from the statement; in an arm or a `case` label `[` ends the line it starts on; one pattern per line one level in, `]` below at the `[` column, a trailing comma after the last), a positional pattern of two or more items as a tuple (`Type(` or `(` ends the line, one item per line one level in, `)` hugging the last; a property pattern that follows opens `{` on the next line at the pattern's indent), an `and`/`or` chain as a `&&` chain (two atom patterns are a pair, `int or long`, `> 0 and < 10`; three break), its combinator lines at the position's level wherever the tested expression's own lines end (`var kind` / `    = node.Kind is 1 or 2` / `    or 3;`); a designation (`} order`), a `when` clause and `=>` or `:` follow on the pattern's last line. The same after `is`, in a switch-expression arm and, with the item level and the `when` rule of the next bullet, in a `case` label.
+- **A switch expression**: one arm per line, a trailing comma after every arm; the result follows `=> ` on the arm's line and lays out as a `return` value does. A `when` clause whose condition is an atom or a pair (`when ready`, `when i > 0`, `when a && b`) stays on the pattern's line; any other starts the next line one level in, its condition breaking from there, and `=>` then starts a line of its own at that indent. The sections of a switch statement each take braces (§ 5). A `case` label's pattern breaks the same way with its items one level in from `case` (`case (` / `    1,` / `    2):`; `case [` / `    1,` / `]:`), a property pattern's `{` at that level and its items one more in, so the braces stand apart from the section's (`case Order` / `    {` / `        Id: 1,` / `    }:`); its `when` clause stays on the pattern's line when the pattern is one line and the condition is an atom or a pair, and otherwise takes a line of its own one level in from `case`, the designation staying on the pattern's last line (`case Point(` / `    1,` / `    2) q` / `    when q.Ok:`); `:` hugs the last line.
 - **A lambda**: its header stays on its line, ` => ` follows it and the body starts on that same line (exception 1) and lays out as a `return` value does: `p => p.Age >= 18` is a pair and stays, `p => Make(` / `    p,` / `    1)` chops, `p => a` / `    && b` / `    && c` breaks. A block body opens `{` on the next line at the indent of the line the lambda starts on, as any Allman block does (§ 5, § 10): `x =>` / `{` / `    Use(` / `        x);` / `}`.
 - **An assignment or initialized declaration**: the `=` (or `+=`, `??=`, ...) starts a continuation line one level in, whatever the value, and the value starts on that line. Inside a `for`, `using (...)` or `fixed (...)` header, and in a `using var` statement, a declaration whose value is written whole (an atom or a pair) keeps it beside `=` (exception 5); any other value splits at `=` the same way (`using (var r` / `    = Open(` / `        s,` / `        1))`).
 - **A `for` header** with any clause: `for (` ends the line, each clause on a line of its own one level in, `)` hugging the last (`for (` / `    var i = 0;` / `    i < n;` / `    i++)`); a clause of several declarators, initializers or incrementors puts the first on the clause's line and every later one on a line of its own one level in (`    int i = 0,` / `        j = n;`); `for (;;)` stays inline.
@@ -105,7 +105,7 @@ The constructs and their shapes:
 
 1. A lambda keeps `=>` and the start of its body on its parameter line; the body itself breaks as the same code would anywhere.
 2. An attribute whose one argument is an atom stays inline, `[Collection("x")]`, `[InlineData(1)]`; a call with one argument chops, and so does an attribute whose one argument has parts (`[Attr(` / `    new[]` / `    {` / `        1,` / `        2,` / `    })]`).
-3. An element access is one unit with its receiver: `_arr[0]`, `o.Items[i]`, `m[i, j]`; an index that is not an atom breaks inside the brackets (`_arr[Compute(` / `    1)]`).
+3. An element access is one unit with its receiver, the brackets glued to it: `_arr[0]`, `o.Items[i]`, `m[i, j]`, `s[1..^1]`; a list with an index that is not an atom chops as an argument list does, `[` ending the line, one index per line one level in, `]` hugging the last (`_arr[` / `    Compute(` / `        1)];`; `return _arr[` / `    o` / `        .Items` / `        .Count];`).
 4. A `foreach` header's deconstruction stays inline: `foreach (var (a, b) in pairs)`; the source after `in` lays out as any value.
 5. A `for`, `using (...)` or `fixed (...)` header's declaration, and a `using var` statement, keep a value written whole (an atom or a pair) beside its `=`: `var i = 0`, `var i = list.Count`, `var i = n - 1`, `using (var r = Open())`, `using var s = Stream;`. Any other value splits at `=` as a declaration's does (`for (` / `    var i` / `        = Compute(` / `            n);`).
 6. A `using` directive and a namespace name never wrap (§ 6).
@@ -189,19 +189,21 @@ public class Builder
             = new()
             {
                 Id = 1,
-                Tags =
-                [
-                    "new",
-                    "paid",
-                ],
+                Tags
+                    =
+                    [
+                        "new",
+                        "paid",
+                    ],
             };
 
-        int[] sizes =
-        [
-            1,
-            2,
-            3,
-        ];
+        int[] sizes
+            =
+            [
+                1,
+                2,
+                3,
+            ];
 
         var pair
             = (
@@ -290,11 +292,12 @@ public class Loader
         var path
             = Resource;
 
-        int[] sizes =
-        [
-            1,
-            2,
-        ];
+        int[] sizes
+            =
+            [
+                1,
+                2,
+            ];
 
         for (
             var i = 0;
@@ -1366,7 +1369,7 @@ internal class Timer
 
 ## 12. Mechanical rewrites
 
-Beyond layout, csf changes the code itself with the rewrites below. Each rule that has an id can be switched off for the files an `.editorconfig` section matches with `csf_rule_<id> = false` (and back on with `= true`); `csf_reorder_members` and `csf_reorder_parameters` switch the two reorders off for the whole run. A rule that needs a loaded project says so; every other rule runs on a lone file too, which csf binds against the base class library alone, so a name that binds to nothing there (a type of the project's own, or one its implicit usings import) is read by its casing where the chain layout asks what a receiver is (§ 4), and where that binding falls short of a decision the rule leaves as written what it cannot judge rather than guess (member ordering, § 7 step 3). csf never writes syntax the project's language version lacks (collection expressions need C# 12, raw strings C# 11, `new()` C# 9, switch expressions and `default` C# 8); a project that targets several frameworks gets only what the oldest of them compiles.
+Beyond layout, csf changes the code itself with the rewrites below. Each rule that has an id can be switched off for the files an `.editorconfig` section matches with `csf_rule_<id> = false` (and back on with `= true`); `csf_reorder_members` and `csf_reorder_parameters` switch the two reorders off for the whole run. A rule that needs a loaded project says so; every other rule runs on a lone file too, which csf binds against the base class library alone, so a name that binds to nothing there (a type of the project's own, or one its implicit usings import) is read by its casing where the chain layout asks what a receiver is (§ 4), and where that binding falls short of a decision the rule leaves as written what it cannot judge rather than guess (member ordering, § 7 step 3). csf never writes syntax the project's language version lacks (collection expressions need C# 12, raw strings C# 11, `new()` and a bare type pattern C# 9, switch expressions and `default` C# 8); a project that targets several frameworks gets only what the oldest of them compiles.
 
 ### Explicit access modifier (`csf_rule_explicit_access`)
 
@@ -1512,12 +1515,13 @@ public enum Kind { Small, Large }
 ```csharp after id=12-6
 public class Catalogue
 {
-    public int[] Sizes =
-    [
-        1,
-        2,
-        3,
-    ];
+    public int[] Sizes
+        =
+        [
+            1,
+            2,
+            3,
+        ];
 
     public Order First
         = new()
@@ -1556,6 +1560,55 @@ public class Points
         return new Point(
             0,
             0);
+    }
+}
+```
+
+### Empty property pattern
+
+csf drops an empty `{ }` from a pattern that still says what it matches: `Point(1, 2) { }` becomes `Point(1, 2)`, `x is Point { }` becomes `x is Point` and `x is Point { } p` becomes `x is Point p`, each matching exactly the values the original did. A bare `{ }`, with or without a designation, is the not-null test and stays, as does a `{ }` holding a comment. A type alone outside an `is` (`case Point:`) is a C# 9 type pattern, so below C# 9 that form keeps its braces.
+
+```csharp before id=12-39
+public class Points
+{
+    public int Classify(object o)
+    {
+        if (o is Point(0, 0) { })
+        {
+            return 0;
+        }
+
+        return o switch
+        {
+            Point { } p when p.X > 0 => 1,
+            Point { } => 2,
+            { } => 3,
+            _ => 4,
+        };
+    }
+}
+```
+
+```csharp after id=12-39
+public class Points
+{
+    public int Classify(
+        object o)
+    {
+        if (o is Point(
+            0,
+            0))
+        {
+            return 0;
+        }
+
+        return o switch
+        {
+            Point p when p.X > 0 => 1,
+            Point => 2,
+            { } => 3,
+            _ => 4,
+        };
     }
 }
 ```
@@ -2050,12 +2103,13 @@ public class Primes
 ```csharp after id=12-36
 public class Primes
 {
-    public int[] Small =
-    [
-        2,
-        3,
-        5,
-    ];
+    public int[] Small
+        =
+        [
+            2,
+            3,
+            5,
+        ];
 
     public int[,] Grid
         =
@@ -2072,10 +2126,11 @@ public class Primes
 
     public int[] First()
     {
-        int[] first =
-        [
-            2,
-        ];
+        int[] first
+            =
+            [
+                2,
+            ];
 
         return first;
     }

@@ -119,6 +119,21 @@ public class PairsTests
     [InlineData(
         "_arr[0].Reset()",
         true)]
+    [InlineData(
+        "s[1..^1]",
+        true)]
+    [InlineData(
+        "s[2..]",
+        true)]
+    [InlineData(
+        "s[..]",
+        true)]
+    [InlineData(
+        "s[Compute(1)..]",
+        false)]
+    [InlineData(
+        "s[i + 1]",
+        false)]
     public void The_Atoms_The_Pair_Rule_Leans_On(
         string expression,
         bool expected)

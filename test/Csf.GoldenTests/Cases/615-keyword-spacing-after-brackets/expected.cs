@@ -46,7 +46,7 @@ public class Shapes
 
         return value switch
         {
-            Point { } when x > 0 => 1,
+            Point when x > 0 => 1,
             _ => 0,
         };
     }
@@ -68,7 +68,8 @@ public class Shapes
         => null;
 
     public int[] Numbers()
-        => [
+        =>
+        [
             1,
             2,
         ];

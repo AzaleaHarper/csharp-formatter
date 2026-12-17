@@ -56,19 +56,22 @@ public sealed class RewriterPipeline
     /// default configuration leaves off (spec § 14): where code goes is the default
     /// configuration's to decide, so no rewriter that moves code runs.</param>
     /// <param name="collectionExpressionsAllowed">False below C# 12.</param>
+    /// <param name="typePatternsAllowed">False below C# 9.</param>
     public static RewriterPipeline For(
         bool fileScopedNamespacesAllowed,
         bool codeMovesAllowed = true,
         bool collectionExpressionsAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
-        bool sortSystemDirectivesFirst = true)
+        bool sortSystemDirectivesFirst = true,
+        bool typePatternsAllowed = true)
     {
         // The cached singletons assume every default.
         if (!codeMovesAllowed
             || !collectionExpressionsAllowed
             || !memberReorderAllowed
             || !sortSystemDirectivesFirst
+            || !typePatternsAllowed
             || AnySyntacticRuleDisabled(
                 disabledRuleIds))
         {
@@ -78,7 +81,8 @@ public sealed class RewriterPipeline
                 collectionExpressionsAllowed: collectionExpressionsAllowed,
                 disabledRuleIds: disabledRuleIds,
                 memberReorderAllowed: memberReorderAllowed,
-                sortSystemDirectivesFirst: sortSystemDirectivesFirst);
+                sortSystemDirectivesFirst: sortSystemDirectivesFirst,
+                typePatternsAllowed: typePatternsAllowed);
         }
 
         return fileScopedNamespacesAllowed
@@ -99,7 +103,8 @@ public sealed class RewriterPipeline
         bool collectionExpressionsAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
-        bool sortSystemDirectivesFirst = true)
+        bool sortSystemDirectivesFirst = true,
+        bool typePatternsAllowed = true)
     {
         List<CSharpSyntaxRewriter> rewriters
             = new()
@@ -170,6 +175,8 @@ public sealed class RewriterPipeline
                 [
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
+                    new EmptyPropertyPatternRewriter(
+                        typePatternsAllowed),
                     new RedundantEmptyStatementRewriter(),
                     new RedundantLambdaParenthesesRewriter(),
                 ]);

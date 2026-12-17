@@ -30,6 +30,45 @@ public class JumpStatementVisitorTests
     }
 
     [Fact]
+    public void Return_Of_A_Collection_Opens_The_Bracket_One_Level_In()
+    {
+        // The keyword stays on the statement's line and `[` opens below it one level in,
+        // `]` closing at the `[` column (spec § 3).
+        var source
+            = "public class C { public int[] M() { return [1, 2]; } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public int[] M()\n    {\n        return\n            [\n                1,\n                2,\n            ];\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Theory]
+    [InlineData(
+        "return o.Tags == [1, 2];",
+        "        return o.Tags ==\n            [\n                1,\n                2,\n            ];\n")]
+    [InlineData(
+        "return !(o is [1, ..]);",
+        "        return !(o is\n            [\n                1,\n                ..,\n            ]);\n")]
+    public void Return_Of_A_Pair_Or_Test_Opening_A_Collection_Indents_The_Bracket_One_Level(
+        string statement,
+        string expected)
+    {
+        // The pair or the `is` stays on the keyword's line and the `[` it opens sits one
+        // level in, as a collection returned on its own does (spec § 3).
+        var output
+            = Render(
+                $"public class C {{ public bool M(Order o) {{ {statement} }} }}");
+
+        Assert.True(
+            output
+                .Contains(
+                    expected,
+                    StringComparison.Ordinal),
+            output);
+    }
+
+    [Fact]
     public void Return_With_Expression_Is_Preserved()
     {
         var source

@@ -13,10 +13,11 @@ public enum Kind
 
 public class Catalogue
 {
-    private readonly int[] _one =
-    [
-        1,
-    ];
+    private readonly int[] _one
+        =
+        [
+            1,
+        ];
 
     private readonly List<int> _list
         = new()
@@ -75,12 +76,14 @@ public class Catalogue
             && named.Ok;
 
         var list
-            = o.Tags is [
+            = o.Tags is
+            [
                 1,
             ];
 
         var slice
-            = o.Tags is [
+            = o.Tags is
+            [
                 1,
                 ..,
             ];

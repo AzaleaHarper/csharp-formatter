@@ -27,7 +27,8 @@ public class Labels
             case Order
                 {
                     Id: 2,
-                } order when order.Ok:
+                } order
+                when order.Ok:
             {
                 break;
             }
@@ -42,9 +43,9 @@ public class Labels
                 break;
             }
             case [
-                    1,
-                    2,
-                ]:
+                1,
+                2,
+            ]:
             {
                 break;
             }

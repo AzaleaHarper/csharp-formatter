@@ -90,8 +90,7 @@ internal static class AnonymousObjectVisitor
         AnonymousObjectMemberDeclaratorSyntax member)
     {
         // Members follow the initializer rule: an atom value keeps `Name = value` on one
-        // line, anything deeper splits at `=`, a collection keeps `Name = [` on one line
-        // (spec § 3).
+        // line, anything deeper splits at `=` (spec § 3).
         if (member.NameEquals is null)
         {
             return Atoms.IsAtom(
@@ -120,22 +119,16 @@ internal static class AnonymousObjectVisitor
                     member.Expression));
         }
 
-        if (member.Expression is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collectionExpression)
-        {
-            return EqualsClauseDoc.BuildInline(
-                "=",
-                name,
-                CollectionExpressionVisitor.BuildBlock(
-                    collectionExpression));
-        }
-
         return EqualsClauseDoc.BuildWrapped(
             "=",
             name,
-            ExpressionVisitor.BuildOnContinuationLine(
-                member.Expression));
+            member.Expression is CollectionExpressionSyntax
+            {
+                Elements.Count: > 0,
+            } collection
+                ? CollectionExpressionVisitor.BuildBlock(
+                    collection)
+                : ExpressionVisitor.BuildOnContinuationLine(
+                    member.Expression));
     }
 }
