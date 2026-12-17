@@ -37,6 +37,13 @@ namespace Csf.Cli;
 /// returned separately for <see cref="Program"/> to write or, under <c>--check</c>,
 /// to report.
 /// </para>
+/// <para>
+/// The workspace-wide half (the plan, the universe rewrites, the fold, the summary and the
+/// warnings) depends on the loaded model instance and the reorder switch alone; a warm
+/// session keeps it per instance (<see cref="WorkspaceAnalysisCache"/>) and a run over an
+/// unchanged workspace takes it back whatever files it formats. Only the scope's own work
+/// (reading its files, the member reorder, the in/out-of-scope split) runs every time.
+/// </para>
 /// </remarks>
 internal static class ParameterReorderPrePass
 {
@@ -59,52 +66,27 @@ internal static class ParameterReorderPrePass
                     Path.GetFullPath)
                 .ToList();
 
-        var loadResult
+        var loadedWorkspace
             = Load(
                 loader,
                 scope);
 
-        var prePassCacheKey
-            = PrePassCacheKey
-                .For(
-                    memberReorderEnabled,
-                    parameterReorderEnabled,
-                    scope);
-
-        // A run over the same loaded model, scope and switches as an earlier one: its answer
-        // cannot differ, so the earlier one is given back, warnings and all.
-        if (loadResult.Model is { } loadedModel
-            && loader
-                .KeptPrePass(
-                    prePassCacheKey,
-                    loadedModel) is { } keptPrePassResult)
-        {
-            SayInactiveCodeWarnings(
-                keptPrePassResult.InactiveCodeWarnings);
-
-            return keptPrePassResult;
-        }
-
+        // The workspace-wide half: kept by a warm session per model instance and reorder
+        // switch, so a run over an unchanged workspace, whatever its scope, plans nothing.
         var (
             reorderDisabledReason,
             paramRewrites,
             workspaceModel,
             inactiveCodeWarnings)
-            = ParameterReorder(
-                loadResult,
+            = ReorderAnalysis(
+                loadedWorkspace,
                 parameterReorderEnabled);
 
         SayInactiveCodeWarnings(
             inactiveCodeWarnings);
 
         var phaseTimings
-            = string
-                .Equals(
-                    Environment
-                        .GetEnvironmentVariable(
-                            "CSF_PHASE_TIMINGS"),
-                    "1",
-                    StringComparison.Ordinal);
+            = PhaseTimingsRequested();
 
         var readStopwatch
             = phaseTimings
@@ -161,13 +143,7 @@ internal static class ParameterReorderPrePass
                 scope);
 
         var deadCandidateStopwatch
-            = string
-                .Equals(
-                    Environment
-                        .GetEnvironmentVariable(
-                            "CSF_PHASE_TIMINGS"),
-                    "1",
-                    StringComparison.Ordinal)
+            = phaseTimings
                 ? System
                     .Diagnostics
                     .Stopwatch
@@ -195,49 +171,28 @@ internal static class ParameterReorderPrePass
             .Report(
                 Console.Error);
 
-        PrePassResult prePassResult
-            = new(
-                inScope,
-                outOfScope,
-                reorderDisabledReason,
-                workspaceModel,
-                deadCandidateFiles,
-                inactiveCodeWarnings);
-
-        // Kept only when the model vouches for every scope file's text: a scope file no
-        // project compiles could change under an unchanged model.
-        if (loadResult.Model is { } model
-            && EveryFileIsASourceOf(model, scope))
-        {
-            loader
-                .KeepPrePass(
-                    prePassCacheKey,
-                    model,
-                    prePassResult);
-        }
-
-        return prePassResult;
+        return new PrePassResult(
+            inScope,
+            outOfScope,
+            reorderDisabledReason,
+            workspaceModel,
+            deadCandidateFiles,
+            inactiveCodeWarnings);
     }
 
-    private static LoadResult Load(
+    private static LoadedWorkspace Load(
         IWorkspaceLoader loader,
         IReadOnlyList<string> scope)
     {
         var loadStopwatch
-            = string
-                .Equals(
-                    Environment
-                        .GetEnvironmentVariable(
-                            "CSF_PHASE_TIMINGS"),
-                    "1",
-                    StringComparison.Ordinal)
+            = PhaseTimingsRequested()
                 ? System
                     .Diagnostics
                     .Stopwatch
                     .StartNew()
                 : null;
 
-        var loadResult
+        var loadedWorkspace
             = loader
                 .Load(
                     scope);
@@ -249,47 +204,22 @@ internal static class ParameterReorderPrePass
                 .WriteLine(
                     $"[phase]   project loader: {loadStopwatch
                         .Elapsed
-                        .TotalSeconds:F2}s ({loadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
+                        .TotalSeconds:F2}s ({loadedWorkspace.LoadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
         }
 
-        return loadResult;
+        return loadedWorkspace;
     }
 
-    // #308: the calls in inactive #if code that a reorder made cannot rewrite.
-    private static void SayInactiveCodeWarnings(
-        IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings)
-    {
-        foreach (var warning in inactiveCodeWarnings
-                ?? [])
-        {
-            Console
-                .Error
-                .WriteLine(
-                    $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
-        }
-    }
-
-    // Runs the parameter reorder over the whole universe of the loaded workspace. Returns the
-    // per-file rewrites (path -> text, changed files only), the reason the reorder was skipped
-    // (if it was), the model to publish, and the warnings the reorder raised. The CALLER
-    // publishes the model via SemanticModelProvider in its own AsyncLocal context — under the
-    // AsyncLocal refactor (#207 M1), writes inside an awaited callee don't flow back to the
-    // awaiter, so publishing here would be invisible to the caller's parallel format loop.
-    private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites, WorkspaceModel? WorkspaceModel, IReadOnlyList<InactiveCodeWarning> Warnings) ParameterReorder(
-        LoadResult loadResult,
+    // The workspace-wide half of the pre-pass over the loaded model: the session's kept
+    // analysis when it has one for this model instance and switch, else computed and kept
+    // (a load of the run's own has no cache, and the analysis is computed as it always was).
+    private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites, WorkspaceModel? WorkspaceModel, IReadOnlyList<InactiveCodeWarning> Warnings) ReorderAnalysis(
+        LoadedWorkspace loadedWorkspace,
         bool parameterReorderEnabled)
     {
-        var phaseTimings
-            = string
-                .Equals(
-                    Environment
-                        .GetEnvironmentVariable(
-                            "CSF_PHASE_TIMINGS"),
-                    "1",
-                    StringComparison.Ordinal);
-
-        if (loadResult
-                .Model is null)
+        if (loadedWorkspace
+                .LoadResult
+                .Model is not { } loadedModel)
         {
             // True file-only mode: no project for the scope. No workspace model to publish;
             // per-file rules use the BCL fallback and reorder cannot run.
@@ -300,12 +230,99 @@ internal static class ParameterReorderPrePass
                 []);
         }
 
-        var workspaceModel
-            = loadResult
-                .Model;
+        var analyses
+            = loadedWorkspace
+                .Analyses;
 
+        if (analyses
+                ?.ReorderAnalysisOf(
+                    loadedModel,
+                    parameterReorderEnabled) is { } keptAnalysis)
+        {
+            RunConsole
+                .DaemonError
+                .WriteLine(
+                    "csf daemon: pre-pass reused");
+
+            if (PhaseTimingsRequested())
+            {
+                Console
+                    .Error
+                    .WriteLine(
+                        $"[phase]   parameter reorder: 0.00s ({keptAnalysis
+                            .Rewrites
+                            .Count} files rewritten; analysis reused)");
+            }
+
+            return (
+                keptAnalysis
+                    .DisabledReason,
+                keptAnalysis
+                    .Rewrites,
+                keptAnalysis
+                    .Model,
+                keptAnalysis
+                    .Warnings);
+        }
+
+        var analysisStopwatch
+            = System
+                .Diagnostics
+                .Stopwatch
+                .StartNew();
+
+        var analysis
+            = ParameterReorder(
+                analyses,
+                parameterReorderEnabled,
+                loadedModel);
+
+        if (analyses is not null)
+        {
+            analyses
+                .KeepReorderAnalysis(
+                    loadedModel,
+                    parameterReorderEnabled,
+                    analysis);
+
+            // The daemon's log says what each run planned: the whole workspace after a load,
+            // the rebuilt cone after a refresh.
+            RunConsole
+                .DaemonError
+                .WriteLine(
+                    parameterReorderEnabled
+                        ? $"csf daemon: pre-pass planned {analyses
+                            .LastPlannedCompilationCount} compilation(s), {analyses
+                            .LastReusedCompilationCount} reused, {analysisStopwatch
+                            .Elapsed
+                            .TotalSeconds:F1}s"
+                        : "csf daemon: pre-pass kept (reorder_parameters off)");
+        }
+
+        return (
+            analysis
+                .DisabledReason,
+            analysis
+                .Rewrites,
+            analysis
+                .Model,
+            analysis
+                .Warnings);
+    }
+
+    // Runs the parameter reorder over the whole universe of the loaded workspace. Returns the
+    // per-file rewrites (path -> text, changed files only), the reason the reorder was skipped
+    // (if it was), the model to publish, and the warnings the reorder raised. The CALLER
+    // publishes the model via SemanticModelProvider in its own AsyncLocal context — under the
+    // AsyncLocal refactor (#207 M1), writes inside an awaited callee don't flow back to the
+    // awaiter, so publishing here would be invisible to the caller's parallel format loop.
+    private static WorkspaceReorderAnalysis ParameterReorder(
+        WorkspaceAnalysisCache? analyses,
+        bool parameterReorderEnabled,
+        WorkspaceModel workspaceModel)
+    {
         var paramStopwatch
-            = phaseTimings
+            = PhaseTimingsRequested()
                 ? System
                     .Diagnostics
                     .Stopwatch
@@ -326,7 +343,8 @@ internal static class ParameterReorderPrePass
                 = parameterReorderEnabled
                     ? WholeSetParameterReorder
                         .Run(
-                            loadResult.Model,
+                            workspaceModel,
+                            analyses,
                             inactiveCodeWarnings)
                     : EmptyRewrites;
 
@@ -347,10 +365,10 @@ internal static class ParameterReorderPrePass
             if (UndecodableRewrite(
                     paramRewrites) is { } undecodableRewrite)
             {
-                return (
+                return new WorkspaceReorderAnalysis(
                     undecodableRewrite,
-                    EmptyRewrites,
                     workspaceModel,
+                    EmptyRewrites,
                     []);
             }
 
@@ -378,24 +396,32 @@ internal static class ParameterReorderPrePass
             // Reported whenever a workspace loaded, reorder on or off: a project that did
             // not load soundly turns unused_private_member off for the whole run, which the
             // user otherwise never learns about when the reorder is config-disabled.
-            return (
+            return new WorkspaceReorderAnalysis(
                 DegradationSummary(
-                    parameterReorderEnabled,
-                    loadResult.Model),
-                paramRewrites,
+                    workspaceModel,
+                    parameterReorderEnabled),
                 postReorderModel,
+                paramRewrites,
                 inactiveCodeWarnings);
         }
         catch (ReorderConflictException reorderConflictException)
         {
-            return (
-                reorderConflictException
-                    .Message,
-                EmptyRewrites,
+            return new WorkspaceReorderAnalysis(
+                reorderConflictException.Message,
                 workspaceModel,
+                EmptyRewrites,
                 []);
         }
     }
+
+    private static bool PhaseTimingsRequested()
+        => string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
 
     // Why the reorder is skipped when a file it would rewrite does not decode (the first
     // such file in ordinal order), or null when every one decodes.
@@ -431,8 +457,8 @@ internal static class ParameterReorderPrePass
     // unused_private_member removes nothing on a workspace that is not fully sound
     // (SemanticModelProvider.CurrentWorkspaceIsFullySound). Null when every project is Sound.
     private static string? DegradationSummary(
-        bool parameterReorderEnabled,
-        WorkspaceModel model)
+        WorkspaceModel model,
+        bool parameterReorderEnabled)
     {
         var degraded
             = model
@@ -466,6 +492,20 @@ internal static class ParameterReorderPrePass
 
         return $"{degraded
             .Count} project(s) degraded/failed; {consequences}: {names}";
+    }
+
+    // #308: the calls in inactive #if code that a reorder made cannot rewrite.
+    private static void SayInactiveCodeWarnings(
+        IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings)
+    {
+        foreach (var warning in inactiveCodeWarnings
+                ?? [])
+        {
+            Console
+                .Error
+                .WriteLine(
+                    $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
+        }
     }
 
     private static async Task<Dictionary<string, string>> ReadOriginalsAsync(
@@ -593,21 +633,6 @@ internal static class ParameterReorderPrePass
         }
 
         return outOfScope;
-    }
-
-    private static bool EveryFileIsASourceOf(
-        WorkspaceModel model,
-        IReadOnlyList<string> scope)
-    {
-        var universe
-            = model
-                .Universe
-                .ToHashSet(
-                    StringComparer.Ordinal);
-
-        return scope
-            .All(
-                universe.Contains);
     }
 
     /// <summary>The split outcome of the whole-set pre-passes.</summary>

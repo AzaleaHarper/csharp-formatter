@@ -284,6 +284,103 @@ internal sealed class ReorderCandidateNames
             ? keys
             : EmptyKeys;
 
+    /// <summary>
+    /// A text that is the same for two instances exactly when they hold the same names, family
+    /// keys and flags, so a plan gated under one set of names can be told from a plan gated
+    /// under another (<see cref="ReorderPlanCache"/>).
+    /// </summary>
+    public string Fingerprint()
+    {
+        System.Text.StringBuilder text
+            = new();
+
+        text
+            .Append(
+                HasAddCandidate
+                    ? "add;"
+                    : ";")
+            .Append(
+                HasCollectionBuilderShapedCandidate
+                    ? "builder;"
+                    : ";")
+            .Append(
+                HasIndexerCandidate
+                    ? "indexer;"
+                    : ";");
+
+        AppendSorted(
+            text,
+            "constructed",
+            _constructedTypeNames);
+
+        AppendSorted(
+            text,
+            "methods",
+            _methodNames);
+
+        AppendKeyed(
+            _familyKeysByConstructedTypeName,
+            "byConstructed",
+            text);
+
+        AppendKeyed(
+            _familyKeysByDeclaringTypeName,
+            "byDeclaring",
+            text);
+
+        AppendKeyed(
+            _familyKeysByMethodName,
+            "byMethod",
+            text);
+
+        return text
+            .ToString();
+    }
+
+    private static void AppendKeyed(
+        Dictionary<string, HashSet<string>> familyKeysByName,
+        string label,
+        System.Text.StringBuilder text)
+    {
+        foreach (var name in familyKeysByName
+                .Keys
+                .Order(
+                    StringComparer.Ordinal))
+        {
+            AppendSorted(
+                text,
+                $"{label}:{name}",
+                familyKeysByName[name]);
+        }
+    }
+
+    private static void AppendSorted(
+        System.Text.StringBuilder text,
+        string label,
+        HashSet<string> names)
+    {
+        text
+            .Append(
+                label)
+            .Append(
+                '=');
+
+        foreach (var name in names
+                .Order(
+                    StringComparer.Ordinal))
+        {
+            text
+                .Append(
+                    name)
+                .Append(
+                    ',');
+        }
+
+        text
+            .Append(
+                '\n');
+    }
+
     // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
     internal static bool IsCollectionBuilderShaped(
         IMethodSymbol method)

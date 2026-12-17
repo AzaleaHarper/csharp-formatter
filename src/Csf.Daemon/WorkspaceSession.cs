@@ -1,4 +1,5 @@
-﻿using Csf.Workspace.Loading;
+﻿using Csf.Workspace;
+using Csf.Workspace.Loading;
 
 namespace Csf.Daemon;
 
@@ -81,6 +82,11 @@ public sealed class WorkspaceSession
             "PWD",
             "SHLVL",
         };
+
+    // What the pre-pass keeps between runs over this session's models; its entries are keyed
+    // by the model and compilation instances, which a load or a refresh replaces.
+    private readonly WorkspaceAnalysisCache _analyses
+        = new();
 
     // Why the state was dropped (by the watcher, or on request), for the next load to say.
     private string? _invalidationReason;
@@ -490,6 +496,7 @@ public sealed class WorkspaceSession
             = CaptureLocked();
 
         return new WarmWorkspace(
+            Analyses: _analyses,
             LoadResult: snapshot
                 .WorkspaceModel is { } workspaceModel
                 ? new LoadResult(
@@ -1396,9 +1403,12 @@ public enum WorkspaceUse
 /// <summary>
 /// What <see cref="WorkspaceSession.Use"/> hands a run: the <see cref="LoadResult"/> as the
 /// loader would have made it, how it was got (<see cref="Use"/>, the <see cref="Reason"/> of
-/// a load, the <see cref="RefreshedFileCount"/> of a refresh), and the session's snapshot.
+/// a load, the <see cref="RefreshedFileCount"/> of a refresh), the session's snapshot, and the
+/// session's <see cref="Analyses"/>, where the pre-pass keeps what it can reuse over the
+/// model's instances.
 /// </summary>
 public sealed record WarmWorkspace(
+    WorkspaceAnalysisCache Analyses,
     LoadResult LoadResult,
     string? Reason,
     int RefreshedFileCount,
