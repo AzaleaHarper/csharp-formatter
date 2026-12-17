@@ -36,6 +36,22 @@ public sealed class RewriterPipelineTests
     }
 
     [Fact]
+    public void Default_Pipeline_Includes_Both_Rewriters()
+    {
+        var rewriterPipeline
+            = RewriterPipeline.For(
+                fileScopedNamespacesAllowed: true);
+
+        Assert.Contains(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ExplicitAccessRewriter);
+
+        Assert.Contains(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ModifierOrderRewriter);
+    }
+
+    [Fact]
     public void Empty_Property_Pattern_Rewrite_Runs_Under_Every_Language_Version()
     {
         // The rewriter itself keeps the one form that needs C# 9 (a bare type pattern
@@ -52,22 +68,6 @@ public sealed class RewriterPipelineTests
                 typePatternsAllowed: false)
                 .Rewriters,
             rewriter => rewriter is EmptyPropertyPatternRewriter);
-    }
-
-    [Fact]
-    public void Default_Pipeline_Includes_Both_Rewriters()
-    {
-        var rewriterPipeline
-            = RewriterPipeline.For(
-                fileScopedNamespacesAllowed: true);
-
-        Assert.Contains(
-            rewriterPipeline.Rewriters,
-            rewriter => rewriter is ExplicitAccessRewriter);
-
-        Assert.Contains(
-            rewriterPipeline.Rewriters,
-            rewriter => rewriter is ModifierOrderRewriter);
     }
 
     [Fact]

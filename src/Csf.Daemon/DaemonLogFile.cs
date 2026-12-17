@@ -140,7 +140,8 @@ public static class DaemonLogFile
                 var line
                     = newline < 0
                     ? buffer
-                    : buffer[..(newline + 1)];
+                    : buffer[
+                        ..(newline + 1)];
 
                 inner
                     .Write(

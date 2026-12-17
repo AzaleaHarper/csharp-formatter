@@ -33,7 +33,8 @@ internal static class InterpolatedStringVisitor
             contentIndex < contents.Count;
             contentIndex++)
         {
-            items[contentIndex + 1]
+            items[
+                contentIndex + 1]
                 = Content(
                     InterpolationBraceCount(
                         startTokenText),

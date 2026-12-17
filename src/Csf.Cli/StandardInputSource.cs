@@ -16,7 +16,8 @@ internal static class StandardInputSource
             throwOnInvalidBytes: true);
 
     private static ReadOnlySpan<byte> Utf8Bom
-        => [
+        =>
+        [
             0xEF,
             0xBB,
             0xBF,

@@ -32,7 +32,8 @@ public sealed class DirectoryWalkTests
         {
             Assert.Equal(
                 Path.GetDirectoryName(
-                    ancestors[i - 1]),
+                    ancestors[
+                        i - 1]),
                 ancestors[i]);
         }
 

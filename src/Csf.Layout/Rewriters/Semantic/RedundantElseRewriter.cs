@@ -84,21 +84,23 @@ public sealed class RedundantElseRewriter
                 originalBlock,
                 originalIf))
         {
-            return [
-                statementSyntax,
-            ];
+            return
+                [
+                    statementSyntax,
+                ];
         }
 
         var ifStatementSyntax
             = (IfStatementSyntax)statementSyntax;
 
-        return [
-            ifStatementSyntax
-                .WithElse(
-                    null),
-            ..ElseBodyToLift(
-                ifStatementSyntax),
-        ];
+        return
+            [
+                ifStatementSyntax
+                    .WithElse(
+                        null),
+                ..ElseBodyToLift(
+                    ifStatementSyntax),
+            ];
     }
 
     private bool IsFoldable(

@@ -57,8 +57,8 @@ internal static class IsPatternExpressionVisitor
             PositionalPatternClause: null,
             PropertyPatternClause.Subpatterns.Count: > 0,
         }
-            or ListPatternSyntax
-            {
-                Patterns.Count: > 0,
-            };
+        or ListPatternSyntax
+        {
+            Patterns.Count: > 0,
+        };
 }

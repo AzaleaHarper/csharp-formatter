@@ -90,22 +90,24 @@ public static class MSBuildEvaluator
         = TimeSpan.FromSeconds(
             60);
 
-    private static readonly string[] PerFrameworkItems =
-    [
-        "Compile",
-        "ProjectReference",
-    ];
+    private static readonly string[] PerFrameworkItems
+        =
+        [
+            "Compile",
+            "ProjectReference",
+        ];
 
-    private static readonly string[] PerFrameworkProperties =
-    [
-        "AssemblyName",
-        MsBuildProperty.DefineConstants,
-        "ImplicitUsings",
-        MsBuildProperty.LangVersion,
-        "Nullable",
-        "OutputType",
-        "RootNamespace",
-    ];
+    private static readonly string[] PerFrameworkProperties
+        =
+        [
+            "AssemblyName",
+            MsBuildProperty.DefineConstants,
+            "ImplicitUsings",
+            MsBuildProperty.LangVersion,
+            "Nullable",
+            "OutputType",
+            "RootNamespace",
+        ];
 
     private static readonly TimeSpan BatchTimeoutBase
         = TimeSpan.FromSeconds(

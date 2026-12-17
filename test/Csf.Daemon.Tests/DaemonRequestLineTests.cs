@@ -256,7 +256,8 @@ public sealed class DaemonRequestLineTests
             while (served < count
                 && BytesServed < Length)
             {
-                buffer[offset + served]
+                buffer[
+                    offset + served]
                     = ByteAt(
                         BytesServed);
 
@@ -282,9 +283,10 @@ public sealed class DaemonRequestLineTests
                 return (byte)'a';
             }
 
-            return _tail[position
-                - _head.Length
-                - fill];
+            return _tail[
+                position
+                    - _head.Length
+                    - fill];
         }
 
         public override long Seek(

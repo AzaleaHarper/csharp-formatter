@@ -13,13 +13,6 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class ConditionDocTests
 {
-    [Fact]
-    public void A_Pair_Whose_Operand_Opens_A_Block_Puts_The_Block_One_Level_In()
-        => Assert.Equal(
-            "(o == new Order\n    {\n        Id = 1\n    })",
-            RenderCondition(
-                "if (o == new Order { Id = 1 }) { }"));
-
     [Theory]
     [InlineData(
         "if (o.Tags == [1, 2]) { }",
@@ -34,6 +27,13 @@ public class ConditionDocTests
             expected,
             RenderCondition(
                 statement));
+
+    [Fact]
+    public void A_Pair_Whose_Operand_Opens_A_Block_Puts_The_Block_One_Level_In()
+        => Assert.Equal(
+            "(o == new Order\n    {\n        Id = 1\n    })",
+            RenderCondition(
+                "if (o == new Order { Id = 1 }) { }"));
 
     [Fact]
     public void A_Parenthesized_Sub_Group_Holding_A_Line_Comment_Keeps_Its_Parentheses()

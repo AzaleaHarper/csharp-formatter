@@ -44,11 +44,12 @@ public sealed class CleanFileMemoRunTests
                 "app/B.cs",
                 "namespace App;\n\npublic class B\n{\n}\n");
 
-        List<string> files =
-        [
-            appFile,
-            libFile,
-        ];
+        List<string> files
+            =
+            [
+                appFile,
+                libFile,
+            ];
 
         using WorkspaceSession session
             = new(

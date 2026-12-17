@@ -257,6 +257,15 @@ internal static class SwitchExpressionVisitor
             ]);
     }
 
+    private static bool HasCommentAroundArrow(
+        SwitchExpressionArmSyntax arm)
+        => CommentVisitor.HasLeadingCommentOrDirective(
+            arm.EqualsGreaterThanToken)
+        || CommentVisitor.HasTrailingComment(
+            arm.EqualsGreaterThanToken)
+        || CommentVisitor.HasLeadingCommentOrDirective(
+            arm.Expression);
+
     private static DocConcat BuildArmResultBelowComments(
         SwitchExpressionArmSyntax arm,
         string arrow)
@@ -284,15 +293,6 @@ internal static class SwitchExpressionVisitor
                         ])),
             ]);
     }
-
-    private static bool HasCommentAroundArrow(
-        SwitchExpressionArmSyntax arm)
-        => CommentVisitor.HasLeadingCommentOrDirective(
-            arm.EqualsGreaterThanToken)
-        || CommentVisitor.HasTrailingComment(
-            arm.EqualsGreaterThanToken)
-        || CommentVisitor.HasLeadingCommentOrDirective(
-            arm.Expression);
 
     private static Doc BuildArmTrailingComment(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,

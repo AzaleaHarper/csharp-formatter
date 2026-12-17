@@ -421,11 +421,12 @@ public sealed class FormatRunner
             // the oscillation visible without failing the run.
             if (!reachedFixedPoint)
             {
-                warnings =
-                [
-                    ..warnings,
-                    $"{path}: formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format",
-                ];
+                warnings
+                    =
+                    [
+                        ..warnings,
+                        $"{path}: formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format",
+                    ];
             }
 
             // The line ending and final newline are applied only past the round-trip check,

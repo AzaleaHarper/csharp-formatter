@@ -171,7 +171,8 @@ public class CorpusTests
         string root)
         // Skip `bin/` and `obj/` so generated assembly artefacts don't dominate the
         // result. Skip `*.g.cs` / `*.designer.cs` — generated code is out of scope.
-        => [
+        =>
+        [
             ..Directory.EnumerateFiles(
                 root,
                 "*.cs",

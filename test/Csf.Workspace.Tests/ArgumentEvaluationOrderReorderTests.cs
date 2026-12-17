@@ -590,7 +590,8 @@ public sealed class ArgumentEvaluationOrderReorderTests
             $"\n{Reader}",
             output[1]);
 
-        return output[1][..^(Reader.Length + 1)];
+        return output[1][
+            ..^(Reader.Length + 1)];
     }
 
     private static string[] Reordered(

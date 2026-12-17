@@ -318,8 +318,7 @@ internal static class CommentConservation
         if (first.Length > 60)
         {
             first
-                = first[..60]
-                + "…";
+                = first[..60] + "…";
         }
 
         return texts.Count == 1

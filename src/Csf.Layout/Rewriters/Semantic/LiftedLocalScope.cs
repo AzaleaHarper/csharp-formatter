@@ -67,31 +67,40 @@ internal static class LiftedLocalScope
                     .Identifier
                     .IsKind(
                         SyntaxKind.None)
-                => [
+                =>
+                [
                     catchDeclaration
                         .Identifier
                         .ValueText,
                 ],
-            ForEachStatementSyntax forEach => [
-                forEach
-                    .Identifier
-                    .ValueText,
-            ],
-            LocalFunctionStatementSyntax localFunction => [
-                localFunction
-                    .Identifier
-                    .ValueText,
-            ],
-            SingleVariableDesignationSyntax designation => [
-                designation
-                    .Identifier
-                    .ValueText,
-            ],
-            VariableDeclaratorSyntax declarator => [
-                declarator
-                    .Identifier
-                    .ValueText,
-            ],
+            ForEachStatementSyntax forEach
+                =>
+                [
+                    forEach
+                        .Identifier
+                        .ValueText,
+                ],
+            LocalFunctionStatementSyntax localFunction
+                =>
+                [
+                    localFunction
+                        .Identifier
+                        .ValueText,
+                ],
+            SingleVariableDesignationSyntax designation
+                =>
+                [
+                    designation
+                        .Identifier
+                        .ValueText,
+                ],
+            VariableDeclaratorSyntax declarator
+                =>
+                [
+                    declarator
+                        .Identifier
+                        .ValueText,
+                ],
             _ => [],
         };
 

@@ -97,12 +97,13 @@ internal static class LambdaVisitor
                 .NormalizeSpacing();
 
         return normalized
-            .ToFullString()[..(normalized
-                .ArrowToken
-                .SpanStart
-                - normalized
-                    .FullSpan
-                    .Start)]
+            .ToFullString()[
+                ..(normalized
+                    .ArrowToken
+                    .SpanStart
+                    - normalized
+                        .FullSpan
+                        .Start)]
             .Trim();
     }
 
@@ -124,9 +125,10 @@ internal static class LambdaVisitor
         : new DocConcat(
             [
                 new DocText(
-                    header.Text[..^header
-                        .LaidOutListText
-                        .Length]),
+                    header.Text[
+                        ..^header
+                            .LaidOutListText
+                            .Length]),
                 ParameterListVisitor.Build(
                     header.LaidOutList),
             ]);

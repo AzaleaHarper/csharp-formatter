@@ -187,35 +187,6 @@ internal static class ExpressionVisitor
             continuationIndent: 0);
 
     /// <summary>
-    /// The value after an operator that opens a continuation line (<c>=</c>, <c>=&gt;</c>):
-    /// on the operator's line it shares that line's level; pushed to a line of its own by a
-    /// comment (<see cref="CommentVisitor.ValueStartsItsOwnLine"/>) it lays out as anywhere.
-    /// A collection expression with elements opens <c>[</c> on the line below the operator
-    /// at that line's level, as the pre-C# 12 array initializer opens its brace (spec § 3).
-    /// </summary>
-    public static Doc BuildValueAfter(
-        SyntaxToken operatorToken,
-        ExpressionSyntax value)
-    {
-        if (value is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collection)
-        {
-            return CollectionExpressionVisitor.BuildBlock(
-                collection);
-        }
-
-        return CommentVisitor.ValueStartsItsOwnLine(
-            operatorToken,
-            value)
-            ? Build(
-                value)
-            : BuildOnContinuationLine(
-                value);
-    }
-
-    /// <summary>
     /// The value after a keyword that stays on the statement's line (<c>return</c>,
     /// <c>throw</c>, <c>yield return</c>) or a lambda's <c>=&gt;</c>: it starts on that line
     /// and lays out as anywhere, except that a collection expression with elements opens
@@ -243,6 +214,35 @@ internal static class ExpressionVisitor
                 Build(
                     value))
             : Build(
+                value);
+    }
+
+    /// <summary>
+    /// The value after an operator that opens a continuation line (<c>=</c>, <c>=&gt;</c>):
+    /// on the operator's line it shares that line's level; pushed to a line of its own by a
+    /// comment (<see cref="CommentVisitor.ValueStartsItsOwnLine"/>) it lays out as anywhere.
+    /// A collection expression with elements opens <c>[</c> on the line below the operator
+    /// at that line's level, as the pre-C# 12 array initializer opens its brace (spec § 3).
+    /// </summary>
+    public static Doc BuildValueAfter(
+        SyntaxToken operatorToken,
+        ExpressionSyntax value)
+    {
+        if (value is CollectionExpressionSyntax
+            {
+                Elements.Count: > 0,
+            } collection)
+        {
+            return CollectionExpressionVisitor.BuildBlock(
+                collection);
+        }
+
+        return CommentVisitor.ValueStartsItsOwnLine(
+            operatorToken,
+            value)
+            ? Build(
+                value)
+            : BuildOnContinuationLine(
                 value);
     }
 }

@@ -101,36 +101,40 @@ public static class ParameterReorder
                 = leading.Count;
 
             while (indentStart > 0
-                && leading[indentStart - 1]
+                && leading[
+                    indentStart - 1]
                     .IsKind(
                         SyntaxKind.WhitespaceTrivia))
             {
                 indentStart--;
             }
 
-            commentLines[index] =
-            [
-                ..leading
-                    .Take(
-                        indentStart),
-            ];
+            commentLines[index]
+                =
+                [
+                    ..leading
+                        .Take(
+                            indentStart),
+                ];
 
-            indents[index] =
-            [
-                ..leading
-                    .Skip(
-                        indentStart),
-            ];
+            indents[index]
+                =
+                [
+                    ..leading
+                        .Skip(
+                            indentStart),
+                ];
 
             var trailing
                 = element.GetTrailingTrivia();
 
-            List<SyntaxTrivia> comments =
-            [
-                ..trailing
-                    .Where(
-                        CommentTrivia.IsPlain),
-            ];
+            List<SyntaxTrivia> comments
+                =
+                [
+                    ..trailing
+                        .Where(
+                            CommentTrivia.IsPlain),
+                ];
 
             if (EndsLine(
                 trailing))
@@ -197,12 +201,13 @@ public static class ParameterReorder
             var trailing
                 = separator.TrailingTrivia;
 
-            List<SyntaxTrivia> comments =
-            [
-                ..trailing
-                    .Where(
-                        CommentTrivia.IsPlain),
-            ];
+            List<SyntaxTrivia> comments
+                =
+                [
+                    ..trailing
+                        .Where(
+                            CommentTrivia.IsPlain),
+                ];
 
             SyntaxTriviaList bareTrailing;
 
@@ -234,7 +239,8 @@ public static class ParameterReorder
             else if (index + 1
                 < count)
             {
-                labels[index + 1]
+                labels[
+                    index + 1]
                     .AddRange(
                         comments);
 
@@ -287,16 +293,18 @@ public static class ParameterReorder
             var hasSeparator
                 = slot < separatorCount;
 
-            List<SyntaxTrivia> leading =
-            [
-                ..commentLines[oldIndex],
-                ..indents[slot],
-            ];
+            List<SyntaxTrivia> leading
+                =
+                [
+                    ..commentLines[oldIndex],
+                    ..indents[slot],
+                ];
 
-            List<SyntaxTrivia> trailing =
-            [
-                ..inlineComments[oldIndex],
-            ];
+            List<SyntaxTrivia> trailing
+                =
+                [
+                    ..inlineComments[oldIndex],
+                ];
 
             foreach (var label in labels[oldIndex])
             {
@@ -325,12 +333,13 @@ public static class ParameterReorder
                         SpacedComments(
                             moved));
 
-                List<SyntaxTrivia> lineBreaks =
-                [
-                    ..slotEnds[slot]
-                        .Where(
-                            IsEndOfLine),
-                ];
+                List<SyntaxTrivia> lineBreaks
+                    =
+                    [
+                        ..slotEnds[slot]
+                            .Where(
+                                IsEndOfLine),
+                    ];
 
                 if (lineBreaks.Count > 0)
                 {
@@ -345,7 +354,8 @@ public static class ParameterReorder
                             endOfLine);
 
                     if (slot > 0
-                        && separatorEndsLine[slot - 1])
+                        && separatorEndsLine[
+                            slot - 1])
                     {
                         trailing
                             .AddRange(
@@ -477,7 +487,8 @@ public static class ParameterReorder
                 && index + 1
                     < trivia.Count
                 && IsEndOfLine(
-                    trivia[index + 1]))
+                    trivia[
+                        index + 1]))
             {
                 index++;
             }
@@ -496,13 +507,14 @@ public static class ParameterReorder
             = SpacedComments(
                 lineComments);
 
-        List<SyntaxTrivia> lineBreaks =
-        [
-            ..separator
-                .TrailingTrivia
-                .Where(
-                    IsEndOfLine),
-        ];
+        List<SyntaxTrivia> lineBreaks
+            =
+            [
+                ..separator
+                    .TrailingTrivia
+                    .Where(
+                        IsEndOfLine),
+            ];
 
         trailing
             .AddRange(
@@ -590,7 +602,8 @@ public static class ParameterReorder
     private static IMethodSymbol InterfaceMemberOf(
         IMethodSymbol methodSymbol)
     {
-        if (methodSymbol.ExplicitInterfaceImplementations is [
+        if (methodSymbol.ExplicitInterfaceImplementations is
+            [
                 { } explicitTarget,
             ])
         {
@@ -1039,7 +1052,8 @@ public static class ParameterReorder
 
         if (end > start
             && method
-                .Parameters[end - 1]
+                .Parameters[
+                    end - 1]
                 .IsParams)
         {
             end--;

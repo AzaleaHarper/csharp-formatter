@@ -343,9 +343,10 @@ internal static class InactiveCodeVariants
             }
         }
 
-        return [
-            ..parsesByFile.Values,
-        ];
+        return
+            [
+                ..parsesByFile.Values,
+            ];
     }
 
     // The parts of each span of first that no span of second covers, in order.

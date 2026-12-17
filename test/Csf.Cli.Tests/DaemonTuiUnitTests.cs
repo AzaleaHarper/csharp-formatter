@@ -468,24 +468,25 @@ public class DaemonTuiUnitTests
                 second: 0,
                 year: 2026);
 
-        TuiEventEntry[] entries =
-        [
-            new(
-                Op: "add-workspace /a",
-                Status: "ok",
-                Summary: "loadedAt=x",
-                Timestamp: dateTimeOffset),
-            new(
-                Op: "remove-workspace /b",
-                Status: "errored",
-                Summary: "boom",
-                Timestamp: dateTimeOffset),
-            new(
-                Op: "reload",
-                Status: "skipped",
-                Summary: "no session selected",
-                Timestamp: dateTimeOffset),
-        ];
+        TuiEventEntry[] entries
+            =
+            [
+                new(
+                    Op: "add-workspace /a",
+                    Status: "ok",
+                    Summary: "loadedAt=x",
+                    Timestamp: dateTimeOffset),
+                new(
+                    Op: "remove-workspace /b",
+                    Status: "errored",
+                    Summary: "boom",
+                    Timestamp: dateTimeOffset),
+                new(
+                    Op: "reload",
+                    Status: "skipped",
+                    Summary: "no session selected",
+                    Timestamp: dateTimeOffset),
+            ];
 
         TuiSnapshot tuiSnapshot
             = new(

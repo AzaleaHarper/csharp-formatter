@@ -288,7 +288,8 @@ public sealed class CaseBodyBraceRewriterTests
         foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
             Assert.True(
-                section.Statements is [
+                section.Statements is
+                [
                     BlockSyntax,
                 ],
                 "after hoisting, every section must be brace-wrapped");
@@ -539,7 +540,8 @@ public sealed class CaseBodyBraceRewriterTests
         foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
             Assert.False(
-                section.Statements is [
+                section.Statements is
+                [
                     BlockSyntax,
                 ],
                 "shared var local is not hoistable — switch must stay bare");

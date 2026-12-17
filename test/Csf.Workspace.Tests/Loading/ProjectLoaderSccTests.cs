@@ -19,19 +19,22 @@ public sealed class ProjectLoaderSccTests
             = new(
                 System.StringComparer.Ordinal)
             {
-                ["A"] =
-                [
-                    "B",
-                ],
-                ["B"] =
-                [
-                    "C",
-                ],
+                ["A"]
+                    =
+                    [
+                        "B",
+                    ],
+                ["B"]
+                    =
+                    [
+                        "C",
+                    ],
                 ["C"] = [],
-                ["D"] =
-                [
-                    "C",
-                ],
+                ["D"]
+                    =
+                    [
+                        "C",
+                    ],
             };
 
         var components
@@ -63,22 +66,26 @@ public sealed class ProjectLoaderSccTests
             = new(
                 System.StringComparer.Ordinal)
             {
-                ["A"] =
-                [
-                    "B",
-                ],
-                ["B"] =
-                [
-                    "C",
-                ],
-                ["C"] =
-                [
-                    "A",
-                ],
-                ["D"] =
-                [
-                    "A",
-                ],
+                ["A"]
+                    =
+                    [
+                        "B",
+                    ],
+                ["B"]
+                    =
+                    [
+                        "C",
+                    ],
+                ["C"]
+                    =
+                    [
+                        "A",
+                    ],
+                ["D"]
+                    =
+                    [
+                        "A",
+                    ],
             };
 
         var components
@@ -119,14 +126,16 @@ public sealed class ProjectLoaderSccTests
             = new(
                 System.StringComparer.Ordinal)
             {
-                ["A"] =
-                [
-                    "B",
-                ],
-                ["B"] =
-                [
-                    "A",
-                ],
+                ["A"]
+                    =
+                    [
+                        "B",
+                    ],
+                ["B"]
+                    =
+                    [
+                        "A",
+                    ],
                 ["C"] = [],
             };
 
@@ -178,14 +187,16 @@ public sealed class ProjectLoaderSccTests
             = new(
                 System.StringComparer.Ordinal)
             {
-                ["A"] =
-                [
-                    "B",
-                ],
-                ["B"] =
-                [
-                    "C",
-                ],
+                ["A"]
+                    =
+                    [
+                        "B",
+                    ],
+                ["B"]
+                    =
+                    [
+                        "C",
+                    ],
                 ["C"] = [],
             };
 

@@ -239,10 +239,11 @@ internal static class ParameterReorderPrePass
             = Path.GetFullPath(
                 path);
 
-        List<string> scope =
-        [
-            fullPath,
-        ];
+        List<string> scope
+            =
+            [
+                fullPath,
+            ];
 
         var (
             reorderDisabledReason,

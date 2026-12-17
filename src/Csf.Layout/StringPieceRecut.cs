@@ -226,7 +226,8 @@ public static class StringPieceRecut
                 && !ContinuesOnTheNextLine(
                     line: lines[index],
                     piece: run[index],
-                    previous: run[index - 1],
+                    previous: run[
+                        index - 1],
                     sourceText: sourceText))
             {
                 return null;
@@ -267,30 +268,32 @@ public static class StringPieceRecut
                 .Length
             : 0;
 
-        List<Piece> original =
-        [
-            ..run
-                .Select(
-                    (
-                        literal,
-                        index) => new Piece(
-                        Prefix: lines[index].Prefix,
-                        Regular: IsRegular(
-                            literal),
-                        Text: IsRegular(
-                            literal)
-                            ? literal
-                                .Token
-                                .Text[1..^1]
-                            : literal
-                                .Token
-                                .Text)),
-        ];
+        List<Piece> original
+            =
+            [
+                ..run
+                    .Select(
+                        (
+                            literal,
+                            index) => new Piece(
+                            Prefix: lines[index].Prefix,
+                            Regular: IsRegular(
+                                literal),
+                            Text: IsRegular(
+                                literal)
+                                ? literal
+                                    .Token
+                                    .Text[1..^1]
+                                : literal
+                                    .Token
+                                    .Text)),
+            ];
 
-        List<Piece> pieces =
-        [
-            ..original,
-        ];
+        List<Piece> pieces
+            =
+            [
+                ..original,
+            ];
 
         if (sharesOneLine)
         {
@@ -326,7 +329,8 @@ public static class StringPieceRecut
             var next
                 = index + 1
                 < pieces.Count
-                ? pieces[index + 1]
+                ? pieces[
+                    index + 1]
                 : null;
 
             // Handing the first piece's words to the second would leave a pair, which the
@@ -368,8 +372,7 @@ public static class StringPieceRecut
             pieces[index]
                 = piece with
                 {
-                    Text
-                        = piece.Text[..cut],
+                    Text = piece.Text[..cut],
                 };
 
             if (newPiece)
@@ -384,12 +387,16 @@ public static class StringPieceRecut
             }
             else
             {
-                pieces[index + 1]
-                    = pieces[index + 1] with
+                pieces[
+                    index + 1]
+                    = pieces[
+                        index + 1] with
                     {
                         Text
                             = rest
-                            + pieces[index + 1].Text,
+                            + pieces[
+                                index + 1]
+                                .Text,
                     };
             }
         }
@@ -557,11 +564,12 @@ public static class StringPieceRecut
 
         return IsContinuationPrefix(
             secondLine.Prefix)
-            ? secondLine.Prefix[..(secondLine
-                .Prefix
-                .IndexOf(
-                    '+')
-                + 1)]
+            ? secondLine.Prefix[
+                ..(secondLine
+                    .Prefix
+                    .IndexOf(
+                        '+')
+                    + 1)]
                 + " "
             : null;
     }
@@ -695,7 +703,8 @@ public static class StringPieceRecut
                     < text.Length)
             {
                 endsWithLineBreak
-                    = text[index + 1]
+                    = text[
+                        index + 1]
                     == 'n';
 
                 index++;
@@ -810,7 +819,8 @@ public static class StringPieceRecut
                         = index;
 
                     var lineBreak
-                        = text[index + 1]
+                        = text[
+                            index + 1]
                         == 'n';
 
                     // Past the escaped character: `\\` and `\"` start nothing, and what
@@ -907,7 +917,8 @@ public static class StringPieceRecut
             if (text[index] != '\\'
                 || index + 1
                     >= text.Length
-                || text[index + 1] is not ('n' or 'r'))
+                || text[
+                    index + 1] is not ('n' or 'r'))
             {
                 return true;
             }

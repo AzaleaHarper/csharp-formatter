@@ -113,7 +113,8 @@ public sealed class SwitchToExpressionRewriter
 
     private static StatementSyntax? SoleStatement(
         SwitchSectionSyntax section)
-        => section.Statements is [
+        => section.Statements is
+        [
             StatementSyntax statement,
         ]
         ? statement

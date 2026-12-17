@@ -906,11 +906,12 @@ internal static class CommentVisitor
         SyntaxNode value,
         Doc valueDoc)
     {
-        List<Doc> parts =
-        [
-            new DocText(
-                operatorText),
-        ];
+        List<Doc> parts
+            =
+            [
+                new DocText(
+                    operatorText),
+            ];
 
         foreach (var trivia in operatorToken.TrailingTrivia)
         {
@@ -1161,11 +1162,12 @@ internal static class CommentVisitor
                 ]);
         }
 
-        List<Doc> parts =
-        [
-            new DocText(
-                tokenText),
-        ];
+        List<Doc> parts
+            =
+            [
+                new DocText(
+                    tokenText),
+            ];
 
         for (
             var index = 0;

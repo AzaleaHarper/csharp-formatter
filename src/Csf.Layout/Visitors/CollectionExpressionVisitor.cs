@@ -69,6 +69,22 @@ internal static class CollectionExpressionVisitor
             ]);
     }
 
+    /// <summary>
+    /// Builds the block form of a collection expression with elements used as a value: a
+    /// leading hard line, then <c>[</c> and <c>]</c> each on their own line, with the
+    /// same-line comment the expression owns after <c>]</c> (spec § 3).
+    /// </summary>
+    public static Doc BuildBlock(
+        CollectionExpressionSyntax collection)
+        => new DocConcat(
+            [
+                DocLine.Hard,
+                BuildChopped(
+                    collection),
+                CommentVisitor.OwnedTrailingComment(
+                    collection),
+            ]);
+
     private static DocConcat BuildChopped(
         CollectionExpressionSyntax collection)
         => new DocConcat(
@@ -84,64 +100,6 @@ internal static class CollectionExpressionVisitor
                 DocLine.Hard,
                 new DocText(
                     "]"),
-            ]);
-
-    /// <summary>
-    /// True when <paramref name="value"/> is a collection expression with elements, which
-    /// opens <c>[</c> on the line below whatever precedes it on its line (spec § 3).
-    /// </summary>
-    public static bool OpensBelow(
-        ExpressionSyntax value)
-        => value is CollectionExpressionSyntax
-        {
-            Elements.Count: > 0,
-        };
-
-    /// <summary>
-    /// True when the first line of <paramref name="value"/> ends where a collection
-    /// expression or a list pattern opens <c>[</c> below it: the collection itself, a list
-    /// pattern after <c>is</c>, a pair whose right operand is such a collection, any of them
-    /// behind <c>!</c> or parentheses. After <c>return</c>, a lambda's or an arm's
-    /// <c>=&gt;</c> the block is then indented one level from the line it opens on (spec § 3).
-    /// </summary>
-    public static bool OpensBelowItsFirstLine(
-        ExpressionSyntax value)
-        => value switch
-        {
-            CollectionExpressionSyntax collection => OpensBelow(
-                collection),
-            IsPatternExpressionSyntax
-            {
-                Pattern: ListPatternSyntax
-                {
-                    Patterns.Count: > 0,
-                },
-            } => true,
-            BinaryExpressionSyntax binary => BinaryExpressionVisitor.StaysWhole(
-                binary)
-                && OpensBelow(
-                    binary.Right),
-            PrefixUnaryExpressionSyntax prefix => OpensBelowItsFirstLine(
-                prefix.Operand),
-            ParenthesizedExpressionSyntax parenthesized => OpensBelowItsFirstLine(
-                parenthesized.Expression),
-            _ => false,
-        };
-
-    /// <summary>
-    /// Builds the block form of a collection expression with elements used as a value: a
-    /// leading hard line, then <c>[</c> and <c>]</c> each on their own line, with the
-    /// same-line comment the expression owns after <c>]</c> (spec § 3).
-    /// </summary>
-    public static Doc BuildBlock(
-        CollectionExpressionSyntax collection)
-        => new DocConcat(
-            [
-                DocLine.Hard,
-                BuildChopped(
-                    collection),
-                CommentVisitor.OwnedTrailingComment(
-                    collection),
             ]);
 
     private static DocConcat BuildElementList(
@@ -251,4 +209,46 @@ internal static class CollectionExpressionVisitor
         return CommentVisitor.BuildTrailing(
             elements[index]);
     }
+
+    /// <summary>
+    /// True when <paramref name="value"/> is a collection expression with elements, which
+    /// opens <c>[</c> on the line below whatever precedes it on its line (spec § 3).
+    /// </summary>
+    public static bool OpensBelow(
+        ExpressionSyntax value)
+        => value is CollectionExpressionSyntax
+        {
+            Elements.Count: > 0,
+        };
+
+    /// <summary>
+    /// True when the first line of <paramref name="value"/> ends where a collection
+    /// expression or a list pattern opens <c>[</c> below it: the collection itself, a list
+    /// pattern after <c>is</c>, a pair whose right operand is such a collection, any of them
+    /// behind <c>!</c> or parentheses. After <c>return</c>, a lambda's or an arm's
+    /// <c>=&gt;</c> the block is then indented one level from the line it opens on (spec § 3).
+    /// </summary>
+    public static bool OpensBelowItsFirstLine(
+        ExpressionSyntax value)
+        => value switch
+        {
+            CollectionExpressionSyntax collection => OpensBelow(
+                collection),
+            IsPatternExpressionSyntax
+            {
+                Pattern: ListPatternSyntax
+                {
+                    Patterns.Count: > 0,
+                },
+            } => true,
+            BinaryExpressionSyntax binary => BinaryExpressionVisitor.StaysWhole(
+                binary)
+                && OpensBelow(
+                    binary.Right),
+            PrefixUnaryExpressionSyntax prefix => OpensBelowItsFirstLine(
+                prefix.Operand),
+            ParenthesizedExpressionSyntax parenthesized => OpensBelowItsFirstLine(
+                parenthesized.Expression),
+            _ => false,
+        };
 }

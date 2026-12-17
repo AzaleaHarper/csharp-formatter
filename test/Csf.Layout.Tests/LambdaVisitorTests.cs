@@ -41,6 +41,15 @@ public class LambdaVisitorTests
                 "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
 
     [Fact]
+    public void A_Call_Body_Chops_Its_Arguments_From_The_Arrow_Line()
+    {
+        Assert.Equal(
+            "value => Compute(\n    value,\n    \"a literal that fits\")",
+            Render(
+                "value => Compute(value, \"a literal that fits\")"));
+    }
+
+    [Fact]
     public void A_Collection_Body_Opens_Its_Bracket_One_Level_In_From_The_Lambda()
     {
         // The arrow ends the lambda's line and `[` opens below it one level in, as a
@@ -49,15 +58,6 @@ public class LambdaVisitorTests
             "() =>\n    [\n        1,\n        2\n    ]",
             Render(
                 "() => [1, 2]"));
-    }
-
-    [Fact]
-    public void A_Call_Body_Chops_Its_Arguments_From_The_Arrow_Line()
-    {
-        Assert.Equal(
-            "value => Compute(\n    value,\n    \"a literal that fits\")",
-            Render(
-                "value => Compute(value, \"a literal that fits\")"));
     }
 
     // A comment between the list and `=>` is not placed by the chopped list, so the header

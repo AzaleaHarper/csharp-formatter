@@ -198,9 +198,10 @@ public sealed class DaemonTuiBehaviourPtyTests
 
             var redrawn
                 = PtyTuiTestHelpers.NormalizeVisibleText(
-                    stringBuilder.ToString()[^Math.Min(
-                        stringBuilder.Length,
-                        4000)..]);
+                    stringBuilder.ToString()[
+                        ^Math.Min(
+                            stringBuilder.Length,
+                            4000)..]);
 
             Assert.Contains(
                 "Workspace",
@@ -306,10 +307,11 @@ public sealed class DaemonTuiBehaviourPtyTests
                                 "stat"));
 
                     var afterName
-                        = stat[(stat
-                            .LastIndexOf(
-                                ')')
-                            + 2)..]
+                        = stat[
+                            (stat
+                                .LastIndexOf(
+                                    ')')
+                                + 2)..]
                             .Split(
                                 ' ');
 

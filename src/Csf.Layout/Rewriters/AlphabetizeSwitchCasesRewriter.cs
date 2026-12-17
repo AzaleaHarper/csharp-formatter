@@ -77,7 +77,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .Add(
                     slot % 2
                         == 0
-                        ? sorted[slot / 2]
+                        ? sorted[
+                            slot / 2]
                         : syntaxNodeOrTokenList[slot]);
         }
 

@@ -56,10 +56,11 @@ internal static class UncompiledCode
                         = new(
                             StringComparer.Ordinal);
 
-                    aliasTargets[alias
-                        .Name
-                        .Identifier
-                        .ValueText]
+                    aliasTargets[
+                        alias
+                            .Name
+                            .Identifier
+                            .ValueText]
                         = targets;
                 }
 
@@ -463,7 +464,8 @@ internal sealed class UncompiledReferences
         {
             var previous
                 = index > 0
-                ? tokens[index - 1]
+                ? tokens[
+                    index - 1]
                     .Kind()
                 : SyntaxKind.None;
 
@@ -574,7 +576,8 @@ internal sealed class UncompiledReferences
     {
         if (index + 1
             >= tokens.Length
-            || !tokens[index + 1]
+            || !tokens[
+                index + 1]
                 .IsKind(
                     SyntaxKind.OpenParenToken))
         {
@@ -724,7 +727,8 @@ internal sealed class UncompiledReferences
         SyntaxToken[] tokens)
         => index + 1
         < tokens.Length
-        && tokens[index + 1]
+        && tokens[
+            index + 1]
             .IsKind(
                 kind);
 }

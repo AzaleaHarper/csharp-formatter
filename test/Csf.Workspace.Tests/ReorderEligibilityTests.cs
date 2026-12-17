@@ -147,11 +147,12 @@ public sealed class ReorderEligibilityTests
                 new Dictionary<string, int[]>(
                     StringComparer.Ordinal)
                 {
-                    ["M:Unknown.X.H(System.Int32,System.String)"] =
-                    [
-                        1,
-                        0,
-                    ],
+                    ["M:Unknown.X.H(System.Int32,System.String)"]
+                        =
+                        [
+                            1,
+                            0,
+                        ],
                 });
 
         var pruned
@@ -180,16 +181,18 @@ public sealed class ReorderEligibilityTests
                 new Dictionary<string, int[]>(
                     StringComparer.Ordinal)
                 {
-                    ["M:Core.B.G(System.Int32,System.String)"] =
-                    [
-                        1,
-                        0,
-                    ],
-                    ["M:Lib.A.F(System.Int32,System.String)"] =
-                    [
-                        1,
-                        0,
-                    ],
+                    ["M:Core.B.G(System.Int32,System.String)"]
+                        =
+                        [
+                            1,
+                            0,
+                        ],
+                    ["M:Lib.A.F(System.Int32,System.String)"]
+                        =
+                        [
+                            1,
+                            0,
+                        ],
                 });
 
         Dictionary<string, string> declaringProjectPathByFamilyKey

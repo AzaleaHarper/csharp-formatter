@@ -124,18 +124,20 @@ public sealed class DaemonSpawnTests
                         Op: DaemonOp.Run,
                         Workspace: null)
                     {
-                        Arguments =
-                        [
-                            "--check",
-                            "A.cs",
-                        ],
+                        Arguments
+                            =
+                            [
+                                "--check",
+                                "A.cs",
+                            ],
                         EnvironmentVariables = new Dictionary<string, string>(),
-                        Files =
-                        [
-                            Path.Combine(
-                                project,
-                                "A.cs"),
-                        ],
+                        Files
+                            =
+                            [
+                                Path.Combine(
+                                    project,
+                                    "A.cs"),
+                            ],
                         WorkingDirectory
                             = Path.Combine(
                                 _root,
