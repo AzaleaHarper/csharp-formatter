@@ -28,16 +28,34 @@ public class QueryExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Comment_Between_Clauses_Keeps_The_Text()
+    public void A_Comment_After_A_Clause_Stays_On_Its_Line_And_One_Between_Clauses_Keeps_Its_Own()
     {
-        // Exception 7: the rebuilt form has no place for a comment between the clauses, so
-        // the query keeps its normalized text, the comment inside it.
+        Assert.Equal(
+            "from o in orders /* why */\n    where o.Ok // open\n    // chosen\n    select o",
+            Render(
+                "from o in orders /* why */ where o.Ok // open\n// chosen\nselect o"));
+    }
+
+    [Fact]
+    public void A_Comment_After_An_Into_Identifier_Stays_On_Its_Line()
+    {
+        Assert.Equal(
+            "from o in orders\n    group o by o.Kind into g // per kind\n    select g",
+            Render(
+                "from o in orders group o by o.Kind into g // per kind\nselect g"));
+    }
+
+    [Fact]
+    public void A_Comment_Inside_A_Clause_Outside_Its_Values_Keeps_The_Text()
+    {
+        // Exception 7: the rebuilt form has no place for a comment between a clause's parts,
+        // so the query keeps its normalized text, the comment inside it.
         var rendered
             = Render(
-                "from o in orders /* why */ where o.Ok select o");
+                "from o in orders join l in lines /* why */ on o.Id equals l.OrderId select o");
 
         Assert.Contains(
-            "/* why */",
+            "lines /* why */ on",
             rendered);
 
         Assert.StartsWith(

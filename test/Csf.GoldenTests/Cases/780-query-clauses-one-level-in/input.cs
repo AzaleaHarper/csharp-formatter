@@ -1,10 +1,12 @@
-// A query csf cannot rewrite into method calls (a `let`, a second `from`, a `join`, a
+﻿// A query csf cannot rewrite into method calls (a `let`, a second `from`, a `join`, a
 // `group … by`, an `into`) keeps query syntax and lays out by spec § 3: `from` on the line
 // the query starts on, every later clause on a line of its own one level in, an `into`
 // continuation's clauses one level in from the `group`/`select` line that carries it, and a
 // clause's value breaking from the clause's line as it would anywhere. The same in every
 // position: a declaration, an assignment statement, `return`, an argument, a lambda body, an
-// expression body. A comment between the clauses keeps the query's text (exception 7).
+// expression body. A comment after a clause stays on its line and a comment on a line of its
+// own between clauses keeps its line at the clauses' level; only a comment inside a clause
+// but outside its values keeps the query's text (exception 7).
 using System.Collections.Generic;
 using System.Linq;
 
@@ -48,6 +50,19 @@ public class Queries
     public IEnumerable<Order> Commented(IEnumerable<Order> orders, IEnumerable<Line> lines)
     {
         return from o in orders /* joined below */ join l in lines on o.Id equals l.OrderId select o;
+    }
+
+    public IEnumerable<Order> CommentedLines(IEnumerable<Order> orders, IEnumerable<Line> lines)
+    {
+        return from o in orders // the open ones
+            // joined below
+            join l in lines on o.Id equals l.OrderId // by id
+            select o;
+    }
+
+    public IEnumerable<Order> CommentedInsideAClause(IEnumerable<Order> orders, IEnumerable<Line> lines)
+    {
+        return from o in orders join l in lines /* why */ on o.Id equals l.OrderId select o;
     }
 
     private static IEnumerable<Order> Materialize(IEnumerable<Order> source) => source.ToList();
