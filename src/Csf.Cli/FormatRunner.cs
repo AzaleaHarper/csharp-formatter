@@ -516,8 +516,7 @@ public sealed class FormatRunner
         }
 
         var sourceText
-            = syntaxTree
-                .ToString();
+            = syntaxTree.ToString();
 
         return conditionalSymbols
             .Any(
@@ -549,8 +548,7 @@ public sealed class FormatRunner
         HashSet<string> symbols,
         SyntaxTrivia trivia)
     {
-        if (trivia
-            .GetStructure() is not ConditionalDirectiveTriviaSyntax conditionalDirective)
+        if (trivia.GetStructure() is not ConditionalDirectiveTriviaSyntax conditionalDirective)
         {
             return;
         }
@@ -589,8 +587,7 @@ public sealed class FormatRunner
     /// </summary>
     private static bool IsEntirelyInactiveFile(
         SyntaxTree syntaxTree)
-        => syntaxTree
-            .GetRoot() is CompilationUnitSyntax
+        => syntaxTree.GetRoot() is CompilationUnitSyntax
         {
             Members.Count: 0,
             Usings.Count: 0,
@@ -792,8 +789,7 @@ public sealed class FormatRunner
                 = NormalizeNewlines(
                     current);
 
-            skipped
-                .Clear();
+            skipped.Clear();
 
             foreach (var symbols in inputs.BranchConfigurations)
             {
@@ -1271,8 +1267,7 @@ public sealed class FormatRunner
 
         File.WriteAllText(
             $"{path}.csf-rewritten",
-            rewrittenRoot
-                .ToFullString());
+            rewrittenRoot.ToFullString());
 
         File.WriteAllText(
             $"{path}.csf-broken.norm",

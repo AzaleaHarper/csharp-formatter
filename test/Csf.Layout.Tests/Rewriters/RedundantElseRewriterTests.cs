@@ -62,8 +62,7 @@ public sealed class RedundantElseRewriterTests
                 SemanticModelProvider.ForSingleTree(
                     afterInvert))
                 .Visit(
-                    afterInvert
-                        .GetRoot());
+                    afterInvert.GetRoot());
 
         var beforeRedundantElse
             = syntaxNode.SyntaxTree;
@@ -72,8 +71,7 @@ public sealed class RedundantElseRewriterTests
             SemanticModelProvider.ForSingleTree(
                 beforeRedundantElse))
             .Visit(
-                beforeRedundantElse
-                    .GetRoot())
+                beforeRedundantElse.GetRoot())
             .ToFullString();
     }
 
@@ -506,8 +504,7 @@ public sealed class RedundantElseRewriterTests
         return new RedundantElseRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 

@@ -47,7 +47,8 @@ public sealed class StringPieceRecutRuleTests
         Assert.Equal(
             FormatStatus.Changed,
             (await FormatAsync(
-                file)).Status);
+                file))
+                .Status);
 
         var formatted
             = await File.ReadAllTextAsync(
@@ -72,7 +73,8 @@ public sealed class StringPieceRecutRuleTests
         Assert.Equal(
             FormatStatus.NoChange,
             (await FormatAsync(
-                file)).Status);
+                file))
+                .Status);
     }
 
     [Fact]

@@ -103,8 +103,7 @@ public class CorpusTests
             = await FormatAllAsync(
                 files);
 
-        stopwatch
-            .Stop();
+        stopwatch.Stop();
 
         var passRate
             = (double)corpusResult.Passed / files.Count;
@@ -503,8 +502,7 @@ public class CorpusTests
                 .StandardOutput
                 .ReadToEnd();
 
-        process
-            .WaitForExit();
+        process.WaitForExit();
 
         return process.ExitCode == 0
             ? standardOutput

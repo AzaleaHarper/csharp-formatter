@@ -16,14 +16,11 @@ public class Dog
 {
     public override string Describe()
     {
-        return base
-            .Describe();
+        return base.Describe();
     }
 
     public string Speak()
     {
-        return Greet()
-            + base
-                .Describe();
+        return Greet() + base.Describe();
     }
 }

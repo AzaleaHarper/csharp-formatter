@@ -204,8 +204,7 @@ public sealed class TreeOriginTests
 
         Assert.Contains(
             "Renamed",
-            restored
-                .ToFullString());
+            restored.ToFullString());
 
         Assert.True(
             restored
@@ -252,8 +251,7 @@ public sealed class TreeOriginTests
         SyntaxTree origin)
         => (CompilationUnitSyntax)new MethodRenamer()
             .Visit(
-                origin
-                    .GetRoot());
+                origin.GetRoot());
 
     [Fact]
     public void Restore_Returns_The_Same_Root_When_It_Is_Already_In_The_Origin()
@@ -264,8 +262,7 @@ public sealed class TreeOriginTests
                     LanguageVersion.CSharp13));
 
         var root
-            = origin
-                .GetRoot();
+            = origin.GetRoot();
 
         Assert.Same(
             root,
@@ -286,8 +283,7 @@ public sealed class TreeOriginTests
                     LanguageVersion.CSharp13));
 
         var root
-            = origin
-                .GetCompilationUnitRoot();
+            = origin.GetCompilationUnitRoot();
 
         var identifier
             = root

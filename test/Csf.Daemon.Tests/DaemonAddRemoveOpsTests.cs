@@ -144,8 +144,7 @@ public class DaemonAddRemoveOpsTests
         GC.SuppressFinalize(
             this);
 
-        await _cancellationTokenSource
-            .CancelAsync();
+        await _cancellationTokenSource.CancelAsync();
 
         if (_serverTask is not null)
         {
@@ -163,11 +162,9 @@ public class DaemonAddRemoveOpsTests
             }
         }
 
-        _daemonServer
-            ?.Dispose();
+        _daemonServer?.Dispose();
 
-        _workspaceSessionPool
-            ?.Dispose();
+        _workspaceSessionPool?.Dispose();
 
         try
         {
@@ -305,7 +302,8 @@ public class DaemonAddRemoveOpsTests
         Assert.NotNull(
             _workspaceSessionPool
                 .GetSessionForTesting(
-                    workspaceA)?.LastLoadedAtOrNull);
+                    workspaceA)
+                ?.LastLoadedAtOrNull);
 
         var daemonResponse
             = await SendReloadAsync(
@@ -326,7 +324,8 @@ public class DaemonAddRemoveOpsTests
         Assert.Null(
             _workspaceSessionPool
                 .GetSessionForTesting(
-                    workspaceA)?.LastLoadedAtOrNull);
+                    workspaceA)
+                ?.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -539,12 +538,14 @@ public class DaemonAddRemoveOpsTests
         var loadedAtBBefore
             = pool
                 .GetSessionForTesting(
-                    workspaceB)?.LastLoadedAtOrNull;
+                    workspaceB)
+                ?.LastLoadedAtOrNull;
 
         Assert.NotNull(
             pool
                 .GetSessionForTesting(
-                    workspaceA)?.LastLoadedAtOrNull);
+                    workspaceA)
+                ?.LastLoadedAtOrNull);
 
         Assert.NotNull(
             loadedAtBBefore);
@@ -563,14 +564,16 @@ public class DaemonAddRemoveOpsTests
         Assert.Null(
             pool
                 .GetSessionForTesting(
-                    workspaceA)?.LastLoadedAtOrNull);
+                    workspaceA)
+                ?.LastLoadedAtOrNull);
 
         // workspaceB was untouched → LastLoadedAtOrNull preserved exactly.
         Assert.Equal(
             loadedAtBBefore,
             pool
                 .GetSessionForTesting(
-                    workspaceB)?.LastLoadedAtOrNull);
+                    workspaceB)
+                ?.LastLoadedAtOrNull);
     }
 
     private string MakeWorkspace(
@@ -635,8 +638,7 @@ public class DaemonAddRemoveOpsTests
                         WorkspaceRoot: Path.GetFullPath(
                             workspaceRoot));
                 },
-                sessionInfo: () => workspaceSessionPool
-                    .Snapshot(),
+                sessionInfo: () => workspaceSessionPool.Snapshot(),
                 sessionInvalidate: workspaceSessionPool.InvalidateAll,
                 sessionInvalidateOne: workspaceSessionPool.Invalidate,
                 sessionList: () => workspaceSessionPool

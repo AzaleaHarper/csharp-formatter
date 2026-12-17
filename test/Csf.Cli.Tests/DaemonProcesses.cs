@@ -20,8 +20,7 @@ internal static class DaemonProcesses
                     = Process.GetProcessById(
                         pid);
 
-                process
-                    .Kill();
+                process.Kill();
             }
             catch (ArgumentException)
             {

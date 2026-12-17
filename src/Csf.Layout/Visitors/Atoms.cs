@@ -103,11 +103,57 @@ internal static class Atoms
             _ => false,
         };
 
-    // The receiver of a single link: a name, `this`, `base`, `field` or a type, an index on
-    // one of those included (`grid[row].Length`: the index is glued to its receiver, spec § 3
-    // exception 3); not a link itself, so `o.Id` is an atom and `o.Owner.Id` a chain of two.
-    // A dotted name that resolves to a type or a namespace (`System.Console`) is one name
-    // (spec § 4).
+    // The one link after `?.` that makes the access an atom: a member (`o?.Ok`), an
+    // element (`o?[0]`, `o?.Items[i]`) with atom indexes, or a call with an empty argument
+    // list (`o?.Reset()`), as after `.`.
+    private static bool IsAtomConditionalTail(
+        ExpressionSyntax whenNotNull)
+        => whenNotNull switch
+        {
+            MemberBindingExpressionSyntax => true,
+            ElementBindingExpressionSyntax elementBinding => EveryIndexIsAnAtom(
+                elementBinding.ArgumentList),
+            ElementAccessExpressionSyntax
+            {
+                Expression: MemberBindingExpressionSyntax,
+                ArgumentList: var indexes,
+            } => EveryIndexIsAnAtom(
+                indexes),
+            InvocationExpressionSyntax
+            {
+                Expression: MemberBindingExpressionSyntax,
+                ArgumentList.Arguments.Count: 0,
+            } => true,
+            _ => false,
+        };
+
+    // `nameof(x)` and its kin are operators, not calls; a call with an empty argument list
+    // has nothing that could break, so on a bare name (`Reset()`), a type (`Guid.NewGuid()`)
+    // or any other head (`o.Reset()`, `base.Sound()`) it is an atom, where `Make(1).Reset()`
+    // and `this.Items.Clear()` are chains (spec § 3, § 4).
+    private static bool IsAtomCall(
+        InvocationExpressionSyntax invocation)
+        => InvocationVisitor.IsCompileTimeOperator(
+            invocation)
+        || invocation
+            .ArgumentList
+            .Arguments
+            .Count
+            == 0
+            && invocation.Expression switch
+            {
+                IdentifierNameSyntax or GenericNameSyntax => true,
+                MemberAccessExpressionSyntax memberAccess => IsHead(
+                    memberAccess.Expression),
+                _ => false,
+            };
+
+    // The receiver of a single link: a name, `this`, `base`, `field`, a type or an
+    // argument-free call on a bare name (`Make()`), an index on one of those included
+    // (`grid[row].Length`: the index is glued to its receiver, spec § 3 exception 3); not a
+    // link itself, so `o.Id` and `o.Reset()` are atoms and `o.Owner.Id` and
+    // `this.Items.Clear()` chains of two. A dotted name that resolves to a type or a
+    // namespace (`System.Console`) is one name (spec § 4).
     private static bool IsHead(
         ExpressionSyntax receiver)
         => receiver switch
@@ -126,47 +172,13 @@ internal static class Atoms
                 elementAccess.Expression)
                 && EveryIndexIsAnAtom(
                     elementAccess.ArgumentList),
+            InvocationExpressionSyntax
+            {
+                Expression: IdentifierNameSyntax or GenericNameSyntax,
+                ArgumentList.Arguments.Count: 0,
+            } => true,
             _ => false,
         };
-
-    // The one link after `?.` that makes the access an atom: a member (`o?.Ok`) or an
-    // element (`o?[0]`, `o?.Items[i]`) with atom indexes; a call, even argument-free, breaks
-    // as `o.Reset()` does.
-    private static bool IsAtomConditionalTail(
-        ExpressionSyntax whenNotNull)
-        => whenNotNull switch
-        {
-            MemberBindingExpressionSyntax => true,
-            ElementBindingExpressionSyntax elementBinding => EveryIndexIsAnAtom(
-                elementBinding.ArgumentList),
-            ElementAccessExpressionSyntax
-            {
-                Expression: MemberBindingExpressionSyntax,
-                ArgumentList: var indexes,
-            } => EveryIndexIsAnAtom(
-                indexes),
-            _ => false,
-        };
-
-    // `nameof(x)` and its kin are operators, not calls; a call with an empty argument list
-    // on a bare name (`Reset()`) or a type (`Guid.NewGuid()`) has nothing that could break,
-    // where `o.Reset()` is a one-link chain with an argument list and breaks (spec § 4).
-    private static bool IsAtomCall(
-        InvocationExpressionSyntax invocation)
-        => InvocationVisitor.IsCompileTimeOperator(
-            invocation)
-        || invocation
-            .ArgumentList
-            .Arguments
-            .Count
-            == 0
-            && invocation.Expression switch
-            {
-                IdentifierNameSyntax or GenericNameSyntax => true,
-                MemberAccessExpressionSyntax memberAccess => IsTypeOrNamespace(
-                    memberAccess.Expression),
-                _ => false,
-            };
 
     private static bool IsTypeOrNamespace(
         ExpressionSyntax receiver)

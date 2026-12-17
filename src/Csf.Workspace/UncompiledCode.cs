@@ -100,8 +100,7 @@ internal static class UncompiledCode
             = new();
 
         var treeList
-            = trees
-                .ToList();
+            = trees.ToList();
 
         foreach (var fileTrees in treeList
             .GroupBy(
@@ -113,8 +112,7 @@ internal static class UncompiledCode
                     : (object)tree))
         {
             ReadFile(
-                fileTrees
-                    .ToList(),
+                fileTrees.ToList(),
                 references);
         }
 
@@ -261,8 +259,7 @@ internal static class UncompiledCode
         SyntaxTree tree)
     {
         var root
-            = tree
-                .GetRoot();
+            = tree.GetRoot();
 
         if (!root.ContainsDirectives)
         {
@@ -376,7 +373,8 @@ internal sealed class UncompiledReferences
         IMethodSymbol method)
         => method
             .ExplicitInterfaceImplementations
-            .FirstOrDefault()?.Name
+            .FirstOrDefault()
+            ?.Name
         ?? method.Name;
 
     // `{ a, b }` and `[a, b]` call Add with no token naming it.
@@ -469,8 +467,7 @@ internal sealed class UncompiledReferences
                     .Kind()
                 : SyntaxKind.None;
 
-            switch (tokens[index]
-                .Kind())
+            switch (tokens[index].Kind())
             {
                 case SyntaxKind.IdentifierToken
                     when !IsQualifier(
@@ -598,8 +595,7 @@ internal sealed class UncompiledReferences
             next < tokens.Length;
             next++)
         {
-            switch (tokens[next]
-                .Kind())
+            switch (tokens[next].Kind())
             {
                 case SyntaxKind.OpenParenToken:
                 {
@@ -657,8 +653,7 @@ internal sealed class UncompiledReferences
             next < tokens.Length;
             next++)
         {
-            switch (tokens[next]
-                .Kind())
+            switch (tokens[next].Kind())
             {
                 case SyntaxKind.IdentifierToken:
                 {
@@ -710,8 +705,7 @@ internal sealed class UncompiledReferences
                 default:
                 {
                     if (!SyntaxFacts.IsPredefinedType(
-                        tokens[next]
-                            .Kind()))
+                        tokens[next].Kind()))
                     {
                         return null;
                     }

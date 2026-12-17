@@ -500,7 +500,10 @@ public sealed class PerLinkChainChopTests
         "var d\n            = Environment.SpecialFolder.UserProfile;")]
     [InlineData(
         "Current?.Clear();",
-        "Current\n            ?.Clear();")]
+        "Current?.Clear();")]
+    [InlineData(
+        "Current?.Clear(1);",
+        "Current\n            ?.Clear(\n                1);")]
     public void The_Layout_Is_The_Same_With_And_Without_A_Model(
         string statement,
         string expected)

@@ -38,8 +38,7 @@ public sealed class WhitespaceNormalizerTests
                                 index) => (
                                 Path: path,
                                 Line: index + 1,
-                                Text: line
-                                    .Trim())))
+                                Text: line.Trim())))
                 .Where(
                     static line => !line
                         .Text

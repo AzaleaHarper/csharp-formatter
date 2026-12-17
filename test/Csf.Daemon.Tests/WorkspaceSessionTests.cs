@@ -47,8 +47,7 @@ public class WorkspaceSessionTests
         var before
             = DateTimeOffset.UtcNow;
 
-        workspaceSession
-            .Snapshot();
+        workspaceSession.Snapshot();
 
         var after
             = DateTimeOffset.UtcNow;
@@ -84,8 +83,7 @@ public class WorkspaceSessionTests
                 _tempDir);
 
         var workspaceSnapshot
-            = workspaceSession
-                .Snapshot();
+            = workspaceSession.Snapshot();
 
         Assert.Equal(
             1,
@@ -106,11 +104,9 @@ public class WorkspaceSessionTests
             = new(
                 _tempDir);
 
-        workspaceSession
-            .Snapshot();
+        workspaceSession.Snapshot();
 
-        workspaceSession
-            .Snapshot();
+        workspaceSession.Snapshot();
 
         Assert.Equal(
             1,

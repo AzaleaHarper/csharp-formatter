@@ -60,8 +60,7 @@ public sealed class DaemonDepartedClientTests
                     _,
                     _) =>
                 {
-                    runEntered
-                        .SetResult();
+                    runEntered.SetResult();
 
                     await clientGone.Task;
 
@@ -95,8 +94,7 @@ public sealed class DaemonDepartedClientTests
                         Budget);
             }
 
-            clientGone
-                .SetResult();
+            clientGone.SetResult();
 
             await WaitUntilAsync(
                 () => server.ConnectionsEnded == 1);
@@ -127,8 +125,7 @@ public sealed class DaemonDepartedClientTests
         }
         finally
         {
-            await stop
-                .CancelAsync();
+            await stop.CancelAsync();
 
             await serving
                 .WaitAsync(

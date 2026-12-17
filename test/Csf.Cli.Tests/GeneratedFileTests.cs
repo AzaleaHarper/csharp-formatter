@@ -87,7 +87,8 @@ public sealed class GeneratedFileTests
         Assert.Equal(
             FormatStatus.NoChange,
             (await FormatAsync(
-                hand)).Status);
+                hand))
+                .Status);
 
         Assert.Equal(
             Unformatted,
@@ -98,12 +99,14 @@ public sealed class GeneratedFileTests
         Assert.Equal(
             FormatStatus.Changed,
             (await FormatAsync(
-                model)).Status);
+                model))
+                .Status);
 
         Assert.Equal(
             FormatStatus.Changed,
             (await FormatAsync(
-                control)).Status);
+                control))
+                .Status);
     }
 
     private static async Task<FormatResult> FormatAsync(

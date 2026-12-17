@@ -41,8 +41,7 @@ internal sealed class ReachabilityGraph
             VisitNeighbours(
                 frontier,
                 live,
-                frontier
-                    .Dequeue());
+                frontier.Dequeue());
         }
 
         return live;

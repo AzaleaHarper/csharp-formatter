@@ -44,7 +44,8 @@ internal sealed class WholeSetReorderPlan
     public int[]? PermutationFor(
         ISymbol symbol)
         => ReorderFor(
-            symbol)?.Permutation;
+            symbol)
+            ?.Permutation;
 
     public int[]? PermutationForFamilyKey(
         string familyKey)

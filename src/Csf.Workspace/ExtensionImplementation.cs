@@ -27,8 +27,7 @@ internal static class ExtensionImplementation
             .Where(
                 type => type.IsExtension)
             .SelectMany(
-                extensionBlock => extensionBlock
-                    .GetMembers())
+                extensionBlock => extensionBlock.GetMembers())
             .SelectMany(
                 MethodsOf)
             .FirstOrDefault(

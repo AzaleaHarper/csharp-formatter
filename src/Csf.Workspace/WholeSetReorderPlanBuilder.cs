@@ -98,8 +98,7 @@ internal static class WholeSetReorderPlanBuilder
         var namesFingerprint
             = planCache is null
             ? null
-            : candidateNames
-                .Fingerprint();
+            : candidateNames.Fingerprint();
 
         // A cached plan was gated under the candidate names of its own run. Under other names
         // (a candidate declared or removed since) the gate's pre-filter and its cross-
@@ -149,8 +148,7 @@ internal static class WholeSetReorderPlanBuilder
             .Concat(
                 variantPlanners))
         {
-            planner
-                .PrewarmCandidateSignatures();
+            planner.PrewarmCandidateSignatures();
         }
 
         var perCompilationPlans
@@ -306,8 +304,7 @@ internal static class WholeSetReorderPlanBuilder
                 projectCompilation.Compilation,
                 isGenerated);
 
-        reorderPlanner
-            .CollectCandidates();
+        reorderPlanner.CollectCandidates();
 
         return reorderPlanner;
     }
@@ -500,8 +497,7 @@ internal static class WholeSetReorderPlanBuilder
                 compilation,
                 isGenerated);
 
-        planner
-            .CollectCandidates();
+        planner.CollectCandidates();
 
         ReorderCandidateNames candidateNames
             = new();
@@ -520,8 +516,7 @@ internal static class WholeSetReorderPlanBuilder
 
         foreach (var variantPlanner in variantPlanners)
         {
-            variantPlanner
-                .PrewarmCandidateSignatures();
+            variantPlanner.PrewarmCandidateSignatures();
         }
 
         ReorderPlan[] perCompilationPlans =
@@ -577,8 +572,7 @@ internal static class WholeSetReorderPlanBuilder
             Parallel.ForEach(
                 variantPlanners,
                 collectOptions,
-                planner => planner
-                    .CollectCandidates());
+                planner => planner.CollectCandidates());
         }
 
         return variantPlanners;
@@ -637,8 +631,7 @@ internal static class WholeSetReorderPlanBuilder
 
         var aliasTargets
             = UncompiledCode.AliasTargets(
-                trees
-                    .ToList());
+                trees.ToList());
 
         foreach (var code in unreached)
         {

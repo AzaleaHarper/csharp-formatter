@@ -200,8 +200,7 @@ public sealed class GeneratedSourceTreesTests
 
             // No duplicate-definition diagnostic — the generated type is declared once.
             Assert.DoesNotContain(
-                cSharpCompilation
-                    .GetDiagnostics(),
+                cSharpCompilation.GetDiagnostics(),
                 diagnostic => diagnostic.Id is "CS0101" or "CS0111");
         }
         finally

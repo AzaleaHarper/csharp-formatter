@@ -9,7 +9,9 @@ namespace Csf.Layout.Visitors;
 /// Lays out a member-access chain (spec § 4): a link whose receiver is a value starts a
 /// line of its own, one level in from the receiver; a link whose receiver is a type or a
 /// namespace stays on its receiver's line, as <see cref="ReceiverClassifier"/> decides. A
-/// single link with no argument list is an atom (spec § 3) and never leaves its receiver.
+/// single link that makes an atom with its receiver (<c>o.Id</c>, <c>o.Reset()</c>, spec
+/// § 3) never leaves it; a single member link on a receiver with parts leaves it only when
+/// the receiver breaks (<c>Make(</c> / <c>    1)</c> / <c>    .Id</c>).
 /// </summary>
 /// <remarks>
 /// <see cref="InvocationVisitor"/> and <see cref="MemberAccessVisitor"/> both route
@@ -69,10 +71,10 @@ internal static class ChainChop
                 = inner;
         }
 
-        // A single link with no argument list is an atom (spec § 3), whatever its receiver.
         if (segments.Count == 0
             || segments.Count == 1
-                && segments[0].ArgumentList is null)
+                && Atoms.IsAtom(
+                    root))
         {
             return null;
         }
@@ -91,14 +93,27 @@ internal static class ChainChop
             return null;
         }
 
-        segments
-            .Reverse();
-
         // The receiver is built only once the chain is known to chop: the caller's inline
         // form builds it itself otherwise.
+        var receiver
+            = ExpressionVisitor.Build(
+                expressionSyntax);
+
+        // A single member link on a receiver with parts (`Make(1).Id`, `(a + b).Id`) is no
+        // atom, yet it leaves the receiver only when the receiver itself breaks: a link on a
+        // one-line receiver has no line of its own to start (spec § 4).
+        if (segments.Count == 1
+            && segments[0].ArgumentList is null
+            && !DocShape.IsMultiLine(
+                receiver))
+        {
+            return null;
+        }
+
+        segments.Reverse();
+
         return new ChainLayout(
-            ExpressionVisitor.Build(
-                expressionSyntax),
+            receiver,
             segments);
     }
 
@@ -227,8 +242,7 @@ internal static class ChainChop
                 core,
                 expression),
             TrailingComment: CommentVisitor.BuildTrailing(
-                expression
-                    .GetLastToken()));
+                expression.GetLastToken()));
     }
 
     // A segment is text, so the block comments after its dot (`./* why */ Name`) must be
@@ -284,8 +298,7 @@ internal static class ChainChop
             }
         }
 
-        docList
-            .Reverse();
+        docList.Reverse();
 
         return new DocConcat(
             docList);

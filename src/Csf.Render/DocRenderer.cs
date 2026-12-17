@@ -629,7 +629,8 @@ public sealed class DocRenderer
 
         var tailColumn
             = IndentStringFor(
-                renderState.CurrentIndentLevel + docBreakBeforeTail.Levels).Length;
+                renderState.CurrentIndentLevel + docBreakBeforeTail.Levels)
+                .Length;
 
         if (FitsFirstLineFrom(
             tailColumn,
@@ -1152,8 +1153,7 @@ public sealed class DocRenderer
         }
 
         var characters
-            = source
-                .ToCharArray();
+            = source.ToCharArray();
 
         foreach (var position in verbatimNewlines)
         {
@@ -1196,8 +1196,7 @@ public sealed class DocRenderer
         }
 
         var span
-            = source
-                .AsSpan();
+            = source.AsSpan();
 
         List<(int Start, int Length, bool IsDirective)> lines
             = new();
@@ -1269,8 +1268,7 @@ public sealed class DocRenderer
             }
         }
 
-        return stringBuilder
-            .ToString();
+        return stringBuilder.ToString();
     }
 
     private static bool StartsDirective(
@@ -1359,8 +1357,7 @@ public sealed class DocRenderer
                     character);
         }
 
-        return stringBuilder
-            .ToString();
+        return stringBuilder.ToString();
     }
 
     private static string StripTrailingSpacesPerLine(
@@ -1377,8 +1374,7 @@ public sealed class DocRenderer
         }
 
         var span
-            = source
-                .AsSpan();
+            = source.AsSpan();
 
         System.Text.StringBuilder stringBuilder
             = new(
@@ -1423,8 +1419,7 @@ public sealed class DocRenderer
                 = i + 1;
         }
 
-        return stringBuilder
-            .ToString();
+        return stringBuilder.ToString();
     }
 
     private string[] BuildInitialIndentCache()

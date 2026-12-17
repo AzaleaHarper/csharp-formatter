@@ -39,8 +39,7 @@ public class Grid
                 .Id;
 
         var f
-            = _arr[0]
-                .ToString();
+            = _arr[0].ToString();
 
         var g
             = _rows[i][j];
@@ -55,8 +54,7 @@ public class Grid
             = _arr[^1];
 
         var n
-            = dict[key]
-                .ToString();
+            = dict[key].ToString();
 
         var p
             = o

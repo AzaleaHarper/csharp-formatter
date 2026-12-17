@@ -20,8 +20,7 @@ internal sealed class DaemonRunStreamWriter(
     public override void Write(
         char value)
         => Send(
-            value
-                .ToString());
+            value.ToString());
 
     public override void Write(
         char[] buffer,
@@ -66,8 +65,7 @@ internal sealed class DaemonRunStreamWriter(
             return;
         }
 
-        start
-            .Signal();
+        start.Signal();
 
         responses
             .TryWrite(

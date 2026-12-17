@@ -55,8 +55,7 @@ public static class FormatBuildIdentity
         {
             incrementalHash
                 .AppendData(
-                    moduleVersionId
-                        .ToByteArray());
+                    moduleVersionId.ToByteArray());
         }
 
         return new Guid(

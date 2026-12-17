@@ -51,8 +51,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Contains(
             "no files found",
@@ -74,8 +73,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.True(
             run.ExitCode == 3,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Contains(
             "Path not found: Missing.cs",
@@ -93,8 +91,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.True(
             run.ExitCode == 3,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Contains(
             "Unknown option: --bogus",
@@ -126,8 +123,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.True(
             drift.ExitCode == 1,
-            drift
-                .ToString());
+            drift.ToString());
 
         Assert.Equal(
             UnformattedSource,
@@ -142,8 +138,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.True(
             format.ExitCode == 0,
-            format
-                .ToString());
+            format.ToString());
 
         Assert.NotEqual(
             UnformattedSource,
@@ -159,8 +154,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.True(
             clean.ExitCode == 0,
-            clean
-                .ToString());
+            clean.ToString());
 
         Assert.Empty(
             DaemonProcesses.WithRuntimeDirectory(
@@ -187,8 +181,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Contains(
             "USAGE:",
@@ -208,8 +201,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         // The build names itself 0.0.1 or, in a clone, 0.0.1+<commit>; either way one line
         // on stdout and nothing on stderr.

@@ -32,8 +32,7 @@ public class Account
                 = string.IsNullOrWhiteSpace(
                     value)
                 ? null
-                : value
-                    .Trim();
+                : value.Trim();
     }
 
     public string Label
@@ -53,8 +52,7 @@ public class Account
         get;
         set
             => field
-                = value
-                    ?.Trim()
+                = value?.Trim()
                 ?? throw new ArgumentNullException(
                     nameof(value));
     }

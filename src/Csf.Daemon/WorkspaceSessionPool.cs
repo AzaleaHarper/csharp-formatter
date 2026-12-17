@@ -132,8 +132,7 @@ public sealed class WorkspaceSessionPool
                 }
 
                 existingEntry.LastAcquiredAt
-                    = _timeProvider
-                        .GetUtcNow();
+                    = _timeProvider.GetUtcNow();
 
                 existingEntry.LeaseCount++;
 
@@ -174,8 +173,7 @@ public sealed class WorkspaceSessionPool
                 };
 
             entry.LastAcquiredAt
-                = _timeProvider
-                    .GetUtcNow();
+                = _timeProvider.GetUtcNow();
 
             entry.LeaseCount++;
 
@@ -326,8 +324,7 @@ public sealed class WorkspaceSessionPool
     public void Dispose()
     {
         // Outside the lock: a sweep running on the timer's thread takes the lock itself.
-        _idleSweepTimer
-            ?.Dispose();
+        _idleSweepTimer?.Dispose();
 
         lock (_lock)
         {
@@ -346,11 +343,9 @@ public sealed class WorkspaceSessionPool
                     .Dispose();
             }
 
-            _sessions
-                .Clear();
+            _sessions.Clear();
 
-            _lruOrder
-                .Clear();
+            _lruOrder.Clear();
         }
     }
 
@@ -385,8 +380,7 @@ public sealed class WorkspaceSessionPool
     {
         lock (_lock)
         {
-            return _lruOrder
-                .ToList();
+            return _lruOrder.ToList();
         }
     }
 
@@ -758,9 +752,7 @@ public sealed class WorkspaceSessionPool
         }
 
         var dateTimeOffset
-            = _timeProvider
-                .GetUtcNow()
-            - _sessionIdle;
+            = _timeProvider.GetUtcNow() - _sessionIdle;
 
         List<EvictionEvent> pendingEvents
             = new();

@@ -51,8 +51,7 @@ public sealed class StandardInputProcessTests
 
         Assert.True(
             run.ExitCode == 2,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Equal(
             "",
@@ -77,8 +76,7 @@ public sealed class StandardInputProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Equal(
             "",
@@ -98,8 +96,7 @@ public sealed class StandardInputProcessTests
 
         Assert.True(
             run.ExitCode == 1,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Equal(
             "",
@@ -123,8 +120,7 @@ public sealed class StandardInputProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Equal(
             FormattedSource,
@@ -143,8 +139,7 @@ public sealed class StandardInputProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Equal(
             FormattedSource,
@@ -179,8 +174,7 @@ public sealed class StandardInputProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Equal(
             FormattedSource,

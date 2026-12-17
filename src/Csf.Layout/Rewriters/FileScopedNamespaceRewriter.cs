@@ -96,6 +96,5 @@ public sealed class FileScopedNamespaceRewriter
             .WithUsings(
                 source.Usings)
             .WithLeadingTrivia(
-                source
-                    .GetLeadingTrivia());
+                source.GetLeadingTrivia());
 }

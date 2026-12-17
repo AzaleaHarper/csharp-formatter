@@ -72,8 +72,7 @@ public sealed class CommandLineSessionIdleCompositionTests
                 TimeSpan.FromMilliseconds(
                     300));
 
-        workspaceSessionPool
-            .SweepIdleNow();
+        workspaceSessionPool.SweepIdleNow();
 
         workspaceSessionPool
             .Acquire(
@@ -82,8 +81,7 @@ public sealed class CommandLineSessionIdleCompositionTests
             .Dispose();
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             1,

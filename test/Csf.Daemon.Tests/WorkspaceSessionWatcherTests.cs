@@ -55,8 +55,7 @@ public sealed class WorkspaceSessionWatcherTests
         GC.SuppressFinalize(
             this);
 
-        _session
-            .Dispose();
+        _session.Dispose();
 
         if (Directory.Exists(
             _tempDir))
@@ -76,8 +75,7 @@ public sealed class WorkspaceSessionWatcherTests
         // .cs would storm the session reload against those very writes. The session
         // therefore stays loaded; per-request single-file re-binding (ForSingleTree)
         // already picks up any sibling's new content.
-        _session
-            .Snapshot();
+        _session.Snapshot();
 
         await WaitForLoadedAsync();
 
@@ -109,8 +107,7 @@ public sealed class WorkspaceSessionWatcherTests
         // narrowed, not deafened.
         WriteSeveralCsFiles();
 
-        _session
-            .Snapshot();
+        _session.Snapshot();
 
         await WaitForLoadedAsync();
 
@@ -129,8 +126,7 @@ public sealed class WorkspaceSessionWatcherTests
             _session.LastLoadedAtOrNull);
 
         // The decisive probe: re-Snapshot and confirm it served the cache (no reload).
-        _session
-            .Snapshot();
+        _session.Snapshot();
 
         Assert.Equal(
             1,
@@ -150,8 +146,7 @@ public sealed class WorkspaceSessionWatcherTests
             observedCsprojInvalidation,
             """A .csproj write in the storm harness did not invalidate — the watcher must still react to project edits even though it ignores the .cs write-storm.""");
 
-        _session
-            .Snapshot();
+        _session.Snapshot();
 
         Assert.Equal(
             2,
@@ -179,8 +174,7 @@ public sealed class WorkspaceSessionWatcherTests
         // The watcher must NOT fire on extensions outside the tracked set
         // (.csproj, .editorconfig — .cs is deliberately excluded, see #181). A
         // README.md write should leave the session loaded.
-        _session
-            .Snapshot();
+        _session.Snapshot();
 
         await WaitForLoadedAsync();
 
@@ -207,8 +201,7 @@ public sealed class WorkspaceSessionWatcherTests
         // so the next request must reload. Sibling to the .editorconfig case; together
         // they pin that narrowing IsWatchedExtension to drop .cs did NOT also drop the
         // two workspace-shaping extensions.
-        _session
-            .Snapshot();
+        _session.Snapshot();
 
         await WaitForLoadedAsync();
 
@@ -229,8 +222,7 @@ public sealed class WorkspaceSessionWatcherTests
     [Fact]
     public async Task Watcher_Invalidates_On_New_EditorConfig()
     {
-        _session
-            .Snapshot();
+        _session.Snapshot();
 
         await WaitForLoadedAsync();
 

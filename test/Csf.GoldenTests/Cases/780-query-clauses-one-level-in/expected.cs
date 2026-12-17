@@ -17,15 +17,13 @@ public class Queries
         return Materialize(
             from o in orders
                 join l in lines on o.Id equals l.OrderId into ls
-                where ls
-                    .Any()
+                where ls.Any()
                 select o);
     }
 
     private static IEnumerable<Order> Materialize(
         IEnumerable<Order> source)
-        => source
-            .ToList();
+        => source.ToList();
 
     public IEnumerable<Order> Callback(
         IEnumerable<Order> orders,
@@ -55,9 +53,9 @@ public class Queries
     {
         return from o in orders
             select o.Name into name
-                where name.Length > 3
-                orderby name
-                select name;
+            where name.Length > 3
+            orderby name
+            select name;
     }
 
     public IEnumerable<object> Declaration(
@@ -100,8 +98,7 @@ public class Queries
     {
         return from o in orders
             group o by o.Kind into g
-                select g
-                    .Count();
+            select g.Count();
     }
 
     public IEnumerable<int> TypedRange(

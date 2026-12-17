@@ -34,8 +34,7 @@ public sealed class NamedPipeTransportUnitTests
             = new(
                 pipeName))
         {
-            namedPipeDaemonListener
-                .Start();
+            namedPipeDaemonListener.Start();
 
             var accept
                 = namedPipeDaemonListener
@@ -71,8 +70,7 @@ public sealed class NamedPipeTransportUnitTests
             = new(
                 pipeName);
 
-        namedPipeDaemonListener
-            .Start();
+        namedPipeDaemonListener.Start();
 
         await using var client
             = await new NamedPipeDaemonConnector(
@@ -111,8 +109,7 @@ public sealed class NamedPipeTransportUnitTests
             = new(
                 pipeName);
 
-        namedPipeDaemonListener
-            .Start();
+        namedPipeDaemonListener.Start();
 
         NamedPipeDaemonConnector namedPipeDaemonConnector
             = new(
@@ -138,11 +135,9 @@ public sealed class NamedPipeTransportUnitTests
 
         // The first request finishes before the loop's next AcceptAsync, as a handler
         // that answers at once does.
-        await firstServer
-            .DisposeAsync();
+        await firstServer.DisposeAsync();
 
-        await firstClient
-            .DisposeAsync();
+        await firstClient.DisposeAsync();
 
         await using var secondServer
             = await namedPipeDaemonListener
@@ -172,8 +167,7 @@ public sealed class NamedPipeTransportUnitTests
                     42,
                 });
 
-        await client
-            .FlushAsync();
+        await client.FlushAsync();
 
         Assert.Equal(
             1,
@@ -192,8 +186,7 @@ public sealed class NamedPipeTransportUnitTests
                     7,
                 });
 
-        await server
-            .FlushAsync();
+        await server.FlushAsync();
 
         Assert.Equal(
             1,

@@ -113,6 +113,34 @@ public class BinaryExpressionVisitorTests
 
     [Theory]
     [InlineData(
+        "o == new Order { Id = 1 }",
+        "o == new Order\n{\n    Id = 1\n}")]
+    [InlineData(
+        "a + new Order { Id = 1 }",
+        "a + new Order\n{\n    Id = 1\n}")]
+    [InlineData(
+        "o.Tags == [1, 2]",
+        "o.Tags == [\n    1,\n    2\n]")]
+    [InlineData(
+        "a ?? b switch { 1 => 2, _ => 3 }",
+        "a ?? b switch\n{\n    1 => 2,\n    _ => 3\n}")]
+    [InlineData(
+        "o == new Order(1, 2) { Id = 1 }",
+        "o\n    == new Order(\n        1,\n        2)\n    {\n        Id = 1\n    }")]
+    public void An_Operand_That_Opens_A_Block_Keeps_The_Pair_On_One_Line(
+        string expression,
+        string expected)
+    {
+        // The block opens below the pair's line at that line's indent (spec § 3); an operand
+        // with parts before its block breaks the chain as any operand with parts does.
+        Assert.Equal(
+            expected,
+            Render(
+                expression));
+    }
+
+    [Theory]
+    [InlineData(
         "a + b > 0",
         "a + b\n    > 0")]
     [InlineData(

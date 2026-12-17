@@ -95,8 +95,7 @@ public static class ParameterReorder
                 = elements[index];
 
             var leading
-                = element
-                    .GetLeadingTrivia();
+                = element.GetLeadingTrivia();
 
             var indentStart
                 = leading.Count;
@@ -124,8 +123,7 @@ public static class ParameterReorder
             ];
 
             var trailing
-                = element
-                    .GetTrailingTrivia();
+                = element.GetTrailingTrivia();
 
             List<SyntaxTrivia> comments =
             [
@@ -387,14 +385,12 @@ public static class ParameterReorder
         SeparatedSyntaxList<T> elements)
         where T : SyntaxNode
     {
-        foreach (var item in elements
-            .GetWithSeparators())
+        foreach (var item in elements.GetWithSeparators())
         {
             foreach (var trivia in item
                 .GetLeadingTrivia()
                 .Concat(
-                    item
-                        .GetTrailingTrivia()))
+                    item.GetTrailingTrivia()))
             {
                 if (IsEndOfLine(
                     trivia))
@@ -686,7 +682,8 @@ public static class ParameterReorder
         }
 
         return FamilyRootOf(
-            iMethodSymbol).AssociatedSymbol as IPropertySymbol
+            iMethodSymbol)
+            .AssociatedSymbol as IPropertySymbol
             ?? canonicalIndexer;
     }
 

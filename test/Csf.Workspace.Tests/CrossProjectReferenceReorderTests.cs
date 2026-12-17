@@ -103,7 +103,8 @@ public sealed class CrossProjectReferenceReorderTests
                     {
                         public static readonly Func<int, string, string> Area = new Base().Area;
                     }
-                    """).FamilyKeys);
+                    """)
+                .FamilyKeys);
     }
 
     [Fact]
@@ -154,8 +155,7 @@ public sealed class CrossProjectReferenceReorderTests
                     [])
                     .References
                     .Append(
-                        libCompilation
-                            .ToMetadataReference()),
+                        libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 

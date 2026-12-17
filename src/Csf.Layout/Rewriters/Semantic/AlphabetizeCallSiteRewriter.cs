@@ -365,19 +365,15 @@ public sealed class AlphabetizeCallSiteRewriter
         }
 
         var first
-            = items[0]
-                .GetFirstToken();
+            = items[0].GetFirstToken();
 
         var last
-            = items[^1]
-                .GetLastToken();
+            = items[^1].GetLastToken();
 
         for (
             var token = first;
             ;
-            token
-                = token
-                    .GetNextToken())
+            token = token.GetNextToken())
         {
             if (token
                 .LeadingTrivia
@@ -426,18 +422,14 @@ public sealed class AlphabetizeCallSiteRewriter
         }
 
         for (
-            var token
-                = last
-                    .GetNextToken();
+            var token = last.GetNextToken();
             token.RawKind != 0
                 && lines
                     .GetLineFromPosition(
                         token.SpanStart)
                     .LineNumber
                     == lastLine;
-            token
-                = token
-                    .GetNextToken())
+            token = token.GetNextToken())
         {
             if (token
                 .LeadingTrivia
@@ -490,8 +482,7 @@ public sealed class AlphabetizeCallSiteRewriter
                 .DeclaringSyntaxReferences
                 .All(
                     reference => IsAutoPropertyDeclaration(
-                        reference
-                            .GetSyntax())),
+                        reference.GetSyntax())),
             _ => false,
         };
 
@@ -550,8 +541,7 @@ public sealed class AlphabetizeCallSiteRewriter
         where T : SyntaxNode
     {
         var syntaxNodeOrTokenList
-            = elements
-                .GetWithSeparators();
+            = elements.GetWithSeparators();
 
         List<SyntaxNodeOrToken> rebuilt
             = new(

@@ -388,8 +388,7 @@ public sealed class SwitchToExpressionRewriterTests
         return new SwitchToExpressionRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 

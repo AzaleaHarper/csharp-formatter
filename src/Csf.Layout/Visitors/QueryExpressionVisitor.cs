@@ -7,11 +7,12 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds the Doc IR for a query expression csf keeps (spec § 12 rewrites the simple ones
-/// into method calls): <c>from</c> stays on the line the query starts on, every later clause
-/// starts a line of its own one level in, and an <c>into</c> continuation's clauses sit one
-/// level in from the <c>group</c> or <c>select</c> line that carries the <c>into</c>. Each
-/// clause value goes through <see cref="ExpressionVisitor.Build(ExpressionSyntax)"/>, so a
-/// call, a chain or an initializer inside a clause lays out as it does anywhere (spec § 3).
+/// into method calls): <c>from</c> stays on the line the query starts on and every later
+/// clause starts a line of its own one level in, an <c>into</c> continuation's clauses at
+/// that same level after the <c>group</c> or <c>select</c> line that carries the
+/// <c>into</c>. Each clause value goes through
+/// <see cref="ExpressionVisitor.Build(ExpressionSyntax)"/>, so a call, a chain or an
+/// initializer inside a clause lays out as it does anywhere (spec § 3).
 /// </summary>
 internal static class QueryExpressionVisitor
 {
@@ -200,10 +201,8 @@ internal static class QueryExpressionVisitor
 
             docList
                 .Add(
-                    new DocIndent(
-                        1,
-                        BuildBody(
-                            continuation.Body)));
+                    BuildBody(
+                        continuation.Body));
         }
 
         return new DocConcat(
@@ -285,11 +284,9 @@ internal static class QueryExpressionVisitor
         TypeSyntax? type,
         SyntaxToken identifier)
         => type is null
-        ? identifier
-            .IdentifierText()
+        ? identifier.IdentifierText()
         : $"{NormalizedText.FlatText(
-            type)} {identifier
-            .IdentifierText()}";
+            type)} {identifier.IdentifierText()}";
 
     // The first key on the clause's line, every later one on a line of its own one level
     // in: the clause is a construct of several parts (spec § 3).

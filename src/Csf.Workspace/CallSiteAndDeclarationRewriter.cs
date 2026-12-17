@@ -259,12 +259,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         var syntaxTriviaList
-            = argument
-                .GetLeadingTrivia();
+            = argument.GetLeadingTrivia();
 
         var attributeArgumentSyntax
-            = argument
-                .WithLeadingTrivia();
+            = argument.WithLeadingTrivia();
 
         var nameColonSyntax
             = SyntaxFactory.NameColon(
@@ -805,17 +803,14 @@ internal sealed class CallSiteAndDeclarationRewriter
             slotted[slot]
                 = parameters[oldIndex]
                     .WithLeadingTrivia(
-                        parameters[slot]
-                            .GetLeadingTrivia())
+                        parameters[slot].GetLeadingTrivia())
                     .WithTrailingTrivia(
-                        parameters[slot]
-                            .GetTrailingTrivia());
+                        parameters[slot].GetTrailingTrivia());
         }
 
         return SyntaxFactory.SeparatedList(
             slotted,
-            parameters
-                .GetSeparators());
+            parameters.GetSeparators());
     }
 
     public override SyntaxNode? VisitObjectCreationExpression(
@@ -955,13 +950,11 @@ internal sealed class CallSiteAndDeclarationRewriter
                 plannedReorder.Permutation);
 
         var text
-            = writtenReordered
-                .ToFullString();
+            = writtenReordered.ToFullString();
 
         if (!string.Equals(
             text,
-            written
-                .ToFullString(),
+            written.ToFullString(),
             StringComparison.Ordinal))
         {
             Edits
@@ -992,8 +985,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                         element,
                         index) => element
                         .ReplaceToken(
-                            element
-                                .GetFirstToken(),
+                            element.GetFirstToken(),
                             element
                                 .GetFirstToken()
                                 .WithAdditionalAnnotations(
@@ -1002,8 +994,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                                         index
                                             .ToString(
                                                 CultureInfo.InvariantCulture))))),
-            written
-                .GetSeparators());
+            written.GetSeparators());
 
     private static List<MovedElement> MovedElements<T>(
         SeparatedSyntaxList<T> written,
@@ -1022,7 +1013,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                                 ElementAnchor)
                             .Single()
                             .Data!,
-                        CultureInfo.InvariantCulture)].Span,
+                        CultureInfo.InvariantCulture)]
+                        .Span,
                     anchor.SpanStart
                         - writtenReordered
                             .FullSpan
@@ -1126,12 +1118,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         var syntaxTriviaList
-            = argument
-                .GetLeadingTrivia();
+            = argument.GetLeadingTrivia();
 
         var argumentSyntax
-            = argument
-                .WithLeadingTrivia();
+            = argument.WithLeadingTrivia();
 
         var nameColonSyntax
             = SyntaxFactory.NameColon(
@@ -1176,8 +1166,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         where T : SyntaxNode
     {
         var syntaxNodeOrTokenList
-            = original
-                .GetWithSeparators();
+            = original.GetWithSeparators();
 
         List<SyntaxNodeOrToken> rebuilt
             = new(

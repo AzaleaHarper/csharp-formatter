@@ -85,8 +85,7 @@ public static class FileSetCompilation
                 references);
         }
 
-        return references
-            .ToImmutable();
+        return references.ToImmutable();
     }
 
     private static void AddReferenceIfReadable(

@@ -518,8 +518,7 @@ public sealed class CsfConfigResolver
                 '\n'))
         {
             var line
-                = rawLine
-                    .Trim();
+                = rawLine.Trim();
 
             if (line.Length == 0
                 || line[0] is '#'
@@ -557,8 +556,7 @@ public sealed class CsfConfigResolver
                 '\n'))
         {
             var line
-                = rawLine
-                    .Trim();
+                = rawLine.Trim();
 
             if (line.Length == 0
                 || line[0] is '#' or ';')

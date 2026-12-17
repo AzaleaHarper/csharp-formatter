@@ -334,8 +334,7 @@ internal static class UnusedMemberSafety
                     binary.Right,
                     model),
             PrefixUnaryExpressionSyntax prefixUnary => ExpressionShapes.IsPureUnaryOperator(
-                prefixUnary
-                    .Kind())
+                prefixUnary.Kind())
                 && IsSideEffectFree(
                     prefixUnary.Operand,
                     model),

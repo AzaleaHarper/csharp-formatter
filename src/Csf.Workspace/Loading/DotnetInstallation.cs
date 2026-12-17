@@ -195,7 +195,8 @@ internal static class DotnetInstallation
             return new FileInfo(
                 executable)
                 .ResolveLinkTarget(
-                    returnFinalTarget: true)?.FullName
+                    returnFinalTarget: true)
+                ?.FullName
                 ?? executable;
         }
         catch (IOException)

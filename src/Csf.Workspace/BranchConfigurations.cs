@@ -159,8 +159,7 @@ internal static class BranchConfigurations
             .DescendantTrivia(
                 descendIntoTrivia: true)
             .Select(
-                trivia => trivia
-                    .GetStructure())
+                trivia => trivia.GetStructure())
             .OfType<DirectiveTriviaSyntax>())
         {
             switch (directive)
@@ -195,8 +194,7 @@ internal static class BranchConfigurations
                     }
 
                     var elifChain
-                        = chains
-                            .Peek();
+                        = chains.Peek();
 
                     current
                         = new Branch(
@@ -225,8 +223,7 @@ internal static class BranchConfigurations
                     }
 
                     var elseChain
-                        = chains
-                            .Peek();
+                        = chains.Peek();
 
                     current
                         = new Branch(
@@ -340,8 +337,7 @@ internal static class BranchConfigurations
             .DescendantTrivia(
                 descendIntoTrivia: true)
             .Select(
-                trivia => trivia
-                    .GetStructure())
+                trivia => trivia.GetStructure())
             .OfType<DirectiveTriviaSyntax>())
         {
             ExpressionSyntax? condition
@@ -382,8 +378,7 @@ internal static class BranchConfigurations
             var (
                 conditions,
                 start)
-                = chains
-                    .Pop();
+                = chains.Pop();
 
             regions
                 .Add(
@@ -502,8 +497,7 @@ internal static class BranchConfigurations
                 ParenthesizedExpressionSyntax parenthesized => Holds(
                     parenthesized.Expression,
                     defined),
-                BinaryExpressionSyntax binary => binary
-                    .Kind() switch
+                BinaryExpressionSyntax binary => binary.Kind() switch
                 {
                     SyntaxKind.EqualsExpression => Holds(
                         binary.Left,

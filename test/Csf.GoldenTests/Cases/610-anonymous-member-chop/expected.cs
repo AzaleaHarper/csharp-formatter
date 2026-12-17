@@ -11,9 +11,7 @@ public class Bar
         return new
         {
             DisplayName
-                = f
-                    .GetName()
-                ?? f.Fallback,
+                = f.GetName() ?? f.Fallback,
             Simple = f.Fallback,
         };
     }

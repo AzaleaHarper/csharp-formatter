@@ -48,8 +48,7 @@ public sealed class ChangedFilesProcessTests
 
         Assert.True(
             run.ExitCode == 3,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Contains(
             "not in a git repository",
@@ -69,8 +68,7 @@ public sealed class ChangedFilesProcessTests
 
         Assert.True(
             run.ExitCode == 3,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.NotEqual(
             "",
@@ -103,8 +101,7 @@ public sealed class ChangedFilesProcessTests
 
         Assert.True(
             run.ExitCode == 1,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Equal(
             "would format: <copy>/B.cs\n",
@@ -113,8 +110,7 @@ public sealed class ChangedFilesProcessTests
 
     public void Dispose()
     {
-        _repository
-            .Dispose();
+        _repository.Dispose();
 
         Directory.Delete(
             _runtimeDirectory,
@@ -131,8 +127,7 @@ public sealed class ChangedFilesProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.Equal(
             "",
@@ -155,8 +150,7 @@ public sealed class ChangedFilesProcessTests
 
         Assert.True(
             run.ExitCode == 0,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.NotEqual(
             UnformattedSource,
@@ -213,8 +207,7 @@ public sealed class ChangedFilesProcessTests
 
         Assert.True(
             inHook.ExitCode == 1,
-            inHook
-                .ToString());
+            inHook.ToString());
 
         var outside
             = await RunAsync(
@@ -224,8 +217,7 @@ public sealed class ChangedFilesProcessTests
 
         Assert.True(
             outside.ExitCode == 0,
-            outside
-                .ToString());
+            outside.ToString());
     }
 
     private Task<CsfRun> RunAsync(

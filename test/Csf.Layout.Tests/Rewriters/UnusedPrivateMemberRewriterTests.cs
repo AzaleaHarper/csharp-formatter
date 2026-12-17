@@ -345,8 +345,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             },
             workspaceFullySound: true)
             .Visit(
-                syntaxTree
-                    .GetRoot())!
+                syntaxTree.GetRoot())!
             .ToFullString();
     }
 
@@ -1613,8 +1612,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             semanticModel,
             workspaceFullySound: true)
             .Visit(
-                declaringTree
-                    .GetRoot())!
+                declaringTree.GetRoot())!
             .ToFullString();
     }
 
@@ -1834,8 +1832,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             semanticModel,
             workspaceFullySound: true)
             .Visit(
-                syntaxTree
-                    .GetRoot())!
+                syntaxTree.GetRoot())!
             .ToFullString();
     }
 
@@ -1897,8 +1894,7 @@ public sealed class UnusedPrivateMemberRewriterTests
                 },
                 workspaceFullySound: true)
                 .Visit(
-                    syntaxTree
-                        .GetRoot())!
+                    syntaxTree.GetRoot())!
                 .ToFullString();
 
         Assert.DoesNotContain(
@@ -1945,8 +1941,7 @@ public sealed class UnusedPrivateMemberRewriterTests
                 },
                 workspaceFullySound: true)
                 .Visit(
-                    syntaxTree
-                        .GetRoot())!
+                    syntaxTree.GetRoot())!
                 .ToFullString();
 
         Assert.DoesNotContain(

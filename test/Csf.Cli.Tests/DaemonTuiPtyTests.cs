@@ -120,8 +120,7 @@ public sealed class DaemonTuiPtyTests
                 process.ExitCode);
 
             var capturedOutput
-                = stringBuilder
-                    .ToString();
+                = stringBuilder.ToString();
 
             Assert.Contains(
                 workspaceDir,
@@ -202,8 +201,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.DoesNotContain(
                 "add-workspace",
-                stringBuilder
-                    .ToString());
+                stringBuilder.ToString());
         }
         finally
         {
@@ -274,8 +272,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.DoesNotContain(
                 "add-workspace",
-                stringBuilder
-                    .ToString());
+                stringBuilder.ToString());
         }
         finally
         {
@@ -347,8 +344,7 @@ public sealed class DaemonTuiPtyTests
                 process.ExitCode);
 
             var capturedOutput
-                = stringBuilder
-                    .ToString();
+                = stringBuilder.ToString();
 
             Assert.DoesNotContain(
                 "InvalidOperationException",
@@ -439,8 +435,7 @@ public sealed class DaemonTuiPtyTests
 
             Assert.Contains(
                 "add-workspace",
-                stringBuilder
-                    .ToString());
+                stringBuilder.ToString());
         }
         finally
         {
@@ -763,8 +758,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
                 process.ExitCode);
 
             var capturedOutput
-                = stringBuilder
-                    .ToString();
+                = stringBuilder.ToString();
 
             Assert.DoesNotContain(
                 "Unhandled exception",
@@ -891,8 +885,7 @@ public sealed class DaemonTuiDisconnectionPtyTests
             // Force-kill the daemon. The TUI's poll loop ticks every ~1s; the
             // next tick after the daemon dies will set Disconnected = true and
             // re-render the header as "DISCONNECTED, retrying…".
-            _daemonFixture
-                .KillDaemon();
+            _daemonFixture.KillDaemon();
 
             await PtyTuiTestHelpers.WaitForOutputAsync(
                 expectedSubstring: "DISCONNECTED",
@@ -1287,8 +1280,7 @@ internal static class PtyTuiTestHelpers
                     StringSplitOptions.RemoveEmptyEntries))
             {
                 if (!int.TryParse(
-                    pidLine
-                        .Trim(),
+                    pidLine.Trim(),
                     out var pid))
                 {
                     continue;

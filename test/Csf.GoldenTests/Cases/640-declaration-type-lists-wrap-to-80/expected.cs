@@ -23,8 +23,7 @@ public sealed partial class LibraryRecordReportConsumerWorker<
 {
     public void Run()
     {
-        services
-            .AddSingleton<ILibraryRecordReportConsumerServiceLogger<LibraryRecord, LibraryRecordReport, Entity>>();
+        services.AddSingleton<ILibraryRecordReportConsumerServiceLogger<LibraryRecord, LibraryRecordReport, Entity>>();
 
         var options
             = Arg.Any<Action<IMappingOperationOptions<object, List<PublicShelfSupplierCurrency>>>>();

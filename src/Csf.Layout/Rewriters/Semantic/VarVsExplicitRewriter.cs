@@ -199,8 +199,7 @@ public sealed class VarVsExplicitRewriter
     // explicit `Span<T>` target keeps it safe.
     private static bool IsTargetTypedInitializer(
         ExpressionSyntax initializer)
-        => initializer
-            .Kind() is SyntaxKind.CollectionExpression
+        => initializer.Kind() is SyntaxKind.CollectionExpression
         or SyntaxKind.DefaultLiteralExpression
         or SyntaxKind.ImplicitObjectCreationExpression
         or SyntaxKind.ImplicitStackAllocArrayCreationExpression
@@ -215,9 +214,7 @@ public sealed class VarVsExplicitRewriter
             Identifier(
                 "var")
                 .WithLeadingTrivia(
-                    existingType
-                        .GetLeadingTrivia())
+                    existingType.GetLeadingTrivia())
                 .WithTrailingTrivia(
-                    existingType
-                        .GetTrailingTrivia()));
+                    existingType.GetTrailingTrivia()));
 }

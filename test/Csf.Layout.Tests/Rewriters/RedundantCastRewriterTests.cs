@@ -32,8 +32,7 @@ public sealed class RedundantCastRewriterTests
                 path: "C.cs");
 
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)syntaxTree
-                .GetRoot();
+            = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         // Primary AND extra models both bound to the SAME original tree (as AllModelsForTree
         // produces at parse time). The extra is a SEPARATE compilation referencing the same
@@ -219,8 +218,7 @@ public sealed class RedundantCastRewriterTests
         return new RedundantCastRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -280,8 +278,7 @@ public sealed class RedundantCastRewriterTests
             },
             referencesAreApproximate)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -329,8 +326,7 @@ public sealed class RedundantCastRewriterTests
                     semanticModel,
                 })
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(

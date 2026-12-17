@@ -127,8 +127,7 @@ internal static class CollectionExpressionVisitor
             = collection.Elements;
 
         var hasTrailingComma
-            = elements
-                .HasTrailingComma();
+            = elements.HasTrailingComma();
 
         List<Doc> docList
             = new(

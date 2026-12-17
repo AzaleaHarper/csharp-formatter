@@ -113,8 +113,7 @@ public static class Check
 
     public static string Name(
         int item)
-        => item
-            .ToString();
+        => item.ToString();
 
     public static int Pick(
         int a,

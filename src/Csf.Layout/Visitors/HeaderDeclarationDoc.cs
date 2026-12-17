@@ -98,7 +98,8 @@ internal static class HeaderDeclarationDoc
                 declaration
                     .Variables
                     .Last()
-                    .Initializer?.Value is { } lastValue
+                    .Initializer
+                    ?.Value is { } lastValue
                     ? CommentVisitor.OwnedTrailingCommentOfText(
                         lastValue)
                     : DocEmpty.Instance,

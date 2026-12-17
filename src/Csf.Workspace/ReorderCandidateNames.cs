@@ -287,8 +287,7 @@ internal sealed class ReorderCandidateNames
             "byMethod",
             text);
 
-        return text
-            .ToString();
+        return text.ToString();
     }
 
     private static void AppendKeyed(
@@ -341,7 +340,8 @@ internal sealed class ReorderCandidateNames
         => method.IsStatic
         && method
             .Parameters
-            .LastOrDefault()?.Type is INamedTypeSymbol
+            .LastOrDefault()
+            ?.Type is INamedTypeSymbol
         {
             Name: "ReadOnlySpan",
             Arity: 1,

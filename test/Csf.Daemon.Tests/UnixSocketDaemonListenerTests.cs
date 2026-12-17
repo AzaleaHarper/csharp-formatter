@@ -23,8 +23,7 @@ public sealed class UnixSocketDaemonListenerTests
             = new(
                 SocketPath);
 
-        first
-            .Start();
+        first.Start();
 
         using UnixSocketDaemonListener second
             = new(
@@ -39,8 +38,7 @@ public sealed class UnixSocketDaemonListenerTests
             exception.Endpoint);
 
         // The loser's disposal must not unlink the winner's socket either.
-        second
-            .Dispose();
+        second.Dispose();
 
         Assert.True(
             File.Exists(
@@ -73,15 +71,13 @@ public sealed class UnixSocketDaemonListenerTests
             = new(
                 SocketPath);
 
-        listener
-            .Start();
+        listener.Start();
 
         Assert.True(
             UnixSocketDaemonListener.SomeoneAnswers(
                 SocketPath));
 
-        listener
-            .Dispose();
+        listener.Dispose();
 
         Assert.False(
             File.Exists(

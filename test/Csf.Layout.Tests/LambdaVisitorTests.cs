@@ -225,19 +225,19 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void A_One_Link_Call_Body_Chops_As_A_Value_Chain_Does()
+    public void A_One_Link_Call_Body_With_An_Argument_Chops_As_A_Value_Chain_Does()
     {
-        // `x => x.ToList()` — a one-link call on a value receiver chops as a chain does.
-        var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x => x.ToList()""");
+        // `x => x.Add(1)` — a one-link call with an argument chops as a chain does (spec
+        // § 4); `x => x.ToList()` is an atom and stays (spec § 3).
+        Assert.Equal(
+            "x => x\n    .Add(\n        1)",
+            Render(
+                "x => x.Add(1)"));
 
         Assert.Equal(
-            "x => x\n    .ToList()",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+            "x => x.ToList()",
+            Render(
+                "x => x.ToList()"));
     }
 
     [Fact]
@@ -256,6 +256,19 @@ public class LambdaVisitorTests
             "(\n    int a, // first\n    int b) =>\n{\n    return a + b;\n}",
             Render(
                 "(int a, // first\n int b) => { return a + b; }"));
+
+    [Theory]
+    [InlineData("(int x) => x")]
+    [InlineData("(ref int x) => x")]
+    [InlineData("(int x = 1) => x")]
+    [InlineData("([A] int x) => x")]
+    [InlineData("async (Task x) => await x")]
+    public void A_Single_Typed_Parameter_Is_One_Part_And_Stays_On_The_Line(
+        string lambda)
+        => Assert.Equal(
+            lambda,
+            Render(
+                lambda));
 
     // In a flat interpolation hole an inline lambda keeps its one-line text, however long: a
     // break there would split the string the hole sits in.
@@ -400,11 +413,11 @@ public class LambdaVisitorTests
     // or an attribute's string; the cut there broke the lambda and the file was refused.
     [Theory]
     [InlineData(
-        "(string separator = \" => \") => separator",
-        "(\n    string separator = \" => \") => separator")]
+        "(string separator = \" => \", int count) => separator",
+        "(\n    string separator = \" => \",\n    int count) => separator")]
     [InlineData(
-        "[Description(\"a => b\")] (int x) => x",
-        "[Description(\"a => b\")] (\n    int x) => x")]
+        "[Description(\"a => b\")] (int x, int y) => x",
+        "[Description(\"a => b\")] (\n    int x,\n    int y) => x")]
     public void The_Header_Ends_At_The_Lambdas_Own_Arrow(
         string lambda,
         string expected)

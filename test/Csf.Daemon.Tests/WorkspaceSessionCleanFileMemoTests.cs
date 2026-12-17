@@ -129,8 +129,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
 
     public void Dispose()
     {
-        _session
-            .Dispose();
+        _session.Dispose();
 
         Directory.Delete(
             _root,

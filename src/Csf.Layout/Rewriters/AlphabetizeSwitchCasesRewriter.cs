@@ -37,14 +37,13 @@ public sealed class AlphabetizeSwitchCasesRewriter
         => arms.Count >= 2
         && arms
             .All(
-                arm => arm.WhenClause is null
-                    && arm.Pattern switch
-                    {
-                        ConstantPatternSyntax constantPattern => IsOrderIndependent(
-                            constantPattern.Expression),
-                        DiscardPatternSyntax => true,
-                        _ => false,
-                    });
+                arm => arm.WhenClause is null && arm.Pattern switch
+                {
+                    ConstantPatternSyntax constantPattern => IsOrderIndependent(
+                        constantPattern.Expression),
+                    DiscardPatternSyntax => true,
+                    _ => false,
+                });
 
     private static SeparatedSyntaxList<SwitchExpressionArmSyntax> SortArms(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
@@ -63,8 +62,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
         // Separators keep their slots so their trivia stays in place; only the arm
         // nodes move.
         var syntaxNodeOrTokenList
-            = arms
-                .GetWithSeparators();
+            = arms.GetWithSeparators();
 
         List<SyntaxNodeOrToken> rebuilt
             = new(

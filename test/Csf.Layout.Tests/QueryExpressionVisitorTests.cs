@@ -9,8 +9,7 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="QueryExpressionVisitor"/>: a query csf keeps puts <c>from</c> on
 /// its first line and every later clause on a line of its own one level in, an <c>into</c>
-/// continuation one level in from the line that carries it, clause values laid out as
-/// anywhere (spec § 3).
+/// continuation's clauses at that same level, clause values laid out as anywhere (spec § 3).
 /// </summary>
 public class QueryExpressionVisitorTests
 {
@@ -47,23 +46,24 @@ public class QueryExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Select_Into_Continuation_Steps_The_Same_Way()
+    public void A_Select_Into_Continuation_Stays_At_The_Clauses_Level()
     {
         Assert.Equal(
-            "from o in orders\n    select o.Id into id\n        where id > 0\n        select id",
+            "from o in orders\n    select o.Id into id\n    where id > 0\n    select id",
             Render(
                 "from o in orders select o.Id into id where id > 0 select id"));
     }
 
     [Fact]
-    public void An_Into_Continuation_Steps_One_Level_From_Its_Line()
+    public void An_Into_Continuations_Clause_Value_Breaks_From_Its_Clause_Line()
     {
-        // `g.Any()` is a one-link chain with an argument list and breaks as it would
-        // anywhere (spec § 4), one level past the clause's line.
+        // `g.Any()` is an atom (spec § 3); `g.Any(x => x.Ok)` is a one-link chain with an
+        // argument and breaks as it would anywhere (spec § 4), one level past the clause's
+        // line, the clause itself at the level of the clauses before `into`.
         Assert.Equal(
-            "from o in orders\n    group o by o.Kind into g\n        where g\n            .Any()\n        select g.Key",
+            "from o in orders\n    group o by o.Kind into g\n    where g.Any()\n    where g\n        .Any(\n            x => x.Ok)\n    select g.Key",
             Render(
-                "from o in orders group o by o.Kind into g where g.Any() select g.Key"));
+                "from o in orders group o by o.Kind into g where g.Any() where g.Any(x => x.Ok) select g.Key"));
     }
 
     [Theory]

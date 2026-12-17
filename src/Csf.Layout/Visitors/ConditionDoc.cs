@@ -52,7 +52,8 @@ internal static class ConditionDoc
 
     // A construct whose first line ends in an opener that an Allman block follows: the block
     // sits at the first line's indent. Seen through the first operand of an operator chain
-    // or a ternary's condition, whose first line it shares.
+    // or a ternary's condition, whose first line it shares, and through either operand of a
+    // pair, which is one line (spec § 3).
     private static bool OpensABlockOnItsFirstLine(
         ExpressionSyntax expression)
         => expression switch
@@ -102,7 +103,11 @@ internal static class ConditionDoc
                     type)
                 => true,
             BinaryExpressionSyntax binary => OpensABlockOnItsFirstLine(
-                binary.Left),
+                binary.Left)
+                || Pairs.IsPair(
+                    binary)
+                    && OpensABlockOnItsFirstLine(
+                        binary.Right),
             ConditionalExpressionSyntax ternary => OpensABlockOnItsFirstLine(
                 ternary.Condition),
             AssignmentExpressionSyntax assignment => OpensABlockOnItsFirstLine(

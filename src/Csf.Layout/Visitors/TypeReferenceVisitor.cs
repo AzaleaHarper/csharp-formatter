@@ -146,7 +146,6 @@ internal static class TypeReferenceVisitor
                     ']');
         }
 
-        return stringBuilder
-            .ToString();
+        return stringBuilder.ToString();
     }
 }

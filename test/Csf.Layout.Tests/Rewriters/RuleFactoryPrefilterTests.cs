@@ -131,8 +131,7 @@ public sealed class RuleFactoryPrefilterTests
 
         semanticRewriterPipeline
             .Run(
-                (CompilationUnitSyntax)syntaxTree
-                    .GetRoot(),
+                (CompilationUnitSyntax)syntaxTree.GetRoot(),
                 out _);
     }
 

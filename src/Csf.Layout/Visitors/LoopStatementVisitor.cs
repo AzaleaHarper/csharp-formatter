@@ -189,8 +189,7 @@ internal static class LoopStatementVisitor
                         ClauseTextWithComments(
                             items)),
                     CommentVisitor.OwnedTrailingCommentOfText(
-                        items
-                            .Last()),
+                        items.Last()),
                 ]);
         }
 
@@ -258,8 +257,7 @@ internal static class LoopStatementVisitor
             }
         }
 
-        foreach (var separator in items
-            .GetSeparators())
+        foreach (var separator in items.GetSeparators())
         {
             if (CommentVisitor.HasLeadingCommentOrDirective(
                 separator)
@@ -280,8 +278,7 @@ internal static class LoopStatementVisitor
         SeparatedSyntaxList<ExpressionSyntax> items)
     {
         var last
-            = items
-                .Last();
+            = items.Last();
 
         var asArguments
             = SyntaxFactory.ArgumentList(
@@ -289,12 +286,10 @@ internal static class LoopStatementVisitor
                     items
                         .GetWithSeparators()
                         .Select(
-                            nodeOrToken => nodeOrToken
-                                .AsNode() is ExpressionSyntax item
+                            nodeOrToken => nodeOrToken.AsNode() is ExpressionSyntax item
                                 ? SyntaxFactory.Argument(
                                     item == last
-                                        ? item
-                                            .WithoutTrailingTrivia()
+                                        ? item.WithoutTrailingTrivia()
                                         : item)
                                 : nodeOrToken)));
 

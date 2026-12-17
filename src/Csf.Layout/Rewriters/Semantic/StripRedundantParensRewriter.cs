@@ -91,8 +91,7 @@ public sealed class StripRedundantParensRewriter
         SyntaxNode rewrittenNode)
     {
         var text
-            = rewrittenNode
-                .ToFullString();
+            = rewrittenNode.ToFullString();
 
         SyntaxNode? reparsedNode
             = rewrittenNode switch
@@ -144,12 +143,10 @@ public sealed class StripRedundantParensRewriter
         }
 
         var expectedChildren
-            = expected
-                .ChildNodesAndTokens();
+            = expected.ChildNodesAndTokens();
 
         var reparsedChildren
-            = reparsed
-                .ChildNodesAndTokens();
+            = reparsed.ChildNodesAndTokens();
 
         if (expectedChildren.Count != reparsedChildren.Count)
         {
@@ -313,13 +310,11 @@ public sealed class StripRedundantParensRewriter
 
         var innerPrecedence
             = BinaryPrecedence(
-                innerBinary
-                    .Kind());
+                innerBinary.Kind());
 
         var parentPrecedence
             = BinaryPrecedence(
-                parentBinary
-                    .Kind());
+                parentBinary.Kind());
 
         return innerPrecedence > parentPrecedence;
     }
@@ -359,8 +354,7 @@ public sealed class StripRedundantParensRewriter
             = rewritten.Expression;
 
         var leadingTrivia
-            = rewritten
-                .GetLeadingTrivia();
+            = rewritten.GetLeadingTrivia();
 
         var previousToken
             = original
@@ -370,8 +364,7 @@ public sealed class StripRedundantParensRewriter
         if (NeedsSeparatingSpace(
             left: previousToken,
             leftTrailing: previousToken.TrailingTrivia,
-            right: expressionSyntax
-                .GetFirstToken(),
+            right: expressionSyntax.GetFirstToken(),
             rightLeading: leadingTrivia))
         {
             leadingTrivia
@@ -380,8 +373,7 @@ public sealed class StripRedundantParensRewriter
         }
 
         var trailingTrivia
-            = rewritten
-                .GetTrailingTrivia();
+            = rewritten.GetTrailingTrivia();
 
         var nextToken
             = original
@@ -389,8 +381,7 @@ public sealed class StripRedundantParensRewriter
                 .GetNextToken();
 
         if (NeedsSeparatingSpace(
-            left: expressionSyntax
-                .GetLastToken(),
+            left: expressionSyntax.GetLastToken(),
             leftTrailing: trailingTrivia,
             right: nextToken,
             rightLeading: nextToken.LeadingTrivia))

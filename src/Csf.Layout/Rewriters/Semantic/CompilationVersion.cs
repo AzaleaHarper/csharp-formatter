@@ -84,8 +84,7 @@ public static class CompilationVersion
         }
 
         var root
-            = tree
-                .GetRoot();
+            = tree.GetRoot();
 
         if (!root
             .FullSpan
@@ -150,8 +149,7 @@ public static class CompilationVersion
                 static (
                     version,
                     source) => CSharpSyntaxTree.ParseText(
-                    source
-                        .GetText(),
+                    source.GetText(),
                     ((CSharpParseOptions)source.Options)
                         .WithLanguageVersion(
                             version),

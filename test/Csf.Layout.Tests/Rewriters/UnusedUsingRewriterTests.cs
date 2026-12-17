@@ -273,8 +273,7 @@ public sealed class UnusedUsingRewriterTests
                 olderModel,
             })
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -359,8 +358,7 @@ public sealed class UnusedUsingRewriterTests
         return new UnusedUsingRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -405,8 +403,7 @@ public sealed class UnusedUsingRewriterTests
         return new UnusedUsingRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -431,8 +428,7 @@ public sealed class UnusedUsingRewriterTests
                     semanticModel,
                 })
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.DoesNotContain(

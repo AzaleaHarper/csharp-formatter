@@ -114,8 +114,7 @@ public sealed partial record AssetsFile(
             return folders;
         }
 
-        foreach (var folder in packageFolders
-            .EnumerateObject())
+        foreach (var folder in packageFolders.EnumerateObject())
         {
             folders
                 .Add(
@@ -140,8 +139,7 @@ public sealed partial record AssetsFile(
             return paths;
         }
 
-        foreach (var libraryProperty in libraries
-            .EnumerateObject())
+        foreach (var libraryProperty in libraries.EnumerateObject())
         {
             if (!libraryProperty
                 .Value
@@ -153,9 +151,7 @@ public sealed partial record AssetsFile(
             }
 
             paths[libraryProperty.Name]
-                = path
-                    .GetString()
-                ?? string.Empty;
+                = path.GetString() ?? string.Empty;
         }
 
         return paths;
@@ -177,8 +173,7 @@ public sealed partial record AssetsFile(
             return references;
         }
 
-        foreach (var targetProperty in targets
-            .EnumerateObject())
+        foreach (var targetProperty in targets.EnumerateObject())
         {
             TargetFramework targetFramework
                 = new(
@@ -202,8 +197,7 @@ public sealed partial record AssetsFile(
         JsonElement targetElement,
         TargetFramework targetFramework)
     {
-        foreach (var libraryProperty in targetElement
-            .EnumerateObject())
+        foreach (var libraryProperty in targetElement.EnumerateObject())
         {
             if (!IsPackageLibrary(
                 libraryProperty.Value))
@@ -265,8 +259,7 @@ public sealed partial record AssetsFile(
                 libraryPath,
                 packageFolders);
 
-        foreach (var compileProperty in compile
-            .EnumerateObject())
+        foreach (var compileProperty in compile.EnumerateObject())
         {
             if (IsPlaceholder(
                 compileProperty.Name))
@@ -372,8 +365,7 @@ public sealed partial record AssetsFile(
             return frameworkReferences;
         }
 
-        foreach (var frameworkProperty in frameworks
-            .EnumerateObject())
+        foreach (var frameworkProperty in frameworks.EnumerateObject())
         {
             TargetFramework targetFramework
                 = new(
@@ -388,8 +380,7 @@ public sealed partial record AssetsFile(
                 continue;
             }
 
-            foreach (var refProperty in refs
-                .EnumerateObject())
+            foreach (var refProperty in refs.EnumerateObject())
             {
                 frameworkReferences
                     .Add(
@@ -423,8 +414,7 @@ public sealed partial record AssetsFile(
             return null;
         }
 
-        return projectName
-            .GetString();
+        return projectName.GetString();
     }
 
     // Every `analyzers/dotnet/cs/*.dll` (or `analyzers/dotnet/roslyn4.x/cs/*.dll`) file the
@@ -445,8 +435,7 @@ public sealed partial record AssetsFile(
             return [];
         }
 
-        foreach (var library in libraries
-            .EnumerateObject())
+        foreach (var library in libraries.EnumerateObject())
         {
             if (!library
                 .Value
@@ -458,15 +447,12 @@ public sealed partial record AssetsFile(
                 continue;
             }
 
-            foreach (var file in files
-                .EnumerateArray())
+            foreach (var file in files.EnumerateArray())
             {
                 if (file.ValueKind == JsonValueKind.String
                     && AnalyzerDll()
                         .Match(
-                            file
-                                .GetString()
-                                ?? "") is
+                            file.GetString() ?? "") is
                     {
                         Success: true,
                     } match)
@@ -480,8 +466,7 @@ public sealed partial record AssetsFile(
             }
         }
 
-        return names
-            .ToList();
+        return names.ToList();
     }
 
     [GeneratedRegex(
@@ -504,17 +489,14 @@ public sealed partial record AssetsFile(
             return errors;
         }
 
-        foreach (var log in logs
-            .EnumerateArray())
+        foreach (var log in logs.EnumerateArray())
         {
             if (!log
                 .TryGetProperty(
                     "level",
                     out var level)
                 || level.ValueKind != JsonValueKind.String
-                || level
-                    .GetString()
-                    != "Error")
+                || level.GetString() != "Error")
             {
                 continue;
             }
@@ -559,8 +541,7 @@ public sealed partial record AssetsFile(
                 propertyName,
                 out var value)
         && value.ValueKind == JsonValueKind.String
-        ? value
-            .GetString()
+        ? value.GetString()
         : null;
 
     /// <summary>
