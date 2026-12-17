@@ -8,7 +8,7 @@ namespace Csf.Layout.Tests.Visitors;
 /// EVERY statement position from one operator — parity with compound if/while
 /// conditions — EXCEPT the small-lambda rule (one operator, operands at most one
 /// property deep, stays inline); <c>?.</c>-chains chop identically to
-/// <c>.</c>-chains (spec § 4.4), including the null-conditional assignment shape; and
+/// <c>.</c>-chains (spec § 4), including the null-conditional assignment shape; and
 /// <c>for</c>-header internal statements take their ordinary statement layout.
 /// </summary>
 public sealed class ChopAlwaysParityTests

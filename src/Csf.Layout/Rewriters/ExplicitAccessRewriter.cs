@@ -6,7 +6,7 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Adds the implicit access modifier explicitly to types (<c>internal</c>) and members
-/// (<c>private</c>). Spec § 4.6 row "Explicit access modifier".
+/// (<c>private</c>). Spec § 6 row "Explicit access modifier".
 /// Skip cases: interface members, enum members, static ctors / finalizers / operators
 /// (no access slot), explicit-interface implementations.
 /// </summary>

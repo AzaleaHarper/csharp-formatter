@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for the unary expression forms: prefix (<c>-x</c>, <c>!x</c>,
 /// <c>~x</c>, <c>++x</c>, <c>--x</c>, <c>^x</c>) and postfix (<c>x++</c>, <c>x--</c>,
-/// <c>x!</c> suppress-nullable). Spec § 4.9 — no space between operator and operand.
+/// <c>x!</c> suppress-nullable). Spec § 9 — no space between operator and operand.
 /// </summary>
 /// <remarks>Recurses into the operand via <see cref="ExpressionVisitor"/>.</remarks>
 internal static class UnaryExpressionVisitor

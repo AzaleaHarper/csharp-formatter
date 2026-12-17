@@ -6,7 +6,7 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Removes a redundant <c>else</c> (spec § 4.12): when an <c>if</c>'s
+/// Removes a redundant <c>else</c> (spec § 12): when an <c>if</c>'s
 /// then-branch <em>always</em> exits the current control flow — every path through it
 /// ends in <c>return</c> / <c>throw</c> / <c>break</c> / <c>continue</c> — the <c>else</c>
 /// can never be reached "around" the <c>if</c>, so its body is dedented to follow the

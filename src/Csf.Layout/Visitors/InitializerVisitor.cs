@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for an <see cref="InitializerExpressionSyntax"/> — the brace-
 /// delimited list that follows <c>new Type</c> in object/collection initializers
-/// or appears as <c>{ … }</c> inside an array/collection literal. Spec § 4.3
+/// or appears as <c>{ … }</c> inside an array/collection literal. Spec § 3
 /// (chop_always when ≥ 1 element; empty <c>{ }</c> stays inline).
 /// </summary>
 /// <remarks>
@@ -26,10 +26,10 @@ namespace Csf.Layout.Visitors;
 /// chop independently.
 ///
 /// <para>
-/// Spec § 4.6 line 147 calls for a trailing comma on every multi-element list
-/// (the "Add trailing comma" rewrite, spec § 4.6 line 231). That is a SYNTAX
-/// REWRITE — adding a comma changes the parsed tree and would fail the spec
-/// § 8 round-trip equivalence check — so <see cref="Rewriters.TrailingCommaRewriter"/>
+/// Spec § 6 calls for a trailing comma on every multi-element list
+/// (the "Add trailing comma" rewrite, spec § 12). That is a SYNTAX
+/// REWRITE — adding a comma changes the parsed tree and would fail the
+/// round-trip equivalence check — so <see cref="Rewriters.TrailingCommaRewriter"/>
 /// makes it before layout: every multi-element initializer reaches this visitor with
 /// the trailing comma already in the tree, and this visitor emits only the commas
 /// the tree holds.

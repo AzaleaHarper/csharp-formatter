@@ -4,7 +4,7 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Generated files are never formatted (spec § 4.15): a file the <c>generated_code</c>
+/// Generated files are never formatted (spec § 15): a file the <c>generated_code</c>
 /// editorconfig key, its name or its <c>&lt;auto-generated&gt;</c> header marks generated
 /// is left byte for byte, and the parameter reorder changes nothing it declares or
 /// reaches, so no other file changes for its sake.

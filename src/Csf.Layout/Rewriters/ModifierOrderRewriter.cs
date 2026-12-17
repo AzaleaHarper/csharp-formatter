@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Sorts member and type modifier lists into the canonical order from spec § 4.6:
+/// Sorts member and type modifier lists into the canonical order from spec § 6:
 /// public, internal, protected, private, virtual, extern, override, abstract, closed,
 /// new, static, async, sealed, unsafe, volatile, readonly, file, required. C# 15
 /// <c>closed</c> sits with <c>abstract</c>, which it implies.

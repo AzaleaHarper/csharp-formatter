@@ -9,7 +9,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Rewrites a string-concatenation chain — <c>"a" + x + "b"</c> — into the
-/// equivalent interpolated string — <c>$"a{x}b"</c> (spec § 4.12). Interpolation
+/// equivalent interpolated string — <c>$"a{x}b"</c> (spec § 12). Interpolation
 /// reads better than a run of <c>+</c> operators and is the canonical modern form.
 /// </summary>
 /// <remarks>
@@ -106,7 +106,7 @@ public sealed class ConcatToInterpolationRewriter
             = BuildInterpolatedString(
                 node);
 
-        // A merged string must fit on its line (spec § 4.12). FormatRunner excludes a merge
+        // A merged string must fit on its line (spec § 12). FormatRunner excludes a merge
         // whose line came out past the limit and formats the pass again, and the
         // concatenation then stays as written.
         var merged

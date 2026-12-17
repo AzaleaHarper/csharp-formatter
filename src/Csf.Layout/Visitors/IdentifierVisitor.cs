@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for an identifier name expression: a single <c>name</c> reference,
-/// optionally <c>@</c>-escaped or contextual (<c>var</c>, <c>nameof</c>). Spec § 4.2 —
+/// optionally <c>@</c>-escaped or contextual (<c>var</c>, <c>nameof</c>). Spec § 2 —
 /// identifiers reproduce the author's text exactly.
 /// </summary>
 /// <remarks>

@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds the Doc for the embedded body of a control-flow statement
-/// (<c>if</c>/<c>else</c>, a loop, <c>using</c>, <c>lock</c>/<c>fixed</c>). Spec § 4.5
+/// (<c>if</c>/<c>else</c>, a loop, <c>using</c>, <c>lock</c>/<c>fixed</c>). Spec § 5
 /// requires Allman braces, so <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>
 /// normally braces every bare body upstream and the body arrives as a
 /// <see cref="BlockSyntax"/>.

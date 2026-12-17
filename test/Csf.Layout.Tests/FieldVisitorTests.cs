@@ -9,8 +9,8 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="Visitors.FieldVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Covers <c>FieldDeclarationSyntax</c>
-/// and <c>EventFieldDeclarationSyntax</c> (spec § 4.6 — modifier order preserved in
-/// Plan 2). The blank-line rule from spec § 4.8 is exercised in
+/// and <c>EventFieldDeclarationSyntax</c> (spec § 6 — modifier order preserved in
+/// Plan 2). The blank-line rule from spec § 8 is exercised in
 /// <see cref="TypeVisitorBlankLineTests"/>.
 /// </summary>
 public class FieldVisitorTests

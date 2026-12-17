@@ -7,8 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="InvocationVisitor"/>. Spec § 4.3 (chop_always argument
-/// list) + § 4.4 (chain-chop with outdented dots when ≥ 2 chained calls).
+/// Tests for <see cref="InvocationVisitor"/>. Spec § 3 (chop_always argument
+/// list) + § 4 (chain-chop with outdented dots when ≥ 2 chained calls).
 /// Plan 2 / Task 17.
 /// </summary>
 public class InvocationVisitorTests
@@ -86,7 +86,7 @@ public class InvocationVisitorTests
                     """Repository.Find(userId, cancellationToken)""");
 
         // `Repository` is a type (upper-case identifier) — the `.Find` link stays
-        // inline; only the argument list chops, per spec § 4.3.
+        // inline; only the argument list chops, per spec § 3.
         Assert
             .Equal(
                 "Repository\n    .Find(\n        userId,\n        cancellationToken)",
@@ -176,7 +176,7 @@ public class InvocationVisitorTests
     [Fact]
     public void Two_Call_Chain_Chops_With_Dots_At_Flat_Plus_Four()
     {
-        // Spec § 4.4: 2+ chained calls trigger chain-chop. The receiver sits on
+        // Spec § 4: 2+ chained calls trigger chain-chop. The receiver sits on
         // its own line; each `.Method(...)` segment goes on a new line with the
         // dot at a flat one-level (+4) indent — every column a multiple of 4.
         var invocationExpressionSyntax

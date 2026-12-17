@@ -204,7 +204,7 @@ internal sealed class ReorderPlanner
         = new(
             SymbolEqualityComparer.Default);
 
-    // Which trees come from generated files (spec § 4.15); null tests by name and header
+    // Which trees come from generated files (spec § 15); null tests by name and header
     // alone (GeneratedCode), with no .editorconfig.
     private readonly Func<SyntaxTree, bool>? _isGenerated;
 
@@ -2049,7 +2049,7 @@ internal sealed class ReorderPlanner
         }
 
         // A file csf is switched off for (`// @csformat-skip`), that is generated (spec
-        // § 4.15) or that mixes line endings (the per-file pipeline leaves it unchanged) is
+        // § 15) or that mixes line endings (the per-file pipeline leaves it unchanged) is
         // never rewritten, so a reference in it that the rewriter would fix anywhere else
         // blocks too: nothing it declares or reaches may be reordered, or its declarations
         // would be left behind and its calls would bind to the wrong parameters. (Code that

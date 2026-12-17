@@ -92,7 +92,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// requirement.
 /// </para>
 /// <para>
-/// MULTI-TFM SAFETY (spec § 6) — CONSERVATIVE GATE, not a per-TFM fold. A multi-targeting
+/// MULTI-TFM SAFETY — CONSERVATIVE GATE, not a per-TFM fold. A multi-targeting
 /// project compiles the file under every TFM, and a private member is genuinely removable only
 /// when it is dead under EVERY one of those TFM compilations (a member referenced only by code
 /// active under one TFM — a helper called inside a sibling's <c>#if NET9_0</c> branch — is LIVE
@@ -156,7 +156,7 @@ internal sealed class UnusedPrivateMemberRewriter
     private readonly bool _hasDeadMemberCandidates;
 
     // The file's project is MULTI-TFM (its AllModelsForTree returned more than one model). True
-    // vetoes ALL removal in the file — the conservative multi-TFM gate (spec § 6): a per-TFM
+    // vetoes ALL removal in the file — the conservative multi-TFM gate: a per-TFM
     // removal fold is correct but its whole-compilation-cost-per-file is prohibitive at scale (see
     // the class remarks), so a multi-TFM file is left untouched (safe false-negative). False for a
     // single-TFM project / single-file mode, where the full removal runs exactly as before.
@@ -201,7 +201,7 @@ internal sealed class UnusedPrivateMemberRewriter
             workspaceFullySound) { }
 
     /// <summary>
-    /// Multi-TFM construction (spec § 6): <paramref name="models"/> element 0 is the primary bound
+    /// Multi-TFM construction: <paramref name="models"/> element 0 is the primary bound
     /// model (the one all removal logic uses); the remaining elements, if any, are this file's model
     /// in the project's other TFM compilations. They are NOT folded — a per-TFM removal fold is
     /// correct but its whole-compilation cost per file is prohibitive at scale (see the class
@@ -266,7 +266,7 @@ internal sealed class UnusedPrivateMemberRewriter
             return compilationUnit;
         }
 
-        // CONSERVATIVE MULTI-TFM GATE (spec § 6). A multi-TFM project removes NOTHING — folding this
+        // CONSERVATIVE MULTI-TFM GATE. A multi-TFM project removes NOTHING — folding this
         // rule's whole-compilation removal signals over every per-TFM model is prohibitive at scale
         // (the measured Newtonsoft.Json regression; see the class remarks). Returning the node
         // untouched skips the fixed-point driver entirely, so no per-file diagnostic / reachability

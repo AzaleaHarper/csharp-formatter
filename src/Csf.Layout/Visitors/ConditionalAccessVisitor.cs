@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a conditional-access expression: <c>receiver?.WhenNotNull</c>.
-/// Spec § 4.4 — <c>?.</c>-chains take the identical chop treatment as <c>.</c>-chains:
+/// Spec § 4 — <c>?.</c>-chains take the identical chop treatment as <c>.</c>-chains:
 /// one link per line, the operator at line start, four spaces past the receiver line.
 /// </summary>
 /// <remarks>
@@ -17,7 +17,7 @@ namespace Csf.Layout.Visitors;
 /// (<c>.Name</c>) or <see cref="ElementBindingExpressionSyntax"/> (<c>[i]</c>), with
 /// invocations / element accesses / <c>!</c> suppressions / further bindings layered
 /// on top — so <see cref="ChainChop"/>'s member-access spine walk never sees it and it
-/// shipped flat (spec § 4.4 promised the chop from day one; the first visitor
+/// shipped flat (spec § 4 promised the chop from day one; the first visitor
 /// rendered <c>WhenNotNull</c> as one normalized string, #303 ruling 2, 2026-08-27).
 /// <para>
 /// The chop decision mirrors <see cref="ReceiverClassifier"/>: the first link chops iff

@@ -5,9 +5,9 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.TryStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman everywhere —
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman everywhere —
 /// each <c>try</c>/<c>catch</c>/<c>finally</c> keyword on its own line, body in
-/// braces; same shape as <c>else</c>/<c>else if</c>), § 4.8 (blank line before block
+/// braces; same shape as <c>else</c>/<c>else if</c>), § 8 (blank line before block
 /// statements — covered cross-cuttingly in <c>BlockVisitor</c> tests, not here).
 /// </summary>
 public class TryStatementVisitorTests
@@ -89,7 +89,7 @@ public class TryStatementVisitorTests
     [Fact]
     public void Try_With_Single_Catch_Renders_Allman()
     {
-        // Spec § 4.5 Allman: `catch` is on its own line above its body brace; NOT
+        // Spec § 5 Allman: `catch` is on its own line above its body brace; NOT
         // K&R-style `} catch (T ex) {`.
         var source
             = """public class C { public void M() { try { A(); } catch (System.Exception ex) { B(); } } }""";

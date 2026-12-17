@@ -1617,7 +1617,7 @@ public static class ProjectLoader
         // that ships a same-name netstandard DLL. referencesAreApproximate is true when
         // the BCL came from the host-runtime TPA fallback (net11's annotated BCL standing in
         // for the TFM's real facade) — recorded on the ProjectCompilation so the nullable-
-        // sensitive removal rules gate conservatively (spec § 6).
+        // sensitive removal rules gate conservatively.
         var bclRefAssemblies
             = FrameworkReferences
                 .RefAssemblies(

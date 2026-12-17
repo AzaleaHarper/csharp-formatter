@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for an event declaration with explicit <c>add</c>/<c>remove</c>
-/// accessors (<see cref="EventDeclarationSyntax"/>). Spec § 4.5 / § 4.10: header on
+/// accessors (<see cref="EventDeclarationSyntax"/>). Spec § 5 / § 10: header on
 /// its own line, Allman accessor block. The simpler event-field shape
 /// (<see cref="EventFieldDeclarationSyntax"/>, <c>public event EventHandler X;</c>)
 /// is rendered by <see cref="FieldVisitor"/>.

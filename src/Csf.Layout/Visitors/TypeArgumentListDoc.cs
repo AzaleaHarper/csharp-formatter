@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// A generic type argument list in a type, <c>&lt;A, B&gt;</c>, fits-or-chop (spec § 4.3): on
+/// A generic type argument list in a type, <c>&lt;A, B&gt;</c>, fits-or-chop (spec § 3): on
 /// one line while that fits, otherwise one argument per line one level in, the closing
 /// <c>&gt;</c> on the last one's line, as an argument or parameter list chops
 /// (<see cref="ArgumentListVisitor.BuildChopped"/>). Wrap to 80. Only a type

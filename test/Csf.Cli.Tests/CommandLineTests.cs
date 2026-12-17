@@ -25,7 +25,7 @@ public class CommandLineTests
     [Fact]
     public void Daemon_Flag_Is_Now_An_Unknown_Option()
     {
-        // The routing flipped (spec § 1): the daemon is the default, so the old
+        // The routing flipped: the daemon is the default, so the old
         // opt-IN flag no longer exists and must be rejected like any unknown flag.
         Assert
             .Throws<ArgumentException>(

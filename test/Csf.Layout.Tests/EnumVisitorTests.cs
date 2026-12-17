@@ -5,8 +5,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.EnumVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces),
-/// § 4.6 (one enum member per line; trailing comma on every list).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman braces),
+/// § 6 (one enum member per line; trailing comma on every list).
 /// </summary>
 public class EnumVisitorTests
 {
@@ -74,7 +74,7 @@ public class EnumVisitorTests
     [Fact]
     public void Enum_Members_Render_One_Per_Line_With_Trailing_Comma()
     {
-        // Spec § 4.6: one enum member per line; trailing comma even on the last member.
+        // Spec § 6: one enum member per line; trailing comma even on the last member.
         var source
             = "public enum Color { Red, Green, Blue }";
 

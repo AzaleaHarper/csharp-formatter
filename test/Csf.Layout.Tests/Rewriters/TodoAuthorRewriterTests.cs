@@ -8,7 +8,7 @@ namespace Csf.Layout.Tests.Rewriters;
 /// <summary>
 /// Tests for <see cref="TodoAuthorRewriter"/> — inserts a <c>(@handle)</c> author
 /// tag after an untagged TODO-family marker, using the supplied
-/// <c>line → handle?</c> map. Spec § 4.12 (author-tagging clause); design doc
+/// <c>line → handle?</c> map. Spec § 12 (author-tagging clause); design doc
 /// <c>docs/todo-author-tagging.md</c>.
 /// </summary>
 public class TodoAuthorRewriterTests

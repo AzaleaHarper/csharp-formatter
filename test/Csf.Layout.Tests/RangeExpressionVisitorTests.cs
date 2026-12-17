@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="RangeExpressionVisitor"/>. Spec § 4.9 — <c>..</c> renders
+/// Tests for <see cref="RangeExpressionVisitor"/>. Spec § 9 — <c>..</c> renders
 /// tight (no surrounding spaces); both operands are optional. Plan 2 / Task 19.
 /// </summary>
 public class RangeExpressionVisitorTests

@@ -21,7 +21,7 @@ public static class CSharpDocBuilder
     /// <summary>
     /// Builds the <see cref="Doc"/> for a (already-rewritten) compilation unit. The
     /// optional <paramml name="model"/> — when supplied — is bound to <paramref name="compilationUnit"/>'s
-    /// tree and lets the chain-chop layer (spec § 4.4) classify each member-access
+    /// tree and lets the chain-chop layer (spec § 4) classify each member-access
     /// link's receiver as a type (link stays inline) or a value (link chops). When the
     /// model is null the chain chopper falls back to the identifier-casing heuristic.
     /// </summary>
@@ -138,7 +138,7 @@ public static class CSharpDocBuilder
                         compilationUnit.EndOfFileToken));
 
         // Final pass: collapses any adjacent DocBlankLines to one,
-        // implementing spec § 4.8's "max one consecutive blank line" rule.
+        // implementing spec § 8's "max one consecutive blank line" rule.
         return BlankLineNormalizer
             .Normalize(
                 new DocConcat(
@@ -147,7 +147,7 @@ public static class CSharpDocBuilder
 
     /// <summary>
     /// True when a blank line must separate two consecutive compilation-unit members.
-    /// Two top-level statements follow the spec § 4.8 statement-separation rule a block
+    /// Two top-level statements follow the spec § 8 statement-separation rule a block
     /// applies, lifted to column 0. The first declaration after a run of top-level
     /// statements gets one, so the entry-point statements are visually divided from the
     /// program's type definitions. A declaration after a declaration (a type, an enum, a
@@ -228,9 +228,9 @@ public static class CSharpDocBuilder
 
     /// <summary>
     /// Pre-format rewrites. The optional <paramref name="model"/> selects workspace mode:
-    /// when non-null the semantic <see cref="SemanticRewriterPipeline"/> (spec § 6
-    /// mega-pass 1) runs first, then the syntactic <see cref="RewriterPipeline.Default"/>;
-    /// when null the semantic pipeline is skipped and the § 4.12 semantic rewrites degrade
+    /// when non-null the semantic <see cref="SemanticRewriterPipeline"/> (the semantic
+    /// mega-pass) runs first, then the syntactic <see cref="RewriterPipeline.Default"/>;
+    /// when null the semantic pipeline is skipped and the § 12 semantic rewrites degrade
     /// to warnings (file-only mode).
     /// </summary>
     /// <remarks>
@@ -266,7 +266,7 @@ public static class CSharpDocBuilder
     /// <summary>
     /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
     /// surfacing the non-fatal advisory <paramref name="warnings"/> the semantic
-    /// pipeline collected (spec § 4.12) — e.g. a public member a naming rewriter
+    /// pipeline collected (spec § 12) — e.g. a public member a naming rewriter
     /// declined to rename. The list is empty in file-only mode (no semantic pipeline).
     /// <paramref name="fileScopedNamespacesAllowed"/> gates the block→file-scoped
     /// namespace upgrade: false for a file whose project is below C# 10.
@@ -451,7 +451,7 @@ public static class CSharpDocBuilder
                 = settleModel;
         }
 
-        // The § 4.7-step-3 newspaper member ordering runs LAST: it refines the
+        // The § 7-step-3 newspaper member ordering runs LAST: it refines the
         // methods section after the syntactic MemberReorderRewriter has done the
         // kind-grouping pass, so it is not part of SemanticRewriterPipeline.Build
         // (that pipeline runs ahead of RewriterPipeline.Default). Skipped wholesale

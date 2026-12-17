@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the control-transfer "jump" statements (spec § 4.8 — these
+/// Builds Doc IR for the control-transfer "jump" statements (spec § 8 — these
 /// statements are surrounded by blank lines inside a block by
 /// <see cref="BlockVisitor"/>). One visitor handles all five kinds:
 /// <list type="bullet">
@@ -18,7 +18,7 @@ namespace Csf.Layout.Visitors;
 /// <remarks>
 /// A <c>return</c> or <c>throw</c> with an expression renders its keyword inline and the
 /// expression through <see cref="ExpressionVisitor"/>, so kind-specific layout fires —
-/// chiefly the ternary chop (spec § 4.3) on <c>return cond ? a : b;</c>; a
+/// chiefly the ternary chop (spec § 3) on <c>return cond ? a : b;</c>; a
 /// <c>yield return</c> stays flat while its line fits. The other jump kinds render as
 /// flat normalized text. Surrounding
 /// blank lines are NOT added by this visitor — that is <see cref="BlockVisitor"/>'s
@@ -154,7 +154,7 @@ internal static class JumpStatementVisitor
 
     /// <summary>
     /// True for the five jump statement kinds this visitor handles. Used by
-    /// <see cref="BlockVisitor"/> to decide where to insert spec § 4.8 blank lines.
+    /// <see cref="BlockVisitor"/> to decide where to insert spec § 8 blank lines.
     /// </summary>
     public static bool IsJumpStatement(
         StatementSyntax statement)

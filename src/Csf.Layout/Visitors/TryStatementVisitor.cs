@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a <see cref="TryStatementSyntax"/>. Spec § 4.5 (Allman everywhere
+/// Builds Doc IR for a <see cref="TryStatementSyntax"/>. Spec § 5 (Allman everywhere
 /// — each <c>try</c>/<c>catch</c>/<c>finally</c> keyword on its own line, body in
 /// braces; same shape as <c>else</c>/<c>else if</c> in
 /// <see cref="IfStatementVisitor"/>).
@@ -61,7 +61,7 @@ internal static class TryStatementVisitor
     private static DocConcat BuildCatch(
         CatchClauseSyntax @catch)
     {
-        // Spec § 4.5 Allman: the `catch (...)` clause on its own line above the body
+        // Spec § 5 Allman: the `catch (...)` clause on its own line above the body
         // brace. A `when (expr)` filter renders on its OWN
         // line below the declaration, at the same indent as `catch`.
         List<Doc> docList
@@ -179,7 +179,7 @@ internal static class TryStatementVisitor
 
     private static DocConcat BuildFinally(
         FinallyClauseSyntax @finally)
-        // Spec § 4.5 Allman: `finally` keyword on its own line above the body brace.
+        // Spec § 5 Allman: `finally` keyword on its own line above the body brace.
         => new DocConcat(
             [
                 DocLine.Hard,

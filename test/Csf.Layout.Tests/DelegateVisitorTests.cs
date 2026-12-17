@@ -5,8 +5,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.DelegateVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (chop_always
-/// parameter list), § 4.6 (one-line declaration with trailing semicolon).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (chop_always
+/// parameter list), § 6 (one-line declaration with trailing semicolon).
 /// </summary>
 public class DelegateVisitorTests
 {
@@ -55,7 +55,7 @@ public class DelegateVisitorTests
     [Fact]
     public void Delegate_With_Single_Parameter_Chops()
     {
-        // Spec § 4.3: chop_always — even one parameter wraps to its own line.
+        // Spec § 3: chop_always — even one parameter wraps to its own line.
         var source
             = "public delegate void Action(int x);";
 

@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="ParenthesizedExpressionVisitor"/>. Spec § 4.9 — no space
+/// Tests for <see cref="ParenthesizedExpressionVisitor"/>. Spec § 9 — no space
 /// inside the parens. Plan 2 / Task 15.
 /// </summary>
 public class ParenthesizedExpressionVisitorTests

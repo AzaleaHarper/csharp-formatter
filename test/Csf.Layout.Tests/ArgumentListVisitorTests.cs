@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="ArgumentListVisitor"/>. Spec § 4.3 — chop_always when ≥ 1
+/// Tests for <see cref="ArgumentListVisitor"/>. Spec § 3 — chop_always when ≥ 1
 /// argument; empty <c>()</c> stays inline. Both ordinary
 /// <see cref="ArgumentListSyntax"/> and <see cref="AttributeArgumentListSyntax"/>
 /// share the same chopper, so attribute-arg cases live here too. Plan 2 / Task 17.
@@ -244,7 +244,7 @@ public class ArgumentListVisitorTests
     public void Single_Inline_Lambda_Argument_Over_Width_Chops_And_Wraps_The_Lambda()
     {
         // Issue #297: the flat form is 97 columns, so the outer group breaks to the
-        // § 4.3 chop; at the chopped position the lambda still overflows, so its own
+        // § 3 chop; at the chopped position the lambda still overflows, so its own
         // group breaks too — `() =>` on the argument line, the body's invocation
         // chopping below it. No line may exceed 80 columns.
         var argumentListSyntax

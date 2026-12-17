@@ -5,11 +5,11 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.IfStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (compound
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (compound
 /// <c>&amp;&amp;</c>/<c>||</c> conditions chop_always with operator at line start),
-/// § 4.5 (Allman braces; bare-body <c>if (x) DoIt();</c> is braced upstream by
+/// § 5 (Allman braces; bare-body <c>if (x) DoIt();</c> is braced upstream by
 /// <c>BareEmbeddedStatementBraceRewriter</c>),
-/// § 4.8 (blank line before block statements — covered cross-cuttingly in the
+/// § 8 (blank line before block statements — covered cross-cuttingly in the
 /// <c>BlockVisitor</c> tests, but spot-checked here).
 /// </summary>
 public class IfStatementVisitorTests
@@ -20,7 +20,7 @@ public class IfStatementVisitorTests
     [Fact]
     public void Bare_Body_If_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 4.5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
+        // Spec § 5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
         // the single-statement body in a block; IfStatementVisitor then renders it
         // identically to the explicitly-braced form.
         var source
@@ -95,7 +95,7 @@ public class IfStatementVisitorTests
     [Fact]
     public void Compound_And_Two_Operands_Chops()
     {
-        // Spec § 4.3: chop_always at TWO operands already. `&&` sits at line start,
+        // Spec § 3: chop_always at TWO operands already. `&&` sits at line start,
         // first operand stays on the `if (` line.
         var source
             = "public class C { public void M() { if (a && b) { } } }";
@@ -158,7 +158,7 @@ public class IfStatementVisitorTests
     [Fact]
     public void If_Else_Renders_Allman_With_Else_On_Own_Line()
     {
-        // Spec § 4.5 Allman: `else` is on its own line above its body brace; NOT
+        // Spec § 5 Allman: `else` is on its own line above its body brace; NOT
         // K&R-style `} else {`.
         var source
             = """public class C { public void M() { if (x) { A(); } else { B(); } } }""";

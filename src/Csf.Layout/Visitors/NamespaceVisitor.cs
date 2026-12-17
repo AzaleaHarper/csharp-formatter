@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a namespace declaration in either form: file-scoped
 /// (<c>namespace Foo;</c>) and block-scoped (<c>namespace Foo { … }</c>).
 /// <see cref="Rewriters.FileScopedNamespaceRewriter"/> turns a lone block-scoped
-/// namespace into the file-scoped form (spec § 4.6) before layout; the block-scoped
+/// namespace into the file-scoped form (spec § 6) before layout; the block-scoped
 /// form remains for the files where the grammar disallows that.
 /// </summary>
 internal static class NamespaceVisitor
@@ -169,7 +169,7 @@ internal static class NamespaceVisitor
     }
 
     /// <summary>
-    /// The namespace's name on one line, as a using directive's is (spec § 4.3): the
+    /// The namespace's name on one line, as a using directive's is (spec § 3): the
     /// whitespace between its tokens normalized, so a name the source broke after a dot
     /// (<c>namespace A.B.</c> above <c>    C;</c>) joins its line instead of keeping the
     /// source's break, which <c>Name.ToString()</c> kept.

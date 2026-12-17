@@ -11,7 +11,7 @@ namespace Csf.GoldenTests;
 /// <remarks>
 /// Each case is formatted by the CLI's own in-process run (<see cref="CliRun"/>). A case
 /// folder with a <c>Case.csproj</c> is formatted inside that project, so it can exercise
-/// parameter / argument reordering, § 4.7 member ordering and the rules a sound workspace
+/// parameter / argument reordering, § 7 member ordering and the rules a sound workspace
 /// gates; a case without one is formatted as a file in no project is.
 /// </remarks>
 public class GoldenTestRunner

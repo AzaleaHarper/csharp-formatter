@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a member-access expression: <c>receiver.Name</c> (or the rare
-/// pointer form <c>p-&gt;Name</c>). Spec § 4.4 — a member-access chain of 2 or more
+/// pointer form <c>p-&gt;Name</c>). Spec § 4 — a member-access chain of 2 or more
 /// <c>.</c> operators chops, identical in shape to an invocation chain.
 /// </summary>
 /// <remarks>
@@ -14,7 +14,7 @@ namespace Csf.Layout.Visitors;
 /// The member name (<see cref="SimpleNameSyntax"/>, including <see cref="GenericNameSyntax"/>)
 /// renders via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>.
 ///
-/// Chain-chop (spec § 4.4): a bare property/field chain (<c>expected.ww.ww.ww</c>) is a
+/// Chain-chop (spec § 4): a bare property/field chain (<c>expected.ww.ww.ww</c>) is a
 /// chain just as much as a fluent-call chain. When this <c>MemberAccess</c> is the root
 /// of a chain of 2+ <c>.</c> operators it routes through the shared
 /// <see cref="ChainChop"/> — the receiver stays on its line and each <c>.accessor</c>

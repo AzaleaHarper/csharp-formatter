@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="TupleExpressionVisitor"/>. Spec § 4.3 — chop_always when
+/// Tests for <see cref="TupleExpressionVisitor"/>. Spec § 3 — chop_always when
 /// ≥ 2 items; one-item tuples render inline. Plan 2 / Task 18.
 /// </summary>
 public class TupleExpressionVisitorTests

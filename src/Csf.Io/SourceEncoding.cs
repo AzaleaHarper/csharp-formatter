@@ -2,7 +2,7 @@
 
 /// <summary>
 /// The narrow set of encodings the formatter recognizes. Unsupported encodings cause
-/// a per-file error (per spec § 8 — "skip; log; exit 2").
+/// a per-file error ("skip; log; exit 2").
 /// </summary>
 public enum SourceEncoding
 {
@@ -14,7 +14,7 @@ public enum SourceEncoding
 
 /// <summary>
 /// Resolves the canonical output encoding for a file extension.
-/// Per spec § 4.1: utf-8-bom for `.cs`, `.csx`, `.razor`, `.resx`, `.csproj`, `.props`,
+/// Per spec § 1: utf-8-bom for `.cs`, `.csx`, `.razor`, `.resx`, `.csproj`, `.props`,
 /// `.targets`, `.cshtml`. Plain utf-8 for everything else.
 /// </summary>
 public static class SourceEncodingPolicy

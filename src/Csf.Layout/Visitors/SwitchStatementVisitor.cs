@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the statement-form <see cref="SwitchStatementSyntax"/>. Spec § 4.3
+/// Builds Doc IR for the statement-form <see cref="SwitchStatementSyntax"/>. Spec § 3
 /// (case body always braces — even when single statement; <c>case</c> indented +1 from
 /// <c>switch</c>, body +1 from <c>case</c>).
 /// </summary>
@@ -14,7 +14,7 @@ namespace Csf.Layout.Visitors;
 /// different syntax kind handled by <see cref="SwitchExpressionVisitor"/>, not this
 /// visitor.
 /// <para>
-/// Spec § 4.3 mandates braces around every case body. Adding braces to a bare
+/// Spec § 3 mandates braces around every case body. Adding braces to a bare
 /// <c>case 1: A(); break;</c> is a SYNTAX rewrite handled upstream by
 /// <see cref="Rewriters.CaseBodyBraceRewriter"/>, which wraps the section's
 /// statements in <c>{ … }</c>.
@@ -196,7 +196,7 @@ internal static class SwitchStatementVisitor
     private static Doc BuildSectionBody(
         SwitchSectionSyntax section)
     {
-        // Spec § 4.3 requires braces around the case body, and CaseBodyBraceRewriter
+        // Spec § 3 requires braces around the case body, and CaseBodyBraceRewriter
         // wraps bare bodies into a single BlockSyntax upstream.
         if (IsBracedBody(section))
         {
@@ -206,7 +206,7 @@ internal static class SwitchStatementVisitor
                         .Statements[0]);
         }
 
-        // DOCUMENTED EXCEPTION to § 4.3: a switch whose sections share locals across
+        // DOCUMENTED EXCEPTION to § 3: a switch whose sections share locals across
         // the section boundary cannot be brace-wrapped without breaking name
         // resolution (CS0103), so CaseBodyBraceRewriter deliberately leaves it bare.
         // Render the bare statement list directly, indented +1 under the label.

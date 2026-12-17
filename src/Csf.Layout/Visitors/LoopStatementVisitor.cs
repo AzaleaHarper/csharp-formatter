@@ -7,11 +7,11 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for the four loop statement kinds: <c>for</c>, <c>foreach</c>,
-/// <c>while</c>, <c>do…while</c>. Spec § 4.3 (compound <c>&amp;&amp;</c>/<c>||</c> in
+/// <c>while</c>, <c>do…while</c>. Spec § 3 (compound <c>&amp;&amp;</c>/<c>||</c> in
 /// <c>while</c>/<c>do</c> conditions chop_always — shared with
-/// <see cref="IfStatementVisitor"/> via <see cref="ConditionDoc"/>), § 4.5 (Allman
+/// <see cref="IfStatementVisitor"/> via <see cref="ConditionDoc"/>), § 5 (Allman
 /// braces around all loop bodies; <c>do…while</c> puts the trailing
-/// <c>while (cond);</c> on its own line below the closing brace), § 4.8 (blank line
+/// <c>while (cond);</c> on its own line below the closing brace), § 8 (blank line
 /// before block statements — the boundary predicate lives in
 /// <see cref="BlockVisitor"/>, not here).
 /// </summary>
@@ -56,7 +56,7 @@ internal static class LoopStatementVisitor
 
     private static DocConcat BuildDo(
         DoStatementSyntax @do)
-        // Spec § 4.5: `do { body } while (cond);` — the `while (cond);` clause sits on
+        // Spec § 5: `do { body } while (cond);` — the `while (cond);` clause sits on
         // its own line below the closing brace at the same indent as `do`.
         => new DocConcat(
             [
@@ -471,7 +471,7 @@ internal static class LoopStatementVisitor
     /// <summary>
     /// True for the five loop statement kinds this visitor handles. Used by
     /// <see cref="BlockVisitor"/>'s dispatch and <c>IsBlockStatement</c> predicate
-    /// (spec § 4.8 blank-line-before-block).
+    /// (spec § 8 blank-line-before-block).
     /// </summary>
     public static bool IsLoop(
         StatementSyntax statement)

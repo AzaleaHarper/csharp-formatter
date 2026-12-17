@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Cli;
 
 /// <summary>
-/// The post-render safety check (spec § 8): re-parse the formatter's output and verify
+/// The post-render safety check: re-parse the formatter's output and verify
 /// it has the same token sequence as the input AND preserves every comment /
 /// preprocessor directive. If either invariant is violated, the formatter mangled the
 /// code and we MUST revert to the original input.
@@ -27,9 +27,9 @@ namespace Csf.Cli;
 ///     <c>/* */</c>, <c>#region</c>, <c>#if</c>, etc. trivia must appear in the
 ///     output with the same body text (whitespace-collapsed). Whitespace-only
 ///     differences (per-line indent, trailing space) are tolerated because the
-///     spec § 4.1 mandates them. A dropped comment fails here. Disabled text
+///     spec § 1 mandates them. A dropped comment fails here. Disabled text
 ///     (the code of an inactive <c>#if</c> branch) must match byte for byte:
-///     csf never reformats it (spec § 4.14), and it may hold a string literal
+///     csf never reformats it (spec § 14), and it may hold a string literal
 ///     whose value would change in the build where the branch is active.
 ///   </item>
 /// </list>
@@ -79,7 +79,7 @@ public static partial class RoundTripCheck
         }
 
         // The output is parsed in the configuration the original was: a pass formatting an
-        // #if branch (spec § 4.14) defines symbols, and the rewritten tree it is compared
+        // #if branch (spec § 14) defines symbols, and the rewritten tree it is compared
         // with no longer carries its parse options.
         var syntaxTree
             = CSharpSyntaxTree

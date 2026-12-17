@@ -8,7 +8,7 @@ namespace Csf.Workspace;
 /// <summary>
 /// The preprocessor symbol sets that turn on the <c>#if</c> / <c>#elif</c> / <c>#else</c>
 /// branches a file's compilations leave off: csf formats a file under each after the default
-/// configuration (no symbols defined), so that every branch is formatted (spec § 4.14), and
+/// configuration (no symbols defined), so that every branch is formatted (spec § 14), and
 /// the parameter reorder binds the code no compilation compiles under them (#308). Each set
 /// turns on at least one branch that the configurations given and the sets before it leave
 /// off. A branch no set can turn on (<c>#if false</c>, <c>#if A &amp;&amp; !A</c>) is left as

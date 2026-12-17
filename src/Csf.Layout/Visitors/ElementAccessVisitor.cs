@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for an element access expression: <c>receiver[arg, ...]</c>. Spec
-/// § 4.9 — no space between the receiver and the bracket, no space inside the
+/// § 9 — no space between the receiver and the bracket, no space inside the
 /// brackets.
 /// </summary>
 /// <remarks>

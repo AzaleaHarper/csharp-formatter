@@ -8,7 +8,7 @@ namespace Csf.Layout.Rewriters;
 /// Drops a redundant empty object-initializer <c>{ }</c> from a constructor call:
 /// <c>new Coordinate(1, 2, 3) { }</c> becomes <c>new Coordinate(1, 2, 3)</c>. An
 /// empty initializer adds nothing — the constructor already produced the object —
-/// so it is pure noise. Spec § 4.6 ("no empty initializer braces").
+/// so it is pure noise. Spec § 6 ("no empty initializer braces").
 /// <para>
 /// SAFETY: the empty initializer is removed ONLY when the creation also has an
 /// argument list. <c>new Coordinate { }</c> with no <c>()</c> would become the

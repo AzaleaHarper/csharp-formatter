@@ -7,8 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="ObjectCreationVisitor"/>. Spec § 4.3 (chop_always argument
-/// list) + § 4.6 (initializer brace block chops). Plan 2 / Task 17.
+/// Tests for <see cref="ObjectCreationVisitor"/>. Spec § 3 (chop_always argument
+/// list) + § 6 (initializer brace block chops). Plan 2 / Task 17.
 /// </summary>
 public class ObjectCreationVisitorTests
 {

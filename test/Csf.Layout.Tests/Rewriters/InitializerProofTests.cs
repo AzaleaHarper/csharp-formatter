@@ -8,7 +8,7 @@ namespace Csf.Layout.Tests.Rewriters;
 
 /// <summary>
 /// <see cref="InitializerProof"/> proves from the compiled code that an initializer runs no
-/// code (spec § 4.7, initialization order): what its value evaluates, and the conversion of
+/// code (spec § 7, initialization order): what its value evaluates, and the conversion of
 /// that value to the member's type. Each case is a member of <see cref="Source"/>.
 /// </summary>
 public sealed class InitializerProofTests

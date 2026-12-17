@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Reorders type members into the spec § 4.7 "newspaper" kind groups, in order:
+/// Reorders type members into the spec § 7 "newspaper" kind groups, in order:
 /// <list type="number">
 ///   <item>constants (<c>const</c> fields)</item>
 ///   <item>static fields (every <c>static</c> field, readonly or not)</item>
@@ -17,7 +17,7 @@ namespace Csf.Layout.Rewriters;
 ///   <item>nested types</item>
 /// </list>
 /// Members are alphabetical within each group; constructors sub-sort by ascending
-/// arity. The newspaper rule (§ 4.7 step 3) that interleaves private helpers
+/// arity. The newspaper rule (§ 7 step 3) that interleaves private helpers
 /// behind their callers needs a <see cref="SemanticModel"/> and lives in
 /// <see cref="Semantic.NewspaperOrderRewriter"/>, which refines the methods group
 /// after this pass. A type whose field/property initializer references a sibling
@@ -816,7 +816,7 @@ public sealed class MemberReorderRewriter
         };
 
     /// <summary>
-    /// The eight § 4.7 newspaper kind groups, in their order, and a ninth for whatever else
+    /// The eight § 7 newspaper kind groups, in their order, and a ninth for whatever else
     /// a type holds. Two members may trade places only within one group.
     /// </summary>
     private enum MemberGroup

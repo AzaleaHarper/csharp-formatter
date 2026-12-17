@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="PatternVisitor"/>. Spec § 4.3 — recursive patterns with
+/// Tests for <see cref="PatternVisitor"/>. Spec § 3 — recursive patterns with
 /// ≥ 1 sub-property chop_always; everything else (constants, types, relational,
 /// <c>and</c>/<c>or</c>/<c>not</c>, list, var, declaration, discard) renders inline.
 /// Plan 2 / Task 18.
@@ -336,7 +336,7 @@ public class PatternVisitorTests
     [Fact]
     public void Recursive_Pattern_Single_Property_Chops_Without_Trailing_Comma()
     {
-        // Spec § 4.3: ≥ 1 sub-property → chop_always. Author wrote no trailing
+        // Spec § 3: ≥ 1 sub-property → chop_always. Author wrote no trailing
         // comma → Plan 2 preserves that choice.
         var patternSyntax
             = ParsePattern(

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// The shared method-/member-access chain-chop layout (spec § 4.4). A "chain" is a
+/// The shared method-/member-access chain-chop layout (spec § 4). A "chain" is a
 /// contiguous run of <c>.</c> member-access operators — each link is either a bare
 /// property/field access (<c>.Name</c>) or an invocation (<c>.Method(args)</c>).
 /// <para>
@@ -512,7 +512,7 @@ internal static class ChainChop
     private static DocConcat BuildInlineSegment(
         ChainSegment chainSegment)
         // A static-type link stays attached to the current line: `.Name` / `.Method(...)`
-        // with no leading break. Its argument list still chops (spec § 4.3) with the
+        // with no leading break. Its argument list still chops (spec § 3) with the
         // ordinary indent — no chain-dot prefix, because the segment did not break.
         => new DocConcat(
             [
