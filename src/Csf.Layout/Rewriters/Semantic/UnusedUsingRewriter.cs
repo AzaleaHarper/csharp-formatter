@@ -67,9 +67,8 @@ public sealed class UnusedUsingRewriter
     public UnusedUsingRewriter(
         IReadOnlyList<SemanticModel> models)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                models);
+        ArgumentNullException.ThrowIfNull(
+            models);
 
         if (models.Count == 0)
         {
@@ -110,11 +109,9 @@ public sealed class UnusedUsingRewriter
 
         // ContainsDirectives is O(1) and spares the common directive-free file the guard's
         // full-trivia walk.
-        if (node
-            .ContainsDirectives
-            && DisabledTextGuard
-                .ForNode(
-                    node)
+        if (node.ContainsDirectives
+            && DisabledTextGuard.ForNode(
+                node)
                 .ContainsAnyIdentifier())
         {
             return compilationUnitSyntax;
@@ -138,8 +135,7 @@ public sealed class UnusedUsingRewriter
                 .Where(
                     (_, index) => !ShouldRemove(
                         unusedSpans,
-                        node
-                            .Usings[index]))
+                        node.Usings[index]))
                 .ToArray();
 
         if (survivors.Length == compilationUnitSyntax.Usings.Count)
@@ -171,16 +167,14 @@ public sealed class UnusedUsingRewriter
         foreach (var model in _models)
         {
             var diagnostics
-                = SemanticModelRebind
-                    .OntoNodeTreeWithNullableDisabled(
-                        model,
-                        node)
+                = SemanticModelRebind.OntoNodeTreeWithNullableDisabled(
+                    model,
+                    node)
                     .GetDiagnostics();
 
             if (diagnostics
                 .Any(
-                    diagnostic => diagnostic
-                        .Severity
+                    diagnostic => diagnostic.Severity
                         == DiagnosticSeverity.Error))
             {
                 return false;
@@ -221,8 +215,7 @@ public sealed class UnusedUsingRewriter
     {
         if (!unusedSpans
             .Contains(
-                usingDirective
-                    .Span))
+                usingDirective.Span))
         {
             return false;
         }
@@ -251,14 +244,12 @@ public sealed class UnusedUsingRewriter
             return false;
         }
 
-        if (usingDirective
-                .Alias is not null)
+        if (usingDirective.Alias is not null)
         {
             return false;
         }
 
-        if (usingDirective
-            .ContainsDirectives)
+        if (usingDirective.ContainsDirectives)
         {
             return false;
         }

@@ -60,9 +60,8 @@ internal sealed class DisabledTextGuard
     // A digit-led run is a number, not an identifier, so only a letter or `_` proves one.
     private static bool IsIdentifierStartChar(
         char character)
-        => char
-            .IsLetter(
-                character)
+        => char.IsLetter(
+            character)
             || character == '_';
 
     /// <summary>
@@ -93,8 +92,7 @@ internal sealed class DisabledTextGuard
                 = syntaxTree
                     .GetRoot();
 
-            if (root
-                .ContainsDirectives)
+            if (root.ContainsDirectives)
             {
                 stringBuilder
                     = AppendDisabledText(
@@ -172,16 +170,13 @@ internal sealed class DisabledTextGuard
             = _disabledText
                 .IndexOf(
                     name,
-                    System
-                        .StringComparison
-                        .Ordinal);
+                    System.StringComparison.Ordinal);
 
         while (index >= 0)
         {
             if (IsWholeWordAt(
                 index,
-                name
-                    .Length))
+                name.Length))
             {
                 return true;
             }
@@ -191,9 +186,7 @@ internal sealed class DisabledTextGuard
                     .IndexOf(
                         name,
                         index + 1,
-                        System
-                            .StringComparison
-                            .Ordinal);
+                        System.StringComparison.Ordinal);
         }
 
         return false;
@@ -222,9 +215,8 @@ internal sealed class DisabledTextGuard
 
     private static bool IsIdentifierChar(
         char character)
-        => char
-            .IsLetterOrDigit(
-                character)
+        => char.IsLetterOrDigit(
+            character)
             || character == '_';
 
     private static HashSet<string> WordsOf(

@@ -36,8 +36,7 @@ public class Kinds
                 .FirstOrDefault()
                 ?.Trim()
                 ?? "",
-            System.Uri uri => uri
-                .Host
+            System.Uri uri => uri.Host
                 ?? "",
             _ => "",
         };

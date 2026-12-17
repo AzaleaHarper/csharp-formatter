@@ -18,9 +18,8 @@ public static class ProjectLoader
     // CSF_DEBUG_REFS=1 prints each reference that fails to resolve to stderr. Read when the
     // run began, so that a run the daemon serves goes by its own client's environment.
     private static readonly bool ProcessDebugReferences
-        = RunScope
-            .SwitchIsOn(
-                "CSF_DEBUG_REFS");
+        = RunScope.SwitchIsOn(
+            "CSF_DEBUG_REFS");
 
     // Microsoft.NET.Sdk's implicit `global using` set, for a project whose generated file is
     // absent (ImplicitGlobalUsingsTree).
@@ -37,8 +36,7 @@ public static class ProjectLoader
 
     private static bool DebugReferences
         => RunScope.Active is { } runScope
-            ? runScope
-                .DebugReferences
+            ? runScope.DebugReferences
             : ProcessDebugReferences;
 
     /// <summary>
@@ -61,9 +59,8 @@ public static class ProjectLoader
         {
             if (seenSimpleNames
                 .Add(
-                    Path
-                        .GetFileNameWithoutExtension(
-                            dllPath)))
+                    Path.GetFileNameWithoutExtension(
+                        dllPath)))
             {
                 deduped
                     .Add(
@@ -84,18 +81,14 @@ public static class ProjectLoader
         TargetFramework targetFramework)
     {
         var binDirectory
-            = Path
-                .Combine(
-                    Path
-                        .GetDirectoryName(
-                            Path
-                                .GetFullPath(
-                                    projectPath))!,
-                    "bin");
+            = Path.Combine(
+                Path.GetDirectoryName(
+                    Path.GetFullPath(
+                        projectPath))!,
+                "bin");
 
-        if (!Directory
-            .Exists(
-                binDirectory))
+        if (!Directory.Exists(
+            binDirectory))
         {
             return null;
         }
@@ -103,11 +96,10 @@ public static class ProjectLoader
         var assemblyFileName
             = Path.GetFileNameWithoutExtension(projectPath) + ".dll";
 
-        return Directory
-            .EnumerateFiles(
-                binDirectory,
-                assemblyFileName,
-                SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(
+            binDirectory,
+            assemblyFileName,
+            SearchOption.AllDirectories)
             .Where(
                 dll => TfmDirectoryMatches(
                     dll,
@@ -131,28 +123,24 @@ public static class ProjectLoader
         IReadOnlySet<string>? liveGenerators = null)
     {
         var objDirectory
-            = Path
-                .Combine(
-                    Path
-                        .GetDirectoryName(
-                            loadedProject
-                                .Project
-                                .ProjectFilePath)!,
-                    "obj");
+            = Path.Combine(
+                Path.GetDirectoryName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)!,
+                "obj");
 
-        if (!Directory
-            .Exists(
-                objDirectory))
+        if (!Directory.Exists(
+            objDirectory))
         {
             return [];
         }
 
         var generatedFiles
-            = Directory
-                .EnumerateFiles(
-                    objDirectory,
-                    "*.cs",
-                    SearchOption.AllDirectories)
+            = Directory.EnumerateFiles(
+                objDirectory,
+                "*.cs",
+                SearchOption.AllDirectories)
                 .Where(
                     IsUnderGeneratedDirectory)
                 .Where(
@@ -210,12 +198,10 @@ public static class ProjectLoader
 
         return segments
             .Contains(
-                targetFramework
-                    .Moniker)
+                targetFramework.Moniker)
             || segments
                 .Contains(
-                    targetFramework
-                        .BaseMoniker);
+                    targetFramework.BaseMoniker);
     }
 
     private static bool IsDebugConfigPath(
@@ -266,17 +252,15 @@ public static class ProjectLoader
         if (leftOut.Count > 0)
         {
             var projectFileName
-                = Path
-                    .GetFileName(
-                        loadedProject
-                            .Project
-                            .ProjectFilePath);
+                = Path.GetFileName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath);
 
             var generators
-                = string
-                    .Join(
-                        ", ",
-                        leftOut);
+                = string.Join(
+                    ", ",
+                    leftOut);
 
             SayOnce(
                 $"generators:{loadedProject.Project.ProjectFilePath}:{generators}",
@@ -297,15 +281,13 @@ public static class ProjectLoader
                     Path.AltDirectorySeparatorChar);
 
         var index
-            = Array
-                .IndexOf(
-                    segments,
-                    "generated");
+            = Array.IndexOf(
+                segments,
+                "generated");
 
         return index >= 0
             && index + 2
-                < segments
-                    .Length
+                < segments.Length
             ? segments[index + 1]
             : "";
     }
@@ -315,14 +297,11 @@ public static class ProjectLoader
         string key,
         string message)
     {
-        if (RunScope
-            .NotYetSaid(
-                key))
+        if (RunScope.NotYetSaid(
+            key))
         {
-            Console
-                .Error
-                .WriteLine(
-                    message);
+            Console.Error.WriteLine(
+                message);
         }
     }
 
@@ -342,9 +321,8 @@ public static class ProjectLoader
         => Guarded(
             () => LoadCore(
                 formattingScope,
-                SolutionLocator
-                    .Locate(
-                        formattingScope)));
+                SolutionLocator.Locate(
+                    formattingScope)));
 
     /// <summary>
     /// Loads the workspace for <paramref name="formattingScope"/> with its solution located
@@ -371,10 +349,8 @@ public static class ProjectLoader
             exception))
         {
             // The last net under the whole load.
-            Console
-                .Error
-                .WriteLine(
-                    $"csf: the workspace could not be loaded ({exception.Message}); files are formatted without type information");
+            Console.Error.WriteLine(
+                $"csf: the workspace could not be loaded ({exception.Message}); files are formatted without type information");
 
             return LoadResult.FileOnly;
         }
@@ -398,10 +374,8 @@ public static class ProjectLoader
         // a project it leaves out is evaluated on its own below. The processes are the
         // loader's cost: one per project before.
         var batchEvaluation
-            = MSBuildEvaluator
-                .EvaluateAll(
-                    solutionScope
-                        .ProjectPaths);
+            = MSBuildEvaluator.EvaluateAll(
+                solutionScope.ProjectPaths);
 
         // In parallel, each project into its own lists, reassembled in solution order below: a
         // file in two projects must resolve to the same compilation every run, and
@@ -409,37 +383,34 @@ public static class ProjectLoader
         var perProjectResults
             = new (List<LoadedProject> Loaded, List<ProjectLoadOutcome> Failures)[solutionScope.ProjectPaths.Count];
 
-        Parallel
-            .For(
-                0,
-                solutionScope
-                    .ProjectPaths
-                    .Count,
-                new ParallelOptions
+        Parallel.For(
+            0,
+            solutionScope
+                .ProjectPaths
+                .Count,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            },
+            index =>
                 {
-                    MaxDegreeOfParallelism = Environment.ProcessorCount
-                },
-                index =>
-                    {
-                        List<LoadedProject> localLoaded
-                            = new();
+                    List<LoadedProject> localLoaded
+                        = new();
 
-                        List<ProjectLoadOutcome> localFailures
-                            = new();
+                    List<ProjectLoadOutcome> localFailures
+                        = new();
 
-                        LoadOneProject(
-                            batchEvaluation
-                                .Evaluations,
-                            localFailures,
+                    LoadOneProject(
+                        batchEvaluation.Evaluations,
+                        localFailures,
+                        localLoaded,
+                        solutionScope.ProjectPaths[index]);
+
+                    perProjectResults[index]
+                        = (
                             localLoaded,
-                            solutionScope
-                                .ProjectPaths[index]);
-
-                        perProjectResults[index]
-                            = (
-                                localLoaded,
-                                localFailures);
-                    });
+                            localFailures);
+                });
 
         List<LoadedProject> loadedProjects
             = new();
@@ -476,25 +447,20 @@ public static class ProjectLoader
         SolutionScope solutionScope)
     {
         if (!AnyAssetsStale(
-            solutionScope
-                .ProjectPaths))
+            solutionScope.ProjectPaths))
         {
             return;
         }
 
         var restoreTarget
-            = solutionScope
-                .SolutionPath
-                ?? solutionScope
-                    .ProjectPaths[0];
+            = solutionScope.SolutionPath
+                ?? solutionScope.ProjectPaths[0];
 
         var restoreResult
-            = RestoreInvoker
-                .Restore(
-                    restoreTarget);
+            = RestoreInvoker.Restore(
+                restoreTarget);
 
-        if (restoreResult
-            .Succeeded)
+        if (restoreResult.Succeeded)
         {
             // The target's restore reaches its own graph only: the projects a solution lists,
             // or the first project and its references. A second root with no solution above
@@ -502,8 +468,7 @@ public static class ProjectLoader
             // type information), or a consumer the repository scan found elsewhere, gets its
             // own restore if it still needs one.
             RestoreStaleProjectsIndividually(
-                solutionScope
-                    .ProjectPaths);
+                solutionScope.ProjectPaths);
 
             return;
         }
@@ -511,8 +476,7 @@ public static class ProjectLoader
         // A solution restore can fail for a reason no project shares: an SDK older than
         // 9.0.200 does not read `.slnx` (MSB4068), which would leave every project Failed.
         // A lone project retried would fail the same way.
-        if (solutionScope
-                .SolutionPath is null)
+        if (solutionScope.SolutionPath is null)
         {
             SayRestoreFailed(
                 restoreTarget,
@@ -522,8 +486,7 @@ public static class ProjectLoader
         }
 
         RestoreStaleProjectsIndividually(
-            solutionScope
-                .ProjectPaths);
+            solutionScope.ProjectPaths);
     }
 
     private static bool AnyAssetsStale(
@@ -531,9 +494,8 @@ public static class ProjectLoader
     {
         foreach (string projectPath in projectPaths)
         {
-            if (RestoreInvoker
-                .IsAssetsStale(
-                    projectPath))
+            if (RestoreInvoker.IsAssetsStale(
+                projectPath))
             {
                 return true;
             }
@@ -558,27 +520,24 @@ public static class ProjectLoader
             = new(
                 StringComparer.Ordinal);
 
-        Parallel
-            .ForEach(
-                staleProjectPaths,
-                new ParallelOptions
+        Parallel.ForEach(
+            staleProjectPaths,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            },
+            projectPath =>
                 {
-                    MaxDegreeOfParallelism = Environment.ProcessorCount
-                },
-                projectPath =>
-                    {
-                        var restoreResult
-                            = RestoreInvoker
-                                .Restore(
-                                    projectPath);
+                    var restoreResult
+                        = RestoreInvoker.Restore(
+                            projectPath);
 
-                        if (!restoreResult
-                            .Succeeded)
-                        {
-                            failedRestores[projectPath]
-                                = restoreResult;
-                        }
-                    });
+                    if (!restoreResult.Succeeded)
+                    {
+                        failedRestores[projectPath]
+                            = restoreResult;
+                    }
+                });
 
         foreach (var projectPath in failedRestores
             .Keys
@@ -597,12 +556,9 @@ public static class ProjectLoader
     private static void SayRestoreFailed(
         string targetPath,
         RestoreResult restoreResult)
-        => Console
-            .Error
-            .WriteLine(
-                $"csf: dotnet restore of {Path
-                    .GetFileName(
-                        targetPath)} failed (exit {restoreResult.ExitCode}): {restoreResult.FirstError ?? "no output"}");
+        => Console.Error.WriteLine(
+            $"csf: dotnet restore of {Path.GetFileName(
+                targetPath)} failed (exit {restoreResult.ExitCode}): {restoreResult.FirstError ?? "no output"}");
 
     // A project without assets is Failed, with its parsed project, so that the version gates
     // still read its declared C# version; a project that does not parse contributes nothing,
@@ -618,9 +574,8 @@ public static class ProjectLoader
         try
         {
             shallowProjectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
         }
         catch (Exception exception)
         when (exception is IOException
@@ -628,12 +583,9 @@ public static class ProjectLoader
             or UnauthorizedAccessException
             or NotSupportedException)
         {
-            Console
-                .Error
-                .WriteLine(
-                    $"csf: {Path
-                        .GetFileName(
-                            projectPath)} could not be read ({exception.Message}); its files are formatted without type information");
+            Console.Error.WriteLine(
+                $"csf: {Path.GetFileName(
+                    projectPath)} could not be read ({exception.Message}); its files are formatted without type information");
 
             return;
         }
@@ -648,24 +600,21 @@ public static class ProjectLoader
                 shallowProjectFile);
 
         var assetsPath
-            = RestoreInvoker
-                .AssetsPathFor(
-                    projectPath);
+            = RestoreInvoker.AssetsPathFor(
+                projectPath);
 
         AssetsFile assetsFile;
 
         try
         {
-            if (!File
-                .Exists(
-                    assetsPath))
+            if (!File.Exists(
+                assetsPath))
             {
                 failures
                     .Add(
                         FailedOutcome(
-                            $"no restore output for {Path
-                                .GetFileName(
-                                    projectPath)}",
+                            $"no restore output for {Path.GetFileName(
+                                projectPath)}",
                             projectFile));
 
                 return;
@@ -675,14 +624,12 @@ public static class ProjectLoader
                 = WorkspacePhaseTimers.Now();
 
             assetsFile
-                = AssetsFile
-                    .Parse(
-                        assetsPath);
+                = AssetsFile.Parse(
+                    assetsPath);
 
-            WorkspacePhaseTimers
-                .Add(
-                    WorkspacePhase.AssetsParse,
-                    timestamp);
+            WorkspacePhaseTimers.Add(
+                WorkspacePhase.AssetsParse,
+                timestamp);
         }
         catch (Exception exception)
         when (exception is IOException
@@ -692,9 +639,8 @@ public static class ProjectLoader
             failures
                 .Add(
                     FailedOutcome(
-                        $"could not read restore output for {Path
-                            .GetFileName(
-                                projectPath)}",
+                        $"could not read restore output for {Path.GetFileName(
+                            projectPath)}",
                         projectFile));
 
             return;
@@ -719,42 +665,31 @@ public static class ProjectLoader
     {
         if (batchEvaluations
             .TryGetValue(
-                Path
-                    .GetFullPath(
-                        projectPath),
+                Path.GetFullPath(
+                    projectPath),
                 out var batchedEvaluation))
         {
-            return ProjectFile
-                .FromEvaluation(
-                    shallowProjectFile
-                        .InternalsVisibleToAssemblies,
-                    batchedEvaluation);
+            return ProjectFile.FromEvaluation(
+                shallowProjectFile.InternalsVisibleToAssemblies,
+                batchedEvaluation);
         }
 
         var evaluationResult
-            = MSBuildEvaluator
-                .Evaluate(
-                    projectPath);
+            = MSBuildEvaluator.Evaluate(
+                projectPath);
 
-        if (evaluationResult
-                .Evaluation is not { } projectEvaluation)
+        if (evaluationResult.Evaluation is not { } projectEvaluation)
         {
-            Console
-                .Error
-                .WriteLine(
-                    $"csf: msbuild evaluation of {Path
-                        .GetFileName(
-                            projectPath)} failed ({evaluationResult
-                        .FailureReason}); using the shallow project parse for this run");
+            Console.Error.WriteLine(
+                $"csf: msbuild evaluation of {Path.GetFileName(
+                    projectPath)} failed ({evaluationResult.FailureReason}); using the shallow project parse for this run");
 
             return shallowProjectFile;
         }
 
-        return ProjectFile
-            .FromEvaluation(
-                shallowProjectFile
-                    .InternalsVisibleToAssemblies,
-                projectEvaluation);
+        return ProjectFile.FromEvaluation(
+            shallowProjectFile.InternalsVisibleToAssemblies,
+            projectEvaluation);
     }
 
     private static ProjectLoadOutcome FailedOutcome(
@@ -816,15 +751,14 @@ public static class ProjectLoader
 
         foreach (var level in buildLevels)
         {
-            Parallel
-                .ForEach(
-                    level,
-                    loadedProject => BuildLevelEntry(
-                        alreadyBuilt,
-                        inSetByPath,
-                        loadedProject,
-                        builtOutcomes,
-                        projectCompilations));
+            Parallel.ForEach(
+                level,
+                loadedProject => BuildLevelEntry(
+                    alreadyBuilt,
+                    inSetByPath,
+                    loadedProject,
+                    builtOutcomes,
+                    projectCompilations));
         }
 
         // By project path, and within a project the newest resolvable TFM first:
@@ -851,8 +785,7 @@ public static class ProjectLoader
             // Projects with no compilation included, for the version gates.
             DeclaredProjects: allProjects
                 .Select(
-                    loadedProject => loadedProject
-                        .Project)
+                    loadedProject => loadedProject.Project)
                 .ToList(),
             LoadOutcomes: AllOutcomes(
                 builtOutcomes,
@@ -909,13 +842,14 @@ public static class ProjectLoader
 
         foreach (var loadedProject in loadedProjects)
         {
-            edges[loadedProject.Project.ProjectFilePath]
+            edges[loadedProject
+                .Project
+                .ProjectFilePath]
                 = loadedProject
                     .Project
                     .ProjectReferencePaths
                     .Where(
-                        byPath
-                            .ContainsKey)
+                        byPath.ContainsKey)
                     .Distinct(
                         StringComparer.Ordinal)
                     .ToList();
@@ -967,11 +901,9 @@ public static class ProjectLoader
                 dependencyEdges);
 
         var currentComponents
-            = Enumerable
-                .Range(
-                    0,
-                    components
-                        .Count)
+            = Enumerable.Range(
+                0,
+                components.Count)
                 .Where(
                     componentIndex => componentIndegree[componentIndex] == 0)
                 .ToList();
@@ -1023,11 +955,9 @@ public static class ProjectLoader
         Dictionary<string, List<string>> dependencyEdges)
     {
         var dependents
-            = Enumerable
-                .Range(
-                    0,
-                    components
-                        .Count)
+            = Enumerable.Range(
+                0,
+                components.Count)
                 .Select(
                     _ => new List<int>())
                 .ToList();
@@ -1135,8 +1065,7 @@ public static class ProjectLoader
             = true;
 
         foreach (var targetFramework in OrderedTargetFrameworks(
-            loadedProject
-                .Project))
+            loadedProject.Project))
         {
             var (
                 allResolved,
@@ -1151,15 +1080,18 @@ public static class ProjectLoader
             everyTfmResolved
                 &= allResolved;
 
-            alreadyBuilt[(loadedProject.Project.ProjectFilePath, targetFramework.Moniker)]
+            alreadyBuilt[(
+                loadedProject
+                    .Project
+                    .ProjectFilePath,
+                targetFramework.Moniker)]
                 = cSharpCompilation;
 
             projectCompilations
                 .Add(
                     new ProjectCompilation(
                         cSharpCompilation,
-                        loadedProject
-                            .Project,
+                        loadedProject.Project,
                         targetFramework)
                     {
                         ReferencesAreApproximate = referencesAreApproximate,
@@ -1178,8 +1110,7 @@ public static class ProjectLoader
         => projectFile
             .TargetFrameworks
             .OrderBy(
-                targetFramework => targetFramework
-                    .Moniker,
+                targetFramework => targetFramework.Moniker,
                 StringComparer.Ordinal);
 
     private static BuiltCompilation BuildCompilation(
@@ -1198,13 +1129,12 @@ public static class ProjectLoader
                     .LanguageVersionFor(
                         targetFramework))
                 .WithPreprocessorSymbols(
-                    PreprocessorSymbols
-                        .For(
-                            loadedProject
-                                .Project
-                                .DefineConstantsFor(
-                                    targetFramework),
-                            targetFramework));
+                    PreprocessorSymbols.For(
+                        loadedProject
+                            .Project
+                            .DefineConstantsFor(
+                                targetFramework),
+                        targetFramework));
 
         var treeParseTimestamp
             = WorkspacePhaseTimers.Now();
@@ -1216,13 +1146,11 @@ public static class ProjectLoader
                 .Where(
                     File.Exists)
                 .Select(
-                    file => CSharpSyntaxTree
-                        .ParseText(
-                            File
-                                .ReadAllText(
-                                    file),
-                            cSharpParseOptions,
-                            file))
+                    file => CSharpSyntaxTree.ParseText(
+                        File.ReadAllText(
+                            file),
+                        cSharpParseOptions,
+                        file))
                 .ToList();
 
         // The SDK's GlobalUsings.g.cs is under obj/, which csf does not compile; without
@@ -1252,10 +1180,9 @@ public static class ProjectLoader
                         loadedProject));
         }
 
-        WorkspacePhaseTimers
-            .Add(
-                WorkspacePhase.TreeParse,
-                treeParseTimestamp);
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.TreeParse,
+            treeParseTimestamp);
 
         var referenceResolveTimestamp
             = WorkspacePhaseTimers.Now();
@@ -1270,10 +1197,9 @@ public static class ProjectLoader
                 loadedProject,
                 targetFramework);
 
-        WorkspacePhaseTimers
-            .Add(
-                WorkspacePhase.ReferenceResolve,
-                referenceResolveTimestamp);
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.ReferenceResolve,
+            referenceResolveTimestamp);
 
         // After the references: the reference pack's generators are read from beside them.
         var generatedTreeTimestamp
@@ -1289,10 +1215,9 @@ public static class ProjectLoader
                     loadedProject,
                     targetFramework));
 
-        WorkspacePhaseTimers
-            .Add(
-                WorkspacePhase.TreeParse,
-                generatedTreeTimestamp);
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.TreeParse,
+            generatedTreeTimestamp);
 
         // Named as the build names the assembly, so that an [InternalsVisibleTo] grant in a
         // referenced project matches: the project's AssemblyName, else the assets file's
@@ -1302,31 +1227,28 @@ public static class ProjectLoader
             = WorkspacePhaseTimers.Now();
 
         var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName: loadedProject
-                        .Project
+            = CSharpCompilation.Create(
+                assemblyName: loadedProject
+                    .Project
+                    .AssemblyName
+                    ?? loadedProject
+                        .Assets
                         .AssemblyName
-                        ?? loadedProject
-                            .Assets
-                            .AssemblyName
-                        ?? Path
-                            .GetFileNameWithoutExtension(
-                                loadedProject
-                                    .Project
-                                    .ProjectFilePath),
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary,
-                        nullableContextOptions: loadedProject
+                    ?? Path.GetFileNameWithoutExtension(
+                        loadedProject
                             .Project
-                            .NullableContextOptions),
-                    references: references,
-                    syntaxTrees: syntaxTrees);
+                            .ProjectFilePath),
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary,
+                    nullableContextOptions: loadedProject
+                        .Project
+                        .NullableContextOptions),
+                references: references,
+                syntaxTrees: syntaxTrees);
 
-        WorkspacePhaseTimers
-            .Add(
-                WorkspacePhase.CompilationCreate,
-                compilationCreateTimestamp);
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.CompilationCreate,
+            compilationCreateTimestamp);
 
         return new BuiltCompilation(
             allResolved,
@@ -1348,21 +1270,18 @@ public static class ProjectLoader
 
         var source
             = generatedFile is not null
-                ? File
-                    .ReadAllText(
-                        generatedFile)
-                : string
-                    .Concat(
-                        SdkImplicitUsings
-                            .Select(
-                                @namespace => $"global using global::{@namespace};\n"));
+                ? File.ReadAllText(
+                    generatedFile)
+                : string.Concat(
+                    SdkImplicitUsings
+                        .Select(
+                            @namespace => $"global using global::{@namespace};\n"));
 
-        return CSharpSyntaxTree
-            .ParseText(
-                source,
-                cSharpParseOptions,
-                path: generatedFile
-                    ?? "(csf implicit global usings).g.cs");
+        return CSharpSyntaxTree.ParseText(
+            source,
+            cSharpParseOptions,
+            path: generatedFile
+                ?? "(csf implicit global usings).g.cs");
     }
 
     private static string? GeneratedGlobalUsingsFile(
@@ -1370,27 +1289,23 @@ public static class ProjectLoader
         TargetFramework targetFramework)
     {
         var objDirectory
-            = Path
-                .Combine(
-                    Path
-                        .GetDirectoryName(
-                            loadedProject
-                                .Project
-                                .ProjectFilePath)!,
-                    "obj");
+            = Path.Combine(
+                Path.GetDirectoryName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)!,
+                "obj");
 
-        if (!Directory
-            .Exists(
-                objDirectory))
+        if (!Directory.Exists(
+            objDirectory))
         {
             return null;
         }
 
-        return Directory
-            .EnumerateFiles(
-                objDirectory,
-                "*.GlobalUsings.g.cs",
-                SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(
+            objDirectory,
+            "*.GlobalUsings.g.cs",
+            SearchOption.AllDirectories)
             .Where(
                 file => TfmDirectoryMatches(
                     file,
@@ -1409,11 +1324,9 @@ public static class ProjectLoader
         TargetFramework targetFramework)
     {
         var parentName
-            = Path
-                .GetFileName(
-                    Path
-                        .GetDirectoryName(
-                            dllPath));
+            = Path.GetFileName(
+                Path.GetDirectoryName(
+                    dllPath));
 
         return parentName == targetFramework.Moniker
             || parentName == targetFramework.BaseMoniker;
@@ -1429,19 +1342,17 @@ public static class ProjectLoader
         LoadedProject loadedProject)
     {
         var source
-            = string
-                .Concat(
-                    loadedProject
-                        .Project
-                        .InternalsVisibleToAssemblies
-                        .Select(
-                            assemblyName => $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{assemblyName}\")]\n"));
+            = string.Concat(
+                loadedProject
+                    .Project
+                    .InternalsVisibleToAssemblies
+                    .Select(
+                        assemblyName => $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{assemblyName}\")]\n"));
 
-        return CSharpSyntaxTree
-            .ParseText(
-                source,
-                cSharpParseOptions,
-                path: "(csf internals visible to).g.cs");
+        return CSharpSyntaxTree.ParseText(
+            source,
+            cSharpParseOptions,
+            path: "(csf internals visible to).g.cs");
     }
 
     // The references of one (project, TFM) compilation: the BCL ref pack, the project's
@@ -1468,11 +1379,10 @@ public static class ProjectLoader
         // The BCL first, so that it wins the deduplication against a package's same-named
         // netstandard facade.
         var bclRefAssemblies
-            = FrameworkReferences
-                .RefAssemblies(
-                    out var referencesAreApproximate,
-                    targetFramework,
-                    netStandardPackageFolder);
+            = FrameworkReferences.RefAssemblies(
+                out var referencesAreApproximate,
+                targetFramework,
+                netStandardPackageFolder);
 
         foreach (var refAssembly in bclRefAssemblies)
         {
@@ -1488,10 +1398,9 @@ public static class ProjectLoader
             loadedProject,
             targetFramework))
         {
-            foreach (var refAssembly in FrameworkReferences
-                .RefAssembliesFor(
-                    frameworkReferenceUse,
-                    targetFramework))
+            foreach (var refAssembly in FrameworkReferences.RefAssembliesFor(
+                frameworkReferenceUse,
+                targetFramework))
             {
                 dllCandidates
                     .Add(
@@ -1501,9 +1410,8 @@ public static class ProjectLoader
 
         // Once, outside the per-package loop: it probes the SDK's packs tree.
         var sharedFrameworkByName
-            = FrameworkReferences
-                .SharedFrameworkAssembliesByName(
-                    targetFramework);
+            = FrameworkReferences.SharedFrameworkAssembliesByName(
+                targetFramework);
 
         foreach (var assetsReference in loadedProject
             .Assets
@@ -1571,9 +1479,8 @@ public static class ProjectLoader
             {
                 ReportUnresolvedReference(
                     loadedProject,
-                    $"project ref {Path
-                        .GetFileName(
-                            referencedProjectPath)}",
+                    $"project ref {Path.GetFileName(
+                        referencedProjectPath)}",
                     targetFramework);
             }
 
@@ -1606,8 +1513,7 @@ public static class ProjectLoader
                 continue;
             }
 
-            yield return frameworkReferenceUse
-                .Name;
+            yield return frameworkReferenceUse.Name;
         }
     }
 
@@ -1620,8 +1526,7 @@ public static class ProjectLoader
             return null;
         }
 
-        return assetsReference
-            .DllPath;
+        return assetsReference.DllPath;
     }
 
     // The shared framework's annotated DLL over a package's facade of the same name: a
@@ -1633,9 +1538,8 @@ public static class ProjectLoader
         IReadOnlyDictionary<string, string> sharedFrameworkByName)
     {
         var simpleName
-            = Path
-                .GetFileNameWithoutExtension(
-                    packageReferencePath);
+            = Path.GetFileNameWithoutExtension(
+                packageReferencePath);
 
         return sharedFrameworkByName
             .TryGetValue(
@@ -1656,15 +1560,11 @@ public static class ProjectLoader
             return;
         }
 
-        Console
-            .Error
-            .WriteLine(
-                $"[refs] {Path
-                    .GetFileName(
-                        loadedProject
-                            .Project
-                            .ProjectFilePath)} ({targetFramework
-                    .Moniker}): unresolved {reference}");
+        Console.Error.WriteLine(
+            $"[refs] {Path.GetFileName(
+                loadedProject
+                    .Project
+                    .ProjectFilePath)} ({targetFramework.Moniker}): unresolved {reference}");
     }
 
     // MSBuild flows a referenced project's own references on to its dependents, so a call
@@ -1684,8 +1584,7 @@ public static class ProjectLoader
         Queue<string> pending
             = new(
                 CompileProjectReferencePaths(
-                    loadedProject
-                        .Project));
+                    loadedProject.Project));
 
         while (pending.Count > 0)
         {
@@ -1718,18 +1617,15 @@ public static class ProjectLoader
                 .Project
                 .ProjectReferences)
             {
-                if (entry
-                    .PrivateAssetsAll
-                    || !entry
-                        .ReferenceOutputAssembly)
+                if (entry.PrivateAssetsAll
+                    || !entry.ReferenceOutputAssembly)
                 {
                     continue;
                 }
 
                 pending
                     .Enqueue(
-                        entry
-                            .Path);
+                        entry.Path);
             }
         }
 
@@ -1743,11 +1639,9 @@ public static class ProjectLoader
         => projectFile
             .ProjectReferences
             .Where(
-                entry => entry
-                    .ReferenceOutputAssembly)
+                entry => entry.ReferenceOutputAssembly)
             .Select(
-                entry => entry
-                    .Path);
+                entry => entry.Path);
 
     // False when the reference resolved to nothing, which degrades the referrer rather than
     // failing the load.
@@ -1773,8 +1667,7 @@ public static class ProjectLoader
                     .TryGetValue(
                         (
                             referencedProjectPath,
-                            matchedTargetFramework
-                                .Moniker),
+                            matchedTargetFramework.Moniker),
                         out var referencedCompilation))
             {
                 references
@@ -1800,9 +1693,8 @@ public static class ProjectLoader
 
         references
             .Add(
-                MetadataReferenceCache
-                    .Get(
-                        externalAssembly));
+                MetadataReferenceCache.Get(
+                    externalAssembly));
 
         return true;
     }
@@ -1834,18 +1726,15 @@ public static class ProjectLoader
         }
 
         // A net{N}.{M} project implements every netstandard up to 2.1.
-        if (targetFramework
-                .NetVersion is not null)
+        if (targetFramework.NetVersion is not null)
         {
             return referencedProject
                 .Project
                 .TargetFrameworks
                 .Where(
-                    candidate => candidate
-                        .NetStandardVersion is not null)
+                    candidate => candidate.NetStandardVersion is not null)
                 .OrderByDescending(
-                    candidate => candidate
-                        .NetStandardVersion)
+                    candidate => candidate.NetStandardVersion)
                 .Cast<TargetFramework?>()
                 .FirstOrDefault();
         }
@@ -1867,13 +1756,11 @@ public static class ProjectLoader
             targetFramework,
             liveGenerators)
             .Select(
-                file => CSharpSyntaxTree
-                    .ParseText(
-                        File
-                            .ReadAllText(
-                                file),
-                        cSharpParseOptions,
-                        file))
+                file => CSharpSyntaxTree.ParseText(
+                    File.ReadAllText(
+                        file),
+                    cSharpParseOptions,
+                    file))
             .ToList();
 
     // Its packages' analyzers (the assets file lists their files), the reference pack's own
@@ -1907,8 +1794,7 @@ public static class ProjectLoader
         foreach (var analyzersDirectory in references
             .OfType<PortableExecutableReference>()
             .Select(
-                reference => reference
-                    .FilePath)
+                reference => reference.FilePath)
             .OfType<string>()
             .Select(
                 RefPackAnalyzersDirectory)
@@ -1916,17 +1802,15 @@ public static class ProjectLoader
             .Distinct(
                 StringComparer.Ordinal))
         {
-            foreach (var dll in Directory
-                .EnumerateFiles(
-                    analyzersDirectory,
-                    "*.dll",
-                    SearchOption.AllDirectories))
+            foreach (var dll in Directory.EnumerateFiles(
+                analyzersDirectory,
+                "*.dll",
+                SearchOption.AllDirectories))
             {
                 names
                     .Add(
-                        Path
-                            .GetFileNameWithoutExtension(
-                                dll));
+                        Path.GetFileNameWithoutExtension(
+                            dll));
             }
         }
 
@@ -1939,11 +1823,9 @@ public static class ProjectLoader
         string referencePath)
     {
         var refDirectory
-            = Path
-                .GetDirectoryName(
-                    Path
-                        .GetDirectoryName(
-                            referencePath));
+            = Path.GetDirectoryName(
+                Path.GetDirectoryName(
+                    referencePath));
 
         if (refDirectory is null
             || Path.GetFileName(refDirectory) != "ref")
@@ -1952,18 +1834,15 @@ public static class ProjectLoader
         }
 
         var analyzersDirectory
-            = Path
-                .Combine(
-                    Path
-                        .GetDirectoryName(
-                            refDirectory)!,
-                    "analyzers",
-                    "dotnet",
-                    "cs");
+            = Path.Combine(
+                Path.GetDirectoryName(
+                    refDirectory)!,
+                "analyzers",
+                "dotnet",
+                "cs");
 
-        return Directory
-            .Exists(
-                analyzersDirectory)
+        return Directory.Exists(
+            analyzersDirectory)
             ? analyzersDirectory
             : null;
     }
@@ -1975,11 +1854,10 @@ public static class ProjectLoader
         LoadedProject loadedProject)
     {
         var projectFileName
-            = Path
-                .GetFileName(
-                    loadedProject
-                        .Project
-                        .ProjectFilePath);
+            = Path.GetFileName(
+                loadedProject
+                    .Project
+                    .ProjectFilePath);
 
         var restoreErrors
             = loadedProject
@@ -1994,21 +1872,18 @@ public static class ProjectLoader
                     : "";
 
             return new ProjectLoadOutcome(
-                loadedProject
-                    .Project,
+                loadedProject.Project,
                 ProjectSoundness.Degraded,
                 Detail: $"restore of {projectFileName} reported {restoreErrors[0]}{more}");
         }
 
         return everyTfmResolved
             ? new ProjectLoadOutcome(
-                loadedProject
-                    .Project,
+                loadedProject.Project,
                 ProjectSoundness.Sound,
                 Detail: null)
             : new ProjectLoadOutcome(
-                loadedProject
-                    .Project,
+                loadedProject.Project,
                 ProjectSoundness.Degraded,
                 Detail: $"one or more references did not resolve for {projectFileName}");
     }
@@ -2158,13 +2033,11 @@ public static class ProjectLoader
 
                 tarjanStack
                     .Push(
-                        tarjanFrame
-                            .Node);
+                        tarjanFrame.Node);
 
                 onStack
                     .Add(
-                        tarjanFrame
-                            .Node);
+                        tarjanFrame.Node);
             }
 
             var edges
@@ -2192,8 +2065,7 @@ public static class ProjectLoader
                 CloseComponent(
                     components,
                     onStack,
-                    tarjanFrame
-                        .Node,
+                    tarjanFrame.Node,
                     tarjanStack);
             }
 
@@ -2201,8 +2073,7 @@ public static class ProjectLoader
                 .Pop();
 
             PropagateLowLinkToParent(
-                tarjanFrame
-                    .Node,
+                tarjanFrame.Node,
                 lowLink,
                 workStack);
         }
@@ -2224,8 +2095,7 @@ public static class ProjectLoader
         var target
             = edges[frame.NextEdge];
 
-        frame
-            .NextEdge++;
+        frame.NextEdge++;
 
         if (!discoveryIndex
             .TryGetValue(
@@ -2245,10 +2115,9 @@ public static class ProjectLoader
                 target))
         {
             lowLink[frame.Node]
-                = Math
-                    .Min(
-                        lowLink[frame.Node],
-                        targetDiscoveryIndex);
+                = Math.Min(
+                    lowLink[frame.Node],
+                    targetDiscoveryIndex);
         }
 
         return nextIndex;
@@ -2277,11 +2146,10 @@ public static class ProjectLoader
                 .Add(
                     member);
 
-            if (string
-                .Equals(
-                    member,
-                    rootNode,
-                    StringComparison.Ordinal))
+            if (string.Equals(
+                member,
+                rootNode,
+                StringComparison.Ordinal))
             {
                 break;
             }
@@ -2309,10 +2177,9 @@ public static class ProjectLoader
                 .Node;
 
         lowLink[parentNode]
-            = Math
-                .Min(
-                    lowLink[parentNode],
-                    lowLink[childNode]);
+            = Math.Min(
+                lowLink[parentNode],
+                lowLink[childNode]);
     }
 
     private readonly record struct BuiltCompilation(

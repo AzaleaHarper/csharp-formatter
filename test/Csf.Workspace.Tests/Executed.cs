@@ -45,8 +45,7 @@ internal static class Executed
             sources,
             symbols);
 
-        image
-            .Position
+        image.Position
             = 0;
 
         AssemblyLoadContext assemblyLoadContext
@@ -86,37 +85,29 @@ internal static class Executed
         string[] symbols)
     {
         var parseOptions
-            = CSharpParseOptions
-                .Default
-                .WithPreprocessorSymbols(
-                    symbols);
+            = CSharpParseOptions.Default.WithPreprocessorSymbols(
+                symbols);
 
         var emitResult
-            = FileSetCompilation
-                .Create(
-                    [
-                        ..sources
-                            .Select(
-                                source => CSharpSyntaxTree
-                                    .ParseText(
-                                        source,
-                                        parseOptions))
-                    ])
+            = FileSetCompilation.Create(
+                [
+                    ..sources
+                        .Select(
+                            source => CSharpSyntaxTree.ParseText(
+                                source,
+                                parseOptions))
+                ])
                 .Emit(
                     image);
 
-        Assert
-            .True(
+        Assert.True(
+            emitResult.Success,
+            $"The probe does not compile with [{string.Join(", ", symbols)}]:\n{string.Join(
+                '\n',
                 emitResult
-                    .Success,
-                $"The probe does not compile with [{string.Join(", ", symbols)}]:\n{string
-                    .Join(
-                        '\n',
-                        emitResult
-                            .Diagnostics
-                            .Where(
-                                diagnostic => diagnostic
-                                    .Severity
-                                    == DiagnosticSeverity.Error))}");
+                    .Diagnostics
+                    .Where(
+                        diagnostic => diagnostic.Severity
+                            == DiagnosticSeverity.Error))}");
     }
 }

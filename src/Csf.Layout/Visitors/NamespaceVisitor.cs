@@ -30,9 +30,8 @@ internal static class NamespaceVisitor
         List<Doc> items
             = new()
             {
-                CommentVisitor
-                    .BuildLeading(
-                        fileScoped),
+                CommentVisitor.BuildLeading(
+                    fileScoped),
                 new DocText(
                     $"namespace {NameText(
                         fileScoped)};"),
@@ -49,10 +48,8 @@ internal static class NamespaceVisitor
 
             items
                 .Add(
-                    UsingsVisitor
-                        .Build(
-                            fileScoped
-                                .Usings));
+                    UsingsVisitor.Build(
+                        fileScoped.Usings));
         }
 
         if (fileScoped.Members.Count > 0)
@@ -78,8 +75,7 @@ internal static class NamespaceVisitor
                 items
                     .Add(
                         BuildNamespaceMember(
-                            fileScoped
-                                .Members[index]));
+                            fileScoped.Members[index]));
             }
         }
 
@@ -91,15 +87,12 @@ internal static class NamespaceVisitor
         MemberDeclarationSyntax member)
         => member switch
         {
-            DelegateDeclarationSyntax @delegate => DelegateVisitor
-                .Build(
-                    @delegate),
-            EnumDeclarationSyntax @enum => EnumVisitor
-                .Build(
-                    @enum),
-            TypeDeclarationSyntax type => TypeVisitor
-                .Build(
-                    type),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(
+                @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor.Build(
+                @enum),
+            TypeDeclarationSyntax type => TypeVisitor.Build(
+                type),
             _ => throw new NotImplementedException(
                 $"Member kind {member.GetType().Name} is not supported."),
         };
@@ -124,9 +117,8 @@ internal static class NamespaceVisitor
         List<Doc> items
             = new()
             {
-                CommentVisitor
-                    .BuildLeading(
-                        ns),
+                CommentVisitor.BuildLeading(
+                    ns),
                 new DocText(
                     $"namespace {NameText(
                         ns)}"),
@@ -141,16 +133,12 @@ internal static class NamespaceVisitor
                 // A directive or comment between the last member and `}` (an `#endregion`
                 // closing a region around the types) sits in the close brace's leading
                 // trivia; dropping it would leave an unmatched `#region` (CS1038).
-                CommentVisitor
-                    .BuildLeading(
-                        ns
-                            .CloseBraceToken),
+                CommentVisitor.BuildLeading(
+                    ns.CloseBraceToken),
                 new DocText(
                     "}"),
-                TypeVisitor
-                    .StraySemicolon(
-                        ns
-                            .SemicolonToken),
+                TypeVisitor.StraySemicolon(
+                    ns.SemicolonToken),
             };
 
         return new DocConcat(
@@ -163,10 +151,8 @@ internal static class NamespaceVisitor
     /// </summary>
     private static string NameText(
         BaseNamespaceDeclarationSyntax ns)
-        => NormalizedText
-            .FlatText(
-                ns
-                    .Name);
+        => NormalizedText.FlatText(
+            ns.Name);
 
     private static DocConcat BuildIndentedMembers(
         NamespaceDeclarationSyntax ns)
@@ -185,10 +171,8 @@ internal static class NamespaceVisitor
 
             items
                 .Add(
-                    UsingsVisitor
-                        .Build(
-                            ns
-                                .Usings));
+                    UsingsVisitor.Build(
+                        ns.Usings));
         }
 
         for (
@@ -210,8 +194,7 @@ internal static class NamespaceVisitor
             items
                 .Add(
                     BuildNamespaceMemberAsBlock(
-                        ns
-                            .Members[index]));
+                        ns.Members[index]));
         }
 
         return new DocConcat(
@@ -222,17 +205,14 @@ internal static class NamespaceVisitor
         MemberDeclarationSyntax member)
         => member switch
         {
-            DelegateDeclarationSyntax @delegate => DelegateVisitor
-                .BuildAsMember(
-                    @delegate),
-            EnumDeclarationSyntax @enum => EnumVisitor
-                .BuildAsMember(
-                    @enum),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor.BuildAsMember(
+                @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor.BuildAsMember(
+                @enum),
             NamespaceDeclarationSyntax nested => BuildBlockScopedAsMember(
                 nested),
-            TypeDeclarationSyntax type => TypeVisitor
-                .BuildAsMember(
-                    type),
+            TypeDeclarationSyntax type => TypeVisitor.BuildAsMember(
+                type),
             _ => throw new NotImplementedException(
                 $"Member kind {member.GetType().Name} is not supported."),
         };

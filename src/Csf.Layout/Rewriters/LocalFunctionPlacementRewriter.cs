@@ -23,8 +23,7 @@ public sealed class LocalFunctionPlacementRewriter
         return node
             .WithStatements(
                 PlaceLocalFunctions(
-                    node
-                        .Statements));
+                    node.Statements));
     }
 
     private static SyntaxList<StatementSyntax> PlaceLocalFunctions(
@@ -73,8 +72,7 @@ public sealed class LocalFunctionPlacementRewriter
 
         List<StatementSyntax> result
             = new(
-                statements
-                    .Count);
+                statements.Count);
 
         for (
             int index = 0;
@@ -105,9 +103,8 @@ public sealed class LocalFunctionPlacementRewriter
             }
         }
 
-        return SyntaxFactory
-            .List(
-                result);
+        return SyntaxFactory.List(
+            result);
     }
 
     private static Dictionary<string, int> ComputeSlots(
@@ -141,7 +138,9 @@ public sealed class LocalFunctionPlacementRewriter
             foreach (LocalFunctionStatementSyntax caller in localFunctions)
             {
                 var callerSlot
-                    = slot[caller.Identifier.ValueText];
+                    = slot[caller
+                        .Identifier
+                        .ValueText];
 
                 foreach (string callee in CalleesOf(
                     caller,
@@ -205,8 +204,7 @@ public sealed class LocalFunctionPlacementRewriter
                 .Where(
                     entry => entry.Value == anchorSlot)
                 .Select(
-                    entry => entry
-                        .Key)
+                    entry => entry.Key)
                 .OrderBy(
                     name => name,
                     StringComparer.Ordinal),
@@ -215,8 +213,7 @@ public sealed class LocalFunctionPlacementRewriter
         // Emit a callee before its caller; alphabetical otherwise and for cycles.
         List<string> ordered
             = new(
-                group
-                    .Count);
+                group.Count);
 
         HashSet<string> remaining
             = new(
@@ -241,8 +238,7 @@ public sealed class LocalFunctionPlacementRewriter
                                                 callee)))
                     ?? group
                         .First(
-                            remaining
-                                .Contains);
+                            remaining.Contains);
 
             ordered
                 .Add(
@@ -276,7 +272,6 @@ public sealed class LocalFunctionPlacementRewriter
                     .Identifier
                     .ValueText)
             .Where(
-                candidates
-                    .Contains)
+                candidates.Contains)
             .Distinct();
 }

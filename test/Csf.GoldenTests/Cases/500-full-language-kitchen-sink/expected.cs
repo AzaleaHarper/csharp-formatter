@@ -214,13 +214,11 @@ public sealed class FullSample
     public string Chains()
     {
         var single
-            = new Text
-                .StringBuilder()
+            = new Text.StringBuilder()
                 .ToString();
 
         var fluent
-            = new Text
-                .StringBuilder()
+            = new Text.StringBuilder()
                 .Append(
                     "a")
                 .Append(
@@ -337,10 +335,9 @@ public sealed class FullSample
     public async Task<int> FetchAsync(
         CancellationToken cancellationToken)
     {
-        await Task
-            .Delay(
-                1,
-                cancellationToken);
+        await Task.Delay(
+            1,
+            cancellationToken);
 
         return _count;
     }
@@ -744,16 +741,14 @@ public sealed class FullSample
 
     public static implicit operator int(
         FullSample sample)
-        => sample
-            ._count;
+        => sample._count;
 }
 
 public class NestedHost
 {
     public int Use()
     {
-        return new Inner()
-            .Value;
+        return new Inner().Value;
     }
 
     public class Inner

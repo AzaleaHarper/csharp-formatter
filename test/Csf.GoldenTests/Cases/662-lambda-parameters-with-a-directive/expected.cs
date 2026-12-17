@@ -29,8 +29,7 @@ public static class Directives
                 .Where(
                     s => s.IsReady == ready)
                 .Select(
-                    s => s
-                        .Carrier)
+                    s => s.Carrier)
                 .First();
     }
 }

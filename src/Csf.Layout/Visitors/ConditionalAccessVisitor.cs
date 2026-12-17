@@ -7,7 +7,9 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds the Doc IR for a conditional-access chain, <c>receiver?.a.b()</c>, which breaks
-/// one link per line as a <c>.</c> chain does (spec § 4).
+/// one link per line as a <c>.</c> chain does (spec § 4); a single <c>?.</c> member or
+/// element access with no argument list is an atom and stays on its receiver's line
+/// (spec § 3).
 /// </summary>
 /// <remarks>
 /// Roslyn shapes a <c>?.</c> chain as a <see cref="ConditionalAccessExpressionSyntax"/>
@@ -26,23 +28,24 @@ internal static class ConditionalAccessVisitor
     public static Doc Build(
         ConditionalAccessExpressionSyntax conditionalAccess)
     {
+        var linksChop
+            = !IsSingleAccess(
+                conditionalAccess.WhenNotNull);
+
         var links
             = TryFlattenLinks(
                 conditionalAccess,
+                linksChop,
                 out var tailAssignment);
 
         // Flattening an interpolation hole would leave the links' literal indent behind
         // (`{result.Error     ?.Trim()}`), so the chain stays on one line there.
         if (links is null
             || SemanticContext.InFlatInterpolationHole
-            || !ReceiverClassifier
-                .ReceiverChops(
-                    conditionalAccess
-                        .Expression)
-            || CommentVisitor
-                .HasSameLineTrailingComment(
-                    conditionalAccess
-                        .OperatorToken))
+            || !ReceiverClassifier.ReceiverChops(
+                conditionalAccess.Expression)
+            || CommentVisitor.HasSameLineTrailingComment(
+                conditionalAccess.OperatorToken))
         {
             return BuildInline(
                 conditionalAccess);
@@ -53,22 +56,23 @@ internal static class ConditionalAccessVisitor
                 links.Count * 2
                     + 2)
             {
-                ExpressionVisitor
-                    .Build(
-                        conditionalAccess
-                            .Expression),
+                ExpressionVisitor.Build(
+                    conditionalAccess.Expression),
             };
 
         foreach (var link in links)
         {
-            docList
-                .Add(
-                    DocLine.Hard);
+            if (linksChop)
+            {
+                docList
+                    .Add(
+                        DocLine.Hard);
 
-            docList
-                .Add(
-                    new DocText(
-                        LinkIndentText));
+                docList
+                    .Add(
+                        new DocText(
+                            LinkIndentText));
+            }
 
             docList
                 .AddRange(
@@ -91,10 +95,8 @@ internal static class ConditionalAccessVisitor
                                     $"{tailAssignment
                                         .OperatorToken
                                         .Text} "),
-                                ExpressionVisitor
-                                    .Build(
-                                        tailAssignment
-                                            .Right),
+                                ExpressionVisitor.Build(
+                                    tailAssignment.Right),
                             ])));
         }
 
@@ -102,158 +104,53 @@ internal static class ConditionalAccessVisitor
             docList);
     }
 
-    private static DocConcat BuildInline(
-        ConditionalAccessExpressionSyntax conditionalAccess)
-        => new DocConcat(
-            [
-                ExpressionVisitor
-                    .Build(
-                        conditionalAccess
-                            .Expression),
-                CommentVisitor
-                    .TokenThen(
-                        conditionalAccess
-                            .OperatorToken
-                            .Text,
-                        conditionalAccess
-                            .OperatorToken,
-                        TailInline(
-                            conditionalAccess
-                                .WhenNotNull,
-                            conditionalAccess
-                                .GetLastToken())),
-            ]);
+    // One `?.` member or element access, an index or `!` after it included, with no
+    // argument list: an atom (spec § 3). An assignment's target is judged the same way,
+    // since `o?.Id = v` keeps `o?.Id` whole as `o.Id = v` does.
+    private static bool IsSingleAccess(
+        ExpressionSyntax whenNotNull)
+    {
+        var expression
+            = whenNotNull is AssignmentExpressionSyntax assignment
+                ? assignment.Left
+                : whenNotNull;
 
-    // A tail holding a comment cannot be text (the text would drop a comment after a dot),
-    // so it is laid out token by token.
-    private static Doc TailInline(
-        ExpressionSyntax tail,
-        SyntaxToken lastToken)
-        => CommentVisitor
-            .HasNothingButWhitespaceInside(
-                tail)
-            ? new DocText(
-                NormalizedText
-                    .SafeFlatText(
-                        tail))
-            : TailWithComments(
-                tail,
-                lastToken);
-
-    private static Doc TailWithComments(
-        ExpressionSyntax tail,
-        SyntaxToken lastToken)
-        => tail switch
+        while (true)
         {
-            MemberBindingExpressionSyntax memberBinding => DotThenName(
-                memberBinding
-                    .OperatorToken,
-                memberBinding
-                    .Name,
-                lastToken),
-            MemberAccessExpressionSyntax memberAccess => new DocConcat(
-                [
-                    TailWithComments(
-                        memberAccess
-                            .Expression,
-                        lastToken),
-                    DotThenName(
-                        memberAccess
-                            .OperatorToken,
-                        memberAccess
-                            .Name,
-                        lastToken),
-                ]),
-            InvocationExpressionSyntax invocation => new DocConcat(
-                [
-                    TailWithComments(
-                        invocation
-                            .Expression,
-                        lastToken),
-                    new DocText(
-                        NormalizedText
-                            .SafeFlatText(
-                                invocation
-                                    .ArgumentList)),
-                ]),
-            ConditionalAccessExpressionSyntax nested => new DocConcat(
-                [
-                    TailWithComments(
-                        nested
-                            .Expression,
-                        lastToken),
-                    CommentVisitor
-                        .TokenThen(
-                            nested
-                                .OperatorToken
-                                .Text,
-                            nested
-                                .OperatorToken,
-                            TailWithComments(
-                                nested
-                                    .WhenNotNull,
-                                lastToken)),
-                ]),
-            _ => new DocText(
-                NormalizedText
-                    .SafeFlatText(
-                        tail)),
-        };
+            switch (expression)
+            {
+                case ElementAccessExpressionSyntax elementAccess:
+                {
+                    expression
+                        = elementAccess.Expression;
 
-    private static DocConcat DotThenName(
-        SyntaxToken dot,
-        SimpleNameSyntax name,
-        SyntaxToken lastToken)
-        => new DocConcat(
-            [
-                CommentVisitor
-                    .HasLeadingCommentOrDirective(
-                        dot)
-                    ? new DocConcat(
-                        [
-                            DocLine.Hard,
-                            CommentVisitor
-                                .BuildLeading(
-                                    dot)
-                        ])
-                    : DocEmpty.Instance,
-                CommentVisitor
-                    .TokenThen(
-                        dot
-                            .Text,
-                        dot,
-                        new DocText(
-                            SimpleNameRendering
-                                .TextWithoutTrivia(
-                                    name))),
-                // The comment after the expression's last token belongs to the caller.
-                name.GetLastToken() == lastToken
-                    ? DocEmpty.Instance
-                    : CommentVisitor
-                        .TrailingCommentsBeforeCloser(
-                            name
-                                .GetLastToken()),
-            ]);
+                    continue;
+                }
+                case PostfixUnaryExpressionSyntax
+                    {
+                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression
+                    } suppression:
+                {
+                    expression
+                        = suppression.Operand;
 
-    /// <summary>
-    /// True when <see cref="Build"/> renders <paramref name="conditionalAccess"/> on more
-    /// than one line.
-    /// </summary>
-    public static bool WouldChop(
-        ConditionalAccessExpressionSyntax conditionalAccess)
-        => TryFlattenLinks(
-            conditionalAccess,
-            out _) is not null
-            && ReceiverClassifier
-                .ReceiverChops(
-                    conditionalAccess
-                        .Expression);
+                    continue;
+                }
+                default:
+                {
+                    return expression is MemberBindingExpressionSyntax
+                        or ElementBindingExpressionSyntax;
+                }
+            }
+        }
+    }
 
-    // One entry per chopped line: `a?.b!.c[i](x)` gives `["?.b!", ".c[i](x)"]`, an
-    // invocation's argument list built by ArgumentListVisitor so it chops as a `.` chain's
-    // does. Null when the shape holds a node kind the decomposition does not recognise.
+    // One entry per link: `a?.b!.c[i](x)` gives `["?.b!", ".c[i](x)"]`, an invocation's
+    // argument list built by ArgumentListVisitor so it chops as a `.` chain's does. Null
+    // when the shape holds a node kind the decomposition does not recognise.
     private static List<List<Doc>>? TryFlattenLinks(
         ConditionalAccessExpressionSyntax conditionalAccess,
+        bool linksChop,
         out AssignmentExpressionSyntax? tailAssignment)
     {
         List<List<Doc>> links
@@ -262,20 +159,21 @@ internal static class ConditionalAccessVisitor
         FlattenState state
             = new()
             {
-                LastToken = conditionalAccess.GetLastToken(),
+                LastToken
+                    = conditionalAccess
+                        .GetLastToken(),
+                LinksChop = linksChop,
             };
 
         var flattened
             = AppendLinks(
-                conditionalAccess
-                    .WhenNotNull,
+                conditionalAccess.WhenNotNull,
                 links,
                 "?.",
                 state);
 
         tailAssignment
-            = state
-                .TailAssignment;
+            = state.TailAssignment;
 
         return flattened
             ? links
@@ -295,13 +193,11 @@ internal static class ConditionalAccessVisitor
         {
             case AssignmentExpressionSyntax assignment:
             {
-                state
-                    .TailAssignment
+                state.TailAssignment
                     = assignment;
 
                 return AppendLinks(
-                    assignment
-                        .Left,
+                    assignment.Left,
                     links,
                     operatorText,
                     state);
@@ -309,10 +205,8 @@ internal static class ConditionalAccessVisitor
             case MemberBindingExpressionSyntax memberBinding:
             {
                 // A `//` comment after the dot ends its line, which a text link cannot do.
-                if (CommentVisitor
-                    .HasSameLineTrailingLineComment(
-                        memberBinding
-                            .OperatorToken))
+                if (CommentVisitor.HasSameLineTrailingLineComment(
+                    memberBinding.OperatorToken))
                 {
                     return false;
                 }
@@ -321,13 +215,9 @@ internal static class ConditionalAccessVisitor
                     .Add(
                         [
                             new DocText(
-                                $"{operatorText}{CommentVisitor
-                                    .InlineBlockCommentsAfter(
-                                        memberBinding
-                                            .OperatorToken)}{SimpleNameRendering
-                                    .TextWithoutTrivia(
-                                        memberBinding
-                                            .Name)}"),
+                                $"{operatorText}{CommentVisitor.InlineBlockCommentsAfter(
+                                    memberBinding.OperatorToken)}{SimpleNameRendering.TextWithoutTrivia(
+                                    memberBinding.Name)}"),
                             CommentAfter(
                                 memberBinding
                                     .Name
@@ -343,22 +233,22 @@ internal static class ConditionalAccessVisitor
                     .Add(
                         [
                             new DocText(
-                                $"{operatorText
+                                operatorText
                                     .TrimEnd(
-                                        '.')}{NormalizedText.SafeFlatText(elementBinding.ArgumentList)}"),
+                                        '.')),
+                            Brackets(
+                                elementBinding.ArgumentList,
+                                state),
                         ]);
 
                 return true;
             }
             case MemberAccessExpressionSyntax memberAccess:
             {
-                return !CommentVisitor
-                    .HasSameLineTrailingLineComment(
-                        memberAccess
-                            .OperatorToken)
+                return !CommentVisitor.HasSameLineTrailingLineComment(
+                    memberAccess.OperatorToken)
                     && AppendLinks(
-                        memberAccess
-                            .Expression,
+                        memberAccess.Expression,
                         links,
                         operatorText,
                         state)
@@ -366,13 +256,9 @@ internal static class ConditionalAccessVisitor
                         links: links,
                         newLink: true,
                         part: new DocText(
-                            $".{CommentVisitor
-                                .InlineBlockCommentsAfter(
-                                    memberAccess
-                                        .OperatorToken)}{SimpleNameRendering
-                                .TextWithoutTrivia(
-                                    memberAccess
-                                        .Name)}"))
+                            $".{CommentVisitor.InlineBlockCommentsAfter(
+                                memberAccess.OperatorToken)}{SimpleNameRendering.TextWithoutTrivia(
+                                memberAccess.Name)}"))
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: false,
@@ -385,19 +271,16 @@ internal static class ConditionalAccessVisitor
             case InvocationExpressionSyntax invocation:
             {
                 return AppendLinks(
-                    invocation
-                        .Expression,
+                    invocation.Expression,
                     links,
                     operatorText,
                     state)
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: false,
-                        part: ArgumentListVisitor
-                            .Build(
-                                invocation
-                                    .ArgumentList,
-                                LinkIndentText))
+                        part: ArgumentListVisitor.Build(
+                            invocation.ArgumentList,
+                            LinkIndentText))
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: false,
@@ -410,19 +293,16 @@ internal static class ConditionalAccessVisitor
             case ElementAccessExpressionSyntax elementAccess:
             {
                 return AppendLinks(
-                    elementAccess
-                        .Expression,
+                    elementAccess.Expression,
                     links,
                     operatorText,
                     state)
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: false,
-                        part: new DocText(
-                            NormalizedText
-                                .SafeFlatText(
-                                    elementAccess
-                                        .ArgumentList)));
+                        part: Brackets(
+                            elementAccess.ArgumentList,
+                            state));
             }
             case PostfixUnaryExpressionSyntax postfixUnary
                 when postfixUnary
@@ -430,8 +310,7 @@ internal static class ConditionalAccessVisitor
                         SyntaxKind.SuppressNullableWarningExpression):
             {
                 return AppendLinks(
-                    postfixUnary
-                        .Operand,
+                    postfixUnary.Operand,
                     links,
                     operatorText,
                     state)
@@ -444,14 +323,12 @@ internal static class ConditionalAccessVisitor
             case ConditionalAccessExpressionSyntax nested:
             {
                 return AppendLinks(
-                    nested
-                        .Expression,
+                    nested.Expression,
                     links,
                     operatorText,
                     state)
                     && AppendLinks(
-                        nested
-                            .WhenNotNull,
+                        nested.WhenNotNull,
                         links,
                         "?.",
                         state);
@@ -469,9 +346,17 @@ internal static class ConditionalAccessVisitor
         FlattenState state)
         => token == state.LastToken
             ? DocEmpty.Instance
-            : CommentVisitor
-                .SameLineTrailingComments(
-                    token);
+            : CommentVisitor.SameLineTrailingComments(
+                token);
+
+    private static Doc Brackets(
+        BracketedArgumentListSyntax argumentList,
+        FlattenState state)
+        => state.LinksChop
+            ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(
+                argumentList)
+            : ElementAccessVisitor.BuildBrackets(
+                argumentList);
 
     private static bool AppendPostfixOrLink(
         List<List<Doc>> links,
@@ -501,11 +386,121 @@ internal static class ConditionalAccessVisitor
         return true;
     }
 
-    // Carries the one piece of the chain that is not a link: the assignment of a
-    // `receiver?.chain = rhs` statement, which Roslyn nests inside the conditional access.
+    private static DocConcat BuildInline(
+        ConditionalAccessExpressionSyntax conditionalAccess)
+        => new DocConcat(
+            [
+                ExpressionVisitor.Build(
+                    conditionalAccess.Expression),
+                CommentVisitor.TokenThen(
+                    conditionalAccess
+                        .OperatorToken
+                        .Text,
+                    conditionalAccess.OperatorToken,
+                    TailInline(
+                        conditionalAccess.WhenNotNull,
+                        conditionalAccess
+                            .GetLastToken())),
+            ]);
+
+    // A tail holding a comment cannot be text (the text would drop a comment after a dot),
+    // so it is laid out token by token.
+    private static Doc TailInline(
+        ExpressionSyntax tail,
+        SyntaxToken lastToken)
+        => CommentVisitor.HasNothingButWhitespaceInside(
+            tail)
+            ? new DocText(
+                NormalizedText.SafeFlatText(
+                    tail))
+            : TailWithComments(
+                tail,
+                lastToken);
+
+    private static Doc TailWithComments(
+        ExpressionSyntax tail,
+        SyntaxToken lastToken)
+        => tail switch
+        {
+            MemberBindingExpressionSyntax memberBinding => DotThenName(
+                memberBinding.OperatorToken,
+                memberBinding.Name,
+                lastToken),
+            MemberAccessExpressionSyntax memberAccess => new DocConcat(
+                [
+                    TailWithComments(
+                        memberAccess.Expression,
+                        lastToken),
+                    DotThenName(
+                        memberAccess.OperatorToken,
+                        memberAccess.Name,
+                        lastToken),
+                ]),
+            InvocationExpressionSyntax invocation => new DocConcat(
+                [
+                    TailWithComments(
+                        invocation.Expression,
+                        lastToken),
+                    new DocText(
+                        NormalizedText.SafeFlatText(
+                            invocation.ArgumentList)),
+                ]),
+            ConditionalAccessExpressionSyntax nested => new DocConcat(
+                [
+                    TailWithComments(
+                        nested.Expression,
+                        lastToken),
+                    CommentVisitor.TokenThen(
+                        nested
+                            .OperatorToken
+                            .Text,
+                        nested.OperatorToken,
+                        TailWithComments(
+                            nested.WhenNotNull,
+                            lastToken)),
+                ]),
+            _ => new DocText(
+                NormalizedText.SafeFlatText(
+                    tail)),
+        };
+
+    private static DocConcat DotThenName(
+        SyntaxToken dot,
+        SimpleNameSyntax name,
+        SyntaxToken lastToken)
+        => new DocConcat(
+            [
+                CommentVisitor.HasLeadingCommentOrDirective(
+                    dot)
+                    ? new DocConcat(
+                        [
+                            DocLine.Hard,
+                            CommentVisitor.BuildLeading(
+                                dot)
+                        ])
+                    : DocEmpty.Instance,
+                CommentVisitor.TokenThen(
+                    dot.Text,
+                    dot,
+                    new DocText(
+                        SimpleNameRendering.TextWithoutTrivia(
+                            name))),
+                // The comment after the expression's last token belongs to the caller.
+                name.GetLastToken() == lastToken
+                    ? DocEmpty.Instance
+                    : CommentVisitor.TrailingCommentsBeforeCloser(
+                        name
+                            .GetLastToken()),
+            ]);
+
+    // Carries what the link walk cannot see from one node: the chain's last token, whether
+    // its links take lines of their own, and the assignment of a `receiver?.chain = rhs`
+    // statement, which Roslyn nests inside the conditional access.
     private sealed class FlattenState
     {
         public SyntaxToken LastToken { get; init; }
+
+        public bool LinksChop { get; init; }
 
         public AssignmentExpressionSyntax? TailAssignment { get; set; }
     }

@@ -28,9 +28,8 @@ public sealed class WorkspaceSessionWatcherTests
     : IDisposable
 {
     private static readonly TimeSpan WatcherSettleTimeout
-        = TimeSpan
-            .FromSeconds(
-                3);
+        = TimeSpan.FromSeconds(
+            3);
 
     private readonly WorkspaceSession _session;
 
@@ -39,14 +38,12 @@ public sealed class WorkspaceSessionWatcherTests
     public WorkspaceSessionWatcherTests()
     {
         _tempDir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-session-watcher-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-session-watcher-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
 
         _session
             = new WorkspaceSession(
@@ -55,21 +52,18 @@ public sealed class WorkspaceSessionWatcherTests
 
     public void Dispose()
     {
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
 
         _session
             .Dispose();
 
-        if (Directory
-            .Exists(
-                _tempDir))
+        if (Directory.Exists(
+            _tempDir))
         {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
         }
     }
 
@@ -87,25 +81,20 @@ public sealed class WorkspaceSessionWatcherTests
 
         await WaitForLoadedAsync();
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _tempDir,
-                        "Sibling.cs"),
-                "namespace Sibling { class S { } }");
+        File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                "Sibling.cs"),
+            "namespace Sibling { class S { } }");
 
         // Give the watcher a window to fire (if it WERE going to, spuriously), then
         // assert the session is still loaded. Peek rather than Snapshot so we don't
         // auto-reload and mask a watcher misfire — same shape as the README.md test.
-        await Task
-            .Delay(
-                300);
+        await Task.Delay(
+            300);
 
-        Assert
-            .NotNull(
-                _session
-                    .LastLoadedAtOrNull);
+        Assert.NotNull(
+            _session.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -125,60 +114,48 @@ public sealed class WorkspaceSessionWatcherTests
 
         await WaitForLoadedAsync();
 
-        Assert
-            .Equal(
-                1,
-                _session
-                    .LoadCountForTesting);
+        Assert.Equal(
+            1,
+            _session.LoadCountForTesting);
 
         WriteSeveralCsFiles();
 
         // Let any (errant) FSW events drain. If a .cs event WERE invalidating, the peek
         // below would observe a null LastLoadedAtOrNull and the re-Snapshot would reload.
-        await Task
-            .Delay(
-                300);
+        await Task.Delay(
+            300);
 
-        Assert
-            .NotNull(
-                _session
-                    .LastLoadedAtOrNull);
+        Assert.NotNull(
+            _session.LastLoadedAtOrNull);
 
         // The decisive probe: re-Snapshot and confirm it served the cache (no reload).
         _session
             .Snapshot();
 
-        Assert
-            .Equal(
-                1,
-                _session
-                    .LoadCountForTesting);
+        Assert.Equal(
+            1,
+            _session.LoadCountForTesting);
 
         // Now a .csproj write MUST invalidate → the next Snapshot reloads (→ 2).
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _tempDir,
-                        "Storm.csproj"),
-                "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                "Storm.csproj"),
+            "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
 
         var observedCsprojInvalidation
             = await WaitForInvalidationAsync();
 
-        Assert
-            .True(
-                observedCsprojInvalidation,
-                """A .csproj write in the storm harness did not invalidate — the watcher must still react to project edits even though it ignores the .cs write-storm.""");
+        Assert.True(
+            observedCsprojInvalidation,
+            """A .csproj write in the storm harness did not invalidate — the watcher must still react to project edits even though it ignores the .cs write-storm.""");
 
         _session
             .Snapshot();
 
-        Assert
-            .Equal(
-                2,
-                _session
-                    .LoadCountForTesting);
+        Assert.Equal(
+            2,
+            _session.LoadCountForTesting);
     }
 
     private void WriteSeveralCsFiles()
@@ -188,13 +165,11 @@ public sealed class WorkspaceSessionWatcherTests
             i < 20;
             i++)
         {
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            _tempDir,
-                            $"Formatted{i}.cs"),
-                    $"namespace N{i};\n\npublic class C{i} {{ }}\n");
+            File.WriteAllText(
+                Path.Combine(
+                    _tempDir,
+                    $"Formatted{i}.cs"),
+                $"namespace N{i};\n\npublic class C{i} {{ }}\n");
         }
     }
 
@@ -209,25 +184,20 @@ public sealed class WorkspaceSessionWatcherTests
 
         await WaitForLoadedAsync();
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _tempDir,
-                        "README.md"),
-                "# unrelated");
+        File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                "README.md"),
+            "# unrelated");
 
         // Give the watcher a moment in case it WERE going to fire spuriously,
         // then assert LastLoadedAtOrNull is still non-null. Peek rather than
         // Snapshot so we don't auto-reload and mask a watcher misfire.
-        await Task
-            .Delay(
-                300);
+        await Task.Delay(
+            300);
 
-        Assert
-            .NotNull(
-                _session
-                    .LastLoadedAtOrNull);
+        Assert.NotNull(
+            _session.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -242,21 +212,18 @@ public sealed class WorkspaceSessionWatcherTests
 
         await WaitForLoadedAsync();
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _tempDir,
-                        "Tiny.csproj"),
-                "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                "Tiny.csproj"),
+            "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
 
         var observedInvalidation
             = await WaitForInvalidationAsync();
 
-        Assert
-            .True(
-                observedInvalidation,
-                """Adding a .csproj did not trigger eager invalidation — .csproj must remain watched (a project edit invalidates the loaded compilation).""");
+        Assert.True(
+            observedInvalidation,
+            """Adding a .csproj did not trigger eager invalidation — .csproj must remain watched (a project edit invalidates the loaded compilation).""");
     }
 
     [Fact]
@@ -267,21 +234,18 @@ public sealed class WorkspaceSessionWatcherTests
 
         await WaitForLoadedAsync();
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _tempDir,
-                        ".editorconfig"),
-                "[*.cs]\nindent_size = 2\n");
+        File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                ".editorconfig"),
+            "[*.cs]\nindent_size = 2\n");
 
         var observed
             = await WaitForInvalidationAsync();
 
-        Assert
-            .True(
-                observed,
-                """Adding a .editorconfig did not trigger eager invalidation — this is the case the warm-path resolver-staleness limitation covers, and the slice of #154 the watcher closes.""");
+        Assert.True(
+            observed,
+            """Adding a .editorconfig did not trigger eager invalidation — this is the case the warm-path resolver-staleness limitation covers, and the slice of #154 the watcher closes.""");
     }
 
     private async Task WaitForLoadedAsync()
@@ -294,14 +258,11 @@ public sealed class WorkspaceSessionWatcherTests
             = new(
                 WatcherSettleTimeout);
 
-        while (_session
-                .LastLoadedAtOrNull is null)
+        while (_session.LastLoadedAtOrNull is null)
         {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource
-                        .Token);
+            await Task.Delay(
+                10,
+                cancellationTokenSource.Token);
         }
     }
 
@@ -313,14 +274,11 @@ public sealed class WorkspaceSessionWatcherTests
 
         try
         {
-            while (_session
-                    .LastLoadedAtOrNull is not null)
+            while (_session.LastLoadedAtOrNull is not null)
             {
-                await Task
-                    .Delay(
-                        25,
-                        cancellationTokenSource
-                            .Token);
+                await Task.Delay(
+                    25,
+                    cancellationTokenSource.Token);
             }
 
             return true;

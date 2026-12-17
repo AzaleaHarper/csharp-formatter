@@ -15,12 +15,9 @@ internal static class MethodBodyDoc
     public static Doc Build(
         BaseMethodDeclarationSyntax member)
         => BuildBody(
-            member
-                .Body,
-            member
-                .ExpressionBody,
-            member
-                .SemicolonToken);
+            member.Body,
+            member.ExpressionBody,
+            member.SemicolonToken);
 
     /// <summary>
     /// Renders a body from its parts, so that a <c>LocalFunctionStatementSyntax</c> (not a
@@ -46,14 +43,12 @@ internal static class MethodBodyDoc
                 ";");
         }
 
-        return BlockVisitor
-            .BuildFunctionBody(
-                body!);
+        return BlockVisitor.BuildFunctionBody(
+            body!);
     }
 
     private static DocIndent BuildExpressionBody(
         ArrowExpressionClauseSyntax expressionBody)
-        => ExpressionBodyDoc
-            .IndentedArrowLine(
-                expressionBody);
+        => ExpressionBodyDoc.IndentedArrowLine(
+            expressionBody);
 }

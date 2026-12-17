@@ -17,22 +17,16 @@ internal static class EventVisitor
         // so AccessorList is never null here.
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        eventDecl),
-                AttributeVisitor
-                    .Build(
-                        eventDecl
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    eventDecl),
+                AttributeVisitor.Build(
+                    eventDecl.AttributeLists),
                 HeadDoc(
                     eventDecl),
-                AccessorListVisitor
-                    .Build(
-                        eventDecl
-                            .AccessorList!),
-                CommentVisitor
-                    .BuildTrailing(
-                        eventDecl),
+                AccessorListVisitor.Build(
+                    eventDecl.AccessorList!),
+                CommentVisitor.BuildTrailing(
+                    eventDecl),
             ]);
     }
 
@@ -40,25 +34,19 @@ internal static class EventVisitor
         EventDeclarationSyntax eventDecl)
     {
         var explicitInterface
-            = ExplicitInterfaceVisitor
-                .Render(
-                    eventDecl
-                        .ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor.Render(
+                eventDecl.ExplicitInterfaceSpecifier);
 
         var identifier
             = eventDecl
                 .Identifier
                 .IdentifierText();
 
-        return DeclarationHeadDoc
-            .Build(
-                afterName: DocEmpty.Instance,
-                name: $"{explicitInterface}{identifier}",
-                prefix: $"{DeclarationHeadDoc
-                    .ModifiersText(
-                        eventDecl
-                            .Modifiers)}event ",
-                type: eventDecl
-                    .Type);
+        return DeclarationHeadDoc.Build(
+            afterName: DocEmpty.Instance,
+            name: $"{explicitInterface}{identifier}",
+            prefix: $"{DeclarationHeadDoc.ModifiersText(
+                eventDecl.Modifiers)}event ",
+            type: eventDecl.Type);
     }
 }

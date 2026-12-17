@@ -41,13 +41,10 @@ internal static class EnumVisitor
         EnumDeclarationSyntax @enum)
         => new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        @enum),
-                AttributeVisitor
-                    .Build(
-                        @enum
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    @enum),
+                AttributeVisitor.Build(
+                    @enum.AttributeLists),
                 new DocText(
                     $"{HeaderText(
                         @enum)} {{ }}"),
@@ -57,13 +54,10 @@ internal static class EnumVisitor
         EnumDeclarationSyntax @enum)
         => new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        @enum),
-                AttributeVisitor
-                    .Build(
-                        @enum
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    @enum),
+                AttributeVisitor.Build(
+                    @enum.AttributeLists),
                 new DocText(
                     HeaderText(
                         @enum)),
@@ -73,15 +67,12 @@ internal static class EnumVisitor
                 new DocIndent(
                     1,
                     BuildMemberList(
-                        @enum
-                            .Members)),
+                        @enum.Members)),
                 DocLine.Hard,
                 new DocText(
                     "}"),
-                TypeVisitor
-                    .StraySemicolon(
-                        @enum
-                            .SemicolonToken),
+                TypeVisitor.StraySemicolon(
+                    @enum.SemicolonToken),
             ]);
 
     private static string HeaderText(
@@ -90,14 +81,12 @@ internal static class EnumVisitor
         var modifiers
             = @enum.Modifiers.Count == 0
                 ? ""
-                : string
-                    .Join(
-                        " ",
-                        @enum
-                            .Modifiers
-                            .Select(
-                                m => m
-                                    .ValueText))
+                : string.Join(
+                    " ",
+                    @enum
+                        .Modifiers
+                        .Select(
+                            m => m.ValueText))
                     + """ """;
 
         var identifier
@@ -106,8 +95,7 @@ internal static class EnumVisitor
                 .IdentifierText();
 
         var baseList
-            = @enum
-                .BaseList is null
+            = @enum.BaseList is null
                 ? ""
                 : " " + NormalizedText.FlatText(@enum.BaseList);
 
@@ -140,10 +128,9 @@ internal static class EnumVisitor
             // member's first.
             docList
                 .Add(
-                    CommentVisitor
-                        .SameLineTrailingComments(
-                            members[index]
-                                .GetLastToken()));
+                    CommentVisitor.SameLineTrailingComments(
+                        members[index]
+                            .GetLastToken()));
 
             docList
                 .Add(
@@ -160,13 +147,10 @@ internal static class EnumVisitor
         EnumMemberDeclarationSyntax member)
         => new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        member),
-                AttributeVisitor
-                    .Build(
-                        member
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    member),
+                AttributeVisitor.Build(
+                    member.AttributeLists),
                 MemberDoc(
                     member),
                 new DocText(
@@ -186,8 +170,7 @@ internal static class EnumVisitor
                 MemberBodyText(
                     member));
 
-        if (member
-                .EqualsValue is not { } equalsValueClause)
+        if (member.EqualsValue is not { } equalsValueClause)
         {
             return flat;
         }
@@ -195,9 +178,8 @@ internal static class EnumVisitor
         // An atom value stays beside `=` as an initializer member's does; a deeper value
         // splits at `=` as a declaration does (spec § 3). A member holding a comment keeps its
         // one line (exception 8).
-        if (!CanRebuild
-            .FromParts(
-                member))
+        if (!CanRebuild.FromParts(
+            member))
         {
             return flat;
         }
@@ -208,35 +190,23 @@ internal static class EnumVisitor
                     .Identifier
                     .IdentifierText());
 
-        return Atoms
-            .IsAtom(
-                equalsValueClause
-                    .Value)
-            ? EqualsClauseDoc
-                .BuildInline(
-                    "=",
-                    equalsValueClause
-                        .EqualsToken,
-                    name,
-                    Atoms
-                        .Text(
-                            equalsValueClause
-                                .Value),
-                    equalsValueClause
-                        .Value)
-            : EqualsClauseDoc
-                .BuildWrapped(
-                    DocEmpty.Instance,
-                    "=",
-                    equalsValueClause
-                        .EqualsToken,
-                    name,
-                    ExpressionVisitor
-                        .Build(
-                            equalsValueClause
-                                .Value),
-                    equalsValueClause
-                        .Value);
+        return Atoms.IsAtom(
+            equalsValueClause.Value)
+            ? EqualsClauseDoc.BuildInline(
+                "=",
+                equalsValueClause.EqualsToken,
+                name,
+                Atoms.Text(
+                    equalsValueClause.Value),
+                equalsValueClause.Value)
+            : EqualsClauseDoc.BuildWrapped(
+                DocEmpty.Instance,
+                "=",
+                equalsValueClause.EqualsToken,
+                name,
+                ExpressionVisitor.Build(
+                    equalsValueClause.Value),
+                equalsValueClause.Value);
     }
 
     private static string MemberBodyText(
@@ -249,9 +219,8 @@ internal static class EnumVisitor
                     default)
                 .WithoutTrivia();
 
-        return NormalizedText
-            .SafeFlatText(
-                enumMemberDeclarationSyntax);
+        return NormalizedText.SafeFlatText(
+            enumMemberDeclarationSyntax);
     }
 
     private static Doc TrailingSeparatorComment(
@@ -263,10 +232,9 @@ internal static class EnumVisitor
             return DocEmpty.Instance;
         }
 
-        return CommentVisitor
-            .BuildTrailing(
-                members
-                    .GetSeparator(
-                        index));
+        return CommentVisitor.BuildTrailing(
+            members
+                .GetSeparator(
+                    index));
     }
 }

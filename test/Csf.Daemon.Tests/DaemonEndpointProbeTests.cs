@@ -18,19 +18,17 @@ public sealed class DaemonEndpointProbeTests
         = new();
 
     private readonly string _tempDir
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-probe-")
+        = Directory.CreateTempSubdirectory(
+            "csf-probe-")
             .FullName;
 
     private static string PipeName
         => $"csf-test-probe-{Guid.NewGuid():N}";
 
     private string SocketPath
-        => Path
-            .Combine(
-                _tempDir,
-                "probe.sock");
+        => Path.Combine(
+            _tempDir,
+            "probe.sock");
 
     /// <summary>
     /// A daemon that takes the connection and never answers holds the endpoint all the same:
@@ -47,22 +45,20 @@ public sealed class DaemonEndpointProbeTests
         listener
             .Start();
 
-        Assert
-            .True(
-                await SocketFactory
-                    .IsListeningAsync(
-                        SocketPath,
-                        CancellationToken.None));
+        Assert.True(
+            await SocketFactory
+                .IsListeningAsync(
+                    SocketPath,
+                    CancellationToken.None));
     }
 
     [Fact]
     public async Task A_Pipe_Nobody_Holds_Is_Not_Listening()
-        => Assert
-            .False(
-                await PipeFactory
-                    .IsListeningAsync(
-                        PipeName,
-                        CancellationToken.None));
+        => Assert.False(
+            await PipeFactory
+                .IsListeningAsync(
+                    PipeName,
+                    CancellationToken.None));
 
     /// <summary>
     /// A socket file a daemon that died left behind once read as listening (the probe was
@@ -71,34 +67,30 @@ public sealed class DaemonEndpointProbeTests
     [Fact]
     public async Task A_Socket_File_Nobody_Answers_On_Is_Not_Listening()
     {
-        await File
-            .WriteAllTextAsync(
-                SocketPath,
-                "");
+        await File.WriteAllTextAsync(
+            SocketPath,
+            "");
 
-        Assert
-            .False(
-                await SocketFactory
-                    .IsListeningAsync(
-                        SocketPath,
-                        CancellationToken.None));
+        Assert.False(
+            await SocketFactory
+                .IsListeningAsync(
+                    SocketPath,
+                    CancellationToken.None));
     }
 
     [Fact]
     public async Task A_Socket_Path_Without_A_File_Is_Not_Listening()
-        => Assert
-            .False(
-                await SocketFactory
-                    .IsListeningAsync(
-                        SocketPath,
-                        CancellationToken.None));
+        => Assert.False(
+            await SocketFactory
+                .IsListeningAsync(
+                    SocketPath,
+                    CancellationToken.None));
 
     public void Dispose()
     {
-        Directory
-            .Delete(
-                _tempDir,
-                recursive: true);
+        Directory.Delete(
+            _tempDir,
+            recursive: true);
     }
 
     /// <summary>
@@ -143,23 +135,18 @@ public sealed class DaemonEndpointProbeTests
         var request
             = await served
                 .WaitAsync(
-                    TimeSpan
-                        .FromSeconds(
-                            5));
+                    TimeSpan.FromSeconds(
+                        5));
 
-        Assert
-            .True(
-                listening);
+        Assert.True(
+            listening);
 
-        Assert
-            .NotNull(
-                request);
+        Assert.NotNull(
+            request);
 
-        Assert
-            .Equal(
-                DaemonOp.Ping,
-                request
-                    .Op);
+        Assert.Equal(
+            DaemonOp.Ping,
+            request.Op);
     }
 
     // What the daemon's accept loop sees of the probe: the one request line, deserialized as
@@ -192,14 +179,11 @@ public sealed class DaemonEndpointProbeTests
 
         await streamWriter
             .WriteLineAsync(
-                DaemonSerializer
-                    .SerializeResponse(
-                        DaemonResponse
-                            .OfStatus(
-                                DaemonStatus.Ok)));
+                DaemonSerializer.SerializeResponse(
+                    DaemonResponse.OfStatus(
+                        DaemonStatus.Ok)));
 
-        return DaemonSerializer
-            .DeserializeRequest(
-                line);
+        return DaemonSerializer.DeserializeRequest(
+            line);
     }
 }

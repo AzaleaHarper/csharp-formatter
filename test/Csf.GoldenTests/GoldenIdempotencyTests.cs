@@ -22,38 +22,32 @@ public sealed class GoldenIdempotencyTests
         string caseName)
     {
         var expectedPath
-            = Path
-                .Combine(
-                    AppContext.BaseDirectory,
-                    "Cases",
-                    caseName,
-                    "expected.cs");
+            = Path.Combine(
+                AppContext.BaseDirectory,
+                "Cases",
+                caseName,
+                "expected.cs");
 
         var canonical
             = StripBom(
-                await File
-                    .ReadAllTextAsync(
-                        expectedPath));
+                await File.ReadAllTextAsync(
+                    expectedPath));
 
         var formatted
-            = await CliRun
-                .FormatAsync(
-                    Path
-                        .Combine(
-                            AppContext.BaseDirectory,
-                            "Cases",
-                            caseName),
-                    expectedPath);
+            = await CliRun.FormatAsync(
+                Path.Combine(
+                    AppContext.BaseDirectory,
+                    "Cases",
+                    caseName),
+                expectedPath);
 
-        Assert
-            .Equal(
-                canonical,
-                formatted);
+        Assert.Equal(
+            canonical,
+            formatted);
     }
 
     private static string StripBom(
         string s)
-        => CliRun
-            .StripBom(
-                s);
+        => CliRun.StripBom(
+            s);
 }

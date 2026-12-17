@@ -29,22 +29,19 @@ public static class WorkspaceSessionKey
             return null;
         }
 
-        if (solutionScope
-                .SolutionPath is { } solutionPath)
+        if (solutionScope.SolutionPath is { } solutionPath)
         {
-            return Path
-                .GetFullPath(
-                    solutionPath);
+            return Path.GetFullPath(
+                solutionPath);
         }
 
-        return string
-            .Join(
-                ProjectSeparator,
-                solutionScope
-                    .ProjectPaths
-                    .Select(
-                        Path.GetFullPath)
-                    .Order(
-                        StringComparer.Ordinal));
+        return string.Join(
+            ProjectSeparator,
+            solutionScope
+                .ProjectPaths
+                .Select(
+                    Path.GetFullPath)
+                .Order(
+                    StringComparer.Ordinal));
     }
 }

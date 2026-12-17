@@ -99,14 +99,12 @@ public sealed class ConfigurabilityIntegrationTests
     public ConfigurabilityIntegrationTests()
     {
         _tempDir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-config-test-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-config-test-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
     }
 
     [Fact]
@@ -119,51 +117,43 @@ public sealed class ConfigurabilityIntegrationTests
             AllSemanticRulesDisabledEditorConfig);
 
         var fastPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "FastPath.cs");
+            = Path.Combine(
+                _tempDir,
+                "FastPath.cs");
 
-        File
-            .WriteAllText(
-                fastPath,
-                NullCheckWithBareIfSource);
+        File.WriteAllText(
+            fastPath,
+            NullCheckWithBareIfSource);
 
         var formatResult
             = await FormatWithWorkspaceResolverForAsync(
                 fastPath);
 
         var text
-            = await File
-                .ReadAllTextAsync(
-                    fastPath);
+            = await File.ReadAllTextAsync(
+                fastPath);
 
         // (a) The bare-if body received syntactic brace formatting — the source had
         // `if (IsCondition())\n            DoWork();` without braces; the syntactic
         // BareEmbeddedStatementBraceRewriter must have added them, changing the file.
-        Assert
-            .Equal(
-                FormatStatus.Changed,
-                formatResult
-                    .Status);
+        Assert.Equal(
+            FormatStatus.Changed,
+            formatResult.Status);
 
         // Braces now wrap DoWork().
-        Assert
-            .Contains(
-                "{\n            DoWork();\n        }",
-                text);
+        Assert.Contains(
+            "{\n            DoWork();\n        }",
+            text);
 
         // (b) The null-equality check was NOT transformed to a pattern — `_x == null`
         // survives unchanged, proving the semantic pipeline was skipped entirely.
-        Assert
-            .Contains(
-                "_x == null",
-                text);
+        Assert.Contains(
+            "_x == null",
+            text);
 
-        Assert
-            .DoesNotContain(
-                "_x is null",
-                text);
+        Assert.DoesNotContain(
+            "_x is null",
+            text);
     }
 
     // Formats a file in workspace mode (useWorkspace: true) with a per-file CsfConfigResolver.
@@ -172,23 +162,20 @@ public sealed class ConfigurabilityIntegrationTests
         string filePath)
     {
         var csfConfigResolver
-            = CsfConfigResolver
-                .ForScope(
-                    [
-                        filePath
-                    ]);
+            = CsfConfigResolver.ForScope(
+                [
+                    filePath
+                ]);
 
         var csfOptions
             = csfConfigResolver
                 .For(
-                    Path
-                        .GetFullPath(
-                            filePath));
+                    Path.GetFullPath(
+                        filePath));
 
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions
-                    .ReorderMembers,
+                memberReorderEnabled: csfOptions.ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -198,11 +185,9 @@ public sealed class ConfigurabilityIntegrationTests
                     path: filePath,
                     useWorkspace: true);
 
-        Assert
-            .NotEqual(
-                FormatStatus.Errored,
-                formatResult
-                    .Status);
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult.Status);
 
         return formatResult;
     }
@@ -232,23 +217,19 @@ public sealed class ConfigurabilityIntegrationTests
             = await FormatWhitespaceFixtureAsync(
                 path);
 
-        Assert
-            .Equal(
-                FormatStatus.Changed,
-                formatResult
-                    .Status);
+        Assert.Equal(
+            FormatStatus.Changed,
+            formatResult.Status);
 
-        Assert
-            .Equal(
-                new byte[]
-                {
-                    0xEF,
-                    0xBB,
-                    0xBF,
-                },
-                (await File
-                    .ReadAllBytesAsync(
-                        path))[..3]);
+        Assert.Equal(
+            new byte[]
+            {
+                0xEF,
+                0xBB,
+                0xBF,
+            },
+            (await File.ReadAllBytesAsync(
+                path))[..3]);
     }
 
     // Rewrites the file's decoded text as plain UTF-8 (no BOM), so a follow-up format has
@@ -256,14 +237,12 @@ public sealed class ConfigurabilityIntegrationTests
     // with a BOM-less UTF-8 encoding writes the bytes back without one.
     private static async Task StripBomAsync(
         string path)
-        => await File
-            .WriteAllTextAsync(
-                path,
-                await File
-                    .ReadAllTextAsync(
-                        path),
-                new UTF8Encoding(
-                    encoderShouldEmitUTF8Identifier: false));
+        => await File.WriteAllTextAsync(
+            path,
+            await File.ReadAllTextAsync(
+                path),
+            new UTF8Encoding(
+                encoderShouldEmitUTF8Identifier: false));
 
     [Fact]
     public async Task Charset_Utf8_Bom_Writes_Bom()
@@ -278,19 +257,17 @@ public sealed class ConfigurabilityIntegrationTests
             path);
 
         var bytes
-            = await File
-                .ReadAllBytesAsync(
-                    path);
+            = await File.ReadAllBytesAsync(
+                path);
 
-        Assert
-            .Equal(
-                new byte[]
-                {
-                    0xEF,
-                    0xBB,
-                    0xBF,
-                },
-                bytes[..3]);
+        Assert.Equal(
+            new byte[]
+            {
+                0xEF,
+                0xBB,
+                0xBF,
+            },
+            bytes[..3]);
     }
 
     [Fact]
@@ -313,17 +290,14 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatWhitespaceFixtureAsync(
             crlfPath);
 
-        Assert
-            .Equal(
-                await File
-                    .ReadAllTextAsync(
-                        lfPath),
-                (await File
-                    .ReadAllTextAsync(
-                        crlfPath))
-                    .Replace(
-                        "\r\n",
-                        "\n"));
+        Assert.Equal(
+            await File.ReadAllTextAsync(
+                lfPath),
+            (await File.ReadAllTextAsync(
+                crlfPath))
+                .Replace(
+                    "\r\n",
+                    "\n"));
     }
 
     [Fact]
@@ -339,30 +313,25 @@ public sealed class ConfigurabilityIntegrationTests
             = await FormatWhitespaceFixtureAsync(
                 path);
 
-        Assert
-            .Equal(
-                FormatStatus.Changed,
-                formatResult
-                    .Status);
+        Assert.Equal(
+            FormatStatus.Changed,
+            formatResult.Status);
 
         var text
-            = await File
-                .ReadAllTextAsync(
-                    path);
+            = await File.ReadAllTextAsync(
+                path);
 
         AssertAllCrlf(
             text);
 
         // The strings' newlines are part of their values: back byte for byte.
-        Assert
-            .Contains(
-                "@\"line one\r\nline two\"",
-                text);
+        Assert.Contains(
+            "@\"line one\r\nline two\"",
+            text);
 
-        Assert
-            .Contains(
-                "raw one\r\n",
-                text);
+        Assert.Contains(
+            "raw one\r\n",
+            text);
     }
 
     [Fact]
@@ -378,27 +347,22 @@ public sealed class ConfigurabilityIntegrationTests
             path);
 
         var afterFirstFormat
-            = await File
-                .ReadAllBytesAsync(
-                    path);
+            = await File.ReadAllBytesAsync(
+                path);
 
         var formatResult
             = await FormatWhitespaceFixtureAsync(
                 path);
 
         // The second pass is a no-op: no phantom re-write, no round-trip break.
-        Assert
-            .Equal(
-                FormatStatus.NoChange,
-                formatResult
-                    .Status);
+        Assert.Equal(
+            FormatStatus.NoChange,
+            formatResult.Status);
 
-        Assert
-            .Equal(
-                afterFirstFormat,
-                await File
-                    .ReadAllBytesAsync(
-                        path));
+        Assert.Equal(
+            afterFirstFormat,
+            await File.ReadAllBytesAsync(
+                path));
     }
 
     [Fact]
@@ -408,30 +372,26 @@ public sealed class ConfigurabilityIntegrationTests
             "root = true\n[*.cs]\ncsf_rule_explicit_access = false\n");
 
         var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    "NoAccess.cs");
+            = Path.Combine(
+                _tempDir,
+                "NoAccess.cs");
 
         // A class member without an explicit access modifier — ExplicitAccessRewriter
         // would normally add `private`. With the rule disabled the modifier must stay absent.
-        File
-            .WriteAllText(
-                path,
-                "namespace Demo;\n\npublic class NoAccess\n{\n    int _field;\n}\n");
+        File.WriteAllText(
+            path,
+            "namespace Demo;\n\npublic class NoAccess\n{\n    int _field;\n}\n");
 
         await FormatWithResolverForAsync(
             path);
 
         var text
-            = await File
-                .ReadAllTextAsync(
-                    path);
+            = await File.ReadAllTextAsync(
+                path);
 
-        Assert
-            .DoesNotContain(
-                "private",
-                text);
+        Assert.DoesNotContain(
+            "private",
+            text);
     }
 
     [Fact]
@@ -446,12 +406,10 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatFileOnlyWithResolverForAsync(
             barPath);
 
-        Assert
-            .True(
-                MembersStayInSourceOrder(
-                    await File
-                        .ReadAllTextAsync(
-                            barPath)));
+        Assert.True(
+            MembersStayInSourceOrder(
+                await File.ReadAllTextAsync(
+                    barPath)));
     }
 
     [Fact]
@@ -461,27 +419,23 @@ public sealed class ConfigurabilityIntegrationTests
             "root = true\n[*.cs]\ncsf_rule_modifier_order = false\n");
 
         var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    "DisorderedModifiers.cs");
+            = Path.Combine(
+                _tempDir,
+                "DisorderedModifiers.cs");
 
         // A method with modifiers in an order ModifierOrderRewriter would normalize
         // (static before public). With the rule disabled the original order must survive.
-        File
-            .WriteAllText(
-                path,
-                "namespace Demo;\n\npublic class DisorderedModifiers\n{\n    static public int Value() => 0;\n}\n");
+        File.WriteAllText(
+            path,
+            "namespace Demo;\n\npublic class DisorderedModifiers\n{\n    static public int Value() => 0;\n}\n");
 
         await FormatWithResolverForAsync(
             path);
 
-        Assert
-            .Contains(
-                "static public",
-                await File
-                    .ReadAllTextAsync(
-                        path));
+        Assert.Contains(
+            "static public",
+            await File.ReadAllTextAsync(
+                path));
     }
 
     [Fact]
@@ -496,29 +450,24 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatWithResolverForAsync(
             fooPath);
 
-        Assert
-            .Contains(
-                UnusedUsingLine,
-                await File
-                    .ReadAllTextAsync(
-                        fooPath));
+        Assert.Contains(
+            UnusedUsingLine,
+            await File.ReadAllTextAsync(
+                fooPath));
     }
 
     public void Dispose()
     {
-        if (Directory
-            .Exists(
-                _tempDir))
+        if (Directory.Exists(
+            _tempDir))
         {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
         }
 
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
     }
 
     [Fact]
@@ -535,12 +484,10 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatWhitespaceFixtureAsync(
             path);
 
-        Assert
-            .DoesNotContain(
-                '\r',
-                await File
-                    .ReadAllTextAsync(
-                        path));
+        Assert.DoesNotContain(
+            '\r',
+            await File.ReadAllTextAsync(
+                path));
     }
 
     [Fact]
@@ -558,9 +505,8 @@ public sealed class ConfigurabilityIntegrationTests
             path);
 
         AssertAllCrlf(
-            await File
-                .ReadAllTextAsync(
-                    path));
+            await File.ReadAllTextAsync(
+                path));
     }
 
     [Fact]
@@ -579,9 +525,8 @@ public sealed class ConfigurabilityIntegrationTests
             path);
 
         AssertAllCrlf(
-            await File
-                .ReadAllTextAsync(
-                    path));
+            await File.ReadAllTextAsync(
+                path));
     }
 
     private static string Crlf(
@@ -594,27 +539,24 @@ public sealed class ConfigurabilityIntegrationTests
     private static void AssertAllCrlf(
         string text)
     {
-        Assert
-            .Contains(
-                "\r\n",
-                text);
+        Assert.Contains(
+            "\r\n",
+            text);
 
         // Stripping every \r\n leaves no lone \n (and no lone \r).
-        Assert
-            .DoesNotContain(
-                '\n',
-                text
-                    .Replace(
-                        "\r\n",
-                        ""));
+        Assert.DoesNotContain(
+            '\n',
+            text
+                .Replace(
+                    "\r\n",
+                    ""));
 
-        Assert
-            .DoesNotContain(
-                '\r',
-                text
-                    .Replace(
-                        "\r\n",
-                        ""));
+        Assert.DoesNotContain(
+            '\r',
+            text
+                .Replace(
+                    "\r\n",
+                    ""));
     }
 
     [Fact]
@@ -630,13 +572,11 @@ public sealed class ConfigurabilityIntegrationTests
             bazPath);
 
         // One indent level is 2 spaces (the configured width), not csf's default 4.
-        Assert
-            .Equal(
-                2,
-                OneIndentLevelWidth(
-                    await File
-                        .ReadAllTextAsync(
-                            bazPath)));
+        Assert.Equal(
+            2,
+            OneIndentLevelWidth(
+                await File.ReadAllTextAsync(
+                    bazPath)));
     }
 
     [Fact]
@@ -652,16 +592,14 @@ public sealed class ConfigurabilityIntegrationTests
             path);
 
         var text
-            = await File
-                .ReadAllTextAsync(
-                    path);
+            = await File.ReadAllTextAsync(
+                path);
 
-        Assert
-            .False(
-                text
-                    .EndsWith(
-                        '\n'),
-                "insert_final_newline = false must strip the trailing newline");
+        Assert.False(
+            text
+                .EndsWith(
+                    '\n'),
+            "insert_final_newline = false must strip the trailing newline");
     }
 
     [Fact]
@@ -673,35 +611,28 @@ public sealed class ConfigurabilityIntegrationTests
                 "namespace Demo;\r\n\r\npublic class Mixed\n{\r\n    public string Text = @\"a\r\nb\";\r\n}\r\n");
 
         var before
-            = await File
-                .ReadAllBytesAsync(
-                    path);
+            = await File.ReadAllBytesAsync(
+                path);
 
         var formatResult
             = await FormatWhitespaceFixtureAsync(
                 path);
 
-        Assert
-            .Equal(
-                FormatStatus.NoChange,
-                formatResult
-                    .Status);
+        Assert.Equal(
+            FormatStatus.NoChange,
+            formatResult.Status);
 
-        Assert
-            .Contains(
-                formatResult
-                    .Warnings,
-                warning => warning
-                    .Contains(
-                        "mixes line endings",
-                        StringComparison.Ordinal));
+        Assert.Contains(
+            formatResult.Warnings,
+            warning => warning
+                .Contains(
+                    "mixes line endings",
+                    StringComparison.Ordinal));
 
-        Assert
-            .Equal(
-                before,
-                await File
-                    .ReadAllBytesAsync(
-                        path));
+        Assert.Equal(
+            before,
+            await File.ReadAllBytesAsync(
+                path));
     }
 
     private string WriteFixture(
@@ -709,15 +640,13 @@ public sealed class ConfigurabilityIntegrationTests
         string text)
     {
         var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    name);
+            = Path.Combine(
+                _tempDir,
+                name);
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        File.WriteAllText(
+            path,
+            text);
 
         return path;
     }
@@ -733,44 +662,36 @@ public sealed class ConfigurabilityIntegrationTests
             "root = true\n[*.cs]\nindent_size = 4\n");
 
         var subDir
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            _tempDir,
-                            "sub"))
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    _tempDir,
+                    "sub"))
                 .FullName;
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        subDir,
-                        ".editorconfig"),
-                "[*.cs]\nindent_size = 2\n");
+        File.WriteAllText(
+            Path.Combine(
+                subDir,
+                ".editorconfig"),
+            "[*.cs]\nindent_size = 2\n");
 
         var subFooPath
-            = Path
-                .Combine(
-                    subDir,
-                    "Foo.cs");
+            = Path.Combine(
+                subDir,
+                "Foo.cs");
 
-        File
-            .WriteAllText(
-                subFooPath,
-                IndentFixtureSource);
+        File.WriteAllText(
+            subFooPath,
+            IndentFixtureSource);
 
         await FormatIndentFixtureWithResolverForAsync(
             subFooPath);
 
         // The nested sub/.editorconfig (indent_size = 2) overrides the root (indent_size = 4).
-        Assert
-            .Equal(
-                2,
-                OneIndentLevelWidth(
-                    await File
-                        .ReadAllTextAsync(
-                            subFooPath)));
+        Assert.Equal(
+            2,
+            OneIndentLevelWidth(
+                await File.ReadAllTextAsync(
+                    subFooPath)));
     }
 
     [Fact]
@@ -785,12 +706,10 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatWithResolverForAsync(
             qualPath);
 
-        Assert
-            .Contains(
-                "this.value",
-                await File
-                    .ReadAllTextAsync(
-                        qualPath));
+        Assert.Contains(
+            "this.value",
+            await File.ReadAllTextAsync(
+                qualPath));
     }
 
     [Fact]
@@ -806,12 +725,10 @@ public sealed class ConfigurabilityIntegrationTests
             path);
 
         // Sorted System-first, then a blank between the System group and the Zebra group.
-        Assert
-            .Contains(
-                "using System;\n\nusing Zebra;",
-                await File
-                    .ReadAllTextAsync(
-                        path));
+        Assert.Contains(
+            "using System;\n\nusing Zebra;",
+            await File.ReadAllTextAsync(
+                path));
     }
 
     [Fact]
@@ -821,46 +738,40 @@ public sealed class ConfigurabilityIntegrationTests
             "root = true\n[*.cs]\ndotnet_sort_system_directives_first = false\n");
 
         var orderPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "Order.cs");
+            = Path.Combine(
+                _tempDir,
+                "Order.cs");
 
-        File
-            .WriteAllText(
-                orderPath,
-                "using System;\nusing Microsoft.X;\n\nnamespace Demo;\n\npublic class O { }\n");
+        File.WriteAllText(
+            orderPath,
+            "using System;\nusing Microsoft.X;\n\nnamespace Demo;\n\npublic class O { }\n");
 
         await FormatWithResolverForAsync(
             orderPath);
 
         var text
-            = await File
-                .ReadAllTextAsync(
-                    orderPath);
+            = await File.ReadAllTextAsync(
+                orderPath);
 
-        Assert
-            .True(
-                text
+        Assert.True(
+            text
+                .IndexOf(
+                    "using Microsoft.X;",
+                    StringComparison.Ordinal)
+                < text
                     .IndexOf(
-                        "using Microsoft.X;",
-                        StringComparison.Ordinal)
-                    < text
-                        .IndexOf(
-                            "using System;",
-                            StringComparison.Ordinal),
-                "with sort_system_first = false, Microsoft sorts before System");
+                        "using System;",
+                        StringComparison.Ordinal),
+            "with sort_system_first = false, Microsoft sorts before System");
     }
 
     private void WriteEditorConfig(
         string content)
-        => File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _tempDir,
-                        ".editorconfig"),
-                content);
+        => File.WriteAllText(
+            Path.Combine(
+                _tempDir,
+                ".editorconfig"),
+            content);
 
     [Fact]
     public async Task Without_Editorconfig_Output_Is_Lf_With_One_Final_Newline_And_Canonical_Bom()
@@ -878,56 +789,48 @@ public sealed class ConfigurabilityIntegrationTests
             path);
 
         var bytes
-            = await File
-                .ReadAllBytesAsync(
-                    path);
+            = await File.ReadAllBytesAsync(
+                path);
 
-        Assert
-            .Equal(
-                new byte[]
-                {
-                    0xEF,
-                    0xBB,
-                    0xBF,
-                },
-                bytes[..3]);
+        Assert.Equal(
+            new byte[]
+            {
+                0xEF,
+                0xBB,
+                0xBF,
+            },
+            bytes[..3]);
 
         var text
-            = await File
-                .ReadAllTextAsync(
-                    path);
+            = await File.ReadAllTextAsync(
+                path);
 
-        Assert
-            .DoesNotContain(
-                '\r',
-                text);
+        Assert.DoesNotContain(
+            '\r',
+            text);
 
-        Assert
-            .EndsWith(
-                "\n",
-                text);
+        Assert.EndsWith(
+            "\n",
+            text);
 
-        Assert
-            .False(
-                text
-                    .EndsWith(
-                        "\n\n",
-                        StringComparison.Ordinal),
-                "the default output ends with exactly one final newline");
+        Assert.False(
+            text
+                .EndsWith(
+                    "\n\n",
+                    StringComparison.Ordinal),
+            "the default output ends with exactly one final newline");
     }
 
     private string WriteWhitespaceFixture()
     {
         var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    "Whitespace.cs");
+            = Path.Combine(
+                _tempDir,
+                "Whitespace.cs");
 
-        File
-            .WriteAllText(
-                path,
-                IndentFixtureSource);
+        File.WriteAllText(
+            path,
+            IndentFixtureSource);
 
         return path;
     }
@@ -939,11 +842,10 @@ public sealed class ConfigurabilityIntegrationTests
         string path)
     {
         var csfConfigResolver
-            = CsfConfigResolver
-                .ForScope(
-                    [
-                        path
-                    ]);
+            = CsfConfigResolver.ForScope(
+                [
+                    path
+                ]);
 
         FormatRunner formatRunner
             = new(
@@ -956,11 +858,9 @@ public sealed class ConfigurabilityIntegrationTests
                     path: path,
                     useWorkspace: false);
 
-        Assert
-            .NotEqual(
-                FormatStatus.Errored,
-                formatResult
-                    .Status);
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult.Status);
 
         return formatResult;
     }
@@ -977,26 +877,22 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatFileOnlyWithResolverForAsync(
             barPath);
 
-        Assert
-            .False(
-                MembersStayInSourceOrder(
-                    await File
-                        .ReadAllTextAsync(
-                            barPath)));
+        Assert.False(
+            MembersStayInSourceOrder(
+                await File.ReadAllTextAsync(
+                    barPath)));
     }
 
     private string WriteMethodBeforeField()
     {
         var barPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "Bar.cs");
+            = Path.Combine(
+                _tempDir,
+                "Bar.cs");
 
-        File
-            .WriteAllText(
-                barPath,
-                MethodBeforeFieldSource);
+        File.WriteAllText(
+            barPath,
+            MethodBeforeFieldSource);
 
         return barPath;
     }
@@ -1008,18 +904,16 @@ public sealed class ConfigurabilityIntegrationTests
         string barPath)
     {
         var csfConfigResolver
-            = CsfConfigResolver
-                .ForScope(
-                    [
-                        barPath
-                    ]);
+            = CsfConfigResolver.ForScope(
+                [
+                    barPath
+                ]);
 
         var memberReorderEnabled
             = csfConfigResolver
                 .For(
-                    Path
-                        .GetFullPath(
-                            barPath))
+                    Path.GetFullPath(
+                        barPath))
                 .ReorderMembers;
 
         FormatRunner formatRunner
@@ -1034,11 +928,9 @@ public sealed class ConfigurabilityIntegrationTests
                     path: barPath,
                     useWorkspace: false);
 
-        Assert
-            .NotEqual(
-                FormatStatus.Errored,
-                formatResult
-                    .Status);
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult.Status);
     }
 
     // Source order is Method-before-Field; the reorder hoists Field ahead of Method.
@@ -1066,26 +958,22 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatWithResolverForAsync(
             fooPath);
 
-        Assert
-            .DoesNotContain(
-                UnusedUsingLine,
-                await File
-                    .ReadAllTextAsync(
-                        fooPath));
+        Assert.DoesNotContain(
+            UnusedUsingLine,
+            await File.ReadAllTextAsync(
+                fooPath));
     }
 
     private string WriteFoo()
     {
         var fooPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "Foo.cs");
+            = Path.Combine(
+                _tempDir,
+                "Foo.cs");
 
-        File
-            .WriteAllText(
-                fooPath,
-                "using System.Text;\n\nnamespace Demo;\n\npublic class Foo\n{\n    public int Value { get; set; }\n}\n");
+        File.WriteAllText(
+            fooPath,
+            "using System.Text;\n\nnamespace Demo;\n\npublic class Foo\n{\n    public int Value { get; set; }\n}\n");
 
         return fooPath;
     }
@@ -1102,27 +990,23 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatIndentFixtureWithResolverForAsync(
             bazPath);
 
-        Assert
-            .Equal(
-                4,
-                OneIndentLevelWidth(
-                    await File
-                        .ReadAllTextAsync(
-                            bazPath)));
+        Assert.Equal(
+            4,
+            OneIndentLevelWidth(
+                await File.ReadAllTextAsync(
+                    bazPath)));
     }
 
     private string WriteIndentFixture()
     {
         var bazPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "Baz.cs");
+            = Path.Combine(
+                _tempDir,
+                "Baz.cs");
 
-        File
-            .WriteAllText(
-                bazPath,
-                IndentFixtureSource);
+        File.WriteAllText(
+            bazPath,
+            IndentFixtureSource);
 
         return bazPath;
     }
@@ -1131,11 +1015,10 @@ public sealed class ConfigurabilityIntegrationTests
         string bazPath)
     {
         var csfConfigResolver
-            = CsfConfigResolver
-                .ForScope(
-                    [
-                        bazPath
-                    ]);
+            = CsfConfigResolver.ForScope(
+                [
+                    bazPath
+                ]);
 
         // useWorkspace: false — indent threading needs no semantic model, mirroring how a
         // --no-workspace run resolves each file's whitespace and builds its DocRenderer.
@@ -1150,11 +1033,9 @@ public sealed class ConfigurabilityIntegrationTests
                     path: bazPath,
                     useWorkspace: false);
 
-        Assert
-            .NotEqual(
-                FormatStatus.Errored,
-                formatResult
-                    .Status);
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult.Status);
     }
 
     // The leading-space count of the shallowest indented line — one indent level. The
@@ -1184,26 +1065,22 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatWithResolverForAsync(
             qualPath);
 
-        Assert
-            .DoesNotContain(
-                "this.value",
-                await File
-                    .ReadAllTextAsync(
-                        qualPath));
+        Assert.DoesNotContain(
+            "this.value",
+            await File.ReadAllTextAsync(
+                qualPath));
     }
 
     private string WriteQualFixture()
     {
         var qualPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "Qual.cs");
+            = Path.Combine(
+                _tempDir,
+                "Qual.cs");
 
-        File
-            .WriteAllText(
-                qualPath,
-                ThisQualifierSource);
+        File.WriteAllText(
+            qualPath,
+            ThisQualifierSource);
 
         return qualPath;
     }
@@ -1217,26 +1094,22 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatWithResolverForAsync(
             path);
 
-        Assert
-            .Contains(
-                "using System;\nusing Zebra;",
-                await File
-                    .ReadAllTextAsync(
-                        path)); // contiguous, no blank
+        Assert.Contains(
+            "using System;\nusing Zebra;",
+            await File.ReadAllTextAsync(
+                path)); // contiguous, no blank
     }
 
     private string WriteUsingsFixture()
     {
         var usingsPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "Usings.cs");
+            = Path.Combine(
+                _tempDir,
+                "Usings.cs");
 
-        File
-            .WriteAllText(
-                usingsPath,
-                TwoGroupUsingsSource);
+        File.WriteAllText(
+            usingsPath,
+            TwoGroupUsingsSource);
 
         return usingsPath;
     }
@@ -1245,11 +1118,10 @@ public sealed class ConfigurabilityIntegrationTests
         string fooPath)
     {
         var csfConfigResolver
-            = CsfConfigResolver
-                .ForScope(
-                    [
-                        fooPath
-                    ]);
+            = CsfConfigResolver.ForScope(
+                [
+                    fooPath
+                ]);
 
         FormatRunner formatRunner
             = new(
@@ -1262,10 +1134,8 @@ public sealed class ConfigurabilityIntegrationTests
                     path: fooPath,
                     useWorkspace: true);
 
-        Assert
-            .NotEqual(
-                FormatStatus.Errored,
-                formatResult
-                    .Status);
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult.Status);
     }
 }

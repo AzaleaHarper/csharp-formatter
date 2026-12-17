@@ -19,9 +19,8 @@ public static class DaemonEndpointProbe
     /// before the probe closes the connection.
     /// </summary>
     public static readonly TimeSpan AnswerWait
-        = TimeSpan
-            .FromSeconds(
-                1);
+        = TimeSpan.FromSeconds(
+            1);
 
     /// <summary>
     /// Whether something accepts connections through <paramref name="connector"/>.
@@ -40,8 +39,7 @@ public static class DaemonEndpointProbe
                         cancellationToken);
         }
         catch (OperationCanceledException)
-        when (cancellationToken
-            .IsCancellationRequested)
+        when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
@@ -67,9 +65,8 @@ public static class DaemonEndpointProbe
         CancellationToken cancellationToken)
     {
         using var answerWait
-            = CancellationTokenSource
-                .CreateLinkedTokenSource(
-                    cancellationToken);
+            = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
 
         answerWait
             .CancelAfter(
@@ -93,23 +90,18 @@ public static class DaemonEndpointProbe
 
             await streamWriter
                 .WriteLineAsync(
-                    DaemonSerializer
-                        .SerializeRequest(
-                            DaemonRequest
-                                .Control(
-                                    DaemonOp.Ping))
+                    DaemonSerializer.SerializeRequest(
+                        DaemonRequest.Control(
+                            DaemonOp.Ping))
                         .AsMemory(),
-                    answerWait
-                        .Token);
+                    answerWait.Token);
 
             await streamReader
                 .ReadLineAsync(
-                    answerWait
-                        .Token);
+                    answerWait.Token);
         }
         catch (OperationCanceledException)
-        when (cancellationToken
-            .IsCancellationRequested)
+        when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }

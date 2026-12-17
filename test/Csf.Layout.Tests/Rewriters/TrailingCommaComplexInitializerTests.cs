@@ -33,46 +33,37 @@ public sealed class TrailingCommaComplexInitializerTests
                 .ToFullString();
 
         // The OUTER dictionary initializer still gets its trailing comma...
-        Assert
-            .Contains(
-                "{3,4},",
-                output
-                    .Replace(
-                        "\n",
-                        "")
-                    .Replace(
-                        " ",
-                        ""));
+        Assert.Contains(
+            "{3,4},",
+            output
+                .Replace(
+                    "\n",
+                    "")
+                .Replace(
+                    " ",
+                    ""));
 
         // ...but the complex element pairs do NOT.
-        Assert
-            .DoesNotContain(
-                "{ 1, 2, }",
-                output);
+        Assert.DoesNotContain(
+            "{ 1, 2, }",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "{ 3, 4, }",
-                output);
+        Assert.DoesNotContain(
+            "{ 3, 4, }",
+            output);
 
         // The rewritten tree must still parse with no errors.
         var parseErrorCount
-            = CSharpSyntaxTree
-                .ParseText(
-                    output)
+            = CSharpSyntaxTree.ParseText(
+                output)
                 .GetDiagnostics()
                 .Count(
-                    d => d
-                        .Severity
-                        == Microsoft
-                            .CodeAnalysis
-                            .DiagnosticSeverity
-                            .Error);
+                    d => d.Severity
+                        == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
 
-        Assert
-            .Equal(
-                0,
-                parseErrorCount);
+        Assert.Equal(
+            0,
+            parseErrorCount);
     }
 
     [Fact]
@@ -85,19 +76,17 @@ public sealed class TrailingCommaComplexInitializerTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "3,",
-                compilationUnitSyntax
-                    .ToFullString());
+        Assert.Contains(
+            "3,",
+            compilationUnitSyntax
+                .ToFullString());
     }
 
     private static CompilationUnitSyntax Rewrite(
         string source)
         => (CompilationUnitSyntax)new TrailingCommaRewriter()
             .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
+                CSharpSyntaxTree.ParseText(
+                    source)
                     .GetRoot());
 }

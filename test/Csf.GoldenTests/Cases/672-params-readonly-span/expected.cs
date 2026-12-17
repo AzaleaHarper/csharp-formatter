@@ -5,18 +5,16 @@ internal static class Joiner
 {
     public static int Count(
         params Span<int> values)
-        => values
-            .Length;
+        => values.Length;
 
     public static string Join(
         string separator,
         params ReadOnlySpan<string> parts)
     {
-        return string
-            .Join(
-                separator,
-                parts
-                    .ToArray());
+        return string.Join(
+            separator,
+            parts
+                .ToArray());
     }
 
     public static int Total(
@@ -54,8 +52,7 @@ internal static class Joiner
                 4,
                 5);
 
-        Console
-            .WriteLine(
-                $"{joined}{count}{total}");
+        Console.WriteLine(
+            $"{joined}{count}{total}");
     }
 }

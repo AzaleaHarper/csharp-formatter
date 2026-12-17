@@ -12,6 +12,25 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class Atoms
 {
+    /// <summary>
+    /// True when every index of <paramref name="argumentList"/> is an atom, so the
+    /// brackets have nothing that could break (<c>[0]</c>, <c>[i, j]</c>).
+    /// </summary>
+    public static bool EveryIndexIsAnAtom(
+        BracketedArgumentListSyntax argumentList)
+    {
+        foreach (var argument in argumentList.Arguments)
+        {
+            if (!IsAtom(
+                argument.Expression))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static bool IsAtom(
         ExpressionSyntax expression)
         => expression switch
@@ -25,19 +44,11 @@ internal static class Atoms
                 or BaseExpressionSyntax
                 or TypeSyntax => true,
             MemberAccessExpressionSyntax memberAccess => IsHead(
-                memberAccess
-                    .Expression),
-            ConditionalAccessExpressionSyntax
-            {
-                Expression: var receiver,
-                WhenNotNull: MemberBindingExpressionSyntax
-                    or InvocationExpressionSyntax
-                    {
-                        Expression: MemberBindingExpressionSyntax,
-                        ArgumentList.Arguments.Count: 0
-                    }
-            } => IsHead(
-                receiver),
+                memberAccess.Expression),
+            ConditionalAccessExpressionSyntax conditionalAccess => IsHead(
+                conditionalAccess.Expression)
+                && IsAtomConditionalTail(
+                    conditionalAccess.WhenNotNull),
             InvocationExpressionSyntax invocation => IsAtomCall(
                 invocation),
             BaseObjectCreationExpressionSyntax
@@ -53,40 +64,27 @@ internal static class Atoms
             {
                 Elements.Count: 0
             } => true,
-            ElementAccessExpressionSyntax
-            {
-                Expression: var receiver,
-                ArgumentList.Arguments: [
-                    { } index
-                ]
-            } => IsAtom(
-                receiver)
-                && IsAtom(
-                    index
-                        .Expression),
+            ElementAccessExpressionSyntax elementAccess => IsAtom(
+                elementAccess.Expression)
+                && EveryIndexIsAnAtom(
+                    elementAccess.ArgumentList),
             DeclarationExpressionSyntax
             {
                 Designation: SingleVariableDesignationSyntax
                     or DiscardDesignationSyntax
             } => true,
             PrefixUnaryExpressionSyntax prefix => IsAtom(
-                prefix
-                    .Operand),
+                prefix.Operand),
             PostfixUnaryExpressionSyntax postfix => IsAtom(
-                postfix
-                    .Operand),
+                postfix.Operand),
             CastExpressionSyntax cast => IsAtom(
-                cast
-                    .Expression),
+                cast.Expression),
             AwaitExpressionSyntax @await => IsAtom(
-                @await
-                    .Expression),
+                @await.Expression),
             RefExpressionSyntax @ref => IsAtom(
-                @ref
-                    .Expression),
+                @ref.Expression),
             CheckedExpressionSyntax @checked => IsAtom(
-                @checked
-                    .Expression),
+                @checked.Expression),
             BinaryExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.AsExpression,
@@ -94,35 +92,15 @@ internal static class Atoms
             } => IsAtom(
                 tested),
             IsPatternExpressionSyntax isPattern => IsAtom(
-                isPattern
-                    .Expression)
+                isPattern.Expression)
                 && IsAtomPattern(
-                    isPattern
-                        .Pattern),
+                    isPattern.Pattern),
             _ => false,
         };
 
-    // `nameof(x)` and its kin are operators, not calls; a call with an empty argument list on
-    // a head (`Guid.NewGuid()`, `Reset()`) has nothing that could break.
-    private static bool IsAtomCall(
-        InvocationExpressionSyntax invocation)
-        => InvocationVisitor
-            .IsCompileTimeOperator(
-                invocation)
-            || invocation.ArgumentList.Arguments.Count == 0
-                && invocation
-                    .Expression switch
-                {
-                    IdentifierNameSyntax
-                        or GenericNameSyntax => true,
-                    MemberAccessExpressionSyntax memberAccess => IsHead(
-                        memberAccess
-                            .Expression),
-                    _ => false,
-                };
-
     // The receiver of a single link: a name, `this`, `base` or a type; not a link itself, so
-    // `o.Id` is an atom and `o.Owner.Id` a chain of two.
+    // `o.Id` is an atom and `o.Owner.Id` a chain of two. A dotted name that resolves to a
+    // type or a namespace (`System.Console`) is one name (spec § 4).
     private static bool IsHead(
         ExpressionSyntax receiver)
         => receiver is IdentifierNameSyntax
@@ -131,7 +109,51 @@ internal static class Atoms
             or PredefinedTypeSyntax
             or QualifiedNameSyntax
             or AliasQualifiedNameSyntax
-            or GenericNameSyntax;
+            or GenericNameSyntax
+            || receiver is MemberAccessExpressionSyntax
+                && IsTypeOrNamespace(
+                    receiver);
+
+    // The one link after `?.` that makes the access an atom: a member (`o?.Ok`) or an
+    // element (`o?[0]`, `o?.Items[i]`) with atom indexes; a call, even argument-free, breaks
+    // as `o.Reset()` does.
+    private static bool IsAtomConditionalTail(
+        ExpressionSyntax whenNotNull)
+        => whenNotNull switch
+        {
+            MemberBindingExpressionSyntax => true,
+            ElementBindingExpressionSyntax elementBinding => EveryIndexIsAnAtom(
+                elementBinding.ArgumentList),
+            ElementAccessExpressionSyntax
+            {
+                Expression: MemberBindingExpressionSyntax,
+                ArgumentList: var indexes
+            } => EveryIndexIsAnAtom(
+                indexes),
+            _ => false,
+        };
+
+    // `nameof(x)` and its kin are operators, not calls; a call with an empty argument list
+    // on a bare name (`Reset()`) or a type (`Guid.NewGuid()`) has nothing that could break,
+    // where `o.Reset()` is a one-link chain with an argument list and breaks (spec § 4).
+    private static bool IsAtomCall(
+        InvocationExpressionSyntax invocation)
+        => InvocationVisitor.IsCompileTimeOperator(
+            invocation)
+            || invocation.ArgumentList.Arguments.Count == 0
+                && invocation.Expression switch
+                {
+                    IdentifierNameSyntax
+                        or GenericNameSyntax => true,
+                    MemberAccessExpressionSyntax memberAccess => IsTypeOrNamespace(
+                        memberAccess.Expression),
+                    _ => false,
+                };
+
+    private static bool IsTypeOrNamespace(
+        ExpressionSyntax receiver)
+        => !ReceiverClassifier.ReceiverChops(
+            receiver);
 
     // A pattern with no sub-pattern: `null`, `not null`, `> 0`, `int n`, `var x`, `_`, `T`.
     private static bool IsAtomPattern(
@@ -139,14 +161,11 @@ internal static class Atoms
         => pattern switch
         {
             ConstantPatternSyntax constant => IsAtom(
-                constant
-                    .Expression),
+                constant.Expression),
             RelationalPatternSyntax relational => IsAtom(
-                relational
-                    .Expression),
+                relational.Expression),
             UnaryPatternSyntax unary => IsAtomPattern(
-                unary
-                    .Pattern),
+                unary.Pattern),
             DeclarationPatternSyntax
                 or DiscardPatternSyntax
                 or TypePatternSyntax => true,
@@ -160,19 +179,16 @@ internal static class Atoms
 
     /// <summary>
     /// An atom's layout: its one-line text, with the same-line comment it owns after its
-    /// last token. The chain visitor would split a one-link access (<c>o.Id</c>) from its
-    /// receiver (spec § 4), which an atom kept beside <c>=</c> must not do.
+    /// last token. An atom has no parts to lay out, so the visitors are skipped.
     /// </summary>
     public static DocConcat Text(
         ExpressionSyntax atom)
         => new(
             [
                 new DocText(
-                    NormalizedText
-                        .SafeFlatText(
-                            atom)),
-                CommentVisitor
-                    .OwnedTrailingComment(
-                        atom),
+                    NormalizedText.SafeFlatText(
+                        atom)),
+                CommentVisitor.OwnedTrailingComment(
+                    atom),
             ]);
 }

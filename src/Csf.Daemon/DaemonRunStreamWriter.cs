@@ -47,10 +47,9 @@ internal sealed class DaemonRunStreamWriter(
     public override void WriteLine(
         ReadOnlySpan<char> buffer)
         => Send(
-            string
-                .Concat(
-                    buffer,
-                    NewLine));
+            string.Concat(
+                buffer,
+                NewLine));
 
     public override void WriteLine(
         string? value)
@@ -61,9 +60,8 @@ internal sealed class DaemonRunStreamWriter(
     private void Send(
         string? text)
     {
-        if (string
-            .IsNullOrEmpty(
-                text))
+        if (string.IsNullOrEmpty(
+            text))
         {
             return;
         }
@@ -73,9 +71,8 @@ internal sealed class DaemonRunStreamWriter(
 
         responses
             .TryWrite(
-                DaemonResponse
-                    .OfStatus(
-                        DaemonStatus.Output) with
+                DaemonResponse.OfStatus(
+                    DaemonStatus.Output) with
                 {
                     Stream = stream,
                     Text = text,

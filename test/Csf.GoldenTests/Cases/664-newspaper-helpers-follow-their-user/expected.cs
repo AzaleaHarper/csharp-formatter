@@ -36,15 +36,13 @@ public sealed class Inventory
     public void Handle(
         Contoso.Orders.Order order)
         => Log(
-            order
-                .Id);
+            order.Id);
 
     private void Log(
         string id)
         => _counts
             .Add(
-                id
-                    .Length);
+                id.Length);
 
     public string Name()
         => nameof(Unused);
@@ -57,8 +55,7 @@ public sealed class Inventory
 
     private string Header()
         => Plural(
-            _counts
-                .Count);
+            _counts.Count);
 
     private string Footer()
         => Plural(

@@ -20,39 +20,34 @@ internal static class RoundTripRendering
         string source)
     {
         var tree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .Build(
-                            (Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax)tree
-                                .GetRoot()))
+                    CSharpDocBuilder.Build(
+                        (Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax)tree
+                            .GetRoot()))
                 .Replace(
                     "\r\n",
                     "\n");
 
         var reparsed
-            = CSharpSyntaxTree
-                .ParseText(
-                    formatted);
+            = CSharpSyntaxTree.ParseText(
+                formatted);
 
-        Assert
-            .Equal(
-                Tokens(
-                    tree),
-                Tokens(
-                    reparsed));
+        Assert.Equal(
+            Tokens(
+                tree),
+            Tokens(
+                reparsed));
 
-        Assert
-            .Equal(
-                Comments(
-                    tree),
-                Comments(
-                    reparsed));
+        Assert.Equal(
+            Comments(
+                tree),
+            Comments(
+                reparsed));
 
         return formatted;
     }
@@ -74,8 +69,7 @@ internal static class RoundTripRendering
             .DescendantTrivia(
                 descendIntoTrivia: true)
             .Where(
-                static trivia => trivia
-                    .IsDirective
+                static trivia => trivia.IsDirective
                     || trivia
                         .IsKind(
                             SyntaxKind.SingleLineCommentTrivia)
@@ -83,12 +77,11 @@ internal static class RoundTripRendering
                         .IsKind(
                             SyntaxKind.MultiLineCommentTrivia))
             .Select(
-                static trivia => Regex
-                    .Replace(
-                        trivia
-                            .ToFullString(),
-                        @"\s+",
-                        " ")
+                static trivia => Regex.Replace(
+                    trivia
+                        .ToFullString(),
+                    @"\s+",
+                    " ")
                     .Trim())
             .Order()
             .ToList();

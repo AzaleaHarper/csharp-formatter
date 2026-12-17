@@ -13,45 +13,33 @@ public sealed class ProjectLoaderRestoreErrorsTests
     public void A_Project_Whose_Restore_Reports_An_Error_Loads_Degraded_With_That_Error()
     {
         var rootDirectory
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            "/var/tmp",
-                            $"csf-restore-degraded-{Path.GetRandomFileName()}"));
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    "/var/tmp",
+                    $"csf-restore-degraded-{Path.GetRandomFileName()}"));
 
         try
         {
             var projectPath
-                = RestoreErrorFixture
-                    .Write(
-                        rootDirectory
-                            .FullName);
+                = RestoreErrorFixture.Write(
+                    rootDirectory.FullName);
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            Path
-                                .Combine(
-                                    Path
-                                        .GetDirectoryName(
-                                            projectPath)!,
-                                    "Program.cs")
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        Path.Combine(
+                            Path.GetDirectoryName(
+                                projectPath)!,
+                            "Program.cs")
+                    ]);
 
-            Assert
-                .True(
-                    File
-                        .Exists(
-                            RestoreInvoker
-                                .AssetsPathFor(
-                                    projectPath)));
+            Assert.True(
+                File.Exists(
+                    RestoreInvoker.AssetsPathFor(
+                        projectPath)));
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
             var outcome
                 = loadResult
@@ -61,21 +49,16 @@ public sealed class ProjectLoaderRestoreErrorsTests
                         outcome => outcome
                             .Project
                             .ProjectFilePath
-                            == Path
-                                .GetFullPath(
-                                    projectPath));
+                            == Path.GetFullPath(
+                                projectPath));
 
-            Assert
-                .Equal(
-                    ProjectSoundness.Degraded,
-                    outcome
-                        .Soundness);
+            Assert.Equal(
+                ProjectSoundness.Degraded,
+                outcome.Soundness);
 
-            Assert
-                .Equal(
-                    "restore of App.csproj reported NU1101: Unable to find package No.Such.Package.Csf. No packages exist with this id in source(s): local",
-                    outcome
-                        .Detail);
+            Assert.Equal(
+                "restore of App.csproj reported NU1101: Unable to find package No.Such.Package.Csf. No packages exist with this id in source(s): local",
+                outcome.Detail);
         }
         finally
         {

@@ -12,10 +12,9 @@ public class Limits
         return limit > 0
             && items
                 .Any(
-                    item => Check
-                        .IsInside(
-                            item,
-                            limit)
+                    item => Check.IsInside(
+                        item,
+                        limit)
                         // the upper bound matters too
                         && item
                             .ToString()
@@ -31,9 +30,8 @@ public class Limits
         string text)
     {
         return flag // set by the caller
-            ? Check
-                .Name(
-                    item) // the item's own name
+            ? Check.Name(
+                item) // the item's own name
             : text;
     }
 
@@ -53,10 +51,9 @@ public class Limits
         int item,
         int limit)
     {
-        return Check
-            .IsInside(
-                item,
-                limit) // the upper bound matters too
+        return Check.IsInside(
+            item,
+            limit) // the upper bound matters too
             && item < limit;
     }
 
@@ -65,9 +62,8 @@ public class Limits
         int item)
     {
         return first
-            ?? Check
-                .Name(
-                    item) // falls back to the item's own name
+            ?? Check.Name(
+                item) // falls back to the item's own name
             ?? "none";
     }
 
@@ -76,12 +72,10 @@ public class Limits
         int item,
         int limit)
     {
-        return Check
-            .Pick(
-                Check
-                    .Count(
-                        item), // the first choice
-                limit);
+        return Check.Pick(
+            Check.Count(
+                item), // the first choice
+            limit);
     }
 
     public int Sum(
@@ -98,9 +92,8 @@ public class Limits
         int item)
     {
         var total
-            = Check
-                .Count(
-                    item) // every unit, sold or not
+            = Check.Count(
+                item) // every unit, sold or not
                 + item;
 
         return total;

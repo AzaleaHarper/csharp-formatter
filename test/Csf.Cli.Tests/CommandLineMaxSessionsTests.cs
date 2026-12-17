@@ -13,55 +13,46 @@ public class CommandLineMaxSessionsTests
     public void Default_MaxSessions_Is_16()
     {
         var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "daemon"
-                    ]);
+            = CommandLineOptions.Parse(
+                [
+                    "daemon"
+                ]);
 
-        Assert
-            .Equal(
-                16,
-                commandLineOptions
-                    .MaxSessions);
+        Assert.Equal(
+            16,
+            commandLineOptions.MaxSessions);
     }
 
     [Fact]
     public void Parse_Accepts_Positive_Int()
     {
         var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "daemon",
-                        "--max-sessions",
-                        "8"
-                    ]);
+            = CommandLineOptions.Parse(
+                [
+                    "daemon",
+                    "--max-sessions",
+                    "8"
+                ]);
 
-        Assert
-            .Equal(
-                8,
-                commandLineOptions
-                    .MaxSessions);
+        Assert.Equal(
+            8,
+            commandLineOptions.MaxSessions);
     }
 
     [Fact]
     public void Parse_Accepts_Zero_As_Unbounded()
     {
         var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "daemon",
-                        "--max-sessions",
-                        "0"
-                    ]);
+            = CommandLineOptions.Parse(
+                [
+                    "daemon",
+                    "--max-sessions",
+                    "0"
+                ]);
 
-        Assert
-            .Equal(
-                0,
-                commandLineOptions
-                    .MaxSessions);
+        Assert.Equal(
+            0,
+            commandLineOptions.MaxSessions);
     }
 
     [Fact]
@@ -70,55 +61,47 @@ public class CommandLineMaxSessionsTests
         // Without the 'daemon' subcommand on the front, --max-sessions has no effect
         // (only RunDaemonServerAsync's pool ctor consumes it). Surface the misuse at
         // parse time so the user sees an error instead of a silent no-op.
-        Assert
-            .Throws<ArgumentException>(
-                () => CommandLineOptions
-                    .Parse(
-                        [
-                            "--max-sessions",
-                            "8",
-                            "file.cs"
-                        ]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(
+                [
+                    "--max-sessions",
+                    "8",
+                    "file.cs"
+                ]));
     }
 
     [Fact]
     public void Parse_Rejects_Missing_Value()
     {
-        Assert
-            .Throws<ArgumentException>(
-                () => CommandLineOptions
-                    .Parse(
-                        [
-                            "daemon",
-                            "--max-sessions"
-                        ]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(
+                [
+                    "daemon",
+                    "--max-sessions"
+                ]));
     }
 
     [Fact]
     public void Parse_Rejects_Negative()
     {
-        Assert
-            .Throws<ArgumentException>(
-                () => CommandLineOptions
-                    .Parse(
-                        [
-                            "daemon",
-                            "--max-sessions",
-                            "-1"
-                        ]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(
+                [
+                    "daemon",
+                    "--max-sessions",
+                    "-1"
+                ]));
     }
 
     [Fact]
     public void Parse_Rejects_NonInteger()
     {
-        Assert
-            .Throws<ArgumentException>(
-                () => CommandLineOptions
-                    .Parse(
-                        [
-                            "daemon",
-                            "--max-sessions",
-                            "abc"
-                        ]));
+        Assert.Throws<ArgumentException>(
+            () => CommandLineOptions.Parse(
+                [
+                    "daemon",
+                    "--max-sessions",
+                    "abc"
+                ]));
     }
 }

@@ -111,8 +111,7 @@ public sealed class NamedPipeDaemonListener
             = new();
 
         var securityIdentifier
-            = WindowsIdentity
-                .GetCurrent()
+            = WindowsIdentity.GetCurrent()
                 .User
                 ?? throw new InvalidOperationException(
                     "Could not resolve the current Windows user SID for the daemon pipe ACL.");
@@ -124,16 +123,15 @@ public sealed class NamedPipeDaemonListener
                     PipeAccessRights.FullControl,
                     AccessControlType.Allow));
 
-        return NamedPipeServerStreamAcl
-            .Create(
-                _pipeName,
-                PipeDirection.InOut,
-                NamedPipeServerStream.MaxAllowedServerInstances,
-                PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous,
-                inBufferSize: 0,
-                outBufferSize: 0,
-                pipeSecurity);
+        return NamedPipeServerStreamAcl.Create(
+            _pipeName,
+            PipeDirection.InOut,
+            NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous,
+            inBufferSize: 0,
+            outBufferSize: 0,
+            pipeSecurity);
     }
 }
 
@@ -148,9 +146,8 @@ public sealed class NamedPipeDaemonConnector
     // Short, so "no daemon" is known quickly; long enough to ride out the window in which
     // a just-spawned daemon has created its first instance but not yet waited on it.
     private static readonly TimeSpan ConnectTimeout
-        = TimeSpan
-            .FromMilliseconds(
-                500);
+        = TimeSpan.FromMilliseconds(
+            500);
 
     private readonly string _pipeName;
 
@@ -173,8 +170,7 @@ public sealed class NamedPipeDaemonConnector
         {
             await namedPipeClientStream
                 .ConnectAsync(
-                    (int)ConnectTimeout
-                        .TotalMilliseconds,
+                    (int)ConnectTimeout.TotalMilliseconds,
                     cancellationToken);
         }
         catch
@@ -212,9 +208,8 @@ public sealed class NamedPipeDaemonTransportFactory
     public Task<bool> IsListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
-        => DaemonEndpointProbe
-            .IsListeningAsync(
-                CreateConnector(
-                    endpoint),
-                cancellationToken);
+        => DaemonEndpointProbe.IsListeningAsync(
+            CreateConnector(
+                endpoint),
+            cancellationToken);
 }

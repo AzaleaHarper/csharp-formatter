@@ -23,11 +23,10 @@ public class IndexerVisitorTests
         var source
             = """public abstract class C { public abstract int this[int i] { get; set; } }""";
 
-        Assert
-            .Equal(
-                "public abstract class C\n{\n    public abstract int this[\n        int i] { get; set; }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public abstract class C\n{\n    public abstract int this[\n        int i] { get; set; }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -37,11 +36,10 @@ public class IndexerVisitorTests
         var source
             = "public class C { public int this[int i] => 0; }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int this[\n        int i]\n        => 0;\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int this[\n        int i]\n        => 0;\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -50,11 +48,10 @@ public class IndexerVisitorTests
         var source
             = "public class C { [Test] public int this[int i] => 0; }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    [Test]\n    public int this[\n        int i]\n        => 0;\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    [Test]\n    public int this[\n        int i]\n        => 0;\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -63,11 +60,10 @@ public class IndexerVisitorTests
         var source
             = "public class C { public int this[int i] { get { } } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int this[\n        int i]\n    {\n        get\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int this[\n        int i]\n    {\n        get\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -76,11 +72,10 @@ public class IndexerVisitorTests
         var source
             = "public class C { public int this[int i, int j] => 0; }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int this[\n        int i,\n        int j]\n        => 0;\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int this[\n        int i,\n        int j]\n        => 0;\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -91,18 +86,16 @@ public class IndexerVisitorTests
         var source
             = """public class C { public int this[int i] { get { return 0; } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int this[\n        int i]\n    {\n        get\n        {\n            return 0;\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int this[\n        int i]\n    {\n        get\n        {\n            return 0;\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

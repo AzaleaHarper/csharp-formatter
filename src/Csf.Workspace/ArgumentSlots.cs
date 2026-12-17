@@ -41,8 +41,7 @@ internal sealed class ArgumentSlots
 
             int parameterIndex;
 
-            if (argumentSyntax
-                    .NameColon is { } nameColon)
+            if (argumentSyntax.NameColon is { } nameColon)
             {
                 parameterIndex
                     = ParameterIndexOfName(
@@ -113,14 +112,12 @@ internal sealed class ArgumentSlots
             = new int[bindings.Length];
 
         var byNewParameterIndex
-            = Enumerable
-                .Range(
-                    0,
-                    paramsBoundary)
+            = Enumerable.Range(
+                0,
+                paramsBoundary)
                 .OrderBy(
                     argIndex => NewParameterIndex(
-                        bindings[argIndex]
-                            .ParameterIndex,
+                        bindings[argIndex].ParameterIndex,
                         permutation));
 
         var slot
@@ -191,7 +188,9 @@ internal sealed class ArgumentSlots
                 index < callee.Parameters.Length;
                 index++)
             {
-                byName[callee.Parameters[index].Name]
+                byName[callee
+                    .Parameters[index]
+                    .Name]
                     = index;
             }
 
@@ -219,8 +218,7 @@ internal sealed class ArgumentSlots
         IMethodSymbol callee)
     {
         var paramsBoundary
-            = bindings
-                .Length;
+            = bindings.Length;
 
         if (callee.Parameters.Length > 0
             && callee
@@ -231,8 +229,7 @@ internal sealed class ArgumentSlots
                 = callee.Parameters.Length - 1;
 
             while (paramsBoundary > 0
-                && bindings[paramsBoundary - 1]
-                    .ParameterIndex
+                && bindings[paramsBoundary - 1].ParameterIndex
                     >= paramsParameterIndex)
             {
                 paramsBoundary--;
@@ -269,8 +266,7 @@ internal sealed class ArgumentSlots
 
             var newArgIndex
                 = NewParameterIndex(
-                    bindings[argIndex]
-                        .ParameterIndex,
+                    bindings[argIndex].ParameterIndex,
                     permutation)
                     - indexShift;
 

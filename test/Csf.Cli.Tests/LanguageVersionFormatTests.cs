@@ -53,18 +53,15 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Empty(
-                formatResult
-                    .Warnings);
+        Assert.Empty(
+            formatResult.Warnings);
 
-        Assert
-            .Contains(
-                "public int Twice\n",
-                formatResult
-                    .FormattedText!
-                    .ReplaceLineEndings(
-                        "\n"));
+        Assert.Contains(
+            "public int Twice\n",
+            formatResult
+                .FormattedText!
+                .ReplaceLineEndings(
+                    "\n"));
     }
 
     [Fact]
@@ -82,10 +79,9 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "extension(",
-                formatted);
+        Assert.Contains(
+            "extension(",
+            formatted);
     }
 
     [Fact]
@@ -101,15 +97,13 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "$\"Hello {name}\"",
-                formatted);
+        Assert.Contains(
+            "$\"Hello {name}\"",
+            formatted);
 
-        Assert
-            .Contains(
-                "(int)field",
-                formatted);
+        Assert.Contains(
+            "(int)field",
+            formatted);
     }
 
     [Fact]
@@ -128,10 +122,9 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "(int)field",
-                formatted);
+        Assert.Contains(
+            "(int)field",
+            formatted);
     }
 
     [Fact]
@@ -150,10 +143,9 @@ public sealed class LanguageVersionFormatTests
                     "net11.0"
                 ]);
 
-        Assert
-            .Contains(
-                "(int)field",
-                formatted);
+        Assert.Contains(
+            "(int)field",
+            formatted);
     }
 
     [Fact]
@@ -171,10 +163,9 @@ public sealed class LanguageVersionFormatTests
                     "net11.0"
                 ]);
 
-        Assert
-            .DoesNotContain(
-                "(int)count",
-                formatted);
+        Assert.DoesNotContain(
+            "(int)count",
+            formatted);
     }
 
     [Fact]
@@ -190,10 +181,9 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "(int)field",
-                formatted);
+        Assert.Contains(
+            "(int)field",
+            formatted);
     }
 
     [Fact]
@@ -209,10 +199,9 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "private int field",
-                formatted);
+        Assert.Contains(
+            "private int field",
+            formatted);
     }
 
     [Fact]
@@ -228,15 +217,13 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .DoesNotContain(
-                "Unused",
-                formatted);
+        Assert.DoesNotContain(
+            "Unused",
+            formatted);
 
-        Assert
-            .Contains(
-                "private int field",
-                formatted);
+        Assert.Contains(
+            "private int field",
+            formatted);
     }
 
     [Fact]
@@ -256,10 +243,9 @@ public sealed class LanguageVersionFormatTests
                     "net11.0"
                 ]);
 
-        Assert
-            .Contains(
-                "field!",
-                formatted);
+        Assert.Contains(
+            "field!",
+            formatted);
     }
 
     [Fact]
@@ -276,10 +262,9 @@ public sealed class LanguageVersionFormatTests
                     "net11.0"
                 ]);
 
-        Assert
-            .DoesNotContain(
-                "text!",
-                formatted);
+        Assert.DoesNotContain(
+            "text!",
+            formatted);
     }
 
     [Fact]
@@ -297,10 +282,9 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "field!",
-                formatted);
+        Assert.Contains(
+            "field!",
+            formatted);
     }
 
     [Fact]
@@ -323,17 +307,15 @@ public sealed class LanguageVersionFormatTests
                     "net11.0"
                 ]);
 
-        Assert
-            .DoesNotContain(
-                "namespace N;",
-                formatted);
+        Assert.DoesNotContain(
+            "namespace N;",
+            formatted);
 
-        Assert
-            .Contains(
-                "namespace N\n{",
-                formatted
-                    .ReplaceLineEndings(
-                        "\n"));
+        Assert.Contains(
+            "namespace N\n{",
+            formatted
+                .ReplaceLineEndings(
+                    "\n"));
     }
 
     [Fact]
@@ -349,10 +331,9 @@ public sealed class LanguageVersionFormatTests
                     "net11.0"
                 ]);
 
-        Assert
-            .DoesNotContain(
-                "using System.Text;",
-                formatted);
+        Assert.DoesNotContain(
+            "using System.Text;",
+            formatted);
     }
 
     [Fact]
@@ -371,10 +352,9 @@ public sealed class LanguageVersionFormatTests
                     "net11.0"
                 ]);
 
-        Assert
-            .Contains(
-                "using N.Legacy;",
-                formatted);
+        Assert.Contains(
+            "using N.Legacy;",
+            formatted);
     }
 
     [Fact]
@@ -390,10 +370,9 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "(int)field",
-                formatted);
+        Assert.Contains(
+            "(int)field",
+            formatted);
     }
 
     [Fact]
@@ -412,10 +391,9 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "this IEnumerable<int> items",
-                formatted);
+        Assert.Contains(
+            "this IEnumerable<int> items",
+            formatted);
     }
 
     [Fact]
@@ -432,15 +410,13 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .Contains(
-                "$\"Hello {name}\"",
-                formatted);
+        Assert.Contains(
+            "$\"Hello {name}\"",
+            formatted);
 
-        Assert
-            .Contains(
-                "this IEnumerable<int> items",
-                formatted);
+        Assert.Contains(
+            "this IEnumerable<int> items",
+            formatted);
     }
 
     [Fact]
@@ -457,15 +433,13 @@ public sealed class LanguageVersionFormatTests
                     "net9.0"
                 ]);
 
-        Assert
-            .DoesNotContain(
-                "Unused",
-                formatted);
+        Assert.DoesNotContain(
+            "Unused",
+            formatted);
 
-        Assert
-            .Contains(
-                "this IEnumerable<int> items",
-                formatted);
+        Assert.Contains(
+            "this IEnumerable<int> items",
+            formatted);
     }
 
     // The formatted text of FormatResultInProjectAsync's file, which csf must not have refused.
@@ -482,19 +456,14 @@ public sealed class LanguageVersionFormatTests
                 targets,
                 otherSource);
 
-        Assert
-            .True(
-                formatResult.Status != FormatStatus.Errored,
-                formatResult
-                    .ErrorMessage);
+        Assert.True(
+            formatResult.Status != FormatStatus.Errored,
+            formatResult.ErrorMessage);
 
-        Assert
-            .NotNull(
-                formatResult
-                    .FormattedText);
+        Assert.NotNull(
+            formatResult.FormattedText);
 
-        return formatResult
-            .FormattedText;
+        return formatResult.FormattedText;
     }
 
     // Writes a restored project (a project.assets.json newer than the project file, one target per
@@ -506,107 +475,82 @@ public sealed class LanguageVersionFormatTests
         IReadOnlyList<string> targets,
         string? otherSource = null)
     {
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null);
 
         var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    prefix: "csf-langversion-");
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-langversion-");
 
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    projectXml);
+            File.WriteAllText(
+                projectPath,
+                projectXml);
 
             var objDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "obj"));
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "obj"));
 
             var assetsPath
-                = Path
-                    .Combine(
-                        objDirectory
-                            .FullName,
-                        "project.assets.json");
+                = Path.Combine(
+                    objDirectory.FullName,
+                    "project.assets.json");
 
-            File
-                .WriteAllText(
-                    assetsPath,
-                    $$"""{ "targets": { {{string.Join(", ", targets.Select(target => $"\"{target}\": {{}}"))}} }, "libraries": {}, "packageFolders": {} }""");
+            File.WriteAllText(
+                assetsPath,
+                $$"""{ "targets": { {{string.Join(", ", targets.Select(target => $"\"{target}\": {{}}"))}} }, "libraries": {}, "packageFolders": {} }""");
 
-            File
-                .SetLastWriteTimeUtc(
-                    assetsPath,
-                    File
-                        .GetLastWriteTimeUtc(
-                            projectPath)
-                        .AddMinutes(
-                            1));
+            File.SetLastWriteTimeUtc(
+                assetsPath,
+                File.GetLastWriteTimeUtc(
+                    projectPath)
+                    .AddMinutes(
+                        1));
 
             var path
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Holder.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Holder.cs");
 
-            File
-                .WriteAllText(
-                    path,
-                    source);
+            File.WriteAllText(
+                path,
+                source);
 
             if (otherSource is not null)
             {
-                File
-                    .WriteAllText(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "Other.cs"),
-                        otherSource);
+                File.WriteAllText(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "Other.cs"),
+                    otherSource);
             }
 
             var prePassResult
-                = await ParameterReorderPrePass
-                    .RunAsync(
-                        [
-                            path
-                        ],
-                        memberReorderEnabled: true,
-                        parameterReorderEnabled: true);
+                = await ParameterReorderPrePass.RunAsync(
+                    [
+                        path
+                    ],
+                    memberReorderEnabled: true,
+                    parameterReorderEnabled: true);
 
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    isFullySound: prePassResult
-                        .WorkspaceModel
-                        ?.IsFullySound
-                        ?? false,
-                    workspace: prePassResult
-                        .WorkspaceModel);
+            SemanticModelProvider.SetActiveWorkspace(
+                isFullySound: prePassResult.WorkspaceModel?.IsFullySound
+                    ?? false,
+                workspace: prePassResult.WorkspaceModel);
 
             return await new FormatRunner(
-                resolver: CsfConfigResolver
-                    .ForScope(
-                        [
-                            path
-                        ]))
+                resolver: CsfConfigResolver.ForScope(
+                    [
+                        path
+                    ]))
                 .FormatAsync(
                     captureText: true,
                     checkOnly: false,
@@ -615,17 +559,15 @@ public sealed class LanguageVersionFormatTests
         }
         finally
         {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(
+                workspace: null);
 
             foreach (var file in directoryInfo
                 .EnumerateFiles(
                     "*",
                     SearchOption.AllDirectories))
             {
-                file
-                    .Attributes
+                file.Attributes
                     = FileAttributes.Normal;
             }
 

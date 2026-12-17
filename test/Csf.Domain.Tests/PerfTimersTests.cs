@@ -18,90 +18,74 @@ public sealed class PerfTimersTests
     public void A_New_Run_Reports_Its_Own_Time_Not_The_Last_Runs()
     {
         var fineTimings
-            = Environment
-                .GetEnvironmentVariable(
-                    "CSF_FINE_TIMINGS");
+            = Environment.GetEnvironmentVariable(
+                "CSF_FINE_TIMINGS");
 
         try
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_FINE_TIMINGS",
-                    "1");
+            Environment.SetEnvironmentVariable(
+                "CSF_FINE_TIMINGS",
+                "1");
 
             PerfTimers.BeginRun();
 
-            PerfTimers
-                .Add(
-                    PerfPhase.Parse,
-                    OneSecondAgo());
+            PerfTimers.Add(
+                PerfPhase.Parse,
+                OneSecondAgo());
 
-            PerfTimers
-                .AddRule(
-                    "some_rule",
-                    OneSecondAgo());
+            PerfTimers.AddRule(
+                "some_rule",
+                OneSecondAgo());
 
             var firstRun
                 = Reported();
 
-            Assert
-                .Contains(
-                    "parse=1.0",
-                    firstRun,
-                    StringComparison.Ordinal);
+            Assert.Contains(
+                "parse=1.0",
+                firstRun,
+                StringComparison.Ordinal);
 
-            Assert
-                .Contains(
-                    "some_rule",
-                    firstRun,
-                    StringComparison.Ordinal);
+            Assert.Contains(
+                "some_rule",
+                firstRun,
+                StringComparison.Ordinal);
 
             PerfTimers.BeginRun();
 
             var secondRun
                 = Reported();
 
-            Assert
-                .Contains(
-                    "parse=0.0",
-                    secondRun,
-                    StringComparison.Ordinal);
+            Assert.Contains(
+                "parse=0.0",
+                secondRun,
+                StringComparison.Ordinal);
 
-            Assert
-                .DoesNotContain(
-                    "some_rule",
-                    secondRun,
-                    StringComparison.Ordinal);
+            Assert.DoesNotContain(
+                "some_rule",
+                secondRun,
+                StringComparison.Ordinal);
         }
         finally
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_FINE_TIMINGS",
-                    fineTimings);
+            Environment.SetEnvironmentVariable(
+                "CSF_FINE_TIMINGS",
+                fineTimings);
 
             PerfTimers.BeginRun();
         }
     }
 
     private static long OneSecondAgo()
-        => System
-            .Diagnostics
-            .Stopwatch
-            .GetTimestamp()
-            - System
-                .Diagnostics
-                .Stopwatch
-                .Frequency;
+        => System.Diagnostics.Stopwatch.GetTimestamp()
+            - System.Diagnostics.Stopwatch.Frequency;
 
     private static string Reported()
     {
         StringWriter stringWriter
             = new();
 
-        PerfTimers
-            .Report(
-                stringWriter);
+        PerfTimers.Report(
+            stringWriter);
 
         return stringWriter
             .ToString();
@@ -110,14 +94,12 @@ public sealed class PerfTimersTests
     [Fact]
     public void When_Off_Now_Returns_Zero()
     {
-        Assert
-            .False(
-                PerfTimers.Enabled);
+        Assert.False(
+            PerfTimers.Enabled);
 
-        Assert
-            .Equal(
-                0L,
-                PerfTimers.Now());
+        Assert.Equal(
+            0L,
+            PerfTimers.Now());
     }
 
     [Fact]
@@ -126,24 +108,20 @@ public sealed class PerfTimersTests
         StringWriter stringWriter
             = new();
 
-        PerfTimers
-            .Add(
-                PerfPhase.Rewrite,
-                PerfTimers.Now());
+        PerfTimers.Add(
+            PerfPhase.Rewrite,
+            PerfTimers.Now());
 
-        PerfTimers
-            .AddRule(
-                "some_rule",
-                PerfTimers.Now());
+        PerfTimers.AddRule(
+            "some_rule",
+            PerfTimers.Now());
 
-        PerfTimers
-            .Report(
-                stringWriter);
+        PerfTimers.Report(
+            stringWriter);
 
-        Assert
-            .Equal(
-                "",
-                stringWriter
-                    .ToString());
+        Assert.Equal(
+            "",
+            stringWriter
+                .ToString());
     }
 }

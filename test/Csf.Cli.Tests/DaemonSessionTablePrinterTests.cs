@@ -24,10 +24,9 @@ public sealed class DaemonSessionTablePrinterTests
                     markedForEviction: true,
                     trackedFileCount: 12));
 
-        Assert
-            .Equal(
-                "/repo                                  2026-01-02T03:04:05Z              12        3   -           marked",
-                row);
+        Assert.Equal(
+            "/repo                                  2026-01-02T03:04:05Z              12        3   -           marked",
+            row);
     }
 
     [Fact]
@@ -39,16 +38,15 @@ public sealed class DaemonSessionTablePrinterTests
                     lastAcquiredAt: null,
                     loadedAt: null));
 
-        Assert
-            .StartsWith(
-                "/repo"
-                    + new string(
-                        ' ',
-                        34)
-                    + new string(
-                        ' ',
-                        29),
-                row);
+        Assert.StartsWith(
+            "/repo"
+                + new string(
+                    ' ',
+                    34)
+                + new string(
+                    ' ',
+                    29),
+            row);
     }
 
     [Fact]
@@ -60,15 +58,13 @@ public sealed class DaemonSessionTablePrinterTests
                     lastAcquiredAt: null,
                     markedForEviction: false));
 
-        Assert
-            .EndsWith(
-                "   -           ",
-                row);
+        Assert.EndsWith(
+            "   -           ",
+            row);
 
-        Assert
-            .DoesNotContain(
-                "marked",
-                row);
+        Assert.DoesNotContain(
+            "marked",
+            row);
     }
 
     [Fact]
@@ -77,17 +73,16 @@ public sealed class DaemonSessionTablePrinterTests
         using StringWriter writer
             = new();
 
-        DaemonSessionTablePrinter
-            .PrintTable(
-                [
-                    Session(
-                        lastAcquiredAt: null,
-                        workspaceRoot: "/first"),
-                    Session(
-                        lastAcquiredAt: null,
-                        workspaceRoot: "/second"),
-                ],
-                writer);
+        DaemonSessionTablePrinter.PrintTable(
+            [
+                Session(
+                    lastAcquiredAt: null,
+                    workspaceRoot: "/first"),
+                Session(
+                    lastAcquiredAt: null,
+                    workspaceRoot: "/second"),
+            ],
+            writer);
 
         var lines
             = writer
@@ -96,26 +91,21 @@ public sealed class DaemonSessionTablePrinterTests
                     Environment.NewLine,
                     StringSplitOptions.RemoveEmptyEntries);
 
-        Assert
-            .Equal(
-                3,
-                lines
-                    .Length);
+        Assert.Equal(
+            3,
+            lines.Length);
 
-        Assert
-            .Equal(
-                DaemonSessionTablePrinter.Header,
-                lines[0]);
+        Assert.Equal(
+            DaemonSessionTablePrinter.Header,
+            lines[0]);
 
-        Assert
-            .StartsWith(
-                "/first ",
-                lines[1]);
+        Assert.StartsWith(
+            "/first ",
+            lines[1]);
 
-        Assert
-            .StartsWith(
-                "/second ",
-                lines[2]);
+        Assert.StartsWith(
+            "/second ",
+            lines[2]);
     }
 
     [Fact]
@@ -124,16 +114,14 @@ public sealed class DaemonSessionTablePrinterTests
         using StringWriter writer
             = new();
 
-        DaemonSessionTablePrinter
-            .PrintTable(
-                [],
-                writer);
+        DaemonSessionTablePrinter.PrintTable(
+            [],
+            writer);
 
-        Assert
-            .Equal(
-                $"(no warm sessions){Environment.NewLine}",
-                writer
-                    .ToString());
+        Assert.Equal(
+            $"(no warm sessions){Environment.NewLine}",
+            writer
+                .ToString());
     }
 
     [Fact]
@@ -155,47 +143,40 @@ public sealed class DaemonSessionTablePrinterTests
 
         // Numeric columns are right-aligned under a left-aligned label; the text columns
         // (WORKSPACE, LOADED, IDLE, MARKED) must start exactly under their label.
-        Assert
-            .Equal(
-                labelStarts[0],
-                fieldStarts[0]);
+        Assert.Equal(
+            labelStarts[0],
+            fieldStarts[0]);
 
-        Assert
-            .Equal(
-                labelStarts[1],
-                fieldStarts[1]);
+        Assert.Equal(
+            labelStarts[1],
+            fieldStarts[1]);
 
-        Assert
-            .Equal(
-                labelStarts[4],
-                fieldStarts[4]);
+        Assert.Equal(
+            labelStarts[4],
+            fieldStarts[4]);
 
-        Assert
-            .Equal(
-                labelStarts[5],
-                fieldStarts[5]);
+        Assert.Equal(
+            labelStarts[5],
+            fieldStarts[5]);
     }
 
     private static int[] ColumnStarts(
         string line)
-        => Regex
-            .Matches(
-                line,
-                "[^ ]+")
+        => Regex.Matches(
+            line,
+            "[^ ]+")
             .Select(
-                match => match
-                    .Index)
+                match => match.Index)
             .ToArray();
 
     [Fact]
     public void Idle_Clamps_A_Future_Acquire_Time_To_Zero()
     {
-        Assert
-            .Equal(
-                "0m 0s",
-                IdleColumn(
-                    lastAcquiredAt: Wire(
-                        DateTimeOffset.UtcNow + TimeSpan.FromHours(1))));
+        Assert.Equal(
+            "0m 0s",
+            IdleColumn(
+                lastAcquiredAt: Wire(
+                    DateTimeOffset.UtcNow + TimeSpan.FromHours(1))));
     }
 
     [Fact]
@@ -205,17 +186,14 @@ public sealed class DaemonSessionTablePrinterTests
             = IdleColumn(
                 lastAcquiredAt: Wire(
                     DateTimeOffset.UtcNow
-                        - TimeSpan
-                            .FromMinutes(
-                                125)
-                        - TimeSpan
-                            .FromSeconds(
-                                5)));
+                        - TimeSpan.FromMinutes(
+                            125)
+                        - TimeSpan.FromSeconds(
+                            5)));
 
-        Assert
-            .Matches(
-                "^125m [0-9]+s$",
-                idle);
+        Assert.Matches(
+            "^125m [0-9]+s$",
+            idle);
     }
 
     private static string Wire(
@@ -228,21 +206,19 @@ public sealed class DaemonSessionTablePrinterTests
     [Fact]
     public void Idle_Is_A_Dash_When_The_Daemon_Sent_No_Time()
     {
-        Assert
-            .Equal(
-                "-",
-                IdleColumn(
-                    lastAcquiredAt: null));
+        Assert.Equal(
+            "-",
+            IdleColumn(
+                lastAcquiredAt: null));
     }
 
     [Fact]
     public void Idle_Is_A_Dash_When_The_Time_Does_Not_Parse()
     {
-        Assert
-            .Equal(
-                "-",
-                IdleColumn(
-                    lastAcquiredAt: "not-a-time"));
+        Assert.Equal(
+            "-",
+            IdleColumn(
+                lastAcquiredAt: "not-a-time"));
     }
 
     private static string IdleColumn(
@@ -259,16 +235,14 @@ public sealed class DaemonSessionTablePrinterTests
                     ' ',
                     StringSplitOptions.RemoveEmptyEntries);
 
-        Assert
-            .Equal(
-                "marked",
-                fields[^1]);
+        Assert.Equal(
+            "marked",
+            fields[^1]);
 
         // "-" is one token; "Nm Ns" is two.
-        return string
-            .Join(
-                ' ',
-                fields[4..^1]);
+        return string.Join(
+            ' ',
+            fields[4..^1]);
     }
 
     private static string PrintRow(
@@ -277,10 +251,9 @@ public sealed class DaemonSessionTablePrinterTests
         using StringWriter writer
             = new();
 
-        DaemonSessionTablePrinter
-            .PrintRow(
-                writer,
-                session);
+        DaemonSessionTablePrinter.PrintRow(
+            writer,
+            session);
 
         return writer
             .ToString()
@@ -309,20 +282,17 @@ public sealed class DaemonSessionTablePrinterTests
     {
         // The spacing is the row's (see Each_Header_Label_Starts_Where_Its_Row_Column_Starts);
         // this test pins the labels and their order.
-        Assert
-            .Equal(
-                [
-                    "WORKSPACE",
-                    "LOADED",
-                    "FILES",
-                    "LEASES",
-                    "IDLE",
-                    "MARKED"
-                ],
-                DaemonSessionTablePrinter
-                    .Header
-                    .Split(
-                        ' ',
-                        StringSplitOptions.RemoveEmptyEntries));
+        Assert.Equal(
+            [
+                "WORKSPACE",
+                "LOADED",
+                "FILES",
+                "LEASES",
+                "IDLE",
+                "MARKED"
+            ],
+            DaemonSessionTablePrinter.Header.Split(
+                ' ',
+                StringSplitOptions.RemoveEmptyEntries));
     }
 }

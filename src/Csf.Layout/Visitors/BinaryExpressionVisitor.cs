@@ -23,9 +23,8 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     public static Doc Build(
         BinaryExpressionSyntax binary)
-        => ExpressionWrapping
-            .Breaks(
-                binary)
+        => ExpressionWrapping.Breaks(
+            binary)
             ? BuildBroken(
                 binary)
             : BuildWhole(
@@ -46,21 +45,17 @@ internal static class BinaryExpressionVisitor
                 RawKind: (int)SyntaxKind.IsExpression,
                 Right: ArrayTypeSyntax arrayType
             }
-                && ArrayTypeListPatternVisitor
-                    .IsArrayTypeListPattern(
-                        arrayType))
+                && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
+                    arrayType))
         {
             return new DocConcat(
                 [
-                    ExpressionVisitor
-                        .Build(
-                            binary
-                                .Left),
+                    ExpressionVisitor.Build(
+                        binary.Left),
                     new DocText(
                         " is "),
-                    ArrayTypeListPatternVisitor
-                        .Build(
-                            arrayType),
+                    ArrayTypeListPatternVisitor.Build(
+                        arrayType),
                 ]);
         }
 
@@ -79,9 +74,8 @@ internal static class BinaryExpressionVisitor
         return FitsOrWraps(
             binary,
             new DocText(
-                NormalizedText
-                    .FlatText(
-                        binary)));
+                NormalizedText.FlatText(
+                    binary)));
     }
 
     private static bool ContainsCorruptingVerbatimInterpolatedString(
@@ -105,8 +99,7 @@ internal static class BinaryExpressionVisitor
             = new(
                 operands.Count * 2)
             {
-                operands[0]
-                    .Doc,
+                operands[0].Doc,
             };
 
         for (
@@ -117,13 +110,11 @@ internal static class BinaryExpressionVisitor
             docList
                 .Add(
                     new DocText(
-                        $" {operands[index]
-                            .OperatorText} "));
+                        $" {operands[index].OperatorText} "));
 
             docList
                 .Add(
-                    operands[index]
-                        .Doc);
+                    operands[index].Doc);
         }
 
         return new DocConcat(
@@ -146,9 +137,8 @@ internal static class BinaryExpressionVisitor
                 binary);
         }
 
-        if (!CanRebuild
-            .FromParts(
-                binary))
+        if (!CanRebuild.FromParts(
+            binary))
         {
             return flat;
         }
@@ -185,10 +175,8 @@ internal static class BinaryExpressionVisitor
                 new DocIfBreak(
                     WhenBroken: new DocConcat(
                         [
-                            ExpressionVisitor
-                                .Build(
-                                    binary
-                                        .Left),
+                            ExpressionVisitor.Build(
+                                binary.Left),
                             new DocText(
                                 $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}")
                         ]),
@@ -235,10 +223,8 @@ internal static class BinaryExpressionVisitor
 
         return new DocConcat(
             [
-                operands[0]
-                    .Doc,
-                operands[0]
-                    .TrailingComment,
+                operands[0].Doc,
+                operands[0].TrailingComment,
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -272,10 +258,8 @@ internal static class BinaryExpressionVisitor
             binary)
             .Select(
                 joint => BuildOperand(
-                    joint
-                        .Operand,
-                    joint
-                        .Operator))
+                    joint.Operand,
+                    joint.Operator))
             .ToList();
 
     private static Operand BuildOperand(
@@ -284,53 +268,42 @@ internal static class BinaryExpressionVisitor
         // A `//` comment after the operand ends its line, so EndsLine lets the chain force a
         // break before anything the caller appends on that line.
         => new(
-            Doc: ExpressionVisitor
-                .Build(
-                    expression),
-            EndsLine: CommentVisitor
-                .HasSameLineTrailingLineComment(
-                    expression
-                        .GetLastToken()),
+            Doc: ExpressionVisitor.Build(
+                expression),
+            EndsLine: CommentVisitor.HasSameLineTrailingLineComment(
+                expression
+                    .GetLastToken()),
             LeadingComment: operatorToken is { } token
                 ? new DocConcat(
                     [
-                        CommentVisitor
-                            .BuildLeading(
-                                token),
-                        CommentVisitor
-                            .BuildLeading(
-                                expression
-                                    .GetFirstToken()),
+                        CommentVisitor.BuildLeading(
+                            token),
+                        CommentVisitor.BuildLeading(
+                            expression
+                                .GetFirstToken()),
                     ])
                 : DocEmpty.Instance,
-            OperatorText: operatorToken
-                ?.Text
+            OperatorText: operatorToken?.Text
                 ?? "",
-            TrailingComment: CommentVisitor
-                .BuildSameLineTrailing(
-                    expression
-                        .GetLastToken()));
+            TrailingComment: CommentVisitor.BuildSameLineTrailing(
+                expression
+                    .GetLastToken()));
 
     private static DocConcat BuildOperatorLine(
         Operand operand)
         => new DocConcat(
             [
                 DocLine.Hard,
-                operand
-                    .LeadingComment,
+                operand.LeadingComment,
                 new DocText(
-                    $"{operand
-                        .OperatorText} "),
-                operand
-                    .Doc,
-                operand
-                    .TrailingComment,
+                    $"{operand.OperatorText} "),
+                operand.Doc,
+                operand.TrailingComment,
             ]);
 
     private static bool LastOperandEndsItsLine(
         List<Operand> operands)
-        => operands[^1]
-            .EndsLine;
+        => operands[^1].EndsLine;
 
     // A `//` comment on the final operand would swallow whatever the caller appends on
     // the same line (`;`, `)`), so the terminator is forced onto the next line.
@@ -380,8 +353,7 @@ internal static class BinaryExpressionVisitor
         {
             placed
                 .Add(
-                    operatorToken!
-                        .Value);
+                    operatorToken!.Value);
 
             placed
                 .Add(
@@ -420,14 +392,12 @@ internal static class BinaryExpressionVisitor
                 .Add(
                     (
                         null,
-                        binary
-                            .Left));
+                        binary.Left));
 
             var current
                 = binary;
 
-            while (current
-                .Right is BinaryExpressionSyntax inner
+            while (current.Right is BinaryExpressionSyntax inner
                 && inner
                     .IsKind(
                         syntaxKind))
@@ -435,10 +405,8 @@ internal static class BinaryExpressionVisitor
                 joints
                     .Add(
                         (
-                            current
-                                .OperatorToken,
-                            inner
-                                .Left));
+                            current.OperatorToken,
+                            inner.Left));
 
                 current
                     = inner;
@@ -447,10 +415,8 @@ internal static class BinaryExpressionVisitor
             joints
                 .Add(
                     (
-                        current
-                            .OperatorToken,
-                        current
-                            .Right));
+                        current.OperatorToken,
+                        current.Right));
 
             return joints;
         }
@@ -466,14 +432,11 @@ internal static class BinaryExpressionVisitor
             joints
                 .Add(
                     (
-                        spine
-                            .OperatorToken,
-                        spine
-                            .Right));
+                        spine.OperatorToken,
+                        spine.Right));
 
             expressionSyntax
-                = spine
-                    .Left;
+                = spine.Left;
         }
 
         joints
@@ -513,8 +476,7 @@ internal static class BinaryExpressionVisitor
         var inside
             = binary
                 .DescendantTrivia(
-                    binary
-                        .Span)
+                    binary.Span)
                 .ToList();
 
         return inside
@@ -524,8 +486,7 @@ internal static class BinaryExpressionVisitor
                         SyntaxKind.SingleLineCommentTrivia))
             && !inside
                 .Any(
-                    static trivia => trivia
-                        .IsDirective)
+                    static trivia => trivia.IsDirective)
             && !HasCommentTheWrappedFormCannotPlace(
                 binary);
     }

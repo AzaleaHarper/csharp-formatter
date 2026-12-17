@@ -14,10 +14,9 @@ internal class Stream
             i < count;
             i++)
         {
-            await Task
-                .Delay(
-                    1,
-                    token);
+            await Task.Delay(
+                1,
+                token);
 
             yield return i;
         }

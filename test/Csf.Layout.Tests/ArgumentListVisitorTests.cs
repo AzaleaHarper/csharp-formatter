@@ -21,19 +21,17 @@ public class ArgumentListVisitorTests
     public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()
     {
         // A list of one argument chops whatever the argument is (spec § 3); the body's
-        // one-link access on a value receiver chops as a chain does (spec § 4).
+        // one-link access is an atom and stays on the lambda's line.
         var argumentListSyntax
             = ParseArgumentList(
                 "(x => x.IsActive)");
 
-        Assert
-            .Equal(
-                "(\n    x => x\n        .IsActive)",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
+        Assert.Equal(
+            "(\n    x => x.IsActive)",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        argumentListSyntax)));
     }
 
     [Fact]
@@ -45,18 +43,16 @@ public class ArgumentListVisitorTests
             = ParseArgumentList(
                 """(() => InvokeSomethingWithAnExtremelyLongMethodNameHere(firstArgumentValue, secondArgumentValue))""");
 
-        Assert
-            .Equal(
-                "(\n"
-                    + "    () => "
-                    + "InvokeSomethingWithAnExtremelyLongMethodNameHere(\n"
-                    + "        firstArgumentValue,\n"
-                    + "        secondArgumentValue))",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
+        Assert.Equal(
+            "(\n"
+                + "    () => "
+                + "InvokeSomethingWithAnExtremelyLongMethodNameHere(\n"
+                + "        firstArgumentValue,\n"
+                + "        secondArgumentValue))",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        argumentListSyntax)));
     }
 
     [Fact]
@@ -67,14 +63,12 @@ public class ArgumentListVisitorTests
             = ParseAttributeArgumentList(
                 """(name: "x")""");
 
-        Assert
-            .Equal(
-                "(name: \"x\")",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                attributeArgumentListSyntax)));
+        Assert.Equal(
+            "(name: \"x\")",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        attributeArgumentListSyntax)));
     }
 
     [Fact]
@@ -85,14 +79,12 @@ public class ArgumentListVisitorTests
             = ParseAttributeArgumentList(
                 """(Skip = "x")""");
 
-        Assert
-            .Equal(
-                "(Skip = \"x\")",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                attributeArgumentListSyntax)));
+        Assert.Equal(
+            "(Skip = \"x\")",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        attributeArgumentListSyntax)));
     }
 
     [Fact]
@@ -105,14 +97,12 @@ public class ArgumentListVisitorTests
             = ParseAttributeArgumentList(
                 """("x", Skip = "y", Reason = "z")""");
 
-        Assert
-            .Equal(
-                "(\n    \"x\",\n    Skip = \"y\",\n    Reason = \"z\")",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                attributeArgumentListSyntax)));
+        Assert.Equal(
+            "(\n    \"x\",\n    Skip = \"y\",\n    Reason = \"z\")",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        attributeArgumentListSyntax)));
     }
 
     [Theory]
@@ -128,14 +118,12 @@ public class ArgumentListVisitorTests
     public void Comment_Stays_In_Place(
         string source,
         string expected)
-        => Assert
-            .Equal(
-                expected,
-                new DocRenderer()
-                    .Render(
-                        CSharpDocBuilder
-                            .BuildFromSource(
-                                source)));
+        => Assert.Equal(
+            expected,
+            new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                        source)));
 
     [Fact]
     public void Empty_Argument_List_Renders_Inline()
@@ -144,14 +132,12 @@ public class ArgumentListVisitorTests
             = ParseArgumentList(
                 "()");
 
-        Assert
-            .Equal(
-                "()",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
+        Assert.Equal(
+            "()",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        argumentListSyntax)));
     }
 
     [Fact]
@@ -161,14 +147,12 @@ public class ArgumentListVisitorTests
             = ParseAttributeArgumentList(
                 "()");
 
-        Assert
-            .Equal(
-                "()",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                attributeArgumentListSyntax)));
+        Assert.Equal(
+            "()",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        attributeArgumentListSyntax)));
     }
 
     private static AttributeArgumentListSyntax ParseAttributeArgumentList(
@@ -177,21 +161,18 @@ public class ArgumentListVisitorTests
         // Parse a class declaration with `[A(args)]` and pluck out the attribute's
         // argument list — SyntaxFactory has no direct parser for AttributeList.
         var compilationUnitSyntax
-            = SyntaxFactory
-                .ParseCompilationUnit(
-                    $"[A{source}] class C {{ }}");
+            = SyntaxFactory.ParseCompilationUnit(
+                $"[A{source}] class C {{ }}");
 
         var classDeclarationSyntax
-            = (ClassDeclarationSyntax)compilationUnitSyntax
-                .Members[0];
+            = (ClassDeclarationSyntax)compilationUnitSyntax.Members[0];
 
         var attributeSyntax
             = classDeclarationSyntax
                 .AttributeLists[0]
                 .Attributes[0];
 
-        return attributeSyntax
-            .ArgumentList!;
+        return attributeSyntax.ArgumentList!;
     }
 
     [Fact]
@@ -201,14 +182,12 @@ public class ArgumentListVisitorTests
             = ParseArgumentList(
                 "(x, y, z)");
 
-        Assert
-            .Equal(
-                "(\n    x,\n    y,\n    z)",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
+        Assert.Equal(
+            "(\n    x,\n    y,\n    z)",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        argumentListSyntax)));
     }
 
     [Fact]
@@ -218,14 +197,12 @@ public class ArgumentListVisitorTests
             = ParseArgumentList(
                 "(name: value)");
 
-        Assert
-            .Equal(
-                "(\n    name: value)",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
+        Assert.Equal(
+            "(\n    name: value)",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        argumentListSyntax)));
     }
 
     [Fact]
@@ -238,14 +215,12 @@ public class ArgumentListVisitorTests
             = ParseArgumentList(
                 "(out var result)");
 
-        Assert
-            .Equal(
-                "(\n    out var result)",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
+        Assert.Equal(
+            "(\n    out var result)",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        argumentListSyntax)));
     }
 
     [Fact]
@@ -255,14 +230,12 @@ public class ArgumentListVisitorTests
             = ParseArgumentList(
                 "(ref x)");
 
-        Assert
-            .Equal(
-                "(\n    ref x)",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
+        Assert.Equal(
+            "(\n    ref x)",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        argumentListSyntax)));
     }
 
     [Fact]
@@ -272,25 +245,21 @@ public class ArgumentListVisitorTests
             = ParseArgumentList(
                 "(x)");
 
-        Assert
-            .Equal(
-                "(\n    x)",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
+        Assert.Equal(
+            "(\n    x)",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        argumentListSyntax)));
     }
 
     private static ArgumentListSyntax ParseArgumentList(
         string source)
     {
         var invocationExpressionSyntax
-            = (InvocationExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    $"f{source}");
+            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+                $"f{source}");
 
-        return invocationExpressionSyntax
-            .ArgumentList;
+        return invocationExpressionSyntax.ArgumentList;
     }
 }

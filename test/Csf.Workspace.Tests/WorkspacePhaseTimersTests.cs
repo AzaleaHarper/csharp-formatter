@@ -16,14 +16,12 @@ public sealed class WorkspacePhaseTimersTests
     [Fact]
     public void When_Off_Now_Returns_Zero()
     {
-        Assert
-            .False(
-                WorkspacePhaseTimers.Enabled);
+        Assert.False(
+            WorkspacePhaseTimers.Enabled);
 
-        Assert
-            .Equal(
-                0L,
-                WorkspacePhaseTimers.Now());
+        Assert.Equal(
+            0L,
+            WorkspacePhaseTimers.Now());
     }
 
     [Fact]
@@ -32,35 +30,29 @@ public sealed class WorkspacePhaseTimersTests
         StringWriter stringWriter
             = new();
 
-        WorkspacePhaseTimers
-            .Add(
-                WorkspacePhase.ReorderCollect,
-                WorkspacePhaseTimers.Now());
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.ReorderCollect,
+            WorkspacePhaseTimers.Now());
 
-        WorkspacePhaseTimers
-            .Add(
-                WorkspacePhase.MsBuildEval,
-                startTimestamp: -1L);
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.MsBuildEval,
+            startTimestamp: -1L);
 
-        WorkspacePhaseTimers
-            .Report(
-                stringWriter);
+        WorkspacePhaseTimers.Report(
+            stringWriter);
 
-        Assert
-            .Equal(
-                "",
-                stringWriter
-                    .ToString());
+        Assert.Equal(
+            "",
+            stringWriter
+                .ToString());
     }
 
     [Fact]
     public void WorkspacePhase_Has_No_Member_Beyond_The_Shipped_Ones()
-        => Assert
-            .Equal(
-                9,
-                Enum
-                    .GetValues<WorkspacePhase>()
-                    .Length);
+        => Assert.Equal(
+            9,
+            Enum.GetValues<WorkspacePhase>()
+                .Length);
 
     // The enum's values are its report order and are shipped: a member that moves would read
     // another phase's ticks.
@@ -95,8 +87,7 @@ public sealed class WorkspacePhaseTimersTests
     public void WorkspacePhase_Members_Keep_Their_Shipped_Values(
         WorkspacePhase phase,
         int value)
-        => Assert
-            .Equal(
-                value,
-                (int)phase);
+        => Assert.Equal(
+            value,
+            (int)phase);
 }

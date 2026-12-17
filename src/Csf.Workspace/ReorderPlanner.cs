@@ -44,9 +44,8 @@ internal sealed class ReorderPlanner
     // family key whose name contains one is written to stderr as a `[reorder-diag]` line,
     // so that two runs' lines diffed show where a verdict flipped.
     internal static readonly string[]? DiagFilter
-        = Environment
-            .GetEnvironmentVariable(
-                "CSF_REORDER_DIAG") is
+        = Environment.GetEnvironmentVariable(
+            "CSF_REORDER_DIAG") is
         {
             Length: > 0
         } filter
@@ -216,8 +215,7 @@ internal sealed class ReorderPlanner
 
     private IReadOnlyCollection<ISymbol> CollectedCandidates
         => _collectedCandidates
-            ?? (IReadOnlyCollection<ISymbol>)_candidates
-                .Keys;
+            ?? (IReadOnlyCollection<ISymbol>)_candidates.Keys;
 
     public bool HasCandidates
         => CollectedCandidates.Count > 0;
@@ -234,8 +232,7 @@ internal sealed class ReorderPlanner
                                 or BaseNamespaceDeclarationSyntax)
                         .OfType<UsingDirectiveSyntax>())
                 .Select(
-                    usingDirective => usingDirective
-                        .Alias
+                    usingDirective => usingDirective.Alias
                         ?.Name
                         .Identifier
                         .ValueText)
@@ -256,8 +253,7 @@ internal sealed class ReorderPlanner
 
             names
                 = new(
-                    _candidateNames
-                        .DeclaringTypeNames,
+                    _candidateNames.DeclaringTypeNames,
                     StringComparer.Ordinal);
 
             Stack<INamespaceOrTypeSymbol> pending
@@ -292,8 +288,7 @@ internal sealed class ReorderPlanner
                     {
                         names
                             .Add(
-                                type
-                                    .Name);
+                                type.Name);
                     }
                 }
             }
@@ -335,8 +330,7 @@ internal sealed class ReorderPlanner
     /// </summary>
     public void CollectCandidates()
     {
-        foreach (SyntaxTree tree in _compilation
-            .SyntaxTrees)
+        foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
             CollectCandidatesIn(
                 tree);
@@ -468,9 +462,8 @@ internal sealed class ReorderPlanner
         }
 
         var linkedFamilyRoots
-            = ParameterReorder
-                .LinkedFamilyRootsOf(
-                    methodSymbol);
+            = ParameterReorder.LinkedFamilyRootsOf(
+                methodSymbol);
 
         if (linkedFamilyRoots.Count > 1)
         {
@@ -482,9 +475,7 @@ internal sealed class ReorderPlanner
                 methodSymbol))
             {
                 Diag(
-                    $"collect REJECT {methodSymbol
-                        .Name}: fuses {linkedFamilyRoots
-                        .Count} families (all blocked)");
+                    $"collect REJECT {methodSymbol.Name}: fuses {linkedFamilyRoots.Count} families (all blocked)");
             }
 
             BlockFamilies(
@@ -516,30 +507,25 @@ internal sealed class ReorderPlanner
         var iMethodSymbol
             = linkedFamilyRoots[0];
 
-        if (!ParameterReorder
-            .IsInSource(
-                iMethodSymbol))
+        if (!ParameterReorder.IsInSource(
+            iMethodSymbol))
         {
             if (DiagMatches(
                 methodSymbol))
             {
                 Diag(
-                    $"collect REJECT {methodSymbol
-                        .Name}: family root {iMethodSymbol
-                        .Name} not in source");
+                    $"collect REJECT {methodSymbol.Name}: family root {iMethodSymbol.Name} not in source");
             }
 
             return;
         }
 
         var permutation
-            = ParameterReorder
-                .PermutationOf(
-                    iMethodSymbol);
+            = ParameterReorder.PermutationOf(
+                iMethodSymbol);
 
-        if (ParameterReorder
-            .IsIdentity(
-                permutation))
+        if (ParameterReorder.IsIdentity(
+            permutation))
         {
             return;
         }
@@ -559,33 +545,27 @@ internal sealed class ReorderPlanner
             methodSymbol))
         {
             Diag(
-                $"collect ADD {methodSymbol
-                    .Name} root={iMethodSymbol
-                    .Name} perm=[{string
-                    .Join(
-                        ',',
-                        permutation)}]");
+                $"collect ADD {methodSymbol.Name} root={iMethodSymbol.Name} perm=[{string.Join(
+                    ',',
+                    permutation)}]");
         }
 
         _candidates[methodSymbol.OriginalDefinition]
             = permutation;
 
         _familyRootOf[methodSymbol.OriginalDefinition]
-            = iMethodSymbol
-                .OriginalDefinition;
+            = iMethodSymbol.OriginalDefinition;
     }
 
     private static bool IsPositionalContract(
         IMethodSymbol method)
-        => method
-            .MethodKind is MethodKind.UserDefinedOperator
-                or MethodKind.Conversion
-                or MethodKind.BuiltinOperator
-                or MethodKind.DelegateInvoke
+        => method.MethodKind is MethodKind.UserDefinedOperator
+            or MethodKind.Conversion
+            or MethodKind.BuiltinOperator
+            or MethodKind.DelegateInvoke
             || method.Name == "Deconstruct"
             || method.Name == "Main"
-                && method
-                    .IsStatic
+                && method.IsStatic
             || IsNativeInteropContract(
                 method)
             || IsCalledByLanguagePattern(
@@ -595,15 +575,13 @@ internal sealed class ReorderPlanner
     // still reads the old slot order. IsExtern also catches [MethodImpl(InternalCall)].
     private static bool IsNativeInteropContract(
         IMethodSymbol method)
-        => method
-            .IsExtern
+        => method.IsExtern
             || HasInteropAttribute(
                 MethodInteropAttributeNames,
                 method)
             || OtherPartialHalfHasMethodInteropAttribute(
                 method)
-            || method
-                .ContainingType is { } containingType
+            || method.ContainingType is { } containingType
                 && IsComShapedType(
                     containingType);
 
@@ -613,10 +591,8 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
     {
         var otherHalf
-            = method
-                .PartialImplementationPart
-                ?? method
-                    .PartialDefinitionPart;
+            = method.PartialImplementationPart
+                ?? method.PartialDefinitionPart;
 
         return otherHalf is not null
             && HasInteropAttribute(
@@ -640,18 +616,13 @@ internal sealed class ReorderPlanner
             .Contains(
                 method
                     .ExplicitInterfaceImplementations
-                    .FirstOrDefault()
-                    ?.Name
-                    ?? method
-                        .Name)
-            || method
-                .ContainingType is { } containingType
+                    .FirstOrDefault()?.Name
+                    ?? method.Name)
+            || method.ContainingType is { } containingType
                 && containingType
                     .GetAttributes()
                     .Any(
-                        attribute => attribute
-                            .AttributeClass
-                            ?.Name
+                        attribute => attribute.AttributeClass?.Name
                             == "InterpolatedStringHandlerAttribute");
 
     // A partial method's halves share their attributes.
@@ -659,10 +630,8 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
     {
         var otherHalf
-            = method
-                .PartialImplementationPart
-                ?? method
-                    .PartialDefinitionPart;
+            = method.PartialImplementationPart
+                ?? method.PartialDefinitionPart;
 
         if (otherHalf is null)
         {
@@ -683,8 +652,7 @@ internal sealed class ReorderPlanner
         => AttributeListsOf(
             declaration)
             .SelectMany(
-                attributeList => attributeList
-                    .Attributes)
+                attributeList => attributeList.Attributes)
             .Any(
                 attribute => PositionalDataAttributeNames
                     .Contains(
@@ -695,10 +663,8 @@ internal sealed class ReorderPlanner
         SyntaxNode declaration)
         => declaration switch
         {
-            BaseMethodDeclarationSyntax baseMethodDeclaration => baseMethodDeclaration
-                .AttributeLists,
-            LocalFunctionStatementSyntax localFunctionStatement => localFunctionStatement
-                .AttributeLists,
+            BaseMethodDeclarationSyntax baseMethodDeclaration => baseMethodDeclaration.AttributeLists,
+            LocalFunctionStatementSyntax localFunctionStatement => localFunctionStatement.AttributeLists,
             _ => default,
         };
 
@@ -707,8 +673,7 @@ internal sealed class ReorderPlanner
         AttributeSyntax attribute)
     {
         var name
-            = attribute
-                .Name switch
+            = attribute.Name switch
             {
                 QualifiedNameSyntax qualifiedName => qualifiedName
                     .Right
@@ -741,13 +706,10 @@ internal sealed class ReorderPlanner
     // implements, and a family csf cannot see cannot reorder whole.
     private static bool CouldImplementOrOverrideAnExternalMember(
         IMethodSymbol method)
-        => method
-            .MethodKind is MethodKind.Ordinary
-                or MethodKind.ExplicitInterfaceImplementation
-            && !ParameterReorder
-                .InheritanceIsResolved(
-                    method
-                        .ContainingType);
+        => method.MethodKind is MethodKind.Ordinary
+            or MethodKind.ExplicitInterfaceImplementation
+            && !ParameterReorder.InheritanceIsResolved(
+                method.ContainingType);
 
     // A reason that interpolates detail stays behind its own DiagMatches test, so that the
     // string is only built when it will be written.
@@ -759,8 +721,7 @@ internal sealed class ReorderPlanner
             symbol))
         {
             Diag(
-                $"collect REJECT {symbol
-                    .Name}: {reason}");
+                $"collect REJECT {symbol.Name}: {reason}");
         }
     }
 
@@ -768,10 +729,8 @@ internal sealed class ReorderPlanner
     // ref pack leaves the base unbound, and the family it roots cannot reorder whole.
     private static bool IsOverrideWithUnresolvedBase(
         IMethodSymbol method)
-        => method
-            .IsOverride
-            && method
-                .OverriddenMethod is null;
+        => method.IsOverride
+            && method.OverriddenMethod is null;
 
     // On the same type the collision is CS0111 (`M(A, B)` and `M(B, A)` both reorder to
     // `M(A, B)`); on an inherited one it compiles, with at most a CS0108 hiding warning, and
@@ -781,8 +740,7 @@ internal sealed class ReorderPlanner
         int[] permutation)
     {
         var iNamedTypeSymbol
-            = method
-                .ContainingType;
+            = method.ContainingType;
 
         if (iNamedTypeSymbol is null)
         {
@@ -799,17 +757,12 @@ internal sealed class ReorderPlanner
         {
             foreach (ISymbol member in scope
                 .GetMembers(
-                    method
-                        .Name))
+                    method.Name))
             {
                 if (member is not IMethodSymbol sibling
-                    || SymbolEqualityComparer
-                        .Default
-                        .Equals(
-                            sibling
-                                .OriginalDefinition,
-                            method
-                                .OriginalDefinition))
+                    || SymbolEqualityComparer.Default.Equals(
+                        sibling.OriginalDefinition,
+                        method.OriginalDefinition))
                 {
                     continue;
                 }
@@ -885,8 +838,7 @@ internal sealed class ReorderPlanner
             yield break;
         }
 
-        foreach (var inheritedInterface in type
-            .AllInterfaces)
+        foreach (var inheritedInterface in type.AllInterfaces)
         {
             yield return inheritedInterface;
         }
@@ -1020,8 +972,7 @@ internal sealed class ReorderPlanner
             return null;
         }
 
-        return arrayType
-            .ElementType;
+        return arrayType.ElementType;
     }
 
     // Whether one argument type could fit both `a` and `b`: identical, either `object`, or
@@ -1081,29 +1032,23 @@ internal sealed class ReorderPlanner
     {
         for (
             INamedTypeSymbol? baseType
-                = child
-                    .BaseType;
+                = child.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {
-            if (SymbolEqualityComparer
-                .Default
-                .Equals(
-                    baseType,
-                    parent))
+            if (SymbolEqualityComparer.Default.Equals(
+                baseType,
+                parent))
             {
                 return true;
             }
         }
 
-        foreach (var iInterface in child
-            .AllInterfaces)
+        foreach (var iInterface in child.AllInterfaces)
         {
-            if (SymbolEqualityComparer
-                .Default
-                .Equals(
-                    iInterface,
-                    parent))
+            if (SymbolEqualityComparer.Default.Equals(
+                iInterface,
+                parent))
             {
                 return true;
             }
@@ -1128,18 +1073,15 @@ internal sealed class ReorderPlanner
 
         if (!PrefixAmbiguous(
             reorderedParameters,
-            sibling
-                .Parameters))
+            sibling.Parameters))
         {
             return false;
         }
 
         // An input already ambiguous never compiled; the reorder changes nothing about it.
         return !PrefixAmbiguous(
-            method
-                .Parameters,
-            sibling
-                .Parameters);
+            method.Parameters,
+            sibling.Parameters);
     }
 
     private static IParameterSymbol[] PermutedParameters(
@@ -1160,8 +1102,7 @@ internal sealed class ReorderPlanner
                     : index;
 
             reordered[newIndex]
-                = method
-                    .Parameters[index];
+                = method.Parameters[index];
         }
 
         return reordered;
@@ -1184,12 +1125,11 @@ internal sealed class ReorderPlanner
         }
 
         var lowestAmbiguousArgCount
-            = Math
-                .Max(
-                    RequiredCount(
-                        first),
-                    RequiredCount(
-                        second));
+            = Math.Max(
+                RequiredCount(
+                    first),
+                RequiredCount(
+                    second));
 
         var highestAmbiguousArgCount
             = Math.Min(first.Count, second.Count) - 1;
@@ -1214,8 +1154,7 @@ internal sealed class ReorderPlanner
     private static bool HasParamsTail(
         IReadOnlyList<IParameterSymbol> parameters)
         => parameters.Count > 0
-            && parameters[^1]
-                .IsParams;
+            && parameters[^1].IsParams;
 
     private static int RequiredCount(
         IReadOnlyList<IParameterSymbol> parameters)
@@ -1225,10 +1164,8 @@ internal sealed class ReorderPlanner
 
         foreach (var parameter in parameters)
         {
-            if (parameter
-                .IsOptional
-                || parameter
-                    .HasExplicitDefaultValue)
+            if (parameter.IsOptional
+                || parameter.HasExplicitDefaultValue)
             {
                 break;
             }
@@ -1250,10 +1187,8 @@ internal sealed class ReorderPlanner
             index++)
         {
             if (!TypesIdenticalUnderTypeParameterPositions(
-                first[index]
-                    .Type,
-                second[index]
-                    .Type))
+                first[index].Type,
+                second[index].Type))
             {
                 return false;
             }
@@ -1291,13 +1226,9 @@ internal sealed class ReorderPlanner
                     IsGenericType: true
                 } secondNamed)
         {
-            return SymbolEqualityComparer
-                .Default
-                .Equals(
-                    firstNamed
-                        .OriginalDefinition,
-                    secondNamed
-                        .OriginalDefinition)
+            return SymbolEqualityComparer.Default.Equals(
+                firstNamed.OriginalDefinition,
+                secondNamed.OriginalDefinition)
                 && firstNamed
                     .TypeArguments
                     .Length
@@ -1307,14 +1238,11 @@ internal sealed class ReorderPlanner
                 && firstNamed
                     .TypeArguments
                     .Zip(
-                        secondNamed
-                            .TypeArguments)
+                        secondNamed.TypeArguments)
                     .All(
                         pair => TypesIdenticalUnderTypeParameterPositions(
-                            pair
-                                .First,
-                            pair
-                                .Second));
+                            pair.First,
+                            pair.Second));
         }
 
         if (first is IArrayTypeSymbol firstArray
@@ -1322,17 +1250,13 @@ internal sealed class ReorderPlanner
         {
             return firstArray.Rank == secondArray.Rank
                 && TypesIdenticalUnderTypeParameterPositions(
-                    firstArray
-                        .ElementType,
-                    secondArray
-                        .ElementType);
+                    firstArray.ElementType,
+                    secondArray.ElementType);
         }
 
-        return SymbolEqualityComparer
-            .Default
-            .Equals(
-                first,
-                second);
+        return SymbolEqualityComparer.Default.Equals(
+            first,
+            second);
     }
 
     private void ConsiderIndexer(
@@ -1357,16 +1281,13 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        if (!ParameterReorder
-            .InheritanceIsResolved(
-                indexerSymbol
-                    .ContainingType))
+        if (!ParameterReorder.InheritanceIsResolved(
+            indexerSymbol.ContainingType))
         {
             return;
         }
 
-        if (indexerSymbol
-            .ContainingType is { } indexerOwner
+        if (indexerSymbol.ContainingType is { } indexerOwner
             && IsComShapedType(
                 indexerOwner))
         {
@@ -1376,15 +1297,12 @@ internal sealed class ReorderPlanner
         // The family root is found through an accessor, as for a method. A partial indexer's
         // halves are distinct symbols, so the definition part's accessor stands for both.
         var canonicalIndexer
-            = indexerSymbol
-                .PartialDefinitionPart
+            = indexerSymbol.PartialDefinitionPart
                 ?? indexerSymbol;
 
         var accessor
-            = canonicalIndexer
-                .GetMethod
-                ?? canonicalIndexer
-                    .SetMethod;
+            = canonicalIndexer.GetMethod
+                ?? canonicalIndexer.SetMethod;
 
         if (accessor is null)
         {
@@ -1392,9 +1310,8 @@ internal sealed class ReorderPlanner
         }
 
         var linkedAccessorRoots
-            = ParameterReorder
-                .LinkedFamilyRootsOf(
-                    accessor);
+            = ParameterReorder.LinkedFamilyRootsOf(
+                accessor);
 
         if (linkedAccessorRoots.Count > 1)
         {
@@ -1430,21 +1347,18 @@ internal sealed class ReorderPlanner
         var accessorRoot
             = linkedAccessorRoots[0];
 
-        if (!ParameterReorder
-            .IsInSource(
-                accessorRoot))
+        if (!ParameterReorder.IsInSource(
+            accessorRoot))
         {
             return;
         }
 
         var permutation
-            = ParameterReorder
-                .PermutationOf(
-                    accessorRoot);
+            = ParameterReorder.PermutationOf(
+                accessorRoot);
 
-        if (ParameterReorder
-            .IsIdentity(
-                permutation))
+        if (ParameterReorder.IsIdentity(
+            permutation))
         {
             return;
         }
@@ -1453,9 +1367,8 @@ internal sealed class ReorderPlanner
             = permutation;
 
         _familyRootOf[indexerSymbol.OriginalDefinition]
-            = ParameterReorder
-                .IndexerFamilyRootOf(
-                    indexerSymbol)
+            = ParameterReorder.IndexerFamilyRootOf(
+                indexerSymbol)
                 .OriginalDefinition;
     }
 
@@ -1471,9 +1384,7 @@ internal sealed class ReorderPlanner
         => symbol
             .GetAttributes()
             .Any(
-                attributeData => attributeData
-                    .AttributeClass
-                    ?.Name is { } name
+                attributeData => attributeData.AttributeClass?.Name is { } name
                     && names
                         .Contains(
                             name));
@@ -1487,14 +1398,12 @@ internal sealed class ReorderPlanner
         {
             _blocked
                 .Add(
-                    familyRoot
-                        .OriginalDefinition);
+                    familyRoot.OriginalDefinition);
 
             _unrewritableReferenceFamilyKeys
                 .Add(
-                    FamilyKey
-                        .Of(
-                            familyRoot));
+                    FamilyKey.Of(
+                        familyRoot));
         }
     }
 
@@ -1508,10 +1417,8 @@ internal sealed class ReorderPlanner
         IEnumerable<IParameterSymbol> parameters
             = member switch
             {
-                IMethodSymbol method => method
-                    .Parameters,
-                IPropertySymbol indexer => indexer
-                    .Parameters,
+                IMethodSymbol method => method.Parameters,
+                IPropertySymbol indexer => indexer.Parameters,
                 _ => [],
             };
 
@@ -1520,9 +1427,7 @@ internal sealed class ReorderPlanner
                 parameter => parameter
                     .GetAttributes()
                     .Any(
-                        attribute => attribute
-                            .AttributeClass
-                            ?.Name
+                        attribute => attribute.AttributeClass?.Name
                             == "InterpolatedStringHandlerArgumentAttribute"));
     }
 
@@ -1552,8 +1457,7 @@ internal sealed class ReorderPlanner
             {
                 BlockHalfIncludedFamilies();
 
-                foreach (SyntaxTree tree in _compilation
-                    .SyntaxTrees)
+                foreach (SyntaxTree tree in _compilation.SyntaxTrees)
                 {
                     if (TreeSkippedByTextPrefilter(
                         tree))
@@ -1580,8 +1484,7 @@ internal sealed class ReorderPlanner
 
         BlockHalfIncludedFamilies();
 
-        foreach (SyntaxTree tree in _compilation
-            .SyntaxTrees)
+        foreach (SyntaxTree tree in _compilation.SyntaxTrees)
         {
             if (TreeSkippedByTextPrefilter(
                 tree))
@@ -1598,14 +1501,12 @@ internal sealed class ReorderPlanner
         // only where another compilation owns it. A family this compilation owns drops here,
         // or its declaration is reordered next to a call in its own project that passes the
         // old order once it binds.
-        foreach (ISymbol member in _candidates
-            .Keys)
+        foreach (ISymbol member in _candidates.Keys)
         {
             if (_unrewritableReferenceFamilyKeys
                 .Contains(
-                    FamilyKey
-                        .Of(
-                            member)))
+                    FamilyKey.Of(
+                        member)))
             {
                 _blocked
                     .Add(
@@ -1649,14 +1550,12 @@ internal sealed class ReorderPlanner
             = new(
                 StringComparer.Ordinal);
 
-        foreach (ISymbol familyRoot in _familyRootOf
-            .Values)
+        foreach (ISymbol familyRoot in _familyRootOf.Values)
         {
             keys
                 .Add(
-                    FamilyKey
-                        .Of(
-                            familyRoot));
+                    FamilyKey.Of(
+                        familyRoot));
         }
 
         return keys;
@@ -1672,8 +1571,7 @@ internal sealed class ReorderPlanner
         // there whether or not this compilation has a candidate of its own.
         HashSet<ISymbol> candidateFamilyRoots
             = new(
-                _familyRootOf
-                    .Values,
+                _familyRootOf.Values,
                 SymbolEqualityComparer.Default);
 
         foreach (var namedTypeSymbol in InSourceNamedTypes())
@@ -1684,8 +1582,7 @@ internal sealed class ReorderPlanner
             {
                 if (_candidates
                     .ContainsKey(
-                        iMethodSymbol
-                            .OriginalDefinition))
+                        iMethodSymbol.OriginalDefinition))
                 {
                     continue;
                 }
@@ -1713,9 +1610,8 @@ internal sealed class ReorderPlanner
         foreach (var namedTypeSymbol in container
             .GetTypeMembers())
         {
-            if (ParameterReorder
-                .IsInSource(
-                    namedTypeSymbol))
+            if (ParameterReorder.IsInSource(
+                namedTypeSymbol))
             {
                 yield return namedTypeSymbol;
             }
@@ -1761,16 +1657,14 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        if (!ParameterReorder
-            .IsInSource(
-                method))
+        if (!ParameterReorder.IsInSource(
+            method))
         {
             return;
         }
 
-        foreach (var familyRoot in ParameterReorder
-            .LinkedFamilyRootsOf(
-                method))
+        foreach (var familyRoot in ParameterReorder.LinkedFamilyRootsOf(
+            method))
         {
             var rootDefinition
                 = OwningIndexerOrSelf(
@@ -1782,9 +1676,7 @@ internal sealed class ReorderPlanner
                     method))
             {
                 Diag(
-                    $"half-included: non-candidate {method
-                        .Name} links root {rootDefinition
-                        .Name}; locally-blocked={candidateFamilyRoots
+                    $"half-included: non-candidate {method.Name} links root {rootDefinition.Name}; locally-blocked={candidateFamilyRoots
                         .Contains(
                             rootDefinition)}");
             }
@@ -1800,23 +1692,20 @@ internal sealed class ReorderPlanner
 
             _unrewritableReferenceFamilyKeys
                 .Add(
-                    FamilyKey
-                        .Of(
-                            rootDefinition));
+                    FamilyKey.Of(
+                        rootDefinition));
         }
     }
 
     private bool IsAccessorOfACandidateIndexer(
         IMethodSymbol method)
-        => method
-            .AssociatedSymbol is IPropertySymbol
+        => method.AssociatedSymbol is IPropertySymbol
         {
             IsIndexer: true
         } owningIndexer
             && _candidates
                 .ContainsKey(
-                    owningIndexer
-                        .OriginalDefinition);
+                    owningIndexer.OriginalDefinition);
 
     // A tree whose text holds no candidate's name references no candidate, so its walk and
     // its semantic model are skipped. Sound only on the conditions of
@@ -1826,8 +1715,7 @@ internal sealed class ReorderPlanner
     private bool TreeSkippedByTextPrefilter(
         SyntaxTree tree)
     {
-        if (_candidateNames
-                .TreeTextPrefilterNames is not { } prefilterNames)
+        if (_candidateNames.TreeTextPrefilterNames is not { } prefilterNames)
         {
             return false;
         }
@@ -1898,9 +1786,8 @@ internal sealed class ReorderPlanner
         // would bind to the wrong parameters. (Code compiled nowhere, an inactive #if branch
         // or a file that does not parse, cannot be bound; WholeSetReorderPlanBuilder reads
         // it by name, through UncompiledCode.)
-        if (FormatSkipMarker
-            .IsPresent(
-                tree)
+        if (FormatSkipMarker.IsPresent(
+            tree)
             || IsGenerated(
                 tree)
             || MixesLineEndings(
@@ -1995,8 +1882,7 @@ internal sealed class ReorderPlanner
             }
             case InvocationExpressionSyntax invocation
                 when CouldNameCandidateMethod(
-                    invocation
-                        .Expression):
+                    invocation.Expression):
             {
                 InspectInvocation(
                     invocation,
@@ -2006,8 +1892,7 @@ internal sealed class ReorderPlanner
             }
             case TypeOfExpressionSyntax typeOf
                 when TypeSimpleName(
-                    typeOf
-                        .Type) is { } typeName
+                    typeOf.Type) is { } typeName
                     && IsCandidateTypeOrAliasName(
                         typeName):
             {
@@ -2068,12 +1953,10 @@ internal sealed class ReorderPlanner
                 objectCreation,
                 constructor);
 
-            if (objectCreation
-                    .ArgumentList is { } argumentList)
+            if (objectCreation.ArgumentList is { } argumentList)
             {
                 BlockIfArgumentOrderChanges(
-                    argumentList
-                        .Arguments,
+                    argumentList.Arguments,
                     constructor,
                     indexShift: 0,
                     model,
@@ -2129,8 +2012,7 @@ internal sealed class ReorderPlanner
                 ref model,
                 indexerReference);
 
-        if (symbolInfo
-                .Symbol is not IPropertySymbol
+        if (symbolInfo.Symbol is not IPropertySymbol
             {
                 IsIndexer: true
             } indexer)
@@ -2147,10 +2029,8 @@ internal sealed class ReorderPlanner
         }
 
         // The rewriter binds the arguments to the accessor's parameters.
-        if (!((indexer
-            .GetMethod
-            ?? indexer
-                .SetMethod) is { } accessor))
+        if (!((indexer.GetMethod
+            ?? indexer.SetMethod) is { } accessor))
         {
             return;
         }
@@ -2196,8 +2076,7 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        foreach (var expressionSyntax in initializer
-            .Expressions)
+        foreach (var expressionSyntax in initializer.Expressions)
         {
             var symbolInfo
                 = model
@@ -2207,8 +2086,7 @@ internal sealed class ReorderPlanner
             // A resolved Add is what blocks here, so an empty answer is confirmed first.
             for (
                 var retry = 0;
-                symbolInfo
-                    .Symbol is null
+                symbolInfo.Symbol is null
                     && symbolInfo
                         .CandidateSymbols
                         .IsEmpty
@@ -2218,8 +2096,7 @@ internal sealed class ReorderPlanner
                 model
                     = _compilation
                         .GetSemanticModel(
-                            expressionSyntax
-                                .SyntaxTree);
+                            expressionSyntax.SyntaxTree);
 
                 symbolInfo
                     = model
@@ -2228,8 +2105,7 @@ internal sealed class ReorderPlanner
             }
 
             BlockIfCandidate(
-                symbolInfo
-                    .Symbol);
+                symbolInfo.Symbol);
         }
     }
 
@@ -2268,8 +2144,7 @@ internal sealed class ReorderPlanner
 
         BlockIfNamesCandidate(
             model,
-            invocation
-                .Expression);
+            invocation.Expression);
     }
 
     // The callee and slot shift as the rewriter reads them: an extension-block
@@ -2280,9 +2155,8 @@ internal sealed class ReorderPlanner
         IMethodSymbol method,
         SemanticModel model)
     {
-        if (ExtensionImplementation
-                .DeclaredMemberOf(
-                    method) is not null)
+        if (ExtensionImplementation.DeclaredMemberOf(
+                method) is not null)
         {
             BlockIfArgumentOrderChanges(
                 invocation
@@ -2301,8 +2175,7 @@ internal sealed class ReorderPlanner
             invocation
                 .ArgumentList
                 .Arguments,
-            method
-                .ReducedFrom
+            method.ReducedFrom
                 ?? method,
             method.MethodKind == MethodKind.ReducedExtension
                 ? 1
@@ -2324,15 +2197,13 @@ internal sealed class ReorderPlanner
         var symbolInfo
             = SymbolInfoConfirmingEmpty(
                 ref model,
-                typeOf
-                    .Type);
+                typeOf.Type);
 
         var types
             = symbolInfo
                 .CandidateSymbols
                 .Prepend(
-                    symbolInfo
-                        .Symbol)
+                    symbolInfo.Symbol)
                 .OfType<INamedTypeSymbol>()
                 .Where(
                     type => type.TypeKind != TypeKind.Error)
@@ -2348,8 +2219,7 @@ internal sealed class ReorderPlanner
         if (types.Count > 0
             || SpelledTypeName(
                 model,
-                typeOf
-                    .Type) is not { } typeName)
+                typeOf.Type) is not { } typeName)
         {
             return;
         }
@@ -2366,8 +2236,7 @@ internal sealed class ReorderPlanner
     private bool NamesCandidateTypeOrAlias(
         TypeArgumentListSyntax typeArgumentList)
     {
-        foreach (var typeArgument in typeArgumentList
-            .Arguments)
+        foreach (var typeArgument in typeArgumentList.Arguments)
         {
             if (TypeSimpleName(
                 typeArgument) is { } typeName
@@ -2403,8 +2272,7 @@ internal sealed class ReorderPlanner
         SemanticModel model,
         TypeArgumentListSyntax typeArgumentList)
     {
-        if (typeArgumentList
-                .Parent is not GenericNameSyntax genericName)
+        if (typeArgumentList.Parent is not GenericNameSyntax genericName)
         {
             return;
         }
@@ -2418,8 +2286,7 @@ internal sealed class ReorderPlanner
             = symbolInfo
                 .CandidateSymbols
                 .Prepend(
-                    symbolInfo
-                        .Symbol)
+                    symbolInfo.Symbol)
                 .OfType<ISymbol>()
                 .Where(
                     symbol => symbol is IMethodSymbol
@@ -2440,17 +2307,12 @@ internal sealed class ReorderPlanner
                     // its own that carry no attributes: the marks are on the method it was
                     // reduced from, whose type parameters match the call's type arguments.
                     IMethodSymbol method => (
-                        (method
-                            .ReducedFrom
-                            ?? method)
-                            .TypeParameters,
-                        method
-                            .TypeArguments),
+                        (method.ReducedFrom
+                            ?? method).TypeParameters,
+                        method.TypeArguments),
                     INamedTypeSymbol type => (
-                        type
-                            .TypeParameters,
-                        type
-                            .TypeArguments),
+                        type.TypeParameters,
+                        type.TypeArguments),
                     _ => (
                         [],
                         []),
@@ -2482,8 +2344,7 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        foreach (var typeArgument in typeArgumentList
-            .Arguments)
+        foreach (var typeArgument in typeArgumentList.Arguments)
         {
             if (SpelledTypeName(
                     model,
@@ -2510,8 +2371,7 @@ internal sealed class ReorderPlanner
         foreach (var attribute in typeParameter
             .GetAttributes())
         {
-            if (attribute
-                    .AttributeClass is
+            if (attribute.AttributeClass is
                 {
                     Name: "DynamicallyAccessedMembersAttribute"
                 } attributeClass
@@ -2519,8 +2379,7 @@ internal sealed class ReorderPlanner
                         .ContainingNamespace
                         .ToDisplayString()
                         == "System.Diagnostics.CodeAnalysis"
-                    && attribute
-                        .ConstructorArguments is [
+                    && attribute.ConstructorArguments is [
 
                         {
                             Value: int kinds
@@ -2552,13 +2411,10 @@ internal sealed class ReorderPlanner
 
         for (
             var current
-                = type
-                    .OriginalDefinition;
+                = type.OriginalDefinition;
             current is not null;
             current
-                = current
-                    .BaseType
-                    ?.OriginalDefinition)
+                = current.BaseType?.OriginalDefinition)
         {
             foreach (var member in current
                 .GetMembers())
@@ -2569,12 +2425,9 @@ internal sealed class ReorderPlanner
                         {
                             MethodKind: MethodKind.Constructor
                         } => constructors
-                            && SymbolEqualityComparer
-                                .Default
-                                .Equals(
-                                    current,
-                                    type
-                                        .OriginalDefinition),
+                            && SymbolEqualityComparer.Default.Equals(
+                                current,
+                                type.OriginalDefinition),
                         IMethodSymbol => methods,
                         IPropertySymbol
                         {
@@ -2597,10 +2450,8 @@ internal sealed class ReorderPlanner
         => type is IdentifierNameSyntax identifier
             && model
                 .GetAliasInfo(
-                    identifier)
-                ?.Target is { } aliasTarget
-            ? aliasTarget
-                .Name
+                    identifier)?.Target is { } aliasTarget
+            ? aliasTarget.Name
             : TypeSimpleName(
                 type);
 
@@ -2635,16 +2486,14 @@ internal sealed class ReorderPlanner
         SyntaxNode syntaxNode
             = identifier;
 
-        if (identifier
-            .Parent is MemberAccessExpressionSyntax memberAccess
+        if (identifier.Parent is MemberAccessExpressionSyntax memberAccess
             && memberAccess.Name == identifier)
         {
             syntaxNode
                 = memberAccess;
         }
 
-        return syntaxNode
-            .Parent is InvocationExpressionSyntax invocation
+        return syntaxNode.Parent is InvocationExpressionSyntax invocation
             && invocation.Expression == syntaxNode;
     }
 
@@ -2664,8 +2513,7 @@ internal sealed class ReorderPlanner
             }
 
             syntaxNode
-                = syntaxNode
-                    .Parent;
+                = syntaxNode.Parent;
         }
 
         return false;
@@ -2721,18 +2569,15 @@ internal sealed class ReorderPlanner
                 reference);
 
         BlockIfCandidate(
-            symbolInfo
-                .Symbol);
+            symbolInfo.Symbol);
 
-        foreach (ISymbol candidate in symbolInfo
-            .CandidateSymbols)
+        foreach (ISymbol candidate in symbolInfo.CandidateSymbols)
         {
             BlockIfCandidate(
                 candidate);
         }
 
-        if (!(symbolInfo
-            .Symbol is null
+        if (!(symbolInfo.Symbol is null
             && symbolInfo
                 .CandidateSymbols
                 .IsEmpty))
@@ -2759,8 +2604,7 @@ internal sealed class ReorderPlanner
                         expression) is { } calleeName
                     => calleeName,
                 ObjectCreationExpressionSyntax explicitCreation => TypeSimpleName(
-                    explicitCreation
-                        .Type),
+                    explicitCreation.Type),
                 _ => null,
             };
 
@@ -2771,8 +2615,7 @@ internal sealed class ReorderPlanner
                 reference,
                 UnboundReferenceKind.TargetTypedNew,
                 "new",
-                _candidateNames
-                    .AllConstructorFamilyKeys);
+                _candidateNames.AllConstructorFamilyKeys);
 
             return;
         }
@@ -2838,10 +2681,8 @@ internal sealed class ReorderPlanner
         _unboundReferences
             .Add(
                 new UnboundReference(
-                    reference
-                        .SyntaxTree,
-                    reference
-                        .SpanStart,
+                    reference.SyntaxTree,
+                    reference.SpanStart,
                     kind,
                     name,
                     familyKeys
@@ -2851,10 +2692,8 @@ internal sealed class ReorderPlanner
     private bool IsOnlyHere(
         SyntaxNode node)
         => IsOnlyHere(
-            node
-                .SyntaxTree,
-            node
-                .Span);
+            node.SyntaxTree,
+            node.Span);
 
     // The one decision for a resolved invocation, object creation or element access.
     private void ApprovedUnlessPositionalAccessorNearby(
@@ -2937,8 +2776,7 @@ internal sealed class ReorderPlanner
     private static bool IsPositionalAccessorInvocation(
         InvocationExpressionSyntax invocation)
     {
-        if (invocation
-                .Expression is not MemberAccessExpressionSyntax memberAccess)
+        if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
         {
             return false;
         }
@@ -2954,8 +2792,7 @@ internal sealed class ReorderPlanner
         }
 
         return IsCallbackParameterReceiver(
-            memberAccess
-                .Expression);
+            memberAccess.Expression);
     }
 
     // One hop at most (`call.Arguments[0]`, `ci.Args()[0]`), so `ci.Args().ToArray()[0]`,
@@ -2966,8 +2803,7 @@ internal sealed class ReorderPlanner
     {
         var receiver
             = PositionalAccessorReceiver(
-                elementAccess
-                    .Expression);
+                elementAccess.Expression);
 
         if (IsCallbackParameterReceiver(
             receiver))
@@ -3019,12 +2855,10 @@ internal sealed class ReorderPlanner
                 name),
             BaseMethodDeclarationSyntax baseMethodDeclaration => DeclaresParameterNamed(
                 name,
-                baseMethodDeclaration
-                    .ParameterList),
+                baseMethodDeclaration.ParameterList),
             LocalFunctionStatementSyntax localFunction => DeclaresParameterNamed(
                 name,
-                localFunction
-                    .ParameterList),
+                localFunction.ParameterList),
             _ => false,
         };
 
@@ -3040,12 +2874,10 @@ internal sealed class ReorderPlanner
                 == name,
             ParenthesizedLambdaExpressionSyntax parenthesizedLambda => DeclaresParameterNamed(
                 name,
-                parenthesizedLambda
-                    .ParameterList),
+                parenthesizedLambda.ParameterList),
             AnonymousMethodExpressionSyntax anonymousMethod => DeclaresParameterNamed(
                 name,
-                anonymousMethod
-                    .ParameterList),
+                anonymousMethod.ParameterList),
             _ => false,
         };
 
@@ -3064,14 +2896,12 @@ internal sealed class ReorderPlanner
         => expression switch
         {
             MemberAccessExpressionSyntax memberAccess => PositionalAccessorReceiver(
-                memberAccess
-                    .Expression),
+                memberAccess.Expression),
             InvocationExpressionSyntax
             {
                 Expression: MemberAccessExpressionSyntax memberAccess
             } => PositionalAccessorReceiver(
-                memberAccess
-                    .Expression),
+                memberAccess.Expression),
             _ => null,
         };
 
@@ -3081,11 +2911,9 @@ internal sealed class ReorderPlanner
         => receiver switch
         {
             ParenthesizedExpressionSyntax parenthesized => PositionalAccessorReceiver(
-                parenthesized
-                    .Expression),
+                parenthesized.Expression),
             CastExpressionSyntax cast => PositionalAccessorReceiver(
-                cast
-                    .Expression),
+                cast.Expression),
             _ => receiver,
         };
 
@@ -3118,11 +2946,10 @@ internal sealed class ReorderPlanner
                     ?.Invoke(
                         permutation)
                     ?? permutation) is { } slots
-            && ArgumentEvaluationOrder
-                .Changes(
-                    arguments,
-                    model,
-                    slots))
+            && ArgumentEvaluationOrder.Changes(
+                arguments,
+                model,
+                slots))
         {
             BlockIfCandidate(
                 resolvedSymbol);
@@ -3158,34 +2985,27 @@ internal sealed class ReorderPlanner
             var root
                 = target switch
                 {
-                    IMethodSymbol method => ParameterReorder
-                        .FamilyRootOf(
-                            method),
+                    IMethodSymbol method => ParameterReorder.FamilyRootOf(
+                        method),
                     IPropertySymbol indexer
-                        when (indexer
-                            .PartialDefinitionPart
+                        when (indexer.PartialDefinitionPart
                             ?? indexer) is var canonical
-                            && (canonical
-                                .GetMethod
-                                ?? canonical
-                                    .SetMethod) is { } accessor
-                        => ParameterReorder
-                            .FamilyRootOf(
-                                accessor),
+                            && (canonical.GetMethod
+                                ?? canonical.SetMethod) is { } accessor
+                        => ParameterReorder.FamilyRootOf(
+                            accessor),
                     _ => null,
                 };
 
             permutation
                 = root is null
                     ? null
-                    : ParameterReorder
-                        .PermutationOf(
-                            root);
+                    : ParameterReorder.PermutationOf(
+                        root);
 
             if (permutation is not null
-                && ParameterReorder
-                    .IsIdentity(
-                        permutation))
+                && ParameterReorder.IsIdentity(
+                    permutation))
             {
                 permutation
                     = null;
@@ -3203,19 +3023,17 @@ internal sealed class ReorderPlanner
         => _isGenerated is { } isGenerated
             ? isGenerated(
                 tree)
-            : GeneratedCode
-                .IsGenerated(
-                    editorConfig: null,
-                    tree: tree);
+            : GeneratedCode.IsGenerated(
+                editorConfig: null,
+                tree: tree);
 
     // The per-file pipeline (FormatRunner) leaves a file that mixes line endings unchanged.
     private static bool MixesLineEndings(
         SyntaxTree tree)
-        => LineEndings
-            .Detect(
-                tree
-                    .GetText()
-                    .ToString())
+        => LineEndings.Detect(
+            tree
+                .GetText()
+                .ToString())
             == LineEndingStyle.Mixed;
 
     // Every candidate a skipped file declares or reaches, a cref with a parameter list
@@ -3329,13 +3147,11 @@ internal sealed class ReorderPlanner
             .OfType<XmlCrefAttributeSyntax>())
         {
             if (NamesAParameterList(
-                crefAttribute
-                    .Cref))
+                crefAttribute.Cref))
             {
                 BlockEach(
                     model,
-                    crefAttribute
-                        .Cref);
+                    crefAttribute.Cref);
             }
         }
     }
@@ -3347,8 +3163,7 @@ internal sealed class ReorderPlanner
         BaseObjectCreationExpressionSyntax objectCreation)
         => objectCreation is not ObjectCreationExpressionSyntax explicitCreation
             || TypeSimpleName(
-                explicitCreation
-                    .Type) is not { } typeSimpleName
+                explicitCreation.Type) is not { } typeSimpleName
             || _candidateNames
                 .MatchesConstructedTypeName(
                     typeSimpleName);
@@ -3363,11 +3178,9 @@ internal sealed class ReorderPlanner
                 .Identifier
                 .ValueText,
             QualifiedNameSyntax qualifiedName => TypeSimpleName(
-                qualifiedName
-                    .Right),
+                qualifiedName.Right),
             AliasQualifiedNameSyntax aliasQualifiedName => TypeSimpleName(
-                aliasQualifiedName
-                    .Name),
+                aliasQualifiedName.Name),
             _ => null,
         };
 
@@ -3381,11 +3194,9 @@ internal sealed class ReorderPlanner
                 node);
 
         BlockIfCandidate(
-            symbolInfo
-                .Symbol);
+            symbolInfo.Symbol);
 
-        foreach (var candidateSymbol in symbolInfo
-            .CandidateSymbols)
+        foreach (var candidateSymbol in symbolInfo.CandidateSymbols)
         {
             BlockIfCandidate(
                 candidateSymbol);
@@ -3406,8 +3217,7 @@ internal sealed class ReorderPlanner
 
         for (
             var retry = 0;
-            symbolInfo
-                .Symbol is null
+            symbolInfo.Symbol is null
                 && symbolInfo
                     .CandidateSymbols
                     .IsEmpty
@@ -3417,8 +3227,7 @@ internal sealed class ReorderPlanner
             model
                 = _compilation
                     .GetSemanticModel(
-                        node
-                            .SyntaxTree);
+                        node.SyntaxTree);
 
             symbolInfo
                 = model
@@ -3443,8 +3252,7 @@ internal sealed class ReorderPlanner
             reorderTarget))
         {
             Diag(
-                $"unrewritable-reference key for {reorderTarget
-                    .Name} via {caller}; locally-blocked={_candidates
+                $"unrewritable-reference key for {reorderTarget.Name} via {caller}; locally-blocked={_candidates
                     .ContainsKey(
                         reorderTarget)}");
         }
@@ -3453,18 +3261,16 @@ internal sealed class ReorderPlanner
         // `Derived.M` in another project once left the family of `Base.M` to reorder.
         _unrewritableReferenceFamilyKeys
             .Add(
-                FamilyKey
-                    .Of(
-                        reorderTarget));
+                FamilyKey.Of(
+                    reorderTarget));
 
         foreach (var familyRoot in FamilyRootsOf(
             reorderTarget))
         {
             _unrewritableReferenceFamilyKeys
                 .Add(
-                    FamilyKey
-                        .Of(
-                            familyRoot));
+                    FamilyKey.Of(
+                        familyRoot));
         }
 
         if (_candidates
@@ -3486,8 +3292,7 @@ internal sealed class ReorderPlanner
             IPropertySymbol
             {
                 IsIndexer: true
-            } indexer => indexer
-                .OriginalDefinition,
+            } indexer => indexer.OriginalDefinition,
             _ => null,
         };
 
@@ -3498,22 +3303,17 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
     {
         var iMethodSymbol
-            = method
-                .ReducedFrom
-                ?? ExtensionImplementation
-                    .DeclaredMemberOf(
-                        method)
+            = method.ReducedFrom
+                ?? ExtensionImplementation.DeclaredMemberOf(
+                    method)
                 ?? method;
 
-        if (iMethodSymbol
-                .AssociatedSymbol is IPropertySymbol indexerProperty)
+        if (iMethodSymbol.AssociatedSymbol is IPropertySymbol indexerProperty)
         {
-            return indexerProperty
-                .OriginalDefinition;
+            return indexerProperty.OriginalDefinition;
         }
 
-        return iMethodSymbol
-            .OriginalDefinition;
+        return iMethodSymbol.OriginalDefinition;
     }
 
     // The symbol's own or its containing type's name, against DiagFilter.
@@ -3521,43 +3321,32 @@ internal sealed class ReorderPlanner
         ISymbol? symbol)
         => symbol is not null
             && (DiagMatchesText(
-                symbol
-                    .Name)
-                || symbol
-                    .ContainingType is { } containingType
+                symbol.Name)
+                || symbol.ContainingType is { } containingType
                     && DiagMatchesText(
-                        containingType
-                            .Name));
+                        containingType.Name));
 
     private void Diag(
         string message)
-        => Console
-            .Error
-            .WriteLine(
-                $"[reorder-diag] {_compilation
-                    .AssemblyName}: {message}");
+        => Console.Error.WriteLine(
+            $"[reorder-diag] {_compilation.AssemblyName}: {message}");
 
     // As the plan keys them: for an indexer, the indexer owning each root of its accessor.
     private static IEnumerable<ISymbol> FamilyRootsOf(
         ISymbol reorderTarget)
         => reorderTarget switch
         {
-            IMethodSymbol method => ParameterReorder
-                .LinkedFamilyRootsOf(
-                    method)
+            IMethodSymbol method => ParameterReorder.LinkedFamilyRootsOf(
+                method)
                 .Select(
                     OwningIndexerOrSelf),
             IPropertySymbol indexer
-                when (indexer
-                    .PartialDefinitionPart
+                when (indexer.PartialDefinitionPart
                     ?? indexer) is var canonical
-                    && (canonical
-                        .GetMethod
-                        ?? canonical
-                            .SetMethod) is { } accessor
-                => ParameterReorder
-                    .LinkedFamilyRootsOf(
-                        accessor)
+                    && (canonical.GetMethod
+                        ?? canonical.SetMethod) is { } accessor
+                => ParameterReorder.LinkedFamilyRootsOf(
+                    accessor)
                     .Select(
                         OwningIndexerOrSelf),
             _ => [],
@@ -3565,31 +3354,23 @@ internal sealed class ReorderPlanner
 
     private static ISymbol OwningIndexerOrSelf(
         IMethodSymbol accessorRoot)
-        => accessorRoot
-            .AssociatedSymbol is IPropertySymbol owningIndexer
-            ? owningIndexer
-                .OriginalDefinition
-            : accessorRoot
-                .OriginalDefinition;
+        => accessorRoot.AssociatedSymbol is IPropertySymbol owningIndexer
+            ? owningIndexer.OriginalDefinition
+            : accessorRoot.OriginalDefinition;
 
     // `M(string, int)`, the shape the rewriter permutes; a bare `M` survives any reorder. An
     // unknown shape is taken to have one.
     private static bool NamesAParameterList(
         CrefSyntax cref)
         => (cref is QualifiedCrefSyntax qualifiedCref
-            ? qualifiedCref
-                .Member
+            ? qualifiedCref.Member
             : cref) switch
         {
             TypeCrefSyntax => false,
-            NameMemberCrefSyntax nameMemberCref => nameMemberCref
-                .Parameters is not null,
-            IndexerMemberCrefSyntax indexerMemberCref => indexerMemberCref
-                .Parameters is not null,
-            OperatorMemberCrefSyntax operatorMemberCref => operatorMemberCref
-                .Parameters is not null,
-            ConversionOperatorMemberCrefSyntax conversionOperatorMemberCref => conversionOperatorMemberCref
-                .Parameters is not null,
+            NameMemberCrefSyntax nameMemberCref => nameMemberCref.Parameters is not null,
+            IndexerMemberCrefSyntax indexerMemberCref => indexerMemberCref.Parameters is not null,
+            OperatorMemberCrefSyntax operatorMemberCref => operatorMemberCref.Parameters is not null,
+            ConversionOperatorMemberCrefSyntax conversionOperatorMemberCref => conversionOperatorMemberCref.Parameters is not null,
             _ => true,
         };
 
@@ -3617,9 +3398,8 @@ internal sealed class ReorderPlanner
 
             _unrewritableReferenceFamilyKeys
                 .Add(
-                    FamilyKey
-                        .Of(
-                            member));
+                    FamilyKey.Of(
+                        member));
         }
     }
 
@@ -3629,10 +3409,8 @@ internal sealed class ReorderPlanner
             .DeclaringSyntaxReferences
             .Any(
                 reference => IsOnlyHere(
-                    reference
-                        .SyntaxTree,
-                    reference
-                        .Span));
+                    reference.SyntaxTree,
+                    reference.Span));
 
     // In a variant compilation, whether `span` of `tree` is code only it compiles.
     private bool IsOnlyHere(
@@ -3659,13 +3437,11 @@ internal sealed class ReorderPlanner
             = new(
                 StringComparer.Ordinal);
 
-        foreach (ISymbol member in _candidates
-            .Keys)
+        foreach (ISymbol member in _candidates.Keys)
         {
             var familyKey
-                = FamilyKey
-                    .Of(
-                        _familyRootOf[member]);
+                = FamilyKey.Of(
+                    _familyRootOf[member]);
 
             familyKeyOf[member]
                 = familyKey;
@@ -3726,8 +3502,7 @@ internal sealed class ReorderPlanner
     /// </summary>
     public void PrewarmCandidateSignatures()
     {
-        foreach (ISymbol candidate in _candidates
-            .Keys)
+        foreach (ISymbol candidate in _candidates.Keys)
         {
             PrewarmSignature(
                 candidate);
@@ -3745,19 +3520,15 @@ internal sealed class ReorderPlanner
             case IMethodSymbol method:
             {
                 _
-                    = method
-                        .ReturnType;
+                    = method.ReturnType;
 
                 PrewarmParameters(
-                    method
-                        .Parameters);
+                    method.Parameters);
 
-                foreach (var typeParameter in method
-                    .TypeParameters)
+                foreach (var typeParameter in method.TypeParameters)
                 {
                     _
-                        = typeParameter
-                            .ConstraintTypes;
+                        = typeParameter.ConstraintTypes;
                 }
 
                 return;
@@ -3765,12 +3536,10 @@ internal sealed class ReorderPlanner
             case IPropertySymbol property:
             {
                 _
-                    = property
-                        .Type;
+                    = property.Type;
 
                 PrewarmParameters(
-                    property
-                        .Parameters);
+                    property.Parameters);
 
                 return;
             }
@@ -3783,15 +3552,12 @@ internal sealed class ReorderPlanner
         foreach (var parameter in parameters)
         {
             _
-                = parameter
-                    .Type;
+                = parameter.Type;
 
-            if (parameter
-                .HasExplicitDefaultValue)
+            if (parameter.HasExplicitDefaultValue)
             {
                 _
-                    = parameter
-                        .ExplicitDefaultValue;
+                    = parameter.ExplicitDefaultValue;
             }
         }
     }
@@ -3802,15 +3568,13 @@ internal sealed class ReorderPlanner
     {
         for (
             var baseType
-                = type
-                    .BaseType;
+                = type.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {
             if (names
                 .Contains(
-                    baseType
-                        .Name))
+                    baseType.Name))
             {
                 return true;
             }

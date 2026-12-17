@@ -13,10 +13,9 @@ public sealed class AttributeListSplitterRewriterTests
             = Split(
                 "class C {\n    [A, // why\n     // about B\n     B, /* c: */ C] // after\n    int X;\n}");
 
-        Assert
-            .Matches(
-                @"\[A\] // why\s+// about B\s*\[B\]\s+/\* c: \*/ \[C\] // after",
-                output);
+        Assert.Matches(
+            @"\[A\] // why\s+// about B\s*\[B\]\s+/\* c: \*/ \[C\] // after",
+            output);
     }
 
     [Fact]
@@ -28,15 +27,13 @@ public sealed class AttributeListSplitterRewriterTests
             = Split(
                 "class C {\n    /// <summary>The value.</summary>\n    // and a note\n    [A, B]\n    int X;\n}");
 
-        Assert
-            .Contains(
-                "/// <summary>The value.</summary>",
-                output);
+        Assert.Contains(
+            "/// <summary>The value.</summary>",
+            output);
 
-        Assert
-            .Contains(
-                "// and a note",
-                output);
+        Assert.Contains(
+            "// and a note",
+            output);
     }
 
     [Fact]
@@ -46,24 +43,20 @@ public sealed class AttributeListSplitterRewriterTests
             = Split(
                 "class C { [return: A, B] int M() => 1; }");
 
-        Assert
-            .Contains(
-                "[return: A]",
-                output);
+        Assert.Contains(
+            "[return: A]",
+            output);
 
-        Assert
-            .Contains(
-                "[return: B]",
-                output);
+        Assert.Contains(
+            "[return: B]",
+            output);
     }
 
     private static string Split(
         string source)
-        => AttributeListSplitterRewriter
-            .Split(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
+        => AttributeListSplitterRewriter.Split(
+            CSharpSyntaxTree.ParseText(
+                source)
+                .GetRoot())
             .ToFullString();
 }

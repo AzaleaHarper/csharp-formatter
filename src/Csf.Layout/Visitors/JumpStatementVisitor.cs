@@ -45,9 +45,8 @@ internal static class JumpStatementVisitor
 
         DocText statementText
             = new(
-                NormalizedText
-                    .FlatText(
-                        statement));
+                NormalizedText.FlatText(
+                    statement));
 
         // `yield return value` lays its value out as `return` does (spec § 3).
         return statement is YieldStatementSyntax
@@ -56,15 +55,12 @@ internal static class JumpStatementVisitor
         } @yield
             ? new DocConcat(
                 [
-                    CommentVisitor
-                        .OperatorThen(
-                            "yield return",
-                            @yield
-                                .ReturnOrBreakKeyword,
-                            yielded,
-                            ExpressionVisitor
-                                .Build(
-                                    yielded)),
+                    CommentVisitor.OperatorThen(
+                        "yield return",
+                        @yield.ReturnOrBreakKeyword,
+                        yielded,
+                        ExpressionVisitor.Build(
+                            yielded)),
                     new DocText(
                         ";")
                 ])
@@ -89,21 +85,17 @@ internal static class JumpStatementVisitor
         ReturnStatementSyntax @return)
     {
         var expressionSyntax
-            = @return
-                .Expression!;
+            = @return.Expression!;
 
         return new DocConcat(
             [
-                CommentVisitor
-                    .OperatorThen(
-                        ReturnKeyword
-                            .TrimEnd(),
-                        @return
-                            .ReturnKeyword,
-                        expressionSyntax,
-                        ExpressionVisitor
-                            .Build(
-                                expressionSyntax)),
+                CommentVisitor.OperatorThen(
+                    ReturnKeyword
+                        .TrimEnd(),
+                    @return.ReturnKeyword,
+                    expressionSyntax,
+                    ExpressionVisitor.Build(
+                        expressionSyntax)),
                 new DocText(
                     ";"),
             ]);
@@ -113,21 +105,17 @@ internal static class JumpStatementVisitor
         ThrowStatementSyntax @throw)
     {
         var expressionSyntax
-            = @throw
-                .Expression!;
+            = @throw.Expression!;
 
         return new DocConcat(
             [
-                CommentVisitor
-                    .OperatorThen(
-                        ThrowKeyword
-                            .TrimEnd(),
-                        @throw
-                            .ThrowKeyword,
-                        expressionSyntax,
-                        ExpressionVisitor
-                            .Build(
-                                expressionSyntax)),
+                CommentVisitor.OperatorThen(
+                    ThrowKeyword
+                        .TrimEnd(),
+                    @throw.ThrowKeyword,
+                    expressionSyntax,
+                    ExpressionVisitor.Build(
+                        expressionSyntax)),
                 new DocText(
                     ";"),
             ]);

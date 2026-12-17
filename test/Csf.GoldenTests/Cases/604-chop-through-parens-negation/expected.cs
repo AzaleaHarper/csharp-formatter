@@ -21,9 +21,7 @@ public class Bar
     private bool M(
         Bar x)
     {
-        return !x
-            .IsProd
-            || x
-                .IsAccepting;
+        return !x.IsProd
+            || x.IsAccepting;
     }
 }

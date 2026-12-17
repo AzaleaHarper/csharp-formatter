@@ -27,10 +27,9 @@ public sealed class CanonicalTodoRewriter
 
     public override SyntaxTrivia VisitTrivia(
         SyntaxTrivia trivia)
-        => CommentLineEditor
-            .Edit(
-                trivia,
-                TryCanonicaliseLine);
+        => CommentLineEditor.Edit(
+            trivia,
+            TryCanonicaliseLine);
 
     // Null means the line carries no marker or is already canonical.
     private static string? TryCanonicaliseLine(
@@ -41,8 +40,7 @@ public sealed class CanonicalTodoRewriter
                 .Match(
                     line);
 
-        if (!match
-            .Success)
+        if (!match.Success)
         {
             return null;
         }
@@ -68,9 +66,8 @@ public sealed class CanonicalTodoRewriter
     // A bare marker inside a block comment has no prefix to normalise.
     private static string NormalisePrefix(
         string prefix)
-        => string
-            .IsNullOrWhiteSpace(
-                prefix)
+        => string.IsNullOrWhiteSpace(
+            prefix)
             ? prefix
             : prefix.TrimEnd() + " ";
 }

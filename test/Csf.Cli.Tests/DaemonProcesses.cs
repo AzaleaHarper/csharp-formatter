@@ -17,9 +17,8 @@ internal static class DaemonProcesses
             try
             {
                 using var process
-                    = Process
-                        .GetProcessById(
-                            pid);
+                    = Process.GetProcessById(
+                        pid);
 
                 process
                     .Kill();
@@ -54,9 +53,8 @@ internal static class DaemonProcesses
                 return pids;
             }
 
-            await Task
-                .Delay(
-                    100);
+            await Task.Delay(
+                100);
         }
     }
 
@@ -66,16 +64,13 @@ internal static class DaemonProcesses
         List<int> pids
             = new();
 
-        foreach (var processDirectory in Directory
-            .EnumerateDirectories(
-                "/proc"))
+        foreach (var processDirectory in Directory.EnumerateDirectories(
+            "/proc"))
         {
-            if (!int
-                .TryParse(
-                    Path
-                        .GetFileName(
-                            processDirectory),
-                    out var pid))
+            if (!int.TryParse(
+                Path.GetFileName(
+                    processDirectory),
+                out var pid))
             {
                 continue;
             }
@@ -83,12 +78,10 @@ internal static class DaemonProcesses
             try
             {
                 var commandLine
-                    = File
-                        .ReadAllText(
-                            Path
-                                .Combine(
-                                    processDirectory,
-                                    "cmdline"))
+                    = File.ReadAllText(
+                        Path.Combine(
+                            processDirectory,
+                            "cmdline"))
                         .Replace(
                             '\0',
                             ' ');
@@ -106,12 +99,10 @@ internal static class DaemonProcesses
                 }
 
                 var environment
-                    = File
-                        .ReadAllText(
-                            Path
-                                .Combine(
-                                    processDirectory,
-                                    "environ"))
+                    = File.ReadAllText(
+                        Path.Combine(
+                            processDirectory,
+                            "environ"))
                         .Split(
                             '\0');
 

@@ -13,29 +13,19 @@ internal static class LocalFunctionVisitor
         LocalFunctionStatementSyntax localFunction)
         => new DocConcat(
             [
-                AttributeVisitor
-                    .Build(
-                        localFunction
-                            .AttributeLists),
+                AttributeVisitor.Build(
+                    localFunction.AttributeLists),
                 new DocText(
                     HeaderText(
                         localFunction)),
-                ParameterListVisitor
-                    .Build(
-                        localFunction
-                            .ParameterList),
-                ConstraintClauseVisitor
-                    .Build(
-                        localFunction
-                            .ConstraintClauses),
-                MethodBodyDoc
-                    .BuildBody(
-                        localFunction
-                            .Body,
-                        localFunction
-                            .ExpressionBody,
-                        localFunction
-                            .SemicolonToken),
+                ParameterListVisitor.Build(
+                    localFunction.ParameterList),
+                ConstraintClauseVisitor.Build(
+                    localFunction.ConstraintClauses),
+                MethodBodyDoc.BuildBody(
+                    localFunction.Body,
+                    localFunction.ExpressionBody,
+                    localFunction.SemicolonToken),
             ]);
 
     private static string HeaderText(
@@ -45,27 +35,21 @@ internal static class LocalFunctionVisitor
         var modifiers
             = localFunction.Modifiers.Count == 0
                 ? ""
-                : string
-                    .Join(
-                        " ",
-                        localFunction
-                            .Modifiers
-                            .Select(
-                                m => m
-                                    .ValueText))
+                : string.Join(
+                    " ",
+                    localFunction
+                        .Modifiers
+                        .Select(
+                            m => m.ValueText))
                     + """ """;
 
         var returnType
-            = TypeReferenceVisitor
-                .Render(
-                    localFunction
-                        .ReturnType);
+            = TypeReferenceVisitor.Render(
+                localFunction.ReturnType);
 
         var typeParameters
-            = TypeParameterVisitor
-                .Render(
-                    localFunction
-                        .TypeParameterList);
+            = TypeParameterVisitor.Render(
+                localFunction.TypeParameterList);
 
         return $"{modifiers}{returnType} {localFunction
             .Identifier

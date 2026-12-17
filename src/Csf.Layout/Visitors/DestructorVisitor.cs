@@ -15,26 +15,19 @@ internal static class DestructorVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        destructor),
-                AttributeVisitor
-                    .Build(
-                        destructor
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    destructor),
+                AttributeVisitor.Build(
+                    destructor.AttributeLists),
                 new DocText(
                     HeaderText(
                         destructor)),
-                ParameterListVisitor
-                    .Build(
-                        destructor
-                            .ParameterList),
-                MethodBodyDoc
-                    .Build(
-                        destructor),
-                CommentVisitor
-                    .BuildTrailing(
-                        destructor),
+                ParameterListVisitor.Build(
+                    destructor.ParameterList),
+                MethodBodyDoc.Build(
+                    destructor),
+                CommentVisitor.BuildTrailing(
+                    destructor),
             ]);
     }
 
@@ -44,14 +37,12 @@ internal static class DestructorVisitor
         var modifiers
             = destructor.Modifiers.Count == 0
                 ? ""
-                : string
-                    .Join(
-                        " ",
-                        destructor
-                            .Modifiers
-                            .Select(
-                                m => m
-                                    .ValueText))
+                : string.Join(
+                    " ",
+                    destructor
+                        .Modifiers
+                        .Select(
+                            m => m.ValueText))
                     + """ """;
 
         var identifier

@@ -33,13 +33,12 @@ public sealed class CleanFileMemoTests
             = Key(
                 "class A { }");
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        key,
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    key,
+                    out _));
 
         memo
             .Record(
@@ -49,52 +48,43 @@ public sealed class CleanFileMemoTests
                     "left unchanged: a warning"
                 ]);
 
-        Assert
-            .True(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        Key(
-                            "class A { }"),
-                        out var warnings));
+        Assert.True(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    Key(
+                        "class A { }"),
+                    out var warnings));
 
-        Assert
-            .Equal(
-                [
-                    "left unchanged: a warning"
-                ],
-                warnings);
+        Assert.Equal(
+            [
+                "left unchanged: a warning"
+            ],
+            warnings);
 
-        Assert
-            .Equal(
-                1,
-                memo
-                    .Count);
+        Assert.Equal(
+            1,
+            memo.Count);
 
         // Another path under the same key is another file.
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        CallerPath,
-                        key,
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    CallerPath,
+                    key,
+                    out _));
     }
 
     [Fact]
     public void A_File_With_A_Dead_Member_Candidate_Is_Not_Covered()
     {
-        Assert
-            .True(
-                CleanFileMemo
-                    .Covers(
-                        hasDeadMemberCandidates: false));
+        Assert.True(
+            CleanFileMemo.Covers(
+                hasDeadMemberCandidates: false));
 
-        Assert
-            .False(
-                CleanFileMemo
-                    .Covers(
-                        hasDeadMemberCandidates: true));
+        Assert.False(
+            CleanFileMemo.Covers(
+                hasDeadMemberCandidates: true));
     }
 
     [Fact]
@@ -106,36 +96,33 @@ public sealed class CleanFileMemoTests
         CleanFileMemo memo
             = new();
 
-        Assert
-            .Equal(
-                IdentityOf(
-                    memo,
-                    UtilPath,
-                    workspaceModel),
-                IdentityOf(
-                    memo,
-                    UtilPath,
-                    workspaceModel));
+        Assert.Equal(
+            IdentityOf(
+                memo,
+                UtilPath,
+                workspaceModel),
+            IdentityOf(
+                memo,
+                UtilPath,
+                workspaceModel));
 
-        Assert
-            .NotEqual(
-                IdentityOf(
-                    memo,
-                    UtilPath,
-                    workspaceModel),
-                IdentityOf(
-                    memo,
-                    CallerPath,
-                    workspaceModel));
+        Assert.NotEqual(
+            IdentityOf(
+                memo,
+                UtilPath,
+                workspaceModel),
+            IdentityOf(
+                memo,
+                CallerPath,
+                workspaceModel));
 
         // A file no compilation parses binds against the fallback alone.
-        Assert
-            .Equal(
-                string.Empty,
-                IdentityOf(
-                    memo,
-                    "/repo/Elsewhere.cs",
-                    workspaceModel));
+        Assert.Equal(
+            string.Empty,
+            IdentityOf(
+                memo,
+                "/repo/Elsewhere.cs",
+                workspaceModel));
 
         memo
             .Record(
@@ -168,31 +155,29 @@ public sealed class CleanFileMemoTests
                         [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
                     });
 
-        Assert
-            .True(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        Key(
-                            "class A { }",
-                            compilationIdentity: IdentityOf(
-                                memo,
-                                UtilPath,
-                                callerRefreshed)),
-                        out _));
+        Assert.True(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    Key(
+                        "class A { }",
+                        compilationIdentity: IdentityOf(
+                            memo,
+                            UtilPath,
+                            callerRefreshed)),
+                    out _));
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        CallerPath,
-                        Key(
-                            "class A { }",
-                            compilationIdentity: IdentityOf(
-                                memo,
-                                CallerPath,
-                                callerRefreshed)),
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    CallerPath,
+                    Key(
+                        "class A { }",
+                        compilationIdentity: IdentityOf(
+                            memo,
+                            CallerPath,
+                            callerRefreshed)),
+                    out _));
 
         // An edit to Util rebuilds its reverse cone, App included: both miss.
         var utilRefreshed
@@ -203,31 +188,29 @@ public sealed class CleanFileMemoTests
                         [UtilPath] = "public static class Util { public static void M(int zed, int alpha) { } public static void N() { } }",
                     });
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        Key(
-                            "class A { }",
-                            compilationIdentity: IdentityOf(
-                                memo,
-                                UtilPath,
-                                utilRefreshed)),
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    Key(
+                        "class A { }",
+                        compilationIdentity: IdentityOf(
+                            memo,
+                            UtilPath,
+                            utilRefreshed)),
+                    out _));
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        CallerPath,
-                        Key(
-                            "class A { }",
-                            compilationIdentity: IdentityOf(
-                                memo,
-                                CallerPath,
-                                utilRefreshed)),
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    CallerPath,
+                    Key(
+                        "class A { }",
+                        compilationIdentity: IdentityOf(
+                            memo,
+                            CallerPath,
+                            utilRefreshed)),
+                    out _));
     }
 
     private static WorkspaceModel CrossProjectWorkspace()
@@ -247,18 +230,16 @@ public sealed class CleanFileMemoTests
 
         return new WorkspaceModel(
             Compilations: [
-                ProjectCompilationFactory
-                    .Of(
-                        callerCompilation,
-                        "/repo/App/App.csproj",
-                        new TargetFramework(
-                            "net9.0")),
-                ProjectCompilationFactory
-                    .Of(
-                        utilCompilation,
-                        "/repo/Lib/Lib.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                ProjectCompilationFactory.Of(
+                    callerCompilation,
+                    "/repo/App/App.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    utilCompilation,
+                    "/repo/Lib/Lib.csproj",
+                    new TargetFramework(
+                        "net9.0")),
             ],
             FormattingScope: [],
             Universe: [
@@ -274,24 +255,21 @@ public sealed class CleanFileMemoTests
         CSharpCompilation? reference = null)
     {
         var compilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName,
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source,
-                                path: path)
-                    ],
-                    [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                assemblyName,
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source,
+                        path: path)
+                ],
+                [
+                    MetadataReference.CreateFromFile(
+                        typeof(object)
+                            .Assembly
+                            .Location)
+                ],
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         return reference is null
             ? compilation
@@ -324,17 +302,16 @@ public sealed class CleanFileMemoTests
                     "class A { }"),
                 []);
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        Key(
-                            "class A { }") with
-                        {
-                            BuildIdentity = Guid.NewGuid(),
-                        },
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    Key(
+                        "class A { }") with
+                    {
+                        BuildIdentity = Guid.NewGuid(),
+                    },
+                    out _));
     }
 
     [Fact]
@@ -350,90 +327,74 @@ public sealed class CleanFileMemoTests
                     "class A { }"),
                 []);
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        Key(
-                            "class A { int x; }"),
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    Key(
+                        "class A { int x; }"),
+                    out _));
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        Key(
-                            "class A { }",
-                            encoding: "Utf8Bom"),
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    Key(
+                        "class A { }",
+                        encoding: "Utf8Bom"),
+                    out _));
 
-        Assert
-            .Equal(
-                CleanFileMemo
-                    .ContentHashOf(
-                        "Utf8NoBom",
-                        "class A { }"),
-                CleanFileMemo
-                    .ContentHashOf(
-                        "Utf8NoBom",
-                        "class A { }"));
+        Assert.Equal(
+            CleanFileMemo.ContentHashOf(
+                "Utf8NoBom",
+                "class A { }"),
+            CleanFileMemo.ContentHashOf(
+                "Utf8NoBom",
+                "class A { }"));
     }
 
     [Fact]
     public void Another_Setting_Misses_And_Equal_Settings_Built_Apart_Match()
     {
         var fingerprint
-            = CleanFileMemo
-                .SettingsFingerprintOf(
-                    Options(),
-                    memberReorderEnabled: true);
+            = CleanFileMemo.SettingsFingerprintOf(
+                Options(),
+                memberReorderEnabled: true);
 
-        Assert
-            .Equal(
-                fingerprint,
-                CleanFileMemo
-                    .SettingsFingerprintOf(
-                        Options(),
-                        memberReorderEnabled: true));
+        Assert.Equal(
+            fingerprint,
+            CleanFileMemo.SettingsFingerprintOf(
+                Options(),
+                memberReorderEnabled: true));
 
-        Assert
-            .NotEqual(
-                fingerprint,
-                CleanFileMemo
-                    .SettingsFingerprintOf(
-                        Options(),
-                        memberReorderEnabled: false));
+        Assert.NotEqual(
+            fingerprint,
+            CleanFileMemo.SettingsFingerprintOf(
+                Options(),
+                memberReorderEnabled: false));
 
-        Assert
-            .NotEqual(
-                fingerprint,
-                CleanFileMemo
-                    .SettingsFingerprintOf(
-                        Options(
-                            disabledRule: "redundant_cast"),
-                        memberReorderEnabled: true));
+        Assert.NotEqual(
+            fingerprint,
+            CleanFileMemo.SettingsFingerprintOf(
+                Options(
+                    disabledRule: "redundant_cast"),
+                memberReorderEnabled: true));
 
-        Assert
-            .NotEqual(
-                fingerprint,
-                CleanFileMemo
-                    .SettingsFingerprintOf(
-                        Options(
-                            indentSize: 2),
-                        memberReorderEnabled: true));
+        Assert.NotEqual(
+            fingerprint,
+            CleanFileMemo.SettingsFingerprintOf(
+                Options(
+                    indentSize: 2),
+                memberReorderEnabled: true));
 
-        Assert
-            .NotEqual(
-                fingerprint,
-                CleanFileMemo
-                    .SettingsFingerprintOf(
-                        Options(
-                            rawKey: (
-                                "generated_code",
-                                "true")),
-                        memberReorderEnabled: true));
+        Assert.NotEqual(
+            fingerprint,
+            CleanFileMemo.SettingsFingerprintOf(
+                Options(
+                    rawKey: (
+                        "generated_code",
+                        "true")),
+                memberReorderEnabled: true));
 
         CleanFileMemo memo
             = new();
@@ -445,22 +406,20 @@ public sealed class CleanFileMemoTests
                     "class A { }"),
                 []);
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        Key(
-                            "class A { }") with
-                        {
-                            SettingsFingerprint
-                                = CleanFileMemo
-                                    .SettingsFingerprintOf(
-                                        Options(
-                                            indentSize: 2),
-                                        memberReorderEnabled: true),
-                        },
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    Key(
+                        "class A { }") with
+                    {
+                        SettingsFingerprint
+                            = CleanFileMemo.SettingsFingerprintOf(
+                                Options(
+                                    indentSize: 2),
+                                memberReorderEnabled: true),
+                    },
+                    out _));
     }
 
     [Fact]
@@ -481,35 +440,28 @@ public sealed class CleanFileMemoTests
                 recordedCount: 1,
                 skippedCount: 2);
 
-        Assert
-            .Equal(
-                1,
-                memo
-                    .LastRecordedCount);
+        Assert.Equal(
+            1,
+            memo.LastRecordedCount);
 
-        Assert
-            .Equal(
-                2,
-                memo
-                    .LastSkippedCount);
+        Assert.Equal(
+            2,
+            memo.LastSkippedCount);
 
         memo
             .Clear();
 
-        Assert
-            .Equal(
-                0,
-                memo
-                    .Count);
+        Assert.Equal(
+            0,
+            memo.Count);
 
-        Assert
-            .False(
-                memo
-                    .IsKnownClean(
-                        UtilPath,
-                        Key(
-                            "class A { }"),
-                        out _));
+        Assert.False(
+            memo
+                .IsKnownClean(
+                    UtilPath,
+                    Key(
+                        "class A { }"),
+                    out _));
     }
 
     private static CleanFileKey Key(
@@ -519,14 +471,12 @@ public sealed class CleanFileMemoTests
         => new(
             BuildIdentity: Build,
             CompilationIdentity: compilationIdentity,
-            ContentHash: CleanFileMemo
-                .ContentHashOf(
-                    encoding,
-                    text),
-            SettingsFingerprint: CleanFileMemo
-                .SettingsFingerprintOf(
-                    Options(),
-                    memberReorderEnabled: true));
+            ContentHash: CleanFileMemo.ContentHashOf(
+                encoding,
+                text),
+            SettingsFingerprint: CleanFileMemo.SettingsFingerprintOf(
+                Options(),
+                memberReorderEnabled: true));
 
     private static CsfOptions Options(
         string? disabledRule = null,
@@ -551,8 +501,7 @@ public sealed class CleanFileMemoTests
         if (rawKey is { } pair)
         {
             rawKeys[pair.Key]
-                = pair
-                    .Value;
+                = pair.Value;
         }
 
         return CsfOptions.Default with

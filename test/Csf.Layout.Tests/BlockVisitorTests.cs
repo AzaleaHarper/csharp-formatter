@@ -17,27 +17,24 @@ public class BlockVisitorTests
     public void A_Comment_On_The_Open_Braces_Line_Stays_There()
         // `{ // note` is the brace's trailing trivia; it was dropped and the round-trip check
         // refused the file (found with audit L4, 2026-12-16).
-        => Assert
-            .Equal(
-                "public class C\n{\n    public void M(\n        int x)\n    { // note\n        x++;\n    }\n}\n",
-                Render(
-                    "public class C { public void M(int x) { // note\n x++; } }"));
+        => Assert.Equal(
+            "public class C\n{\n    public void M(\n        int x)\n    { // note\n        x++;\n    }\n}\n",
+            Render(
+                "public class C { public void M(int x) { // note\n x++; } }"));
 
     [Fact]
     public void An_Empty_Body_Keeps_An_Inline_Comment_Between_Its_Braces()
-        => Assert
-            .Equal(
-                "public class C\n{\n    public void M() { /* nothing yet */ }\n}\n",
-                Render(
-                    "public class C { public void M() { /* nothing yet */ } }"));
+        => Assert.Equal(
+            "public class C\n{\n    public void M() { /* nothing yet */ }\n}\n",
+            Render(
+                "public class C { public void M() { /* nothing yet */ } }"));
 
     [Fact]
     public void An_Empty_Body_With_A_Line_Comment_After_Its_Brace_Stays_Allman()
-        => Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    { // note\n    }\n}\n",
-                Render(
-                    "public class C { public void M() { // note\n } }"));
+        => Assert.Equal(
+            "public class C\n{\n    public void M()\n    { // note\n    }\n}\n",
+            Render(
+                "public class C { public void M() { // note\n } }"));
 
     [Fact]
     public void Blank_Line_Inserted_After_Return_When_Statement_Follows()
@@ -47,11 +44,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public int M() { return 0; var x = 1; } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int M()\n    {\n        return 0;\n\n        var x\n            = 1;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int M()\n    {\n        return 0;\n\n        var x\n            = 1;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -63,11 +59,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public void M() { var x = 1; if (x > 0) { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        if (x > 0)\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        if (x > 0)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -77,11 +72,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public int M() { var x = 1; return x; } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int M()\n    {\n        var x\n            = 1;\n\n        return x;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int M()\n    {\n        var x\n            = 1;\n\n        return x;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -92,11 +86,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public void M() { var x = 1; switch (x) { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -107,11 +100,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public void M() { var x = 1; while (x > 0) { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        while (x > 0)\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        while (x > 0)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -122,11 +114,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public void M() { NoArgs(); OneArg(1); ManyArgs(1, 2, 3); } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        NoArgs();\n\n        OneArg(\n            1);\n\n        ManyArgs(\n            1,\n            2,\n            3);\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        NoArgs();\n\n        OneArg(\n            1);\n\n        ManyArgs(\n            1,\n            2,\n            3);\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -138,11 +129,10 @@ public class BlockVisitorTests
         var source
             = "public class C { public void M() { A(); B(); } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        A();\n\n        B();\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        A();\n\n        B();\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -154,11 +144,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public void M() { if (a) { } if (b) { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        if (a)\n        {\n        }\n\n        if (b)\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        if (a)\n        {\n        }\n\n        if (b)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -168,11 +157,10 @@ public class BlockVisitorTests
         var source
             = "public class C { public void M() { } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M() { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M() { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -183,11 +171,10 @@ public class BlockVisitorTests
         var source
             = "public class C { public void M() { if (x) { } } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -199,11 +186,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public void M() { Helper(); void Helper() { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        void Helper() { }\n\n        Helper();\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        void Helper() { }\n\n        Helper();\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -214,11 +200,10 @@ public class BlockVisitorTests
         var source
             = "public class C { public void M() { { var x = 1; } } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -227,11 +212,10 @@ public class BlockVisitorTests
         var source
             = "public class C { public void M() { DoIt(); } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        DoIt();\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        DoIt();\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -241,11 +225,10 @@ public class BlockVisitorTests
         var source
             = """public class C { public void M() { A(); throw new System.Exception(); B(); } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        A();\n\n        throw new System.Exception();\n\n        B();\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        A();\n\n        throw new System.Exception();\n\n        B();\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -255,11 +238,10 @@ public class BlockVisitorTests
         var source
             = "public class C { public int M() { return 0; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int M()\n    {\n        return 0;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int M()\n    {\n        return 0;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -271,18 +253,16 @@ public class BlockVisitorTests
         var source
             = """public class C { public void M() { checked { var x = 1; } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

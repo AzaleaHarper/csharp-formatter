@@ -48,9 +48,8 @@ internal static class UsingsVisitor
 
             items
                 .Add(
-                    CommentVisitor
-                        .BuildLeading(
-                            usingDirective));
+                    CommentVisitor.BuildLeading(
+                        usingDirective));
 
             // WithoutTrivia first: the leading comments were emitted above, and NormalizeSpacing
             // would keep them in the text, rendering every file-top comment twice. TrimEnd
@@ -86,14 +85,12 @@ internal static class UsingsVisitor
         UsingDirectiveSyntax usingDirective)
     {
         var nameSyntax
-            = usingDirective
-                .Name;
+            = usingDirective.Name;
 
         while (nameSyntax is QualifiedNameSyntax qualifiedName)
         {
             nameSyntax
-                = qualifiedName
-                    .Left;
+                = qualifiedName.Left;
         }
 
         return (nameSyntax as IdentifierNameSyntax)

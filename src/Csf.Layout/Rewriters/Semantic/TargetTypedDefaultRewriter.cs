@@ -66,8 +66,7 @@ public sealed class TargetTypedDefaultRewriter
             return false;
         }
 
-        return SymbolEqualityComparer
-            .Default
+        return SymbolEqualityComparer.Default
             .Equals(
                 declaredTypeSymbol,
                 defaultType);

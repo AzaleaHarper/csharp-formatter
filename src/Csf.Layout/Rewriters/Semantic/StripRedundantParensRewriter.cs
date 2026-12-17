@@ -40,9 +40,8 @@ public sealed class StripRedundantParensRewriter
     public StripRedundantParensRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -98,26 +97,22 @@ public sealed class StripRedundantParensRewriter
         SyntaxNode? reparsedNode
             = rewrittenNode switch
             {
-                CompilationUnitSyntax => SyntaxFactory
-                    .ParseCompilationUnit(
-                        text,
-                        options: (CSharpParseOptions)parseOptions),
-                GlobalStatementSyntax => SyntaxFactory
-                    .ParseStatement(
-                        text,
-                        consumeFullText: true,
-                        options: parseOptions),
-                _ => SyntaxFactory
-                    .ParseMemberDeclaration(
-                        text,
-                        consumeFullText: true,
-                        options: parseOptions),
+                CompilationUnitSyntax => SyntaxFactory.ParseCompilationUnit(
+                    text,
+                    options: (CSharpParseOptions)parseOptions),
+                GlobalStatementSyntax => SyntaxFactory.ParseStatement(
+                    text,
+                    consumeFullText: true,
+                    options: parseOptions),
+                _ => SyntaxFactory.ParseMemberDeclaration(
+                    text,
+                    consumeFullText: true,
+                    options: parseOptions),
             };
 
         var expectedNode
             = rewrittenNode is GlobalStatementSyntax globalStatement
-                ? globalStatement
-                    .Statement
+                ? globalStatement.Statement
                 : rewrittenNode;
 
         return reparsedNode is not null
@@ -137,8 +132,7 @@ public sealed class StripRedundantParensRewriter
             return false;
         }
 
-        if (expected
-            .IsToken)
+        if (expected.IsToken)
         {
             return expected.IsMissing == reparsed.IsMissing
                 && expected.AsToken().Text == reparsed.AsToken().Text;
@@ -207,8 +201,7 @@ public sealed class StripRedundantParensRewriter
         }
 
         var expressionSyntax
-            = rewritten
-                .Expression;
+            = rewritten.Expression;
 
         if (expressionSyntax is ConditionalAccessExpressionSyntax
             && IsReceiverOfAPostfixOperator(
@@ -261,20 +254,15 @@ public sealed class StripRedundantParensRewriter
 
     private static bool IsReceiverOfAPostfixOperator(
         ParenthesizedExpressionSyntax parenthesizedExpression)
-        => parenthesizedExpression
-            .Parent switch
+        => parenthesizedExpression.Parent switch
         {
-            MemberAccessExpressionSyntax memberAccess => memberAccess
-                .Expression
+            MemberAccessExpressionSyntax memberAccess => memberAccess.Expression
                 == parenthesizedExpression,
-            ElementAccessExpressionSyntax elementAccess => elementAccess
-                .Expression
+            ElementAccessExpressionSyntax elementAccess => elementAccess.Expression
                 == parenthesizedExpression,
-            InvocationExpressionSyntax invocation => invocation
-                .Expression
+            InvocationExpressionSyntax invocation => invocation.Expression
                 == parenthesizedExpression,
-            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess
-                .Expression
+            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess.Expression
                 == parenthesizedExpression,
             PostfixUnaryExpressionSyntax => true,
             _ => false,
@@ -297,24 +285,22 @@ public sealed class StripRedundantParensRewriter
 
     private static bool ParentIsNoOperatorContext(
         ParenthesizedExpressionSyntax parenthesizedExpression)
-        => parenthesizedExpression
-            .Parent is ParenthesizedExpressionSyntax
-                or ExpressionStatementSyntax
-                or ReturnStatementSyntax
-                or ThrowStatementSyntax
-                or ThrowExpressionSyntax
-                or YieldStatementSyntax
-                or ArgumentSyntax
-                or AttributeArgumentSyntax
-                or EqualsValueClauseSyntax
-                or ArrowExpressionClauseSyntax;
+        => parenthesizedExpression.Parent is ParenthesizedExpressionSyntax
+            or ExpressionStatementSyntax
+            or ReturnStatementSyntax
+            or ThrowStatementSyntax
+            or ThrowExpressionSyntax
+            or YieldStatementSyntax
+            or ArgumentSyntax
+            or AttributeArgumentSyntax
+            or EqualsValueClauseSyntax
+            or ArrowExpressionClauseSyntax;
 
     private static bool InnerOutbindsParentOperator(
         ExpressionSyntax inner,
         ParenthesizedExpressionSyntax parenthesizedExpression)
     {
-        if (parenthesizedExpression
-                .Parent is not BinaryExpressionSyntax parentBinary)
+        if (parenthesizedExpression.Parent is not BinaryExpressionSyntax parentBinary)
         {
             return false;
         }
@@ -371,8 +357,7 @@ public sealed class StripRedundantParensRewriter
         ParenthesizedExpressionSyntax rewritten)
     {
         var expressionSyntax
-            = rewritten
-                .Expression;
+            = rewritten.Expression;
 
         var leadingTrivia
             = rewritten
@@ -385,16 +370,14 @@ public sealed class StripRedundantParensRewriter
 
         if (NeedsSeparatingSpace(
             left: previousToken,
-            leftTrailing: previousToken
-                .TrailingTrivia,
+            leftTrailing: previousToken.TrailingTrivia,
             right: expressionSyntax
                 .GetFirstToken(),
             rightLeading: leadingTrivia))
         {
             leadingTrivia
-                = SyntaxFactory
-                    .TriviaList(
-                        SyntaxFactory.Space);
+                = SyntaxFactory.TriviaList(
+                    SyntaxFactory.Space);
         }
 
         var trailingTrivia
@@ -411,13 +394,11 @@ public sealed class StripRedundantParensRewriter
                 .GetLastToken(),
             leftTrailing: trailingTrivia,
             right: nextToken,
-            rightLeading: nextToken
-                .LeadingTrivia))
+            rightLeading: nextToken.LeadingTrivia))
         {
             trailingTrivia
-                = SyntaxFactory
-                    .TriviaList(
-                        SyntaxFactory.Space);
+                = SyntaxFactory.TriviaList(
+                    SyntaxFactory.Space);
         }
 
         return expressionSyntax
@@ -449,12 +430,8 @@ public sealed class StripRedundantParensRewriter
         SyntaxToken rightToken)
         => leftToken.Text.Length > 0
             && rightToken.Text.Length > 0
-            && SyntaxFacts
-                .IsIdentifierPartCharacter(
-                    leftToken
-                        .Text[^1])
-            && SyntaxFacts
-                .IsIdentifierPartCharacter(
-                    rightToken
-                        .Text[0]);
+            && SyntaxFacts.IsIdentifierPartCharacter(
+                leftToken.Text[^1])
+            && SyntaxFacts.IsIdentifierPartCharacter(
+                rightToken.Text[0]);
 }

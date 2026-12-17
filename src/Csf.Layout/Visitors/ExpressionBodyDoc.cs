@@ -24,22 +24,15 @@ internal static class ExpressionBodyDoc
                 [
                     new DocLine(
                         LineMode.Hard),
-                    CommentVisitor
-                        .BuildGapBefore(
-                            expressionBody
-                                .ArrowToken),
-                    CommentVisitor
-                        .OperatorThen(
-                            ArrowText
-                                .TrimEnd(),
-                            expressionBody
-                                .ArrowToken,
-                            expressionBody
-                                .Expression,
-                            ExpressionVisitor
-                                .Build(
-                                    expressionBody
-                                        .Expression)),
+                    CommentVisitor.BuildGapBefore(
+                        expressionBody.ArrowToken),
+                    CommentVisitor.OperatorThen(
+                        ArrowText
+                            .TrimEnd(),
+                        expressionBody.ArrowToken,
+                        expressionBody.Expression,
+                        ExpressionVisitor.Build(
+                            expressionBody.Expression)),
                     new DocText(
                         ";"),
                 ]));

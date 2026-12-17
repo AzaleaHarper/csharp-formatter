@@ -31,30 +31,24 @@ internal static class IsPatternExpressionVisitor
         // would dangle at the end of the previous line.
         var separator
             = HasChoppingPattern(
-                isPattern
-                    .Pattern)
+                isPattern.Pattern)
                 ? " is"
                 : " is ";
 
         var expressionDoc
-            = ExpressionVisitor
-                .Build(
-                    isPattern
-                        .Expression);
+            = ExpressionVisitor.Build(
+                isPattern.Expression);
 
         return new DocConcat(
             [
                 expressionDoc,
                 new DocText(
                     separator),
-                PatternVisitor
-                    .Build(
-                        isPattern
-                            .Pattern,
-                        DocShape
-                            .LastLineIndent(
-                                expressionDoc)
-                            ?? firstLineIndent),
+                PatternVisitor.Build(
+                    isPattern.Pattern,
+                    DocShape.LastLineIndent(
+                        expressionDoc)
+                        ?? firstLineIndent),
             ]);
     }
 

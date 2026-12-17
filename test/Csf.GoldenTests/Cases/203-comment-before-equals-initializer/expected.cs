@@ -6,9 +6,7 @@ public class C
             // Simulates either an undefined or new enum value
             = (Locale)255;
 
-        System
-            .Console
-            .WriteLine(
-                invalidLocale);
+        System.Console.WriteLine(
+            invalidLocale);
     }
 }

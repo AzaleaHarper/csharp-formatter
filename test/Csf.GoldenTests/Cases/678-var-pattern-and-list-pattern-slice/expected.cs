@@ -48,8 +48,7 @@
             and [
                 ..var all
             ]
-            ? all
-                .Length
+            ? all.Length
             : 0;
     }
 }

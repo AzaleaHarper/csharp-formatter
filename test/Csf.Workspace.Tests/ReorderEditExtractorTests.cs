@@ -14,22 +14,19 @@ public sealed class ReorderEditExtractorTests
             = "/repo/Plain.cs";
 
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "class Plain { void M(int a, int b) { } }",
-                    path: path);
+            = CSharpSyntaxTree.ParseText(
+                "class Plain { void M(int a, int b) { } }",
+                path: path);
 
         var projectCompilation
-            = ProjectCompilationFactory
-                .Of(
-                    FileSetCompilation
-                        .Create(
-                            [
-                                syntaxTree
-                            ]),
-                    "/repo/Plain.csproj",
-                    new TargetFramework(
-                        "net9.0"));
+            = ProjectCompilationFactory.Of(
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]),
+                "/repo/Plain.csproj",
+                new TargetFramework(
+                    "net9.0"));
 
         WorkspaceModel workspaceModel
             = new(
@@ -44,19 +41,16 @@ public sealed class ReorderEditExtractorTests
                 ]);
 
         var wholeSetReorderPlan
-            = WholeSetReorderPlanBuilder
-                .Build(
-                    [
-                        projectCompilation
-                    ],
-                    []);
+            = WholeSetReorderPlanBuilder.Build(
+                [
+                    projectCompilation
+                ],
+                []);
 
-        Assert
-            .Empty(
-                ReorderEditExtractor
-                    .Extract(
-                        wholeSetReorderPlan,
-                        workspaceModel));
+        Assert.Empty(
+            ReorderEditExtractor.Extract(
+                wholeSetReorderPlan,
+                workspaceModel));
     }
 
     [Fact]
@@ -69,32 +63,28 @@ public sealed class ReorderEditExtractorTests
             = "/repo/Lib.cs";
 
         var declarationTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "public class Lib { public static void M(int b, int a) { } }",
-                    path: declarationPath);
+            = CSharpSyntaxTree.ParseText(
+                "public class Lib { public static void M(int b, int a) { } }",
+                path: declarationPath);
 
         var callerTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "class App { void Use() { Lib.M(1, 2); } }",
-                    path: callerPath);
+            = CSharpSyntaxTree.ParseText(
+                "class App { void Use() { Lib.M(1, 2); } }",
+                path: callerPath);
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        declarationTree,
-                        callerTree
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    declarationTree,
+                    callerTree
+                ]);
 
         var projectCompilation
-            = ProjectCompilationFactory
-                .Of(
-                    cSharpCompilation,
-                    "/repo/Lib.csproj",
-                    new TargetFramework(
-                        "net9.0"));
+            = ProjectCompilationFactory.Of(
+                cSharpCompilation,
+                "/repo/Lib.csproj",
+                new TargetFramework(
+                    "net9.0"));
 
         WorkspaceModel workspaceModel
             = new(
@@ -110,29 +100,25 @@ public sealed class ReorderEditExtractorTests
                 ]);
 
         var wholeSetReorderPlan
-            = WholeSetReorderPlanBuilder
-                .Build(
-                    [
-                        projectCompilation
-                    ],
-                    []);
+            = WholeSetReorderPlanBuilder.Build(
+                [
+                    projectCompilation
+                ],
+                []);
 
         var rewrites
-            = ReorderEditExtractor
-                .Extract(
-                    wholeSetReorderPlan,
-                    workspaceModel);
+            = ReorderEditExtractor.Extract(
+                wholeSetReorderPlan,
+                workspaceModel);
 
         // The declaration's parameters are sorted (a before b); the caller's
         // arguments are permuted to match.
-        Assert
-            .Contains(
-                "M(int a, int b)",
-                rewrites[declarationPath]);
+        Assert.Contains(
+            "M(int a, int b)",
+            rewrites[declarationPath]);
 
-        Assert
-            .Contains(
-                "Lib.M(2, 1)",
-                rewrites[callerPath]);
+        Assert.Contains(
+            "Lib.M(2, 1)",
+            rewrites[callerPath]);
     }
 }

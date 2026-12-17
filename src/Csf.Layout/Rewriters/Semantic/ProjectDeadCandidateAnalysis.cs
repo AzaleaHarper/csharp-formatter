@@ -34,9 +34,8 @@ public static class ProjectDeadCandidateAnalysis
     public static IReadOnlySet<string> FilesWithDeadCandidates(
         Compilation compilation)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                compilation);
+        ArgumentNullException.ThrowIfNull(
+            compilation);
 
         HashSet<string> filesWithDeadCandidates
             = new(
@@ -87,9 +86,8 @@ public static class ProjectDeadCandidateAnalysis
 
     private static bool IsUnusedFieldDiagnostic(
         Diagnostic diagnostic)
-        => diagnostic
-            .Id is "CS0169"
-                or "CS0414";
+        => diagnostic.Id is "CS0169"
+            or "CS0414";
 
     // Must mirror the rule's own method path exactly (reachability and shape), or a file it
     // would change could be skipped.
@@ -98,17 +96,14 @@ public static class ProjectDeadCandidateAnalysis
         HashSet<string> filesWithDeadCandidates)
     {
         var compilationUsageIndex
-            = CompilationUsageIndex
-                .ForCompilation(
-                    compilation);
+            = CompilationUsageIndex.ForCompilation(
+                compilation);
 
-        foreach (var syntaxTree in compilation
-            .SyntaxTrees)
+        foreach (var syntaxTree in compilation.SyntaxTrees)
         {
             if (filesWithDeadCandidates
                 .Contains(
-                    syntaxTree
-                        .FilePath))
+                    syntaxTree.FilePath))
             {
                 continue;
             }
@@ -120,8 +115,7 @@ public static class ProjectDeadCandidateAnalysis
             {
                 filesWithDeadCandidates
                     .Add(
-                        syntaxTree
-                            .FilePath);
+                        syntaxTree.FilePath);
             }
         }
     }
@@ -166,16 +160,14 @@ public static class ProjectDeadCandidateAnalysis
             return false;
         }
 
-        if (!UnusedMemberSafety
-            .IsRemovableShape(
-                methodSymbol,
-                semanticModel))
+        if (!UnusedMemberSafety.IsRemovableShape(
+            methodSymbol,
+            semanticModel))
         {
             return false;
         }
 
-        return !UnusedMemberSafety
-            .IsProtectedByAttribute(
-                methodSymbol);
+        return !UnusedMemberSafety.IsProtectedByAttribute(
+            methodSymbol);
     }
 }

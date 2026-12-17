@@ -32,13 +32,11 @@ public sealed class WorkspaceAnalysisCache
 
     /// <summary>How many compilations the last plan built here gated afresh.</summary>
     public int LastPlannedCompilationCount
-        => Plans
-            .LastPlannedCount;
+        => Plans.LastPlannedCount;
 
     /// <summary>How many compilations the last plan built here took from the cache.</summary>
     public int LastReusedCompilationCount
-        => Plans
-            .LastReusedCount;
+        => Plans.LastReusedCount;
 
     /// <summary>The per-compilation plans, for <see cref="WholeSetReorderPlanBuilder"/>.</summary>
     internal ReorderPlanCache Plans { get; }
@@ -58,14 +56,12 @@ public sealed class WorkspaceAnalysisCache
         {
             if (parameterReorderEnabled)
             {
-                entry
-                    .WithReorder
+                entry.WithReorder
                     = analysis;
             }
             else
             {
-                entry
-                    .WithoutReorder
+                entry.WithoutReorder
                     = analysis;
             }
         }
@@ -86,10 +82,8 @@ public sealed class WorkspaceAnalysisCache
         lock (entry)
         {
             return parameterReorderEnabled
-                ? entry
-                    .WithReorder
-                : entry
-                    .WithoutReorder;
+                ? entry.WithReorder
+                : entry.WithoutReorder;
         }
     }
 

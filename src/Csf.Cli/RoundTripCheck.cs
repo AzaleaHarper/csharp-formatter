@@ -38,8 +38,7 @@ public static partial class RoundTripCheck
         SyntaxTree originalTree,
         CSharpParseOptions? parseOptions = null)
     {
-        if (ForcedFailureReasonForTesting
-                .Value is { } forcedFailureReason)
+        if (ForcedFailureReasonForTesting.Value is { } forcedFailureReason)
         {
             failureReason
                 = forcedFailureReason;
@@ -51,10 +50,9 @@ public static partial class RoundTripCheck
         // #if branch (spec § 14) defines symbols, and the rewritten tree it is compared
         // with no longer carries its parse options.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    formattedSource,
-                    parseOptions);
+            = CSharpSyntaxTree.ParseText(
+                formattedSource,
+                parseOptions);
 
         if (HasParseErrors(
             out failureReason,
@@ -90,9 +88,8 @@ public static partial class RoundTripCheck
         SyntaxTree formattedTree)
     {
         var diagnostics
-            = MalformedTreeDiagnostics
-                .In(
-                    formattedTree);
+            = MalformedTreeDiagnostics.In(
+                formattedTree);
 
         if (diagnostics.Count == 0)
         {
@@ -103,8 +100,7 @@ public static partial class RoundTripCheck
         }
 
         failureReason
-            = $"output has {diagnostics
-                .Count} parse errors; first: {diagnostics[0]}";
+            = $"output has {diagnostics.Count} parse errors; first: {diagnostics[0]}";
 
         return true;
     }
@@ -126,9 +122,7 @@ public static partial class RoundTripCheck
         if (originalTokens.Count != formattedTokens.Count)
         {
             failureReason
-                = $"token count changed: {originalTokens
-                    .Count} → {formattedTokens
-                    .Count}";
+                = $"token count changed: {originalTokens.Count} → {formattedTokens.Count}";
 
             return false;
         }
@@ -152,10 +146,8 @@ public static partial class RoundTripCheck
             {
                 failureReason
                     = $"token #{index} changed: {originalToken
-                        .Kind()}/'{originalToken
-                        .Text}' → {formattedToken
-                        .Kind()}/'{formattedToken
-                        .Text}'";
+                        .Kind()}/'{originalToken.Text}' → {formattedToken
+                        .Kind()}/'{formattedToken.Text}'";
 
                 return false;
             }
@@ -197,9 +189,7 @@ public static partial class RoundTripCheck
         if (originalBodies.Count != formattedBodies.Count)
         {
             failureReason
-                = $"trivia count changed: {originalBodies
-                    .Count} → {formattedBodies
-                    .Count}";
+                = $"trivia count changed: {originalBodies.Count} → {formattedBodies.Count}";
 
             return false;
         }
@@ -279,7 +269,6 @@ public static partial class RoundTripCheck
         => IsSafe(
             out failureReason,
             formattedSource,
-            CSharpSyntaxTree
-                .ParseText(
-                    originalSource));
+            CSharpSyntaxTree.ParseText(
+                originalSource));
 }

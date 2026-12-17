@@ -24,10 +24,9 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 "live-only.cs",
                 "class C { private void Used(){} public void P(){ Used(); } }");
 
-        Assert
-            .DoesNotContain(
-                "live-only.cs",
-                filesWithDeadCandidates);
+        Assert.DoesNotContain(
+            "live-only.cs",
+            filesWithDeadCandidates);
     }
 
     [Fact]
@@ -38,10 +37,9 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 "unused-field.cs",
                 "class C { private int _unused; }");
 
-        Assert
-            .Contains(
-                "unused-field.cs",
-                filesWithDeadCandidates);
+        Assert.Contains(
+            "unused-field.cs",
+            filesWithDeadCandidates);
     }
 
     [Fact]
@@ -52,10 +50,9 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 "dead-method.cs",
                 "class C { private void Unused(){} public void P(){} }");
 
-        Assert
-            .Contains(
-                "dead-method.cs",
-                filesWithDeadCandidates);
+        Assert.Contains(
+            "dead-method.cs",
+            filesWithDeadCandidates);
     }
 
     [Fact]
@@ -75,15 +72,13 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 "partial class C { public void P(){ Helper(); } }");
 
         var filesWithDeadCandidates
-            = ProjectDeadCandidateAnalysis
-                .FilesWithDeadCandidates(
-                    CompilationOf(
-                        declaringTree,
-                        usingTree));
+            = ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(
+                CompilationOf(
+                    declaringTree,
+                    usingTree));
 
-        Assert
-            .Empty(
-                filesWithDeadCandidates);
+        Assert.Empty(
+            filesWithDeadCandidates);
     }
 
     [Fact]
@@ -96,21 +91,19 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 "attributed.cs",
                 "class C { [System.Obsolete] private void Unused(){} }");
 
-        Assert
-            .DoesNotContain(
-                "attributed.cs",
-                filesWithDeadCandidates);
+        Assert.DoesNotContain(
+            "attributed.cs",
+            filesWithDeadCandidates);
     }
 
     private static IReadOnlySet<string> AnalyzeSingleFile(
         string path,
         string source)
-        => ProjectDeadCandidateAnalysis
-            .FilesWithDeadCandidates(
-                CompilationOf(
-                    ParseFile(
-                        path,
-                        source)));
+        => ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(
+            CompilationOf(
+                ParseFile(
+                    path,
+                    source)));
 
     [Fact]
     public void Only_The_File_Holding_The_Dead_Member_Is_A_Candidate()
@@ -126,44 +119,38 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 "partial class C { public void P(){} }");
 
         var filesWithDeadCandidates
-            = ProjectDeadCandidateAnalysis
-                .FilesWithDeadCandidates(
-                    CompilationOf(
-                        deadTree,
-                        liveTree));
+            = ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(
+                CompilationOf(
+                    deadTree,
+                    liveTree));
 
-        Assert
-            .Contains(
-                "has-dead.cs",
-                filesWithDeadCandidates);
+        Assert.Contains(
+            "has-dead.cs",
+            filesWithDeadCandidates);
 
-        Assert
-            .DoesNotContain(
-                "all-live.cs",
-                filesWithDeadCandidates);
+        Assert.DoesNotContain(
+            "all-live.cs",
+            filesWithDeadCandidates);
     }
 
     private static SyntaxTree ParseFile(
         string path,
         string source)
-        => CSharpSyntaxTree
-            .ParseText(
-                source,
-                path: path);
+        => CSharpSyntaxTree.ParseText(
+            source,
+            path: path);
 
     private static CSharpCompilation CompilationOf(
         params SyntaxTree[] syntaxTrees)
-        => CSharpCompilation
-            .Create(
-                assemblyName: "DeadCandidateProbe",
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary),
-                references: [
-                    MetadataReference
-                        .CreateFromFile(
-                            typeof(object)
-                                .Assembly
-                                .Location)
-                ],
-                syntaxTrees: syntaxTrees);
+        => CSharpCompilation.Create(
+            assemblyName: "DeadCandidateProbe",
+            options: new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary),
+            references: [
+                MetadataReference.CreateFromFile(
+                    typeof(object)
+                        .Assembly
+                        .Location)
+            ],
+            syntaxTrees: syntaxTrees);
 }

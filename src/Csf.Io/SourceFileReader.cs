@@ -66,8 +66,7 @@ public static class SourceFileReader
                     bytes,
                     StrictUtf8,
                     "UTF-8",
-                    Utf8Bom
-                        .Length));
+                    Utf8Bom.Length));
         }
 
         if (HasUtf16LeBom(
@@ -79,8 +78,7 @@ public static class SourceFileReader
                     bytes,
                     StrictUtf16Le,
                     "UTF-16",
-                    Utf16LeBom
-                        .Length));
+                    Utf16LeBom.Length));
         }
 
         if (HasUtf16BeBom(
@@ -92,8 +90,7 @@ public static class SourceFileReader
                     bytes,
                     StrictUtf16Be,
                     "UTF-16",
-                    Utf16BeBom
-                        .Length));
+                    Utf16BeBom.Length));
         }
 
         return (
@@ -143,8 +140,7 @@ public static class SourceFileReader
                     : null)
                     ?? (
                         start + decoderFallbackException.Index,
-                        decoderFallbackException
-                            .BytesUnknown
+                        decoderFallbackException.BytesUnknown
                             ?? []);
 
             throw new SourceEncodingException(
@@ -174,24 +170,20 @@ public static class SourceFileReader
 
         while (offset + Utf16UnitBytes
             - 1
-            < bytes
-                .Length)
+            < bytes.Length)
         {
             var unit
                 = UnitAt(
                     offset);
 
-            if (char
-                .IsHighSurrogate(
-                    unit)
+            if (char.IsHighSurrogate(
+                unit)
                 && offset + SurrogatePairBytes
                     - 1
-                    < bytes
-                        .Length
-                && char
-                    .IsLowSurrogate(
-                        UnitAt(
-                            offset + Utf16UnitBytes)))
+                    < bytes.Length
+                && char.IsLowSurrogate(
+                    UnitAt(
+                        offset + Utf16UnitBytes)))
             {
                 offset
                     += SurrogatePairBytes;
@@ -199,9 +191,8 @@ public static class SourceFileReader
                 continue;
             }
 
-            if (char
-                .IsSurrogate(
-                    unit))
+            if (char.IsSurrogate(
+                unit))
             {
                 return (
                     offset,
@@ -237,9 +228,8 @@ public static class SourceFileReader
         string path)
     {
         var bytes
-            = File
-                .ReadAllBytes(
-                    path);
+            = File.ReadAllBytes(
+                path);
 
         var (
             encoding,
@@ -258,10 +248,9 @@ public static class SourceFileReader
         CancellationToken cancellationToken = default)
     {
         var bytes
-            = await File
-                .ReadAllBytesAsync(
-                    path,
-                    cancellationToken);
+            = await File.ReadAllBytesAsync(
+                path,
+                cancellationToken);
 
         var (
             encoding,

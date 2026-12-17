@@ -8,10 +8,9 @@ public static class Registrations
     {
         return services
             .Add(
-                _ => Factory
-                    .Create(
-                        compressionPolicyByKind,
-                        compressionPolicyById),
+                _ => Factory.Create(
+                    compressionPolicyByKind,
+                    compressionPolicyById),
                 lifetime);
     }
 
@@ -20,8 +19,7 @@ public static class Registrations
     {
         services
             .Configure(
-                options => options
-                    .SomeLongPropertyName
+                options => options.SomeLongPropertyName
                     == SomeOtherType.DefaultValue,
                 1);
 
@@ -33,8 +31,7 @@ public static class Registrations
 
         services
             .Configure(
-                x => x
-                    .Short,
+                x => x.Short,
                 3);
 
         services

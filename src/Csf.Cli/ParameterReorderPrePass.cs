@@ -74,10 +74,7 @@ internal static class ParameterReorderPrePass
 
         var readStopwatch
             = phaseTimings
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
+                ? System.Diagnostics.Stopwatch.StartNew()
                 : null;
 
         var originalText
@@ -86,21 +83,15 @@ internal static class ParameterReorderPrePass
 
         if (readStopwatch is not null)
         {
-            Console
-                .Error
-                .WriteLine(
-                    $"[phase]   read originals: {readStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s ({scope
-                        .Count} files)");
+            Console.Error.WriteLine(
+                $"[phase]   read originals: {readStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s ({scope.Count} files)");
         }
 
         var memberReorderStopwatch
             = phaseTimings
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
+                ? System.Diagnostics.Stopwatch.StartNew()
                 : null;
 
         var inScope
@@ -113,12 +104,10 @@ internal static class ParameterReorderPrePass
 
         if (memberReorderStopwatch is not null)
         {
-            Console
-                .Error
-                .WriteLine(
-                    $"[phase]   member-reorder scan: {memberReorderStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s");
+            Console.Error.WriteLine(
+                $"[phase]   member-reorder scan: {memberReorderStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s");
         }
 
         var outOfScope
@@ -128,32 +117,25 @@ internal static class ParameterReorderPrePass
 
         var deadCandidateStopwatch
             = phaseTimings
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
+                ? System.Diagnostics.Stopwatch.StartNew()
                 : null;
 
         var deadCandidateFiles
-            = DeadCandidateFiles
-                .For(
-                    workspaceModel);
+            = DeadCandidateFiles.For(
+                workspaceModel);
 
         if (deadCandidateStopwatch is not null)
         {
-            Console
-                .Error
-                .WriteLine(
-                    $"[phase]   dead-candidate analysis: {deadCandidateStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s ({deadCandidateFiles?.Count ?? 0} candidate files)");
+            Console.Error.WriteLine(
+                $"[phase]   dead-candidate analysis: {deadCandidateStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s ({deadCandidateFiles?.Count ?? 0} candidate files)");
         }
 
         // Sub-phase detail for the [phase] lines above (loader thread-time sums,
         // pre-pass wall stages). No-op unless CSF_PHASE_TIMINGS=1.
-        WorkspacePhaseTimers
-            .Report(
-                Console.Error);
+        WorkspacePhaseTimers.Report(
+            Console.Error);
 
         return new PrePassResult(
             inScope,
@@ -162,8 +144,7 @@ internal static class ParameterReorderPrePass
             workspaceModel,
             deadCandidateFiles,
             inactiveCodeWarnings,
-            loadedWorkspace
-                .Analyses);
+            loadedWorkspace.Analyses);
     }
 
     private static void SayInactiveCodeWarnings(
@@ -172,10 +153,8 @@ internal static class ParameterReorderPrePass
         foreach (var warning in inactiveCodeWarnings
             ?? [])
         {
-            Console
-                .Error
-                .WriteLine(
-                    $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
+            Console.Error.WriteLine(
+                $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
         }
     }
 
@@ -191,13 +170,11 @@ internal static class ParameterReorderPrePass
             try
             {
                 var sourceFile
-                    = await SourceFileReader
-                        .ReadAsync(
-                            file);
+                    = await SourceFileReader.ReadAsync(
+                        file);
 
                 originalText[file]
-                    = sourceFile
-                        .Text;
+                    = sourceFile.Text;
             }
             catch (SourceEncodingException)
             {
@@ -258,9 +235,8 @@ internal static class ParameterReorderPrePass
                 ?? ProjectWorkspaceLoader.Instance;
 
         var fullPath
-            = Path
-                .GetFullPath(
-                    path);
+            = Path.GetFullPath(
+                path);
 
         List<string> scope =
         [
@@ -321,45 +297,33 @@ internal static class ParameterReorderPrePass
         }
 
         var analyses
-            = loadedWorkspace
-                .Analyses;
+            = loadedWorkspace.Analyses;
 
         if (analyses
                 ?.ReorderAnalysisOf(
                     loadedModel,
                     parameterReorderEnabled) is { } keptAnalysis)
         {
-            RunConsole
-                .DaemonError
-                .WriteLine(
-                    "csf daemon: pre-pass reused");
+            RunConsole.DaemonError.WriteLine(
+                "csf daemon: pre-pass reused");
 
             if (PhaseTimingsRequested())
             {
-                Console
-                    .Error
-                    .WriteLine(
-                        $"[phase]   parameter reorder: 0.00s ({keptAnalysis
-                            .Rewrites
-                            .Count} files rewritten; analysis reused)");
+                Console.Error.WriteLine(
+                    $"[phase]   parameter reorder: 0.00s ({keptAnalysis
+                        .Rewrites
+                        .Count} files rewritten; analysis reused)");
             }
 
             return (
-                keptAnalysis
-                    .DisabledReason,
-                keptAnalysis
-                    .Rewrites,
-                keptAnalysis
-                    .Model,
-                keptAnalysis
-                    .Warnings);
+                keptAnalysis.DisabledReason,
+                keptAnalysis.Rewrites,
+                keptAnalysis.Model,
+                keptAnalysis.Warnings);
         }
 
         var analysisStopwatch
-            = System
-                .Diagnostics
-                .Stopwatch
-                .StartNew();
+            = System.Diagnostics.Stopwatch.StartNew();
 
         var analysis
             = ParameterReorder(
@@ -377,27 +341,19 @@ internal static class ParameterReorderPrePass
 
             // The daemon's log says what each run planned: the whole workspace after a load,
             // the rebuilt cone after a refresh.
-            RunConsole
-                .DaemonError
-                .WriteLine(
-                    parameterReorderEnabled
-                        ? $"csf daemon: pre-pass planned {analyses
-                            .LastPlannedCompilationCount} compilation(s), {analyses
-                            .LastReusedCompilationCount} reused, {analysisStopwatch
-                            .Elapsed
-                            .TotalSeconds:F1}s"
-                        : "csf daemon: pre-pass kept (reorder_parameters off)");
+            RunConsole.DaemonError.WriteLine(
+                parameterReorderEnabled
+                    ? $"csf daemon: pre-pass planned {analyses.LastPlannedCompilationCount} compilation(s), {analyses.LastReusedCompilationCount} reused, {analysisStopwatch
+                        .Elapsed
+                        .TotalSeconds:F1}s"
+                    : "csf daemon: pre-pass kept (reorder_parameters off)");
         }
 
         return (
-            analysis
-                .DisabledReason,
-            analysis
-                .Rewrites,
-            analysis
-                .Model,
-            analysis
-                .Warnings);
+            analysis.DisabledReason,
+            analysis.Rewrites,
+            analysis.Model,
+            analysis.Warnings);
     }
 
     // The parameter reorder over the whole loaded workspace: the changed files' text, why the
@@ -410,10 +366,7 @@ internal static class ParameterReorderPrePass
     {
         var paramStopwatch
             = PhaseTimingsRequested()
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
+                ? System.Diagnostics.Stopwatch.StartNew()
                 : null;
 
         try
@@ -425,22 +378,18 @@ internal static class ParameterReorderPrePass
 
             var paramRewrites
                 = parameterReorderEnabled
-                    ? WholeSetParameterReorder
-                        .Run(
-                            workspaceModel,
-                            analyses,
-                            inactiveCodeWarnings)
+                    ? WholeSetParameterReorder.Run(
+                        workspaceModel,
+                        analyses,
+                        inactiveCodeWarnings)
                     : EmptyRewrites;
 
             if (paramStopwatch is not null)
             {
-                Console
-                    .Error
-                    .WriteLine(
-                        $"[phase]   parameter reorder: {paramStopwatch
-                            .Elapsed
-                            .TotalSeconds:F2}s ({paramRewrites
-                            .Count} files rewritten)");
+                Console.Error.WriteLine(
+                    $"[phase]   parameter reorder: {paramStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s ({paramRewrites.Count} files rewritten)");
             }
 
             // csf never rewrites a file whose bytes do not decode (SourceFileReader), so a
@@ -468,10 +417,9 @@ internal static class ParameterReorderPrePass
                     .WithRewrittenFiles(
                         paramRewrites);
 
-            WorkspacePhaseTimers
-                .Add(
-                    WorkspacePhase.PostReorderFold,
-                    foldTimestamp);
+            WorkspacePhaseTimers.Add(
+                WorkspacePhase.PostReorderFold,
+                foldTimestamp);
 
             // Reported whenever a workspace loaded, reorder on or off: a project that did
             // not load soundly turns unused_private_member off for the whole run, which the
@@ -487,8 +435,7 @@ internal static class ParameterReorderPrePass
         catch (ReorderConflictException reorderConflictException)
         {
             return new WorkspaceReorderAnalysis(
-                reorderConflictException
-                    .Message,
+                reorderConflictException.Message,
                 workspaceModel,
                 EmptyRewrites,
                 []);
@@ -508,14 +455,12 @@ internal static class ParameterReorderPrePass
             try
             {
                 _
-                    = SourceFileReader
-                        .Read(
-                            path);
+                    = SourceFileReader.Read(
+                        path);
             }
             catch (SourceEncodingException sourceEncodingException)
             {
-                return $"parameter reorder skipped: {path} is {sourceEncodingException
-                    .Message}, and csf leaves such a file as it is";
+                return $"parameter reorder skipped: {path} is {sourceEncodingException.Message}, and csf leaves such a file as it is";
             }
         }
 
@@ -542,25 +487,21 @@ internal static class ParameterReorderPrePass
         }
 
         var names
-            = string
-                .Join(
-                    ", ",
-                    degraded
-                        .Select(
-                            outcome => $"{Path
-                                .GetFileNameWithoutExtension(
-                                    outcome
-                                        .Project
-                                        .ProjectFilePath)} ({outcome
-                                .Detail})"));
+            = string.Join(
+                ", ",
+                degraded
+                    .Select(
+                        outcome => $"{Path.GetFileNameWithoutExtension(
+                            outcome
+                                .Project
+                                .ProjectFilePath)} ({outcome.Detail})"));
 
         var consequences
             = parameterReorderEnabled
                 ? "reorder limited to the sound set, unused_private_member off"
                 : "unused_private_member off";
 
-        return $"{degraded
-            .Count} project(s) degraded/failed; {consequences}: {names}";
+        return $"{degraded.Count} project(s) degraded/failed; {consequences}: {names}";
     }
 
     private static LoadedWorkspace Load(
@@ -569,10 +510,7 @@ internal static class ParameterReorderPrePass
     {
         var loadStopwatch
             = PhaseTimingsRequested()
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
+                ? System.Diagnostics.Stopwatch.StartNew()
                 : null;
 
         var loadedWorkspace
@@ -582,25 +520,21 @@ internal static class ParameterReorderPrePass
 
         if (loadStopwatch is not null)
         {
-            Console
-                .Error
-                .WriteLine(
-                    $"[phase]   project loader: {loadStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s ({loadedWorkspace.LoadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
+            Console.Error.WriteLine(
+                $"[phase]   project loader: {loadStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s ({loadedWorkspace.LoadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
         }
 
         return loadedWorkspace;
     }
 
     private static bool PhaseTimingsRequested()
-        => string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
+        => string.Equals(
+            Environment.GetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS"),
+            "1",
+            StringComparison.Ordinal);
 
     // The member reorder over the formatting scope, on top of any parameter rewrite: the
     // scope files whose final text differs from disk.
@@ -614,8 +548,7 @@ internal static class ParameterReorderPrePass
         var memberInputs
             = scope
                 .Where(
-                    originalText
-                        .ContainsKey)
+                    originalText.ContainsKey)
                 .Select(
                     file => new WholeSetMemberReorder.FileText(
                         file,
@@ -627,13 +560,12 @@ internal static class ParameterReorderPrePass
 
         var afterMembers
             = memberReorderEnabled
-                ? WholeSetMemberReorder
-                    .Run(
-                        memberInputs,
-                        workspaceModel is null
-                            ? null
-                            : new InitializerProofs(
-                                workspaceModel))
+                ? WholeSetMemberReorder.Run(
+                    memberInputs,
+                    workspaceModel is null
+                        ? null
+                        : new InitializerProofs(
+                            workspaceModel))
                 : memberInputs;
 
         Dictionary<string, string> inScope
@@ -642,16 +574,13 @@ internal static class ParameterReorderPrePass
 
         foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
         {
-            if (!string
-                .Equals(
-                    fileText
-                        .Source,
-                    originalText[fileText.Path],
-                    StringComparison.Ordinal))
+            if (!string.Equals(
+                fileText.Source,
+                originalText[fileText.Path],
+                StringComparison.Ordinal))
             {
                 inScope[fileText.Path]
-                    = fileText
-                        .Source;
+                    = fileText.Source;
             }
         }
 

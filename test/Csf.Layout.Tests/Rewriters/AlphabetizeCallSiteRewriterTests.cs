@@ -24,10 +24,9 @@ public sealed class AlphabetizeCallSiteRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "M(beta: 1, alpha: 2, gamma, delta: 4)",
-                output);
+        Assert.Contains(
+            "M(beta: 1, alpha: 2, gamma, delta: 4)",
+            output);
     }
 
     [Fact]
@@ -43,10 +42,9 @@ public sealed class AlphabetizeCallSiteRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "M(y, a: x, c: z)",
-                output);
+        Assert.Contains(
+            "M(y, a: x, c: z)",
+            output);
     }
 
     [Fact]
@@ -415,26 +413,20 @@ public sealed class AlphabetizeCallSiteRewriterTests
 
         // The sort is skipped, so the #if guard survives and the entries keep their
         // source order (C before B) rather than alphabetising to A, B, C.
-        Assert
-            .Contains(
-                "#if BAR",
-                result);
+        Assert.Contains(
+            "#if BAR",
+            result);
 
-        Assert
-            .True(
-                result
+        Assert.True(
+            result
+                .IndexOf(
+                    "C =",
+                    System.StringComparison.Ordinal)
+                < result
                     .IndexOf(
-                        "C =",
-                        System
-                            .StringComparison
-                            .Ordinal)
-                    < result
-                        .IndexOf(
-                            "B =",
-                            System
-                                .StringComparison
-                                .Ordinal),
-                result);
+                        "B =",
+                        System.StringComparison.Ordinal),
+            result);
     }
 
     [Fact]
@@ -466,10 +458,9 @@ public sealed class AlphabetizeCallSiteRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Matches(
-                @"G\(a:\s*2,\s*m:\s*3,\s*z:\s*1\)",
-                output);
+        Assert.Matches(
+            @"G\(a:\s*2,\s*m:\s*3,\s*z:\s*1\)",
+            output);
     }
 
     [Fact]
@@ -565,10 +556,9 @@ public sealed class AlphabetizeCallSiteRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "G(1, a: 3, z: 2)",
-                output);
+        Assert.Contains(
+            "G(1, a: 3, z: 2)",
+            output);
     }
 
     [Fact]
@@ -589,37 +579,30 @@ public sealed class AlphabetizeCallSiteRewriterTests
     private static void AssertContainsIgnoringWhitespace(
         string expected,
         string source)
-        => Assert
-            .Contains(
-                WithoutWhitespace(
-                    expected),
-                WithoutWhitespace(
-                    Rewrite(
-                        source)));
+        => Assert.Contains(
+            WithoutWhitespace(
+                expected),
+            WithoutWhitespace(
+                Rewrite(
+                    source)));
 
     private static string WithoutWhitespace(
         string text)
-        => System
-            .Text
-            .RegularExpressions
-            .Regex
-            .Replace(
-                text,
-                @"\s+",
-                "");
+        => System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"\s+",
+            "");
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         return new AlphabetizeCallSiteRewriter(
-            SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree))
+            SemanticModelProvider.ForSingleTree(
+                syntaxTree))
             .Visit(
                 syntaxTree
                     .GetRoot())

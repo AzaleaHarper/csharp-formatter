@@ -38,25 +38,20 @@ public sealed class TreeOriginTests
             = RenameMethod(
                 origin);
 
-        Assert
-            .NotSame(
-                origin,
-                rewritten
-                    .SyntaxTree);
+        Assert.NotSame(
+            origin,
+            rewritten.SyntaxTree);
 
-        Assert
-            .Equal(
-                string.Empty,
-                rewritten
-                    .SyntaxTree
-                    .FilePath);
+        Assert.Equal(
+            string.Empty,
+            rewritten
+                .SyntaxTree
+                .FilePath);
 
-        Assert
-            .NotEqual(
-                LanguageVersion.CSharp13,
-                LanguageVersionOf(
-                    rewritten
-                        .SyntaxTree));
+        Assert.NotEqual(
+            LanguageVersion.CSharp13,
+            LanguageVersionOf(
+                rewritten.SyntaxTree));
     }
 
     [Fact]
@@ -76,51 +71,43 @@ public sealed class TreeOriginTests
                 .GetRoot();
 
         var restored
-            = TreeOrigin
-                .Restore(
-                    origin,
-                    root);
+            = TreeOrigin.Restore(
+                origin,
+                root);
 
-        Assert
-            .NotSame(
-                root,
-                restored);
+        Assert.NotSame(
+            root,
+            restored);
 
-        Assert
-            .Equal(
-                LanguageVersion.CSharp13,
-                LanguageVersionOf(
-                    restored
-                        .SyntaxTree));
+        Assert.Equal(
+            LanguageVersion.CSharp13,
+            LanguageVersionOf(
+                restored.SyntaxTree));
     }
 
     [Fact]
     public void Restore_Keeps_The_Encoding()
     {
         var origin
-            = CSharpSyntaxTree
-                .ParseText(
-                    SourceText
-                        .From(
-                            Source,
-                            Encoding.Latin1),
-                    options: OptionsAt(
-                        LanguageVersion.CSharp13),
-                    path: OriginPath);
+            = CSharpSyntaxTree.ParseText(
+                SourceText.From(
+                    Source,
+                    Encoding.Latin1),
+                options: OptionsAt(
+                    LanguageVersion.CSharp13),
+                path: OriginPath);
 
         var restored
-            = TreeOrigin
-                .Restore(
-                    origin,
-                    RenameMethod(
-                        origin));
+            = TreeOrigin.Restore(
+                origin,
+                RenameMethod(
+                    origin));
 
-        Assert
-            .Equal(
-                Encoding.Latin1,
-                restored
-                    .SyntaxTree
-                    .Encoding);
+        Assert.Equal(
+            Encoding.Latin1,
+            restored
+                .SyntaxTree
+                .Encoding);
     }
 
     [Fact]
@@ -132,18 +119,16 @@ public sealed class TreeOriginTests
                     LanguageVersion.CSharp13));
 
         var restored
-            = TreeOrigin
-                .Restore(
-                    origin,
-                    RenameMethod(
-                        origin));
+            = TreeOrigin.Restore(
+                origin,
+                RenameMethod(
+                    origin));
 
-        Assert
-            .Equal(
-                OriginPath,
-                restored
-                    .SyntaxTree
-                    .FilePath);
+        Assert.Equal(
+            OriginPath,
+            restored
+                .SyntaxTree
+                .FilePath);
     }
 
     [Fact]
@@ -155,25 +140,20 @@ public sealed class TreeOriginTests
                     LanguageVersion.CSharp13));
 
         var restored
-            = TreeOrigin
-                .Restore(
-                    origin,
-                    RenameMethod(
-                        origin));
+            = TreeOrigin.Restore(
+                origin,
+                RenameMethod(
+                    origin));
 
-        Assert
-            .Equal(
-                LanguageVersion.CSharp13,
-                LanguageVersionOf(
-                    restored
-                        .SyntaxTree));
+        Assert.Equal(
+            LanguageVersion.CSharp13,
+            LanguageVersionOf(
+                restored.SyntaxTree));
     }
 
     private static LanguageVersion LanguageVersionOf(
         SyntaxTree syntaxTree)
-        => ((CSharpParseOptions)syntaxTree
-            .Options)
-            .LanguageVersion;
+        => ((CSharpParseOptions)syntaxTree.Options).LanguageVersion;
 
     [Fact]
     public void Restore_Keeps_The_Preprocessor_Symbols()
@@ -187,22 +167,20 @@ public sealed class TreeOriginTests
                         "BAR"));
 
         var restored
-            = TreeOrigin
-                .Restore(
-                    origin,
-                    RenameMethod(
-                        origin));
+            = TreeOrigin.Restore(
+                origin,
+                RenameMethod(
+                    origin));
 
-        Assert
-            .Equal(
-                [
-                    "FOO",
-                    "BAR"
-                ],
-                restored
-                    .SyntaxTree
-                    .Options
-                    .PreprocessorSymbolNames);
+        Assert.Equal(
+            [
+                "FOO",
+                "BAR"
+            ],
+            restored
+                .SyntaxTree
+                .Options
+                .PreprocessorSymbolNames);
     }
 
     [Fact]
@@ -220,29 +198,25 @@ public sealed class TreeOriginTests
                 origin);
 
         var restored
-            = TreeOrigin
-                .Restore(
-                    origin,
-                    rewritten);
+            = TreeOrigin.Restore(
+                origin,
+                rewritten);
 
-        Assert
-            .Contains(
-                "Renamed",
-                restored
-                    .ToFullString());
+        Assert.Contains(
+            "Renamed",
+            restored
+                .ToFullString());
 
-        Assert
-            .True(
-                restored
-                    .IsEquivalentTo(
-                        rewritten));
+        Assert.True(
+            restored
+                .IsEquivalentTo(
+                    rewritten));
 
-        Assert
-            .Same(
-                restored,
-                restored
-                    .SyntaxTree
-                    .GetRoot());
+        Assert.Same(
+            restored,
+            restored
+                .SyntaxTree
+                .GetRoot());
     }
 
     [Fact]
@@ -256,24 +230,20 @@ public sealed class TreeOriginTests
                     LanguageVersion.CSharp13));
 
         var restored
-            = TreeOrigin
-                .Restore(
-                    origin,
-                    RenameMethod(
-                        origin));
-
-        Assert
-            .NotSame(
+            = TreeOrigin.Restore(
                 origin,
-                restored
-                    .SyntaxTree);
+                RenameMethod(
+                    origin));
 
-        Assert
-            .DoesNotContain(
-                "Renamed",
-                origin
-                    .GetRoot()
-                    .ToFullString());
+        Assert.NotSame(
+            origin,
+            restored.SyntaxTree);
+
+        Assert.DoesNotContain(
+            "Renamed",
+            origin
+                .GetRoot()
+                .ToFullString());
     }
 
     // A rewrite the way the rules make them: a CSharpSyntaxRewriter renames the method M, so the
@@ -297,13 +267,11 @@ public sealed class TreeOriginTests
             = origin
                 .GetRoot();
 
-        Assert
-            .Same(
-                root,
-                TreeOrigin
-                    .Restore(
-                        origin,
-                        root));
+        Assert.Same(
+            root,
+            TreeOrigin.Restore(
+                origin,
+                root));
     }
 
     [Fact]
@@ -335,28 +303,23 @@ public sealed class TreeOriginTests
                     RenamedIdentifier(
                         identifier));
 
-        Assert
-            .NotSame(
-                origin,
-                edited
-                    .SyntaxTree);
+        Assert.NotSame(
+            origin,
+            edited.SyntaxTree);
 
-        Assert
-            .Same(
-                edited,
-                TreeOrigin
-                    .Restore(
-                        origin,
-                        edited));
+        Assert.Same(
+            edited,
+            TreeOrigin.Restore(
+                origin,
+                edited));
     }
 
     private static SyntaxTree ParseOrigin(
         CSharpParseOptions options)
-        => CSharpSyntaxTree
-            .ParseText(
-                Source,
-                options: options,
-                path: OriginPath);
+        => CSharpSyntaxTree.ParseText(
+            Source,
+            options: options,
+            path: OriginPath);
 
     private static CSharpParseOptions OptionsAt(
         LanguageVersion languageVersion)
@@ -366,9 +329,8 @@ public sealed class TreeOriginTests
 
     private static SyntaxToken RenamedIdentifier(
         SyntaxToken identifier)
-        => SyntaxFactory
-            .Identifier(
-                "Renamed")
+        => SyntaxFactory.Identifier(
+            "Renamed")
             .WithTriviaFrom(
                 identifier);
 
@@ -380,7 +342,6 @@ public sealed class TreeOriginTests
             => node
                 .WithIdentifier(
                     RenamedIdentifier(
-                        node
-                            .Identifier));
+                        node.Identifier));
     }
 }

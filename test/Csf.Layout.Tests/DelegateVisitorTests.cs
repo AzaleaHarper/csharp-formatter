@@ -19,11 +19,10 @@ public class DelegateVisitorTests
         var source
             = "[Test] public delegate void D();";
 
-        Assert
-            .Equal(
-                "[Test]\npublic delegate void D();\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "[Test]\npublic delegate void D();\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -32,11 +31,10 @@ public class DelegateVisitorTests
         var source
             = "public delegate int Comparer<T>(T a, T b);";
 
-        Assert
-            .Equal(
-                "public delegate int Comparer<T>(\n    T a,\n    T b);\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public delegate int Comparer<T>(\n    T a,\n    T b);\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -45,11 +43,10 @@ public class DelegateVisitorTests
         var source
             = "public delegate void Action();";
 
-        Assert
-            .Equal(
-                "public delegate void Action();\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public delegate void Action();\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -59,11 +56,10 @@ public class DelegateVisitorTests
         var source
             = "public delegate void Action(int x);";
 
-        Assert
-            .Equal(
-                "public delegate void Action(\n    int x);\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public delegate void Action(\n    int x);\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -72,18 +68,16 @@ public class DelegateVisitorTests
         var source
             = "public delegate T Identity<T>(T x) where T : class;";
 
-        Assert
-            .Equal(
-                "public delegate T Identity<T>(\n    T x)\n    where T : class;\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public delegate T Identity<T>(\n    T x)\n    where T : class;\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

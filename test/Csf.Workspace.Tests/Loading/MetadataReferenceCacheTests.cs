@@ -9,18 +9,15 @@ public sealed class MetadataReferenceCacheTests
     public void Get_Decodes_Again_When_The_File_Changed_In_Place()
     {
         var directory
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-metadata-cache-");
+            = Directory.CreateTempSubdirectory(
+                "csf-metadata-cache-");
 
         try
         {
             var dllPath
-                = Path
-                    .Combine(
-                        directory
-                            .FullName,
-                        "Rebuilt.dll");
+                = Path.Combine(
+                    directory.FullName,
+                    "Rebuilt.dll");
 
             // Two real assemblies stand in for a DLL before and after a rebuild.
             var before
@@ -33,69 +30,58 @@ public sealed class MetadataReferenceCacheTests
                     .Assembly
                     .Location;
 
-            File
-                .Copy(
-                    before,
-                    dllPath);
+            File.Copy(
+                before,
+                dllPath);
 
-            File
-                .SetLastWriteTimeUtc(
-                    dllPath,
-                    new DateTime(
-                        2026,
-                        1,
-                        1,
-                        0,
-                        0,
-                        0,
-                        DateTimeKind.Utc));
+            File.SetLastWriteTimeUtc(
+                dllPath,
+                new DateTime(
+                    2026,
+                    1,
+                    1,
+                    0,
+                    0,
+                    0,
+                    DateTimeKind.Utc));
 
             var first
-                = MetadataReferenceCache
-                    .Get(
-                        dllPath);
+                = MetadataReferenceCache.Get(
+                    dllPath);
 
-            Assert
-                .Same(
-                    first,
-                    MetadataReferenceCache
-                        .Get(
-                            dllPath));
+            Assert.Same(
+                first,
+                MetadataReferenceCache.Get(
+                    dllPath));
 
-            File
-                .Copy(
-                    after,
-                    dllPath,
-                    overwrite: true);
+            File.Copy(
+                after,
+                dllPath,
+                overwrite: true);
 
-            File
-                .SetLastWriteTimeUtc(
-                    dllPath,
-                    new DateTime(
-                        2026,
-                        1,
-                        2,
-                        0,
-                        0,
-                        0,
-                        DateTimeKind.Utc));
+            File.SetLastWriteTimeUtc(
+                dllPath,
+                new DateTime(
+                    2026,
+                    1,
+                    2,
+                    0,
+                    0,
+                    0,
+                    DateTimeKind.Utc));
 
             var second
-                = MetadataReferenceCache
-                    .Get(
-                        dllPath);
+                = MetadataReferenceCache.Get(
+                    dllPath);
 
-            Assert
-                .NotSame(
-                    first,
-                    second);
+            Assert.NotSame(
+                first,
+                second);
 
-            Assert
-                .Same(
-                    second,
-                    MetadataReferenceCache
-                        .Get(
-                            dllPath));
+            Assert.Same(
+                second,
+                MetadataReferenceCache.Get(
+                    dllPath));
         }
         finally
         {
@@ -115,18 +101,15 @@ public sealed class MetadataReferenceCacheTests
                 .Location;
 
         var first
-            = MetadataReferenceCache
-                .Get(
-                    dllPath);
+            = MetadataReferenceCache.Get(
+                dllPath);
 
         var second
-            = MetadataReferenceCache
-                .Get(
-                    dllPath);
+            = MetadataReferenceCache.Get(
+                dllPath);
 
-        Assert
-            .Same(
-                first,
-                second);
+        Assert.Same(
+            first,
+            second);
     }
 }

@@ -21,88 +21,80 @@ public sealed class InitializerProofsTests
 
     [Fact]
     public void For_Is_Null_For_A_File_No_Project_Compiles()
-        => Assert
-            .Null(
-                new InitializerProofs(
-                    Model(
-                        HolderSource))
-                    .For(
-                        "/repo/P/Loose.cs",
-                        "class Loose { }"));
+        => Assert.Null(
+            new InitializerProofs(
+                Model(
+                    HolderSource))
+                .For(
+                    "/repo/P/Loose.cs",
+                    "class Loose { }"));
 
     [Fact]
     public void For_Is_Null_When_A_Compilation_Holds_Another_Text()
-        => Assert
-            .Null(
-                new InitializerProofs(
-                    Model(
-                        HolderSource))
-                    .For(
-                        HolderPath,
-                        $"{HolderSource} "));
+        => Assert.Null(
+            new InitializerProofs(
+                Model(
+                    HolderSource))
+                .For(
+                    HolderPath,
+                    $"{HolderSource} "));
 
     [Fact]
     public void For_Proves_The_Text_The_Compilations_Hold()
-        => Assert
-            .NotNull(
-                new InitializerProofs(
-                    Model(
-                        HolderSource))
-                    .For(
-                        HolderPath,
-                        HolderSource));
+        => Assert.NotNull(
+            new InitializerProofs(
+                Model(
+                    HolderSource))
+                .For(
+                    HolderPath,
+                    HolderSource));
 
     // The member comes from a text one comment longer, so its span names other code in the
     // compilation's tree: nothing is proven about it.
     [Fact]
     public void RunsNoCode_Is_False_For_A_Member_Parsed_From_Another_Text()
-        => Assert
-            .False(
-                Proof()
-                    .RunsNoCode(
-                        Field(
-                            "a",
-                            $"// shifted\n{HolderSource}")));
+        => Assert.False(
+            Proof()
+                .RunsNoCode(
+                    Field(
+                        "a",
+                        $"// shifted\n{HolderSource}")));
 
     [Fact]
     public void RunsNoCode_Is_False_For_A_Member_Whose_Initializer_Calls()
-        => Assert
-            .False(
-                Proof()
-                    .RunsNoCode(
-                        Field(
-                            "b",
-                            HolderSource)));
+        => Assert.False(
+            Proof()
+                .RunsNoCode(
+                    Field(
+                        "b",
+                        HolderSource)));
 
     [Fact]
     public void RunsNoCode_Is_False_For_A_Member_Without_An_Initializer()
-        => Assert
-            .False(
-                Proof()
-                    .RunsNoCode(
-                        Field(
-                            "c",
-                            HolderSource)));
+        => Assert.False(
+            Proof()
+                .RunsNoCode(
+                    Field(
+                        "c",
+                        HolderSource)));
 
     [Fact]
     public void RunsNoCode_Is_True_For_A_Member_Whose_Initializer_Is_A_Literal()
-        => Assert
-            .True(
-                Proof()
-                    .RunsNoCode(
-                        Field(
-                            "a",
-                            HolderSource)));
+        => Assert.True(
+            Proof()
+                .RunsNoCode(
+                    Field(
+                        "a",
+                        HolderSource)));
 
     private static FileInitializerProof Proof()
-        => Assert
-            .IsType<FileInitializerProof>(
-                new InitializerProofs(
-                    Model(
-                        HolderSource))
-                    .For(
-                        HolderPath,
-                        HolderSource));
+        => Assert.IsType<FileInitializerProof>(
+            new InitializerProofs(
+                Model(
+                    HolderSource))
+                .For(
+                    HolderPath,
+                    HolderSource));
 
     private static WorkspaceModel Model(
         string holderSource)
@@ -128,14 +120,12 @@ public sealed class InitializerProofsTests
         return new WorkspaceModel(
             Compilations: [
                 new ProjectCompilation(
-                    FileSetCompilation
-                        .Create(
-                            [
-                                CSharpSyntaxTree
-                                    .ParseText(
-                                        holderSource,
-                                        path: HolderPath)
-                            ]),
+                    FileSetCompilation.Create(
+                        [
+                            CSharpSyntaxTree.ParseText(
+                                holderSource,
+                                path: HolderPath)
+                        ]),
                     project,
                     new TargetFramework(
                         "net9.0"))
@@ -154,9 +144,8 @@ public sealed class InitializerProofsTests
     private static FieldDeclarationSyntax Field(
         string name,
         string source)
-        => CSharpSyntaxTree
-            .ParseText(
-                source)
+        => CSharpSyntaxTree.ParseText(
+            source)
             .GetRoot()
             .DescendantNodes()
             .OfType<FieldDeclarationSyntax>()

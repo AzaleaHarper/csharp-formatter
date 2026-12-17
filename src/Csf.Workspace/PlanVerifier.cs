@@ -33,8 +33,7 @@ internal static class PlanVerifier
         IReadOnlyList<ProjectCompilation> compilations,
         WholeSetReorderPlan plan)
     {
-        if (plan
-            .IsEmpty)
+        if (plan.IsEmpty)
         {
             return [];
         }
@@ -47,16 +46,14 @@ internal static class PlanVerifier
         ConcurrentBag<string> blockedFamilyKeys
             = new();
 
-        Parallel
-            .For(
-                0,
-                compilations
-                    .Count,
-                index => CollectIntroducedFailures(
-                    blockedFamilyKeys,
-                    plan,
-                    compilations[index],
-                    shadowCompilations[index]));
+        Parallel.For(
+            0,
+            compilations.Count,
+            index => CollectIntroducedFailures(
+                blockedFamilyKeys,
+                plan,
+                compilations[index],
+                shadowCompilations[index]));
 
         return blockedFamilyKeys
             .ToHashSet(
@@ -76,15 +73,13 @@ internal static class PlanVerifier
         var treeShadows
             = new CSharpCompilation[compilations.Count];
 
-        Parallel
-            .For(
-                0,
-                compilations
-                    .Count,
-                index => treeShadows[index]
-                    = WithReorderedTrees(
-                        plan,
-                        compilations[index]));
+        Parallel.For(
+            0,
+            compilations.Count,
+            index => treeShadows[index]
+                = WithReorderedTrees(
+                    plan,
+                    compilations[index]));
 
         Dictionary<Compilation, int> indexByOriginal
             = new(
@@ -122,8 +117,7 @@ internal static class PlanVerifier
                 if (metadataReference is not CompilationReference compilationReference
                     || !indexByOriginal
                         .TryGetValue(
-                            compilationReference
-                                .Compilation,
+                            compilationReference.Compilation,
                             out var peerIndex))
                 {
                     continue;
@@ -135,8 +129,7 @@ internal static class PlanVerifier
 
                 if (ReferenceEquals(
                     chainedPeer,
-                    compilations[peerIndex]
-                        .Compilation))
+                    compilations[peerIndex].Compilation))
                 {
                     continue;
                 }
@@ -180,16 +173,14 @@ internal static class PlanVerifier
         ProjectCompilation projectCompilation)
     {
         var cSharpCompilation
-            = projectCompilation
-                .Compilation;
+            = projectCompilation.Compilation;
 
         foreach (var originalTree in projectCompilation
             .Compilation
             .SyntaxTrees)
         {
-            if (SyntaxTreeErrors
-                .HasError(
-                    originalTree))
+            if (SyntaxTreeErrors.HasError(
+                originalTree))
             {
                 continue;
             }
@@ -224,8 +215,7 @@ internal static class PlanVerifier
                         originalTree
                             .WithRootAndOptions(
                                 syntaxNode,
-                                originalTree
-                                    .Options));
+                                originalTree.Options));
         }
 
         return cSharpCompilation;
@@ -239,16 +229,14 @@ internal static class PlanVerifier
     {
         if (ReferenceEquals(
             shadowCompilation,
-            projectCompilation
-                .Compilation))
+            projectCompilation.Compilation))
         {
             return;
         }
 
         var baselineErrors
             = ErrorFingerprints(
-                projectCompilation
-                    .Compilation);
+                projectCompilation.Compilation);
 
         var introducedErrors
             = shadowCompilation
@@ -304,8 +292,7 @@ internal static class PlanVerifier
         => diagnostic.Severity == DiagnosticSeverity.Error
             || HidingWarningIds
                 .Contains(
-                    diagnostic
-                        .Id);
+                    diagnostic.Id);
 
     // No line or column: the rewrites shift them, and a pre-existing error must match
     // itself across the original and the shadow.
@@ -331,11 +318,9 @@ internal static class PlanVerifier
         CSharpCompilation shadowCompilation)
     {
         var location
-            = diagnostic
-                .Location;
+            = diagnostic.Location;
 
-        if (location
-                .SourceTree is not { } tree)
+        if (location.SourceTree is not { } tree)
         {
             yield break;
         }
@@ -344,8 +329,7 @@ internal static class PlanVerifier
             = tree
                 .GetRoot()
                 .FindNode(
-                    location
-                        .SourceSpan,
+                    location.SourceSpan,
                     getInnermostNodeForTie: true);
 
         // A CS0121's span lands on the called identifier, but the candidate overloads are
@@ -456,8 +440,7 @@ internal static class PlanVerifier
             yield return familyKey;
         }
 
-        if (declaredSymbol
-                .ContainingType is not { } containingType)
+        if (declaredSymbol.ContainingType is not { } containingType)
         {
             yield break;
         }
@@ -476,8 +459,7 @@ internal static class PlanVerifier
         ILookup<string, string> planKeysByInsensitiveKey,
         SymbolInfo symbolInfo)
     {
-        if (symbolInfo
-                .Symbol is { } resolvedSymbol)
+        if (symbolInfo.Symbol is { } resolvedSymbol)
         {
             foreach (var familyKey in FamilyKeysOf(
                 planKeysByInsensitiveKey,
@@ -487,8 +469,7 @@ internal static class PlanVerifier
             }
         }
 
-        foreach (var candidate in symbolInfo
-            .CandidateSymbols)
+        foreach (var candidate in symbolInfo.CandidateSymbols)
         {
             foreach (var familyKey in FamilyKeysOf(
                 planKeysByInsensitiveKey,
@@ -524,7 +505,10 @@ internal static class PlanVerifier
     private static IEnumerable<string> PlanKeysMatching(
         ILookup<string, string> planKeysByInsensitiveKey,
         ISymbol symbol)
-        => planKeysByInsensitiveKey[PermutationInsensitive(FamilyKey.Of(FamilyRootOrSelf(symbol)))];
+        => planKeysByInsensitiveKey[PermutationInsensitive(
+            FamilyKey.Of(
+                FamilyRootOrSelf(
+                    symbol)))];
 
     // The key with its parameter types sorted. Overloads that are permutations of each
     // other collapse to one form and are blocked together, which is sound.
@@ -552,10 +536,9 @@ internal static class PlanVerifier
             .Sort(
                 StringComparer.Ordinal);
 
-        return $"{familyKey[..open]}({string
-            .Join(
-                ",",
-                segments)})";
+        return $"{familyKey[..open]}({string.Join(
+            ",",
+            segments)})";
     }
 
     // A comma inside a generic instantiation (`{}`), an array shape or parentheses stays in
@@ -614,13 +597,8 @@ internal static class PlanVerifier
     private static ISymbol FamilyRootOrSelf(
         ISymbol symbol)
         => symbol is IMethodSymbol method
-            ? Csf
-                .Layout
-                .Rewriters
-                .Semantic
-                .ParameterReorder
-                .FamilyRootOf(
-                    method)
+            ? Csf.Layout.Rewriters.Semantic.ParameterReorder.FamilyRootOf(
+                method)
             : symbol;
 
     private static IEnumerable<ISymbol> DeclaredAndInheritedMembersOf(
@@ -632,8 +610,7 @@ internal static class PlanVerifier
             yield return member;
         }
 
-        foreach (var interfaceType in type
-            .AllInterfaces)
+        foreach (var interfaceType in type.AllInterfaces)
         {
             foreach (var member in interfaceType
                 .GetMembers())
@@ -644,8 +621,7 @@ internal static class PlanVerifier
 
         for (
             INamedTypeSymbol? baseType
-                = type
-                    .BaseType;
+                = type.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {

@@ -41,27 +41,24 @@ internal static class SpecExamples
     /// The document as the tests read it: copied beside the test assembly by the project.
     /// </summary>
     public static string BuiltDocumentPath
-        => Path
-            .Combine(
-                AppContext.BaseDirectory,
-                "formatting-spec.md");
+        => Path.Combine(
+            AppContext.BaseDirectory,
+            "formatting-spec.md");
 
     /// <summary>
     /// The document in the repository, which regeneration writes.
     /// </summary>
     public static string RepositoryDocumentPath
-        => Path
-            .GetFullPath(
-                Path
-                    .Combine(
-                        AppContext.BaseDirectory,
-                        "..",
-                        "..",
-                        "..",
-                        "..",
-                        "..",
-                        "docs",
-                        "formatting-spec.md"));
+        => Path.GetFullPath(
+            Path.Combine(
+                AppContext.BaseDirectory,
+                "..",
+                "..",
+                "..",
+                "..",
+                "..",
+                "docs",
+                "formatting-spec.md"));
 
     /// <summary>
     /// Every example of <paramref name="document"/>, in document order. Throws when a block
@@ -120,15 +117,14 @@ internal static class SpecExamples
             }
 
             var code
-                = string
-                    .Join(
-                        "\n",
-                        lines
-                            .GetRange(
-                                index + 1,
-                                end
-                                    - index
-                                    - 1));
+                = string.Join(
+                    "\n",
+                    lines
+                        .GetRange(
+                            index + 1,
+                            end
+                                - index
+                                - 1));
 
             var blocks
                 = kind == BeforeKind
@@ -181,8 +177,7 @@ internal static class SpecExamples
                 = end;
         }
 
-        foreach (var id in afters
-            .Keys)
+        foreach (var id in afters.Keys)
         {
             if (!befores
                 .ContainsKey(
@@ -263,10 +258,9 @@ internal static class SpecExamples
                 Lines(
                     code));
 
-        return string
-            .Join(
-                "\n",
-                lines);
+        return string.Join(
+            "\n",
+            lines);
     }
 
     // The document's lines, line endings dropped: the document is LF, and a CRLF checkout

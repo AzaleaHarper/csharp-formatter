@@ -23,8 +23,7 @@ partial class Widget
         = "";
 
     public partial int Count
-        => name
-            .Length;
+        => name.Length;
 
     public partial string Name
     {

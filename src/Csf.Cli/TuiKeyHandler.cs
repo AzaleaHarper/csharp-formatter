@@ -54,8 +54,7 @@ internal sealed class TuiKeyHandler
 
         // Dispatched on KeyChar first: on a Unix terminal .NET delivers punctuation such as
         // `?` as Key=None with the character, so ConsoleKey.Oem2 would lose the help toggle.
-        switch (keyInfo
-            .KeyChar)
+        switch (keyInfo.KeyChar)
         {
             case '?':
             {
@@ -118,8 +117,7 @@ internal sealed class TuiKeyHandler
         }
 
         // Arrows and Escape have no printable KeyChar.
-        switch (keyInfo
-            .Key)
+        switch (keyInfo.Key)
         {
             case ConsoleKey.DownArrow:
             {
@@ -165,8 +163,7 @@ internal sealed class TuiKeyHandler
         ConsoleKeyInfo? keyAfterEscape
             = null;
 
-        while (!cancellationToken
-            .IsCancellationRequested)
+        while (!cancellationToken.IsCancellationRequested)
         {
             var consoleKeyInfo
                 = await _keyReader
@@ -193,10 +190,8 @@ internal sealed class TuiKeyHandler
             {
                 keyAfterEscape
                     = new ConsoleKeyInfo(
-                        consoleKeyInfo
-                            .KeyChar,
-                        consoleKeyInfo
-                            .Key,
+                        consoleKeyInfo.KeyChar,
+                        consoleKeyInfo.Key,
                         shift: consoleKeyInfo
                             .Modifiers
                             .HasFlag(
@@ -214,8 +209,7 @@ internal sealed class TuiKeyHandler
             {
                 if (stringBuilder.Length > 0)
                 {
-                    stringBuilder
-                        .Length--;
+                    stringBuilder.Length--;
 
                     _tuiState
                         .SetAddModalInput(
@@ -228,15 +222,12 @@ internal sealed class TuiKeyHandler
                 continue;
             }
 
-            if (!char
-                .IsControl(
-                    consoleKeyInfo
-                        .KeyChar))
+            if (!char.IsControl(
+                consoleKeyInfo.KeyChar))
             {
                 stringBuilder
                     .Append(
-                        consoleKeyInfo
-                            .KeyChar);
+                        consoleKeyInfo.KeyChar);
 
                 _tuiState
                     .SetAddModalInput(
@@ -268,34 +259,30 @@ internal sealed class TuiKeyHandler
             = stringBuilder
                 .ToString();
 
-        if (string
-            .IsNullOrWhiteSpace(
-                typedRoot))
+        if (string.IsNullOrWhiteSpace(
+            typedRoot))
         {
             return true;
         }
 
         // The daemon takes absolute paths: a typed one is relative to where the TUI runs.
         var workspaceRoot
-            = Path
-                .GetFullPath(
-                    typedRoot);
+            = Path.GetFullPath(
+                typedRoot);
 
         var daemonResponse
             = await _daemonClient
                 .SendAsync(
-                    DaemonRequest
-                        .Control(
-                            DaemonOp.AddWorkspace,
-                            workspaceRoot),
+                    DaemonRequest.Control(
+                        DaemonOp.AddWorkspace,
+                        workspaceRoot),
                     cancellationToken);
 
         _tuiState
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"add-workspace {workspaceRoot}",
-                    Status: daemonResponse
-                        .Status,
+                    Status: daemonResponse.Status,
                     Summary: BuildAddSummary(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
@@ -311,24 +298,20 @@ internal sealed class TuiKeyHandler
             .HasFlag(
                 ConsoleModifiers.Alt)
             && keyInfo.KeyChar != '\0'
-            && !char
-                .IsControl(
-                    keyInfo
-                        .KeyChar);
+            && !char.IsControl(
+                keyInfo.KeyChar);
 
     private static string BuildAddSummary(
         DaemonResponse daemonResponse)
     {
         if (daemonResponse.Status == DaemonStatus.Errored)
         {
-            return daemonResponse
-                .Error
+            return daemonResponse.Error
                 ?? UnknownError;
         }
 
         var sessions
-            = daemonResponse
-                .Sessions;
+            = daemonResponse.Sessions;
 
         if (sessions is null
             || sessions.Length == 0)
@@ -336,8 +319,7 @@ internal sealed class TuiKeyHandler
             return "";
         }
 
-        return $"loadedAt={sessions[0]
-            .LoadedAt}";
+        return $"loadedAt={sessions[0].LoadedAt}";
     }
 
     private Task HandleRemoveAsync(
@@ -352,8 +334,7 @@ internal sealed class TuiKeyHandler
     {
         if (daemonResponse.Status == DaemonStatus.Errored)
         {
-            return daemonResponse
-                .Error
+            return daemonResponse.Error
                 ?? UnknownError;
         }
 
@@ -394,18 +375,16 @@ internal sealed class TuiKeyHandler
         var daemonResponse
             = await _daemonClient
                 .SendAsync(
-                    DaemonRequest
-                        .Control(
-                            op,
-                            workspaceRoot),
+                    DaemonRequest.Control(
+                        op,
+                        workspaceRoot),
                     cancellationToken);
 
         _tuiState
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"{op} {workspaceRoot}",
-                    Status: daemonResponse
-                        .Status,
+                    Status: daemonResponse.Status,
                     Summary: summarize(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));

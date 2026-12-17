@@ -26,9 +26,8 @@ internal sealed class TempGitRepository
     public TempGitRepository()
     {
         Root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-git-")
+            = Directory.CreateTempSubdirectory(
+                "csf-git-")
                 .FullName;
 
         Git(
@@ -50,10 +49,9 @@ internal sealed class TempGitRepository
             message);
 
     public void Dispose()
-        => Directory
-            .Delete(
-                Root,
-                recursive: true);
+        => Directory.Delete(
+            Root,
+            recursive: true);
 
     /// <summary>Runs git in the repository and returns its stdout; a failure throws.</summary>
     public string Git(
@@ -82,8 +80,7 @@ internal sealed class TempGitRepository
         foreach (var (name, value) in environment
             ?? new Dictionary<string, string>())
         {
-            startInfo
-                .Environment[name]
+            startInfo.Environment[name]
                 = value;
         }
 
@@ -98,9 +95,8 @@ internal sealed class TempGitRepository
         }
 
         using var process
-            = Process
-                .Start(
-                    startInfo)
+            = Process.Start(
+                startInfo)
                 ?? throw new InvalidOperationException(
                     "git did not start");
 
@@ -128,12 +124,9 @@ internal sealed class TempGitRepository
 
     public string Path(
         string relative)
-        => System
-            .IO
-            .Path
-            .Combine(
-                Root,
-                relative);
+        => System.IO.Path.Combine(
+            Root,
+            relative);
 
     public void Stage(
         string relative)
@@ -151,18 +144,13 @@ internal sealed class TempGitRepository
             = Path(
                 relative);
 
-        Directory
-            .CreateDirectory(
-                System
-                    .IO
-                    .Path
-                    .GetDirectoryName(
-                        path)!);
+        Directory.CreateDirectory(
+            System.IO.Path.GetDirectoryName(
+                path)!);
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        File.WriteAllText(
+            path,
+            text);
 
         return path;
     }

@@ -16,27 +16,25 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "1 =>",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "1 =>",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """2 =>""",
-                            StringComparison.Ordinal));
+                        """2 =>""",
+                        StringComparison.Ordinal));
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "2 =>",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "2 =>",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """3 =>""",
-                            StringComparison.Ordinal));
+                        """3 =>""",
+                        StringComparison.Ordinal));
     }
 
     [Fact]
@@ -45,11 +43,10 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
         const string source
             = """class C { int F(Color color) => color switch { Color.Red => 1, Color.Blue => 2, _ => 0 }; }""";
 
-        Assert
-            .Equal(
-                """class C { int F(Color color) => color switch { Color.Blue => 2, Color.Red => 1, _ => 0 }; }""",
-                Rewrite(
-                    source));
+        Assert.Equal(
+            """class C { int F(Color color) => color switch { Color.Blue => 2, Color.Red => 1, _ => 0 }; }""",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -64,27 +61,25 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "case 1",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "case 1",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """case 2""",
-                            StringComparison.Ordinal));
+                        """case 2""",
+                        StringComparison.Ordinal));
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "case 2",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "case 2",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """case 3""",
-                            StringComparison.Ordinal));
+                        """case 3""",
+                        StringComparison.Ordinal));
     }
 
     [Fact]
@@ -118,16 +113,15 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
                 source);
 
         // The active (#else) branch keeps its source order: 3 before 2, not sorted.
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "3 => 33",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "3 => 33",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            "2 => 22",
-                            StringComparison.Ordinal));
+                        "2 => 22",
+                        StringComparison.Ordinal));
     }
 
     [Theory]
@@ -135,11 +129,10 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
     [InlineData("""class C { int F(Pet p) => p switch { Zebra => 1, Animal => 2 }; }""")]
     public void Leaves_Bare_Name_Arms_In_Source_Order(
         string source)
-        => Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        => Assert.Equal(
+            source,
+            Rewrite(
+                source));
 
     [Fact]
     public void Leaves_Bare_Name_Cases_In_Source_Order()
@@ -147,11 +140,10 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
         const string source
             = """class C { int F(Shape s) { switch (s) { case Square: return 1; case Polygon: return 2; case Circle: return 3; } return 0; } }""";
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -166,16 +158,15 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "case 1",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "case 1",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """default""",
-                            StringComparison.Ordinal));
+                        """default""",
+                        StringComparison.Ordinal));
     }
 
     [Fact]
@@ -190,16 +181,15 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "< 10",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "< 10",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """5 =>""",
-                            StringComparison.Ordinal));
+                        """5 =>""",
+                        StringComparison.Ordinal));
     }
 
     [Fact]
@@ -214,25 +204,23 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "case 2",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "case 2",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """case 1""",
-                            StringComparison.Ordinal));
+                        """case 1""",
+                        StringComparison.Ordinal));
     }
 
     private static string Rewrite(
         string source)
         => new AlphabetizeSwitchCasesRewriter()
             .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
+                CSharpSyntaxTree.ParseText(
+                    source)
                     .GetRoot())
             .ToFullString();
 }

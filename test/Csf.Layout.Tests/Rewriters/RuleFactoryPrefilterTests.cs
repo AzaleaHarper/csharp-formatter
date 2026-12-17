@@ -42,10 +42,9 @@ public sealed class RuleFactoryPrefilterTests
             ruleFactory,
             "class C { int M(int x) { switch (x) { default: return 0; } } }");
 
-        Assert
-            .Equal(
-                1,
-                createCount);
+        Assert.Equal(
+            1,
+            createCount);
     }
 
     [Fact]
@@ -71,10 +70,9 @@ public sealed class RuleFactoryPrefilterTests
             ruleFactory,
             "class C { void M() { } }");
 
-        Assert
-            .Equal(
-                0,
-                createCount);
+        Assert.Equal(
+            0,
+            createCount);
     }
 
     [Fact]
@@ -99,10 +97,9 @@ public sealed class RuleFactoryPrefilterTests
             ruleFactory,
             "class C { }");
 
-        Assert
-            .Equal(
-                1,
-                createCount);
+        Assert.Equal(
+            1,
+            createCount);
     }
 
     private static void RunPipelineOver(
@@ -110,17 +107,15 @@ public sealed class RuleFactoryPrefilterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "RuleFactoryPrefilterTests",
-                    syntaxTrees: [
-                        syntaxTree
-                    ]);
+            = CSharpCompilation.Create(
+                assemblyName: "RuleFactoryPrefilterTests",
+                syntaxTrees: [
+                    syntaxTree
+                ]);
 
         var semanticModel
             = cSharpCompilation

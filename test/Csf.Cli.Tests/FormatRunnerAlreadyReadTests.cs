@@ -19,15 +19,13 @@ public sealed class FormatRunnerAlreadyReadTests
     public async Task The_Given_Read_Is_Formatted_Instead_Of_The_File()
     {
         var path
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-already-read-{Guid.NewGuid():N}.cs");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-already-read-{Guid.NewGuid():N}.cs");
 
-        await File
-            .WriteAllTextAsync(
-                path,
-                Unformatted);
+        await File.WriteAllTextAsync(
+            path,
+            Unformatted);
 
         try
         {
@@ -45,11 +43,9 @@ public sealed class FormatRunnerAlreadyReadTests
                         path: path,
                         useWorkspace: false);
 
-            Assert
-                .Equal(
-                    FormatStatus.NoChange,
-                    cleanGiven
-                        .Status);
+            Assert.Equal(
+                FormatStatus.NoChange,
+                cleanGiven.Status);
 
             var diskRead
                 = await formatRunner
@@ -58,17 +54,14 @@ public sealed class FormatRunnerAlreadyReadTests
                         path: path,
                         useWorkspace: false);
 
-            Assert
-                .Equal(
-                    FormatStatus.Changed,
-                    diskRead
-                        .Status);
+            Assert.Equal(
+                FormatStatus.Changed,
+                diskRead.Status);
         }
         finally
         {
-            File
-                .Delete(
-                    path);
+            File.Delete(
+                path);
         }
     }
 }

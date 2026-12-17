@@ -45,8 +45,7 @@ public sealed class RunScope
     }
 
     internal static RunScope? Active
-        => Current
-            .Value;
+        => Current.Value;
 
     // CSF_DEBUG_REFS=1 as the run began: the loader then names each reference that fails to
     // resolve (ProjectLoader.ReportUnresolvedReference).
@@ -75,11 +74,9 @@ public sealed class RunScope
     {
         RunScope scope
             = new(
-                Current
-                    .Value);
+                Current.Value);
 
-        Current
-            .Value
+        Current.Value
             = scope;
 
         PerfTimers.BeginRun();
@@ -92,8 +89,7 @@ public sealed class RunScope
     }
 
     public void Dispose()
-        => Current
-            .Value = _outer;
+        => Current.Value = _outer;
 
     /// <summary>
     /// Whether the run has not yet said the thing <paramref name="key"/> stands for, marking
@@ -110,11 +106,9 @@ public sealed class RunScope
 
     internal static bool SwitchIsOn(
         string name)
-        => string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        name),
-                "1",
-                StringComparison.Ordinal);
+        => string.Equals(
+            Environment.GetEnvironmentVariable(
+                name),
+            "1",
+            StringComparison.Ordinal);
 }

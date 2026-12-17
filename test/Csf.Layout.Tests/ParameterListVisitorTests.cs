@@ -23,11 +23,10 @@ public class ParameterListVisitorTests
     // A comment outside the default value does not keep it on its line.
     [Fact]
     public void A_Comment_Before_The_Type_Does_Not_Keep_A_Long_Default_On_Its_Line()
-        => Assert
-            .Equal(
-                "public class C\n{\n    public void Run(\n        [Required] /* every role */ CrewPositions roles\n            = CrewPositions.Quartermaster\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n",
-                Render(
-                    "public class C { public void Run([Required] /* every role */ CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
+        => Assert.Equal(
+            "public class C\n{\n    public void Run(\n        [Required] /* every role */ CrewPositions roles\n            = CrewPositions.Quartermaster\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n",
+            Render(
+                "public class C { public void Run([Required] /* every role */ CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 
     [Theory]
     [InlineData(
@@ -46,18 +45,16 @@ public class ParameterListVisitorTests
         string because,
         string source,
         string expected)
-        => Assert
-            .True(
-                expected == Render(source),
-                because);
+        => Assert.True(
+            expected == Render(source),
+            because);
 
     [Fact]
     public void A_Long_Default_Value_Chops_As_A_Declarations_Value_Does()
-        => Assert
-            .Equal(
-                "public class C\n{\n    public void Run(\n        CrewPositions roles\n            = CrewPositions.Quartermaster\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n",
-                Render(
-                    "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
+        => Assert.Equal(
+            "public class C\n{\n    public void Run(\n        CrewPositions roles\n            = CrewPositions.Quartermaster\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n",
+            Render(
+                "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 
     [Fact]
     public void An_Atom_Default_Stays_Beside_Its_Name_However_Long()
@@ -65,11 +62,10 @@ public class ParameterListVisitorTests
         // The name stays beside the type (her ruling 2026-12-14: names never wrap in parameter
         // lists) and an atom default stays beside the name: an atom has no part to break at
         // (spec § 3).
-        Assert
-            .Contains(
-                "    public void Measure(\n        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real)",
-                Render(
-                    "public class C { public void Measure(OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real) { } }"));
+        Assert.Contains(
+            "    public void Measure(\n        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real)",
+            Render(
+                "public class C { public void Measure(OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real) { } }"));
     }
 
     [Theory]
@@ -113,10 +109,9 @@ public class ParameterListVisitorTests
         string because,
         string source,
         string expected)
-        => Assert
-            .True(
-                expected == Render(source),
-                because);
+        => Assert.True(
+            expected == Render(source),
+            because);
 
     [Fact]
     public void Cancellation_Token_Last_Is_Preserved()
@@ -124,28 +119,25 @@ public class ParameterListVisitorTests
         var source
             = """public class C { public void Foo(int x, CancellationToken cancellationToken) { } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
     public void Comment_Before_The_Arrow_Is_Rendered_Once()
-        => Assert
-            .Equal(
-                "public class C\n{\n    public int Foo(\n        int x)\n        // note\n        => x;\n}\n",
-                Render(
-                    "public class C { public int Foo(int x) // note\n=> x; }"));
+        => Assert.Equal(
+            "public class C\n{\n    public int Foo(\n        int x)\n        // note\n        => x;\n}\n",
+            Render(
+                "public class C { public int Foo(int x) // note\n=> x; }"));
 
     [Fact]
     public void Comment_In_A_Record_Primary_Constructor_Stays_Above_Its_Parameter()
-        => Assert
-            .Equal(
-                "public record struct R(\n    // note\n    string A,\n    int B);\n",
-                Render(
-                    "public record struct R(\n\n    // note\n    string A,\n    int B);"));
+        => Assert.Equal(
+            "public record struct R(\n    // note\n    string A,\n    int B);\n",
+            Render(
+                "public record struct R(\n\n    // note\n    string A,\n    int B);"));
 
     [Theory]
     [InlineData(
@@ -175,11 +167,10 @@ public class ParameterListVisitorTests
     public void Comment_Stays_In_Place(
         string source,
         string expected)
-        => Assert
-            .Equal(
-                expected,
-                Render(
-                    source));
+        => Assert.Equal(
+            expected,
+            Render(
+                source));
 
     [Fact]
     public void Directive_In_Parameter_List_Is_Preserved_Verbatim()
@@ -195,20 +186,17 @@ public class ParameterListVisitorTests
             = Render(
                 source);
 
-        Assert
-            .Contains(
-                "#if DEV",
-                rendered);
+        Assert.Contains(
+            "#if DEV",
+            rendered);
 
-        Assert
-            .Contains(
-                "#endif",
-                rendered);
+        Assert.Contains(
+            "#endif",
+            rendered);
 
-        Assert
-            .Contains(
-                "int b",
-                rendered);
+        Assert.Contains(
+            "int b",
+            rendered);
     }
 
     [Fact]
@@ -217,20 +205,18 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo() { } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void Foo() { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void Foo() { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
     public void Line_Comment_After_Close_Paren_Puts_An_Empty_Body_On_Its_Own_Lines()
-        => Assert
-            .Equal(
-                "public class C\n{\n    public void Foo() // note\n    {\n    }\n}\n",
-                Render(
-                    "public class C { public void Foo() // note\n{ } }"));
+        => Assert.Equal(
+            "public class C\n{\n    public void Foo() // note\n    {\n    }\n}\n",
+            Render(
+                "public class C { public void Foo() // note\n{ } }"));
 
     [Fact]
     public void Multiple_Parameters_Each_On_Own_Line_Closing_Paren_With_Last()
@@ -238,11 +224,10 @@ public class ParameterListVisitorTests
         var source
             = """public class C { public int Add(int a, int b, int c) { } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int Add(\n        int a,\n        int b,\n        int c) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int Add(\n        int a,\n        int b,\n        int c) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -254,11 +239,10 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo([In] int x) { } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void Foo(\n        [In] int x) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        [In] int x) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -267,11 +251,10 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo(int x = 5) { } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void Foo(\n        int x = 5) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        int x = 5) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -280,11 +263,10 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo(out int x) { } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void Foo(\n        out int x) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        out int x) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -293,18 +275,16 @@ public class ParameterListVisitorTests
         var source
             = "public class C { public void Foo(int x) { } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void Foo(\n        int x) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void Foo(\n        int x) { }\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

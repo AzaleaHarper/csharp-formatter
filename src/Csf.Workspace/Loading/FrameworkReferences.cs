@@ -92,8 +92,7 @@ public static class FrameworkReferences
         string? netStandardPackageFolder = null)
     {
         var version
-            = targetFramework
-                .NetVersion;
+            = targetFramework.NetVersion;
 
         if (version is null)
         {
@@ -112,25 +111,21 @@ public static class FrameworkReferences
         foreach (var dotnetRoot in DotnetRoots())
         {
             var refPackRoot
-                = Path
-                    .Combine(
-                        dotnetRoot,
-                        "packs",
-                        refPackName);
+                = Path.Combine(
+                    dotnetRoot,
+                    "packs",
+                    refPackName);
 
-            if (!Directory
-                .Exists(
-                    refPackRoot))
+            if (!Directory.Exists(
+                refPackRoot))
             {
                 continue;
             }
 
             var refDirectory
                 = NewestRefDirectory(
-                    version
-                        .Major,
-                    targetFramework
-                        .BaseMoniker,
+                    version.Major,
+                    targetFramework.BaseMoniker,
                     refPackRoot);
 
             if (refDirectory is null)
@@ -160,8 +155,7 @@ public static class FrameworkReferences
         out bool usedHostFallback)
     {
         if (frameworkReferenceName != DefaultRefPackName
-            || targetFramework
-                .NetStandardVersion is not { } netStandardVersion)
+            || targetFramework.NetStandardVersion is not { } netStandardVersion)
         {
             return HostFallbackSayingOnce(
                 frameworkReferenceName,
@@ -208,14 +202,11 @@ public static class FrameworkReferences
     {
         if (references.Count == 0
             && frameworkReferenceName == DefaultRefPackName
-            && RunScope
-                .NotYetSaid(
-                    NoBclSaidKey))
+            && RunScope.NotYetSaid(
+                NoBclSaidKey))
         {
-            Console
-                .Error
-                .WriteLine(
-                    $"csf: no .NET reference assemblies were found for {targetFramework.BaseMoniker} under any dotnet root (set DOTNET_ROOT, or put dotnet on PATH): the project's types do not bind, and the type-aware rules stay off");
+            Console.Error.WriteLine(
+                $"csf: no .NET reference assemblies were found for {targetFramework.BaseMoniker} under any dotnet root (set DOTNET_ROOT, or put dotnet on PATH): the project's types do not bind, and the type-aware rules stay off");
         }
 
         return references;
@@ -268,9 +259,7 @@ public static class FrameworkReferences
             = $"{DefaultRefPackName}{RefPackSuffix}";
 
         var runningMajor
-            = Environment
-                .Version
-                .Major;
+            = Environment.Version.Major;
 
         string? newestAnywhere
             = null;
@@ -278,15 +267,13 @@ public static class FrameworkReferences
         foreach (var dotnetRoot in DotnetRoots())
         {
             var refPackRoot
-                = Path
-                    .Combine(
-                        dotnetRoot,
-                        "packs",
-                        refPackName);
+                = Path.Combine(
+                    dotnetRoot,
+                    "packs",
+                    refPackName);
 
-            if (!Directory
-                .Exists(
-                    refPackRoot))
+            if (!Directory.Exists(
+                refPackRoot))
             {
                 continue;
             }
@@ -309,27 +296,22 @@ public static class FrameworkReferences
 
     private static string? NewestRefDirectoryOfAnyMajor(
         string refPackRoot)
-        => Directory
-            .EnumerateDirectories(
-                refPackRoot)
+        => Directory.EnumerateDirectories(
+            refPackRoot)
             .Select(
                 directory => (
                     Version: ParsedVersion(
                         directory),
                     Directory: directory))
             .Where(
-                candidate => candidate
-                    .Version is not null)
+                candidate => candidate.Version is not null)
             .OrderByDescending(
-                candidate => candidate
-                    .Version)
+                candidate => candidate.Version)
             .Select(
-                candidate => Path
-                    .Combine(
-                        candidate
-                            .Directory,
-                        "ref",
-                        $"net{candidate.Version!.Major}.0"))
+                candidate => Path.Combine(
+                    candidate.Directory,
+                    "ref",
+                    $"net{candidate.Version!.Major}.0"))
             .FirstOrDefault(
                 ContainsRefDlls);
 
@@ -338,10 +320,9 @@ public static class FrameworkReferences
     // order flipped a semantic rewriter's output from one run to the next.
     private static List<string> SortedDlls(
         string refDirectory)
-        => Directory
-            .EnumerateFiles(
-                refDirectory,
-                "*.dll")
+        => Directory.EnumerateFiles(
+            refDirectory,
+            "*.dll")
             .OrderBy(
                 path => path,
                 StringComparer.Ordinal)
@@ -349,9 +330,8 @@ public static class FrameworkReferences
 
     private static List<string> TrustedPlatformAssemblies()
     {
-        if (AppContext
-                .GetData(
-                    "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
+        if (AppContext.GetData(
+                "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
         {
             return [];
         }
@@ -365,9 +345,8 @@ public static class FrameworkReferences
                     .EndsWith(
                         ".dll",
                         StringComparison.OrdinalIgnoreCase)
-                    && File
-                        .Exists(
-                            path))
+                    && File.Exists(
+                        path))
             .ToList();
     }
 
@@ -402,25 +381,21 @@ public static class FrameworkReferences
         foreach (var dotnetRoot in DotnetRoots())
         {
             var refPackRoot
-                = Path
-                    .Combine(
-                        dotnetRoot,
-                        "packs",
-                        NetStandardRefPackName);
+                = Path.Combine(
+                    dotnetRoot,
+                    "packs",
+                    NetStandardRefPackName);
 
-            if (!Directory
-                .Exists(
-                    refPackRoot))
+            if (!Directory.Exists(
+                refPackRoot))
             {
                 continue;
             }
 
             var refDirectory
                 = NewestRefDirectory(
-                    netStandardVersion
-                        .Major,
-                    targetFramework
-                        .BaseMoniker,
+                    netStandardVersion.Major,
+                    targetFramework.BaseMoniker,
                     refPackRoot);
 
             if (refDirectory is not null)
@@ -441,9 +416,8 @@ public static class FrameworkReferences
         int major,
         string moniker,
         string refPackRoot)
-        => Directory
-            .EnumerateDirectories(
-                refPackRoot)
+        => Directory.EnumerateDirectories(
+            refPackRoot)
             .Where(
                 directory => MatchesMajor(
                     major,
@@ -455,11 +429,10 @@ public static class FrameworkReferences
                         0,
                         0))
             .Select(
-                directory => Path
-                    .Combine(
-                        directory,
-                        "ref",
-                        moniker))
+                directory => Path.Combine(
+                    directory,
+                    "ref",
+                    moniker))
             .FirstOrDefault(
                 ContainsRefDlls);
 
@@ -474,14 +447,12 @@ public static class FrameworkReferences
         string versionDirectory)
     {
         var name
-            = Path
-                .GetFileName(
-                    versionDirectory);
+            = Path.GetFileName(
+                versionDirectory);
 
-        return Version
-            .TryParse(
-                name,
-                out var version)
+        return Version.TryParse(
+            name,
+            out var version)
             ? version
             : null;
     }
@@ -490,12 +461,11 @@ public static class FrameworkReferences
         string netStandardPackageFolder)
     {
         var refDirectory
-            = Path
-                .Combine(
-                    netStandardPackageFolder,
-                    "build",
-                    "netstandard2.0",
-                    "ref");
+            = Path.Combine(
+                netStandardPackageFolder,
+                "build",
+                "netstandard2.0",
+                "ref");
 
         return ContainsRefDlls(
             refDirectory)
@@ -508,13 +478,11 @@ public static class FrameworkReferences
     // than the host's complete BCL.
     private static bool ContainsRefDlls(
         string directory)
-        => Directory
-            .Exists(
-                directory)
-            && Directory
-                .EnumerateFiles(
-                    directory,
-                    "*.dll")
+        => Directory.Exists(
+            directory)
+            && Directory.EnumerateFiles(
+                directory,
+                "*.dll")
                 .Any();
 
     /// <summary>
@@ -531,8 +499,7 @@ public static class FrameworkReferences
             = new(
                 StringComparer.OrdinalIgnoreCase);
 
-        if (targetFramework
-                .NetVersion is null)
+        if (targetFramework.NetVersion is null)
         {
             return bySimpleName;
         }
@@ -545,9 +512,8 @@ public static class FrameworkReferences
             {
                 bySimpleName
                     .TryAdd(
-                        Path
-                            .GetFileNameWithoutExtension(
-                                refAssembly),
+                        Path.GetFileNameWithoutExtension(
+                            refAssembly),
                         refAssembly);
             }
         }

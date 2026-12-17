@@ -24,9 +24,8 @@ public sealed class RedundantBaseQualifierRewriter
     public RedundantBaseQualifierRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -92,11 +91,9 @@ public sealed class RedundantBaseQualifierRewriter
             return false;
         }
 
-        return SymbolEqualityComparer
-            .Default
-            .Equals(
-                unqualifiedSymbol,
-                baseMember);
+        return SymbolEqualityComparer.Default.Equals(
+            unqualifiedSymbol,
+            baseMember);
     }
 
     // The speculative bind compares symbols at compile time, but `base.M()` is a non-virtual
@@ -108,14 +105,10 @@ public sealed class RedundantBaseQualifierRewriter
         ISymbol member)
     {
         var isOverridable
-            = member
-                .IsVirtual
-                || member
-                    .IsAbstract
-                || member
-                    .IsOverride
-                    && !member
-                        .IsSealed;
+            = member.IsVirtual
+                || member.IsAbstract
+                || member.IsOverride
+                    && !member.IsSealed;
 
         if (!isOverridable)
         {
@@ -131,10 +124,8 @@ public sealed class RedundantBaseQualifierRewriter
     private static bool CannotBeDerivedFrom(
         INamedTypeSymbol? type)
         => type is not null
-            && (type
-                .IsSealed
-                || type
-                    .IsValueType);
+            && (type.IsSealed
+                || type.IsValueType);
 
     // Inside a lambda or local function the enclosing symbol is a method, not the type.
     private INamedTypeSymbol? ContainingTypeOf(
@@ -143,12 +134,10 @@ public sealed class RedundantBaseQualifierRewriter
         var enclosingSymbol
             = _model
                 .GetEnclosingSymbol(
-                    call
-                        .SpanStart);
+                    call.SpanStart);
 
         return enclosingSymbol as INamedTypeSymbol
-            ?? enclosingSymbol
-                ?.ContainingType;
+            ?? enclosingSymbol?.ContainingType;
     }
 
     // A call speculates the whole invocation with `base.` stripped: a bare method group is not
@@ -161,14 +150,12 @@ public sealed class RedundantBaseQualifierRewriter
             = BareNameOf(
                 node);
 
-        if (node
-            .Parent is InvocationExpressionSyntax invocation
+        if (node.Parent is InvocationExpressionSyntax invocation
             && invocation.Expression == node)
         {
             return _model
                 .GetSpeculativeSymbolInfo(
-                    invocation
-                        .SpanStart,
+                    invocation.SpanStart,
                     invocation
                         .WithExpression(
                             simpleNameSyntax),
@@ -178,8 +165,7 @@ public sealed class RedundantBaseQualifierRewriter
 
         return _model
             .GetSpeculativeSymbolInfo(
-                node
-                    .SpanStart,
+                node.SpanStart,
                 simpleNameSyntax,
                 SpeculativeBindingOption.BindAsExpression)
             .Symbol;
@@ -188,16 +174,14 @@ public sealed class RedundantBaseQualifierRewriter
     private static SimpleNameSyntax BareNameOf(
         MemberAccessExpressionSyntax node)
     {
-        if (node
-                .Name is GenericNameSyntax genericName)
+        if (node.Name is GenericNameSyntax genericName)
         {
             return genericName;
         }
 
-        return SyntaxFactory
-            .IdentifierName(
-                node
-                    .Name
-                    .Identifier);
+        return SyntaxFactory.IdentifierName(
+            node
+                .Name
+                .Identifier);
     }
 }

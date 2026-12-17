@@ -11,21 +11,17 @@ internal static class RestoreErrorFixture
         string rootDirectory)
     {
         var emptyFeed
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            rootDirectory,
-                            "empty-feed"))
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    rootDirectory,
+                    "empty-feed"))
                 .FullName;
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        rootDirectory,
-                        "NuGet.config"),
-                $"""
+        File.WriteAllText(
+            Path.Combine(
+                rootDirectory,
+                "NuGet.config"),
+            $"""
                 <?xml version="1.0" encoding="utf-8"?>
                 <configuration>
                   <packageSources>
@@ -36,37 +32,31 @@ internal static class RestoreErrorFixture
                 """);
 
         var appDirectory
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            rootDirectory,
-                            "App"))
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    rootDirectory,
+                    "App"))
                 .FullName;
 
         var projectPath
-            = Path
-                .Combine(
-                    appDirectory,
-                    "App.csproj");
+            = Path.Combine(
+                appDirectory,
+                "App.csproj");
 
-        File
-            .WriteAllText(
-                projectPath,
-                """
+        File.WriteAllText(
+            projectPath,
+            """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                   <ItemGroup><PackageReference Include="No.Such.Package.Csf" Version="1.0.0" /></ItemGroup>
                 </Project>
                 """);
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        appDirectory,
-                        "Program.cs"),
-                "class Program { static void Main() { } }");
+        File.WriteAllText(
+            Path.Combine(
+                appDirectory,
+                "Program.cs"),
+            "class Program { static void Main() { } }");
 
         return projectPath;
     }

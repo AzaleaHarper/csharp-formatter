@@ -24,11 +24,10 @@ public class EventVisitorTests
         var source
             = """public class C { protected internal event System.EventHandler Click { add { } remove { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    internal protected event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    internal protected event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -37,11 +36,10 @@ public class EventVisitorTests
         var source
             = """public class C { [Test] public event System.EventHandler Click { add { } remove { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    [Test]\n    public event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    [Test]\n    public event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -50,11 +48,10 @@ public class EventVisitorTests
         var source
             = """public class C { public event System.EventHandler Click { add { } remove { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public event System.EventHandler Click\n    {\n        add\n        {\n        }\n        remove\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -65,18 +62,16 @@ public class EventVisitorTests
         var source
             = """public class C { public event System.EventHandler Click { add { _ = value; } remove { } } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public event System.EventHandler Click\n    {\n        add\n        {\n            _\n                = value;\n        }\n        remove\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public event System.EventHandler Click\n    {\n        add\n        {\n            _\n                = value;\n        }\n        remove\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

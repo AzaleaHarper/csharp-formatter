@@ -30,14 +30,12 @@ internal static class CsfProcess
                 environment,
                 command);
 
-        startInfo
-            .RedirectStandardInput
+        startInfo.RedirectStandardInput
             = standardInput is not null;
 
         using var process
-            = Process
-                .Start(
-                    startInfo)
+            = Process.Start(
+                startInfo)
                 ?? throw new InvalidOperationException(
                     "csf did not start");
 
@@ -65,29 +63,24 @@ internal static class CsfProcess
 
         using CancellationTokenSource timeout
             = new(
-                TimeSpan
-                    .FromMinutes(
-                        2));
+                TimeSpan.FromMinutes(
+                    2));
 
         try
         {
             await process
                 .WaitForExitAsync(
-                    timeout
-                        .Token);
+                    timeout.Token);
 
-            await Task
-                .WhenAll(
-                    standardOutput,
-                    standardError)
+            await Task.WhenAll(
+                standardOutput,
+                standardError)
                 .WaitAsync(
-                    timeout
-                        .Token);
+                    timeout.Token);
         }
         catch (OperationCanceledException)
         {
-            if (!process
-                .HasExited)
+            if (!process.HasExited)
             {
                 process
                     .Kill(
@@ -99,8 +92,7 @@ internal static class CsfProcess
         }
 
         return new CsfRun(
-            process
-                .ExitCode,
+            process.ExitCode,
             (await standardError)
                 .Replace(
                     folder,
@@ -155,8 +147,7 @@ internal static class CsfProcess
                     argument);
         }
 
-        startInfo
-            .Environment["XDG_RUNTIME_DIR"]
+        startInfo.Environment["XDG_RUNTIME_DIR"]
             = runtimeDirectory;
 
         startInfo
@@ -167,8 +158,7 @@ internal static class CsfProcess
         foreach (var (name, value) in environment
             ?? new Dictionary<string, string>())
         {
-            startInfo
-                .Environment[name]
+            startInfo.Environment[name]
                 = value;
         }
 

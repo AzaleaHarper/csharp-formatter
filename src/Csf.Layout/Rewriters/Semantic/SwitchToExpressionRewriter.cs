@@ -26,9 +26,8 @@ public sealed class SwitchToExpressionRewriter
     public SwitchToExpressionRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -69,8 +68,7 @@ public sealed class SwitchToExpressionRewriter
         List<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms
             = [];
 
-        foreach (SwitchSectionSyntax section in switchStatement
-            .Sections)
+        foreach (SwitchSectionSyntax section in switchStatement.Sections)
         {
             if (ReturnedExpression(
                     section) is not ExpressionSyntax expression)
@@ -117,8 +115,7 @@ public sealed class SwitchToExpressionRewriter
 
     private static StatementSyntax? SoleStatement(
         SwitchSectionSyntax section)
-        => section
-            .Statements is [
+        => section.Statements is [
             StatementSyntax statement
         ]
             ? statement
@@ -139,8 +136,7 @@ public sealed class SwitchToExpressionRewriter
         ExpressionSyntax? expressionSyntax
             = null;
 
-        foreach (SwitchSectionSyntax section in switchStatement
-            .Sections)
+        foreach (SwitchSectionSyntax section in switchStatement.Sections)
         {
             if (AssignedValue(
                     section) is not AssignmentExpressionSyntax assignment)
@@ -151,13 +147,11 @@ public sealed class SwitchToExpressionRewriter
             if (expressionSyntax is null)
             {
                 expressionSyntax
-                    = assignment
-                        .Left;
+                    = assignment.Left;
             }
             else if (!SameLvalue(
                 expressionSyntax,
-                assignment
-                    .Left))
+                assignment.Left))
             {
                 return null;
             }
@@ -166,8 +160,7 @@ public sealed class SwitchToExpressionRewriter
                 .Add(
                     (
                         section,
-                        assignment
-                            .Right));
+                        assignment.Right));
         }
 
         if (expressionSyntax is null)
@@ -218,8 +211,7 @@ public sealed class SwitchToExpressionRewriter
         => switchStatement
             .Sections
             .SelectMany(
-                section => section
-                    .Statements)
+                section => section.Statements)
             .SelectMany(
                 statement => statement
                     .DescendantNodesAndSelf())
@@ -254,8 +246,7 @@ public sealed class SwitchToExpressionRewriter
         => switchStatement
             .Sections
             .SelectMany(
-                section => section
-                    .Labels)
+                section => section.Labels)
             .Any(
                 label => label is DefaultSwitchLabelSyntax);
 
@@ -266,8 +257,7 @@ public sealed class SwitchToExpressionRewriter
     {
         if (_model
                 .GetTypeInfo(
-                    switchStatement
-                        .Expression)
+                    switchStatement.Expression)
                 .Type is not INamedTypeSymbol
             {
                 TypeKind: TypeKind.Enum
@@ -292,8 +282,7 @@ public sealed class SwitchToExpressionRewriter
         {
             if (_model
                     .GetSymbolInfo(
-                        label
-                            .Value)
+                        label.Value)
                     .Symbol is IFieldSymbol field)
             {
                 coveredMembers
@@ -312,16 +301,14 @@ public sealed class SwitchToExpressionRewriter
         => switchStatement
             .Sections
             .SelectMany(
-                section => section
-                    .Labels)
+                section => section.Labels)
             .OfType<CaseSwitchLabelSyntax>();
 
     private static AssignmentExpressionSyntax? AssignedValue(
         SwitchSectionSyntax section)
     {
         // A C# 15 `break label;` may leave an enclosing loop, and no arm can carry the label.
-        if (section
-                .Statements is not [
+        if (section.Statements is not [
                 ExpressionStatementSyntax expressionStatement,
                 BreakStatementSyntax
                 {
@@ -332,8 +319,7 @@ public sealed class SwitchToExpressionRewriter
             return null;
         }
 
-        if (expressionStatement
-                .Expression is not AssignmentExpressionSyntax
+        if (expressionStatement.Expression is not AssignmentExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.SimpleAssignmentExpression,
             } assignment)
@@ -347,12 +333,11 @@ public sealed class SwitchToExpressionRewriter
     private static bool SameLvalue(
         ExpressionSyntax first,
         ExpressionSyntax second)
-        => SyntaxFactory
-            .AreEquivalent(
-                first
-                    .WithoutTrivia(),
-                second
-                    .WithoutTrivia());
+        => SyntaxFactory.AreEquivalent(
+            first
+                .WithoutTrivia(),
+            second
+                .WithoutTrivia());
 
     private static SwitchExpressionSyntax BuildSwitchExpression(
         IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms,
@@ -362,10 +347,8 @@ public sealed class SwitchToExpressionRewriter
             = arms
                 .Select(
                     arm => BuildArm(
-                        arm
-                            .Section,
-                        arm
-                            .Value));
+                        arm.Section,
+                        arm.Value));
 
         return SwitchExpression(
             switchStatement
@@ -380,8 +363,7 @@ public sealed class SwitchToExpressionRewriter
         ExpressionSyntax value)
     {
         var switchLabelSyntax
-            = section
-                .Labels[0];
+            = section.Labels[0];
 
         return SwitchExpressionArm(
             PatternFor(
@@ -399,8 +381,7 @@ public sealed class SwitchToExpressionRewriter
         SwitchLabelSyntax label)
         => label switch
         {
-            CasePatternSwitchLabelSyntax patternLabel => patternLabel
-                .Pattern,
+            CasePatternSwitchLabelSyntax patternLabel => patternLabel.Pattern,
             CaseSwitchLabelSyntax constantLabel => ConstantPattern(
                 constantLabel
                     .Value

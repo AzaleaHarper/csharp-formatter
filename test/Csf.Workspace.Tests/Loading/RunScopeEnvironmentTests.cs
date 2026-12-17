@@ -19,39 +19,33 @@ public sealed class RunScopeEnvironmentTests
     {
         using (RunScope.Begin())
         {
-            Assert
-                .Equal(
-                    0,
-                    MSBuildEvaluator.ProcessCount);
+            Assert.Equal(
+                0,
+                MSBuildEvaluator.ProcessCount);
 
             // A project that is not there is still one process the evaluator set out to start,
             // and it counts that one, as EvaluationResult.ProcessesStarted does.
-            MSBuildEvaluator
-                .Evaluate(
-                    Path
-                        .Combine(
-                            Path.GetTempPath(),
-                            "csf-run-scope-tests",
-                            "Missing",
-                            "Missing.csproj"));
+            MSBuildEvaluator.Evaluate(
+                Path.Combine(
+                    Path.GetTempPath(),
+                    "csf-run-scope-tests",
+                    "Missing",
+                    "Missing.csproj"));
 
-            Assert
-                .Equal(
-                    1,
-                    MSBuildEvaluator.ProcessCount);
+            Assert.Equal(
+                1,
+                MSBuildEvaluator.ProcessCount);
         }
 
         using (RunScope.Begin())
         {
-            Assert
-                .Equal(
-                    0,
-                    MSBuildEvaluator.ProcessCount);
+            Assert.Equal(
+                0,
+                MSBuildEvaluator.ProcessCount);
 
-            Assert
-                .Equal(
-                    0,
-                    MSBuildEvaluator.BatchedEvaluationCount);
+            Assert.Equal(
+                0,
+                MSBuildEvaluator.BatchedEvaluationCount);
         }
     }
 
@@ -59,53 +53,41 @@ public sealed class RunScopeEnvironmentTests
     public void A_New_Run_Reports_Its_Own_Phase_Time_Not_The_Last_Runs()
     {
         var phaseTimings
-            = Environment
-                .GetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS");
+            = Environment.GetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS");
 
         try
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS",
-                    "1");
+            Environment.SetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS",
+                "1");
 
             using (RunScope.Begin())
             {
-                WorkspacePhaseTimers
-                    .Add(
-                        WorkspacePhase.MsBuildEval,
-                        System
-                            .Diagnostics
-                            .Stopwatch
-                            .GetTimestamp()
-                            - System
-                                .Diagnostics
-                                .Stopwatch
-                                .Frequency);
+                WorkspacePhaseTimers.Add(
+                    WorkspacePhase.MsBuildEval,
+                    System.Diagnostics.Stopwatch.GetTimestamp()
+                        - System.Diagnostics.Stopwatch.Frequency);
 
-                Assert
-                    .Contains(
-                        "msbuildEval=1.0",
-                        PhaseReport(),
-                        StringComparison.Ordinal);
+                Assert.Contains(
+                    "msbuildEval=1.0",
+                    PhaseReport(),
+                    StringComparison.Ordinal);
             }
 
             using (RunScope.Begin())
             {
-                Assert
-                    .Contains(
-                        "msbuildEval=0.0",
-                        PhaseReport(),
-                        StringComparison.Ordinal);
+                Assert.Contains(
+                    "msbuildEval=0.0",
+                    PhaseReport(),
+                    StringComparison.Ordinal);
             }
         }
         finally
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS",
-                    phaseTimings);
+            Environment.SetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS",
+                phaseTimings);
 
             using (RunScope.Begin())
             {
@@ -119,9 +101,8 @@ public sealed class RunScopeEnvironmentTests
         StringWriter stringWriter
             = new();
 
-        WorkspacePhaseTimers
-            .Report(
-                stringWriter);
+        WorkspacePhaseTimers.Report(
+            stringWriter);
 
         return stringWriter
             .ToString();
@@ -132,34 +113,26 @@ public sealed class RunScopeEnvironmentTests
     {
         using (RunScope.Begin())
         {
-            Assert
-                .True(
-                    RunScope
-                        .NotYetSaid(
-                            "a warning"));
+            Assert.True(
+                RunScope.NotYetSaid(
+                    "a warning"));
 
-            Assert
-                .False(
-                    RunScope
-                        .NotYetSaid(
-                            "a warning"),
-                    "a run said the same thing twice");
+            Assert.False(
+                RunScope.NotYetSaid(
+                    "a warning"),
+                "a run said the same thing twice");
 
-            Assert
-                .True(
-                    RunScope
-                        .NotYetSaid(
-                            "another warning"));
+            Assert.True(
+                RunScope.NotYetSaid(
+                    "another warning"));
         }
 
         using (RunScope.Begin())
         {
-            Assert
-                .True(
-                    RunScope
-                        .NotYetSaid(
-                            "a warning"),
-                    "a new run was kept from saying what the run before it said");
+            Assert.True(
+                RunScope.NotYetSaid(
+                    "a warning"),
+                "a new run was kept from saying what the run before it said");
         }
     }
 
@@ -169,99 +142,82 @@ public sealed class RunScopeEnvironmentTests
         using var first
             = RunScope.Begin();
 
-        Assert
-            .False(
-                first
-                    .DotnetExecutable
-                    .IsValueCreated);
+        Assert.False(
+            first
+                .DotnetExecutable
+                .IsValueCreated);
 
         var executable
             = DotnetInstallation.Executable;
 
-        Assert
-            .True(
-                first
-                    .DotnetExecutable
-                    .IsValueCreated);
+        Assert.True(
+            first
+                .DotnetExecutable
+                .IsValueCreated);
 
-        Assert
-            .Same(
-                executable,
-                DotnetInstallation.Executable);
+        Assert.Same(
+            executable,
+            DotnetInstallation.Executable);
 
         using var second
             = RunScope.Begin();
 
-        Assert
-            .False(
-                second
-                    .DotnetExecutable
-                    .IsValueCreated,
-                "a new run reused the dotnet of the run before it");
+        Assert.False(
+            second
+                .DotnetExecutable
+                .IsValueCreated,
+            "a new run reused the dotnet of the run before it");
     }
 
     [Fact]
     public void Outside_A_Run_Everything_Is_Said()
     {
-        Assert
-            .Null(
-                RunScope.Active);
+        Assert.Null(
+            RunScope.Active);
 
-        Assert
-            .True(
-                RunScope
-                    .NotYetSaid(
-                        "a warning"));
+        Assert.True(
+            RunScope.NotYetSaid(
+                "a warning"));
 
-        Assert
-            .True(
-                RunScope
-                    .NotYetSaid(
-                        "a warning"));
+        Assert.True(
+            RunScope.NotYetSaid(
+                "a warning"));
     }
 
     [Fact]
     public void The_Debug_References_Switch_Is_Read_When_A_Run_Begins()
     {
         var debugReferences
-            = Environment
-                .GetEnvironmentVariable(
-                    "CSF_DEBUG_REFS");
+            = Environment.GetEnvironmentVariable(
+                "CSF_DEBUG_REFS");
 
         try
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_DEBUG_REFS",
-                    "1");
+            Environment.SetEnvironmentVariable(
+                "CSF_DEBUG_REFS",
+                "1");
 
             using (var first = RunScope.Begin())
             {
-                Assert
-                    .True(
-                        first
-                            .DebugReferences);
+                Assert.True(
+                    first.DebugReferences);
             }
 
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_DEBUG_REFS",
-                    null);
+            Environment.SetEnvironmentVariable(
+                "CSF_DEBUG_REFS",
+                null);
 
             using (var second = RunScope.Begin())
             {
-                Assert
-                    .False(
-                        second
-                            .DebugReferences);
+                Assert.False(
+                    second.DebugReferences);
             }
         }
         finally
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_DEBUG_REFS",
-                    debugReferences);
+            Environment.SetEnvironmentVariable(
+                "CSF_DEBUG_REFS",
+                debugReferences);
         }
     }
 
@@ -269,70 +225,58 @@ public sealed class RunScopeEnvironmentTests
     public void The_Timing_Switches_Are_Read_When_A_Run_Begins()
     {
         var phaseTimings
-            = Environment
-                .GetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS");
+            = Environment.GetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS");
 
         var fineTimings
-            = Environment
-                .GetEnvironmentVariable(
-                    "CSF_FINE_TIMINGS");
+            = Environment.GetEnvironmentVariable(
+                "CSF_FINE_TIMINGS");
 
         try
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS",
-                    "1");
+            Environment.SetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS",
+                "1");
 
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_FINE_TIMINGS",
-                    "1");
+            Environment.SetEnvironmentVariable(
+                "CSF_FINE_TIMINGS",
+                "1");
 
             using (RunScope.Begin())
             {
-                Assert
-                    .True(
-                        WorkspacePhaseTimers.Enabled);
+                Assert.True(
+                    WorkspacePhaseTimers.Enabled);
 
-                Assert
-                    .True(
-                        PerfTimers.Enabled);
+                Assert.True(
+                    PerfTimers.Enabled);
             }
 
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS",
-                    null);
+            Environment.SetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS",
+                null);
 
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_FINE_TIMINGS",
-                    null);
+            Environment.SetEnvironmentVariable(
+                "CSF_FINE_TIMINGS",
+                null);
 
             using (RunScope.Begin())
             {
-                Assert
-                    .False(
-                        WorkspacePhaseTimers.Enabled);
+                Assert.False(
+                    WorkspacePhaseTimers.Enabled);
 
-                Assert
-                    .False(
-                        PerfTimers.Enabled);
+                Assert.False(
+                    PerfTimers.Enabled);
             }
         }
         finally
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_PHASE_TIMINGS",
-                    phaseTimings);
+            Environment.SetEnvironmentVariable(
+                "CSF_PHASE_TIMINGS",
+                phaseTimings);
 
-            Environment
-                .SetEnvironmentVariable(
-                    "CSF_FINE_TIMINGS",
-                    fineTimings);
+            Environment.SetEnvironmentVariable(
+                "CSF_FINE_TIMINGS",
+                fineTimings);
 
             using (RunScope.Begin())
             {

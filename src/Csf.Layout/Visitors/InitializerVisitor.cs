@@ -37,15 +37,11 @@ internal static class InitializerVisitor
             [
                 new DocText(
                     " {"),
-                CommentVisitor
-                    .TrailingCommentsBeforeCloser(
-                        initializer
-                            .OpenBraceToken),
+                CommentVisitor.TrailingCommentsBeforeCloser(
+                    initializer.OpenBraceToken),
                 new DocText(
-                    CommentVisitor
-                        .HasSameLineTrailingLineComment(
-                            initializer
-                                .OpenBraceToken)
+                    CommentVisitor.HasSameLineTrailingLineComment(
+                        initializer.OpenBraceToken)
                         ? "}"
                         : " }")
             ]);
@@ -63,10 +59,8 @@ internal static class InitializerVisitor
                 DocLine.Hard,
                 new DocText(
                     "{"),
-                CommentVisitor
-                    .SameLineTrailingComments(
-                        initializer
-                            .OpenBraceToken),
+                CommentVisitor.SameLineTrailingComments(
+                    initializer.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildInnerBody(
@@ -86,15 +80,12 @@ internal static class InitializerVisitor
     {
         var docConcat
             = BuildElementList(
-                initializer
-                    .Expressions,
+                initializer.Expressions,
                 hasTrailingComma);
 
         var doc
-            = CommentVisitor
-                .BuildLeading(
-                    initializer
-                        .CloseBraceToken);
+            = CommentVisitor.BuildLeading(
+                initializer.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -132,15 +123,13 @@ internal static class InitializerVisitor
 
             docList
                 .Add(
-                    CommentVisitor
-                        .BuildLeading(
-                            expressions[index]));
+                    CommentVisitor.BuildLeading(
+                        expressions[index]));
 
             docList
                 .Add(
-                    ExpressionVisitor
-                        .Build(
-                            expressions[index]));
+                    ExpressionVisitor.Build(
+                        expressions[index]));
 
             if (!isLast
                 || hasTrailingComma)
@@ -173,19 +162,16 @@ internal static class InitializerVisitor
         {
             return new DocConcat(
                 [
-                    CommentVisitor
-                        .BuildTrailing(
-                            expressions[index]),
-                    CommentVisitor
-                        .BuildTrailing(
-                            expressions
-                                .GetSeparator(
-                                    index)),
+                    CommentVisitor.BuildTrailing(
+                        expressions[index]),
+                    CommentVisitor.BuildTrailing(
+                        expressions
+                            .GetSeparator(
+                                index)),
                 ]);
         }
 
-        return CommentVisitor
-            .BuildTrailing(
-                expressions[index]);
+        return CommentVisitor.BuildTrailing(
+            expressions[index]);
     }
 }

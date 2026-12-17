@@ -18,16 +18,15 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "Alpha",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "Alpha",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """Zed""",
-                            StringComparison.Ordinal));
+                        """Zed""",
+                        StringComparison.Ordinal));
     }
 
     [Fact]
@@ -48,16 +47,15 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "_mutableStatic",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "_mutableStatic",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """_instance""",
-                            StringComparison.Ordinal));
+                        """_instance""",
+                        StringComparison.Ordinal));
     }
 
     [Fact]
@@ -109,21 +107,17 @@ public sealed class MemberReorderRewriterTests
                     "void F()",
                     StringComparison.Ordinal);
 
-        Assert
-            .True(
-                idxConst < idxField);
+        Assert.True(
+            idxConst < idxField);
 
-        Assert
-            .True(
-                idxField < idxCtor);
+        Assert.True(
+            idxField < idxCtor);
 
-        Assert
-            .True(
-                idxCtor < idxProp);
+        Assert.True(
+            idxCtor < idxProp);
 
-        Assert
-            .True(
-                idxProp < idxMethod);
+        Assert.True(
+            idxProp < idxMethod);
     }
 
     [Fact]
@@ -198,40 +192,33 @@ public sealed class MemberReorderRewriterTests
                     "class Nested",
                     StringComparison.Ordinal);
 
-        Assert
-            .True(
-                idxConst < idxStatic,
-                "const before static field");
+        Assert.True(
+            idxConst < idxStatic,
+            "const before static field");
 
-        Assert
-            .True(
-                idxStatic < idxInstance,
-                """static field before instance field""");
+        Assert.True(
+            idxStatic < idxInstance,
+            """static field before instance field""");
 
-        Assert
-            .True(
-                idxInstance < idxCtor,
-                "instance field before ctor");
+        Assert.True(
+            idxInstance < idxCtor,
+            "instance field before ctor");
 
-        Assert
-            .True(
-                idxCtor < idxProp,
-                "ctor before property");
+        Assert.True(
+            idxCtor < idxProp,
+            "ctor before property");
 
-        Assert
-            .True(
-                idxProp < idxEvent,
-                "property before event");
+        Assert.True(
+            idxProp < idxEvent,
+            "property before event");
 
-        Assert
-            .True(
-                idxEvent < idxMethod,
-                "event before method");
+        Assert.True(
+            idxEvent < idxMethod,
+            "event before method");
 
-        Assert
-            .True(
-                idxMethod < idxNested,
-                "method before nested type");
+        Assert.True(
+            idxMethod < idxNested,
+            "method before nested type");
     }
 
     [Fact]
@@ -247,11 +234,10 @@ public sealed class MemberReorderRewriterTests
               }
               """;
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Theory]
@@ -271,11 +257,10 @@ public sealed class MemberReorderRewriterTests
         var source
             = $"class C {{ object _b = {initializer}; object _a = {initializer}; }}";
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     // A user-defined operator or conversion runs code: on a `default` of another type, or one
@@ -312,11 +297,10 @@ public sealed class MemberReorderRewriterTests
         var source
             = $"class C {{ {type} _b = {initializer}; {type} _a = {initializer}; }}";
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -331,11 +315,10 @@ public sealed class MemberReorderRewriterTests
               }
               """;
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Theory]
@@ -351,11 +334,10 @@ public sealed class MemberReorderRewriterTests
     public void Leaves_A_Sequential_Type_As_Written_When_Its_Fields_Would_Move(
         string source)
     {
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -373,11 +355,10 @@ public sealed class MemberReorderRewriterTests
               }
               """;
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -396,11 +377,10 @@ public sealed class MemberReorderRewriterTests
               }
               """;
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -438,10 +418,9 @@ public sealed class MemberReorderRewriterTests
                     "public C(int a, int b)",
                     StringComparison.Ordinal);
 
-        Assert
-            .True(
-                idx0 < idx1
-                    && idx1 < idx2);
+        Assert.True(
+            idx0 < idx1
+                && idx1 < idx2);
     }
 
     [Fact]
@@ -487,11 +466,10 @@ public sealed class MemberReorderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                expected,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            expected,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -500,11 +478,10 @@ public sealed class MemberReorderRewriterTests
         var source
             = """union Pet(Dog, Cat) { public string Zed() => ""; public bool Alpha => true; }""";
 
-        Assert
-            .Equal(
-                """union Pet(Dog, Cat) { public bool Alpha => true; public string Zed() => ""; }""",
-                Rewrite(
-                    source));
+        Assert.Equal(
+            """union Pet(Dog, Cat) { public bool Alpha => true; public string Zed() => ""; }""",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -519,16 +496,15 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "_b",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "_b",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            "_a",
-                            StringComparison.Ordinal));
+                        "_a",
+                        StringComparison.Ordinal));
     }
 
     [Theory]
@@ -551,11 +527,10 @@ public sealed class MemberReorderRewriterTests
         string source,
         string expected)
     {
-        Assert
-            .Equal(
-                expected,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            expected,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -575,9 +550,8 @@ public sealed class MemberReorderRewriterTests
                 }
                 """);
 
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
                 class C
                 {
                     static readonly Clock Z = Clock.Start();
@@ -588,7 +562,7 @@ public sealed class MemberReorderRewriterTests
                     public void Q() { }
                 }
                 """,
-                output);
+            output);
     }
 
     [Theory]
@@ -624,10 +598,9 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(
                 $"class C {{ object _b = {first}; object _a = {second}; }}");
 
-        Assert
-            .Equal(
-                $"class C {{ object _a = {second}; object _b = {first}; }}",
-                output);
+        Assert.Equal(
+            $"class C {{ object _a = {second}; object _b = {first}; }}",
+            output);
     }
 
     [Theory]
@@ -668,11 +641,10 @@ public sealed class MemberReorderRewriterTests
         string type,
         string initializer)
     {
-        Assert
-            .Equal(
-                $"class C {{ {type} _a = {initializer}; {type} _b = {initializer}; }}",
-                Rewrite(
-                    $"class C {{ {type} _b = {initializer}; {type} _a = {initializer}; }}"));
+        Assert.Equal(
+            $"class C {{ {type} _a = {initializer}; {type} _b = {initializer}; }}",
+            Rewrite(
+                $"class C {{ {type} _b = {initializer}; {type} _a = {initializer}; }}"));
     }
 
     // The syntax alone cannot see that `null!` into a class or `typeof(...)` into `Type` runs
@@ -684,36 +656,32 @@ public sealed class MemberReorderRewriterTests
         const string source
             = "class C { int _gate = Gate.Open(); Type _beta = typeof(C); List<int> _alpha = null!; }";
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
 
-        Assert
-            .Equal(
-                "class C { int _gate = Gate.Open(); List<int> _alpha = null!; Type _beta = typeof(C); }",
-                RewriteMarking(
-                    source,
-                    "_alpha",
-                    "_beta"));
+        Assert.Equal(
+            "class C { int _gate = Gate.Open(); List<int> _alpha = null!; Type _beta = typeof(C); }",
+            RewriteMarking(
+                source,
+                "_alpha",
+                "_beta"));
 
         // _beta still counts as code, so _alpha keeps its place after it.
-        Assert
-            .Equal(
+        Assert.Equal(
+            source,
+            RewriteMarking(
                 source,
-                RewriteMarking(
-                    source,
-                    "_alpha"));
+                "_alpha"));
     }
 
     private static string Rewrite(
         string source)
         => new MemberReorderRewriter()
             .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
+                CSharpSyntaxTree.ParseText(
+                    source)
                     .GetRoot())
             .ToFullString();
 
@@ -722,9 +690,8 @@ public sealed class MemberReorderRewriterTests
         params string[] names)
     {
         var root
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
+            = CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot();
 
         var marked

@@ -31,69 +31,57 @@ internal static class TypeReferenceVisitor
         => type switch
         {
             GenericNameSyntax generic
-                when TypeArgumentListDoc
-                    .HoldsAChop(
-                        generic
-                            .TypeArgumentList)
+                when TypeArgumentListDoc.HoldsAChop(
+                    generic.TypeArgumentList)
                 => new DocConcat(
                     [
                         new DocText(
                             generic
                                 .Identifier
                                 .Text),
-                        TypeArgumentListDoc
-                            .Build(
-                                generic
-                                    .TypeArgumentList),
+                        TypeArgumentListDoc.Build(
+                            generic.TypeArgumentList),
                     ]),
             QualifiedNameSyntax qualified => new DocConcat(
                 [
                     Build(
-                        qualified
-                            .Left),
+                        qualified.Left),
                     new DocText(
                         "."),
                     Build(
-                        qualified
-                            .Right),
+                        qualified.Right),
                 ]),
             AliasQualifiedNameSyntax aliasQualified => new DocConcat(
                 [
                     new DocText(
                         $"{aliasQualified.Alias.Identifier.Text}::"),
                     Build(
-                        aliasQualified
-                            .Name),
+                        aliasQualified.Name),
                 ]),
             NullableTypeSyntax nullable => new DocConcat(
                 [
                     Build(
-                        nullable
-                            .ElementType),
+                        nullable.ElementType),
                     new DocText(
                         "?"),
                 ]),
             ArrayTypeSyntax array => new DocConcat(
                 [
                     Build(
-                        array
-                            .ElementType),
+                        array.ElementType),
                     new DocText(
                         RankText(
                             array)),
                 ]),
             TupleTypeSyntax tuple
-                when TupleTypeDoc
-                    .CanChop(
-                        tuple)
-                => TupleTypeDoc
-                    .Build(
-                        tuple),
+                when TupleTypeDoc.CanChop(
+                    tuple)
+                => TupleTypeDoc.Build(
+                    tuple),
             PointerTypeSyntax pointer => new DocConcat(
                 [
                     Build(
-                        pointer
-                            .ElementType),
+                        pointer.ElementType),
                     new DocText(
                         "*"),
                 ]),
@@ -113,13 +101,11 @@ internal static class TypeReferenceVisitor
             .DescendantNodesAndSelf()
             .Any(
                 node => node is TypeArgumentListSyntax typeArguments
-                    && TypeArgumentListDoc
-                        .CanChop(
-                            typeArguments)
+                    && TypeArgumentListDoc.CanChop(
+                        typeArguments)
                     || node is TupleTypeSyntax tuple
-                        && TupleTypeDoc
-                            .CanChop(
-                                tuple));
+                        && TupleTypeDoc.CanChop(
+                            tuple));
 
     public static string Render(
         TypeSyntax type)
@@ -128,9 +114,8 @@ internal static class TypeReferenceVisitor
             // NormalizeWhitespace writes `int[, ]`; spec § 9 wants no space inside `[]`.
             ArrayTypeSyntax array => RenderArray(
                 array),
-            _ => NormalizedText
-                .FlatText(
-                    type),
+            _ => NormalizedText.FlatText(
+                type),
         };
 
     private static string RenderArray(
@@ -143,8 +128,7 @@ internal static class TypeReferenceVisitor
         System.Text.StringBuilder stringBuilder
             = new();
 
-        foreach (var rankSpecifier in array
-            .RankSpecifiers)
+        foreach (var rankSpecifier in array.RankSpecifiers)
         {
             stringBuilder
                 .Append(

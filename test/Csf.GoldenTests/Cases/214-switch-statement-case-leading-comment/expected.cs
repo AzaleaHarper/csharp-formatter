@@ -11,8 +11,7 @@ public class C
                 Use(
                     s);
 
-                return s
-                    .Length;
+                return s.Length;
             }
             // the fallback
             default:

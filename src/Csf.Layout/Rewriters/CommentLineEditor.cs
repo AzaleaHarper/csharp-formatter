@@ -23,9 +23,8 @@ internal static class CommentLineEditor
         SyntaxTrivia trivia,
         Func<string, string?> tryRewriteLine)
     {
-        if (!CommentTrivia
-            .IsAny(
-                trivia))
+        if (!CommentTrivia.IsAny(
+            trivia))
         {
             return trivia;
         }
@@ -65,12 +64,10 @@ internal static class CommentLineEditor
             return trivia;
         }
 
-        return SyntaxFactory
-            .ParseLeadingTrivia(
-                string
-                    .Join(
-                        '\n',
-                        lines))
+        return SyntaxFactory.ParseLeadingTrivia(
+            string.Join(
+                '\n',
+                lines))
             .First();
     }
 }

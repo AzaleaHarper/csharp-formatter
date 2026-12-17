@@ -23,23 +23,21 @@ public class CommandLineWorkspaceRootsTests
     public void Repeated_Workspace_Flag_Appends_To_WorkspaceRoots()
     {
         var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "daemon",
-                        "--workspace",
-                        "/foo",
-                        "--workspace",
-                        "/bar",
-                        "--workspace",
-                        "/baz"
-                    ]);
+            = CommandLineOptions.Parse(
+                [
+                    "daemon",
+                    "--workspace",
+                    "/foo",
+                    "--workspace",
+                    "/bar",
+                    "--workspace",
+                    "/baz"
+                ]);
 
-        Assert
-            .Equal(
-                ExpectedRoots,
-                commandLineOptions
-                    .WorkspaceRoots
-                    .ToArray());
+        Assert.Equal(
+            ExpectedRoots,
+            commandLineOptions
+                .WorkspaceRoots
+                .ToArray());
     }
 }

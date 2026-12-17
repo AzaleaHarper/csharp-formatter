@@ -28,9 +28,8 @@ public sealed class NullCheckToPatternRewriter
         SemanticModel model,
         bool notPatternAllowed = true)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -103,11 +102,9 @@ public sealed class NullCheckToPatternRewriter
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
         => IsNullLiteral(
-            binaryExpression
-                .Left)
+            binaryExpression.Left)
             || IsNullLiteral(
-                binaryExpression
-                    .Right);
+                binaryExpression.Right);
 
     // An expression tree cannot contain an `is` pattern (CS8122).
     private bool IsInsideExpressionTree(
@@ -156,12 +153,9 @@ public sealed class NullCheckToPatternRewriter
     private bool LambdaArgumentHasExpressionOverload(
         LambdaExpressionSyntax lambda)
     {
-        if (lambda
-            .Parent is not ArgumentSyntax argument
-            || argument
-                .Parent is not ArgumentListSyntax argumentList
-            || argumentList
-                .Parent is not InvocationExpressionSyntax invocation)
+        if (lambda.Parent is not ArgumentSyntax argument
+            || argument.Parent is not ArgumentListSyntax argumentList
+            || argumentList.Parent is not InvocationExpressionSyntax invocation)
         {
             return false;
         }
@@ -174,8 +168,7 @@ public sealed class NullCheckToPatternRewriter
 
         return _model
             .GetMemberGroup(
-                invocation
-                    .Expression)
+                invocation.Expression)
             .OfType<IMethodSymbol>()
             .Any(
                 overload => ParameterTypeAt(
@@ -245,12 +238,9 @@ public sealed class NullCheckToPatternRewriter
             _model
                 .GetTypeInfo(
                     IsNullLiteral(
-                        binaryExpression
-                            .Left)
-                        ? binaryExpression
-                            .Right
-                        : binaryExpression
-                            .Left)
+                        binaryExpression.Left)
+                        ? binaryExpression.Right
+                        : binaryExpression.Left)
                 .Type);
     }
 
@@ -315,12 +305,9 @@ public sealed class NullCheckToPatternRewriter
     {
         var expressionSyntax
             = IsNullLiteral(
-                binaryExpression
-                    .Left)
-                ? binaryExpression
-                    .Right
-                : binaryExpression
-                    .Left;
+                binaryExpression.Left)
+                ? binaryExpression.Right
+                : binaryExpression.Left;
 
         var patternSyntax
             = BuildPattern(

@@ -8,57 +8,45 @@ public sealed class DaemonSpawnTargetTests
     public void A_Csf_Run_As_An_Executable_Starts_The_Executable()
     {
         var target
-            = DaemonSpawnTarget
-                .Resolve(
-                    "/opt/csf/csf",
-                    "/opt/csf/csf.dll");
-
-        Assert
-            .Equal(
+            = DaemonSpawnTarget.Resolve(
                 "/opt/csf/csf",
-                target
-                    .FileName);
+                "/opt/csf/csf.dll");
 
-        Assert
-            .Empty(
-                target
-                    .LeadingArguments);
+        Assert.Equal(
+            "/opt/csf/csf",
+            target.FileName);
 
-        Assert
-            .Equal(
-                "/opt/csf/csf",
-                target
-                    .ToString());
+        Assert.Empty(
+            target.LeadingArguments);
+
+        Assert.Equal(
+            "/opt/csf/csf",
+            target
+                .ToString());
     }
 
     [Fact]
     public void A_Csf_Run_As_Dotnet_Csf_Dll_Starts_The_Host_With_The_Assembly()
     {
         var target
-            = DaemonSpawnTarget
-                .Resolve(
-                    "/usr/share/dotnet/dotnet",
-                    "/opt/csf/csf.dll");
-
-        Assert
-            .Equal(
+            = DaemonSpawnTarget.Resolve(
                 "/usr/share/dotnet/dotnet",
-                target
-                    .FileName);
+                "/opt/csf/csf.dll");
 
-        Assert
-            .Equal(
-                [
-                    "/opt/csf/csf.dll"
-                ],
-                target
-                    .LeadingArguments);
+        Assert.Equal(
+            "/usr/share/dotnet/dotnet",
+            target.FileName);
 
-        Assert
-            .Equal(
-                "/usr/share/dotnet/dotnet /opt/csf/csf.dll",
-                target
-                    .ToString());
+        Assert.Equal(
+            [
+                "/opt/csf/csf.dll"
+            ],
+            target.LeadingArguments);
+
+        Assert.Equal(
+            "/usr/share/dotnet/dotnet /opt/csf/csf.dll",
+            target
+                .ToString());
     }
 
     [Fact]
@@ -66,43 +54,35 @@ public sealed class DaemonSpawnTargetTests
     {
         // A single-file or native build reports no assembly location; it starts itself.
         var target
-            = DaemonSpawnTarget
-                .Resolve(
-                    "/opt/csf/csf",
-                    "");
+            = DaemonSpawnTarget.Resolve(
+                "/opt/csf/csf",
+                "");
 
-        Assert
-            .Empty(
-                target
-                    .LeadingArguments);
+        Assert.Empty(
+            target.LeadingArguments);
     }
 
     [Fact]
     public void No_Process_Path_Is_An_Error()
     {
-        Assert
-            .Throws<InvalidOperationException>(
-                () => DaemonSpawnTarget
-                    .Resolve(
-                        null,
-                        "/opt/csf/csf.dll"));
+        Assert.Throws<InvalidOperationException>(
+            () => DaemonSpawnTarget.Resolve(
+                null,
+                "/opt/csf/csf.dll"));
     }
 
     [Fact]
     public void The_Windows_Host_Is_Recognised_By_Its_Name()
     {
         var target
-            = DaemonSpawnTarget
-                .Resolve(
-                    @"C:\Program Files\dotnet\dotnet.exe",
-                    @"C:\tools\csf\csf.dll");
+            = DaemonSpawnTarget.Resolve(
+                @"C:\Program Files\dotnet\dotnet.exe",
+                @"C:\tools\csf\csf.dll");
 
-        Assert
-            .Equal(
-                [
-                    @"C:\tools\csf\csf.dll"
-                ],
-                target
-                    .LeadingArguments);
+        Assert.Equal(
+            [
+                @"C:\tools\csf\csf.dll"
+            ],
+            target.LeadingArguments);
     }
 }

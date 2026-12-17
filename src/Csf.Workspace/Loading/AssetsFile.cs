@@ -56,15 +56,12 @@ public sealed partial record AssetsFile(
         string assetsJsonPath)
     {
         using var jsonDocument
-            = JsonDocument
-                .Parse(
-                    File
-                        .ReadAllBytes(
-                            assetsJsonPath));
+            = JsonDocument.Parse(
+                File.ReadAllBytes(
+                    assetsJsonPath));
 
         var jsonElement
-            = jsonDocument
-                .RootElement;
+            = jsonDocument.RootElement;
 
         var packageFolders
             = PackageFolders(
@@ -122,8 +119,7 @@ public sealed partial record AssetsFile(
         {
             folders
                 .Add(
-                    folder
-                        .Name);
+                    folder.Name);
         }
 
         return folders;
@@ -186,15 +182,13 @@ public sealed partial record AssetsFile(
         {
             TargetFramework targetFramework
                 = new(
-                    targetProperty
-                        .Name);
+                    targetProperty.Name);
 
             CollectTargetReferences(
                 libraryPaths,
                 packageFolders,
                 references,
-                targetProperty
-                    .Value,
+                targetProperty.Value,
                 targetFramework);
         }
 
@@ -212,16 +206,14 @@ public sealed partial record AssetsFile(
             .EnumerateObject())
         {
             if (!IsPackageLibrary(
-                libraryProperty
-                    .Value))
+                libraryProperty.Value))
             {
                 continue;
             }
 
             if (!libraryPaths
                 .TryGetValue(
-                    libraryProperty
-                        .Name,
+                    libraryProperty.Name,
                     out var libraryPath))
             {
                 continue;
@@ -277,16 +269,14 @@ public sealed partial record AssetsFile(
             .EnumerateObject())
         {
             if (IsPlaceholder(
-                compileProperty
-                    .Name))
+                compileProperty.Name))
             {
                 continue;
             }
 
             var dllPath
                 = ResolveDllPath(
-                    compileProperty
-                        .Name,
+                    compileProperty.Name,
                     libraryRoot);
 
             references
@@ -315,19 +305,16 @@ public sealed partial record AssetsFile(
         foreach (string packageFolder in packageFolders)
         {
             var candidate
-                = Path
-                    .GetFullPath(
-                        Path
-                            .Combine(
-                                packageFolder,
-                                normalizedLibraryPath));
+                = Path.GetFullPath(
+                    Path.Combine(
+                        packageFolder,
+                        normalizedLibraryPath));
 
             firstCandidate
                 ??= candidate;
 
-            if (Directory
-                .Exists(
-                    candidate))
+            if (Directory.Exists(
+                candidate))
             {
                 return candidate;
             }
@@ -342,9 +329,7 @@ public sealed partial record AssetsFile(
         => compileKey
             .EndsWith(
                 CompilePlaceholder,
-                System
-                    .StringComparison
-                    .Ordinal);
+                System.StringComparison.Ordinal);
 
     private static string ResolveDllPath(
         string compileKey,
@@ -361,12 +346,10 @@ public sealed partial record AssetsFile(
                     '/',
                     Path.DirectorySeparatorChar);
 
-        return Path
-            .GetFullPath(
-                Path
-                    .Combine(
-                        libraryRoot,
-                        normalizedCompileKey));
+        return Path.GetFullPath(
+            Path.Combine(
+                libraryRoot,
+                normalizedCompileKey));
     }
 
     // `project.frameworks.<tfm>.frameworkReferences` holds the implicit references too
@@ -395,8 +378,7 @@ public sealed partial record AssetsFile(
         {
             TargetFramework targetFramework
                 = new(
-                    frameworkProperty
-                        .Name);
+                    frameworkProperty.Name);
 
             if (!frameworkProperty
                 .Value
@@ -413,8 +395,7 @@ public sealed partial record AssetsFile(
                 frameworkReferences
                     .Add(
                         new FrameworkReferenceUse(
-                            refProperty
-                                .Name,
+                            refProperty.Name,
                             targetFramework));
             }
         }
@@ -602,16 +583,13 @@ public sealed partial record AssetsFile(
         foreach (string packageFolderRoot in PackageFolderRoots)
         {
             var candidate
-                = Path
-                    .GetFullPath(
-                        Path
-                            .Combine(
-                                packageFolderRoot,
-                                normalizedLibraryPath));
+                = Path.GetFullPath(
+                    Path.Combine(
+                        packageFolderRoot,
+                        normalizedLibraryPath));
 
-            if (Directory
-                .Exists(
-                    candidate))
+            if (Directory.Exists(
+                candidate))
             {
                 return candidate;
             }
@@ -626,12 +604,10 @@ public sealed partial record AssetsFile(
         foreach (var libraryPathById in LibraryPathsById)
         {
             if (LibraryIdMatches(
-                libraryPathById
-                    .Key,
+                libraryPathById.Key,
                 packageId))
             {
-                return libraryPathById
-                    .Value;
+                return libraryPathById.Value;
             }
         }
 
@@ -653,10 +629,9 @@ public sealed partial record AssetsFile(
                 ? libraryKey
                 : libraryKey[..slashIndex];
 
-        return string
-            .Equals(
-                libraryId,
-                packageId,
-                StringComparison.OrdinalIgnoreCase);
+        return string.Equals(
+            libraryId,
+            packageId,
+            StringComparison.OrdinalIgnoreCase);
     }
 }

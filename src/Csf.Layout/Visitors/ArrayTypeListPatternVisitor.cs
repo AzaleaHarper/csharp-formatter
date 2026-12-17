@@ -19,10 +19,8 @@ internal static class ArrayTypeListPatternVisitor
         ArrayTypeSyntax array)
     {
         var headerText
-            = TypeReferenceVisitor
-                .Render(
-                    array
-                        .ElementType);
+            = TypeReferenceVisitor.Render(
+                array.ElementType);
 
         var inlineRankCount
             = array.RankSpecifiers.Count - 1;
@@ -37,8 +35,7 @@ internal static class ArrayTypeListPatternVisitor
         }
 
         var arrayRankSpecifierSyntax
-            = array
-                .RankSpecifiers[^1];
+            = array.RankSpecifiers[^1];
 
         return new DocConcat(
             [
@@ -79,10 +76,8 @@ internal static class ArrayTypeListPatternVisitor
 
             docList
                 .Add(
-                    ExpressionVisitor
-                        .Build(
-                            listRank
-                                .Sizes[index]));
+                    ExpressionVisitor.Build(
+                        listRank.Sizes[index]));
 
             if (!isLast)
             {
@@ -111,8 +106,7 @@ internal static class ArrayTypeListPatternVisitor
         ArrayTypeSyntax array)
         => array.RankSpecifiers.Count > 0
             && HasRealSize(
-                array
-                    .RankSpecifiers[^1]);
+                array.RankSpecifiers[^1]);
 
     private static bool HasRealSize(
         ArrayRankSpecifierSyntax rankSpecifier)

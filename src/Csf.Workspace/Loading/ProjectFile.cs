@@ -86,8 +86,7 @@ public sealed partial record ProjectFile(
     public IEnumerable<string> ProjectReferencePaths
         => ProjectReferences
             .Select(
-                entry => entry
-                    .Path);
+                entry => entry.Path);
 
     // For MSBuildEvaluator's batch: the monikers of the `<TargetFrameworks>` element the
     // project, or an ancestor Directory.Build.props, declares; null for a single
@@ -97,9 +96,8 @@ public sealed partial record ProjectFile(
         string fullProjectPath)
     {
         var projectDocument
-            = XDocument
-                .Load(
-                    fullProjectPath);
+            = XDocument.Load(
+                fullProjectPath);
 
         if (DeclaresAnyTargetFramework(
             projectDocument))
@@ -108,29 +106,24 @@ public sealed partial record ProjectFile(
                 projectDocument);
         }
 
-        foreach (var directory in DirectoryWalk
-            .Ancestors(
-                Path
-                    .GetDirectoryName(
-                        fullProjectPath)!))
+        foreach (var directory in DirectoryWalk.Ancestors(
+            Path.GetDirectoryName(
+                fullProjectPath)!))
         {
             var propsPath
-                = Path
-                    .Combine(
-                        directory,
-                        "Directory.Build.props");
+                = Path.Combine(
+                    directory,
+                    "Directory.Build.props");
 
-            if (!File
-                .Exists(
-                    propsPath))
+            if (!File.Exists(
+                propsPath))
             {
                 continue;
             }
 
             var propsDocument
-                = XDocument
-                    .Load(
-                        propsPath);
+                = XDocument.Load(
+                    propsPath);
 
             if (DeclaresAnyTargetFramework(
                 propsDocument))
@@ -165,8 +158,7 @@ public sealed partial record ProjectFile(
 
         var monikers
             = SplitList(
-                element
-                    .Value);
+                element.Value);
 
         return monikers.Length > 0
             && monikers
@@ -191,8 +183,7 @@ public sealed partial record ProjectFile(
                     .Where(
                         group => group.TargetFramework == targetFramework)
                     .SelectMany(
-                        group => group
-                            .Constants))
+                        group => group.Constants))
             .Distinct()
             .ToList();
 
@@ -230,8 +221,7 @@ public sealed partial record ProjectFile(
                 projectEvaluation),
             // Every evaluated set is a framework's own.
             DefineConstants: [],
-            ImplicitUsingsEnabled: tfmEvaluation
-                .ImplicitUsings,
+            ImplicitUsingsEnabled: tfmEvaluation.ImplicitUsings,
             InternalsVisibleToAssemblies: internalsVisibleToAssemblies,
             LangVersions: projectEvaluation
                 .TfmEvaluations
@@ -241,16 +231,13 @@ public sealed partial record ProjectFile(
                         .LangVersion is not null)
                 .ToDictionary(
                     entry => new TargetFramework(
-                        entry
-                            .Key),
+                        entry.Key),
                     entry => entry
                         .Value
                         .LangVersion!),
             NullableContextOptions: ParseNullableContext(
-                tfmEvaluation
-                    .Nullable),
-            ProjectFilePath: projectEvaluation
-                .ProjectFilePath,
+                tfmEvaluation.Nullable),
+            ProjectFilePath: projectEvaluation.ProjectFilePath,
             ProjectReferences: EvaluatedProjectReferences(
                 projectEvaluation),
             TargetFrameworks: targetFrameworks)
@@ -271,26 +258,22 @@ public sealed partial record ProjectFile(
                 .OrderBy(
                     NotResolvableRank)
                 .ThenByDescending(
-                    targetFramework => targetFramework
-                        .NetVersion
+                    targetFramework => targetFramework.NetVersion
                         ?? new Version(
                             0,
                             0))
                 .ThenBy(
-                    targetFramework => targetFramework
-                        .Moniker,
+                    targetFramework => targetFramework.Moniker,
                     StringComparer.Ordinal)
                 .First();
 
-        return projectEvaluation
-            .TfmEvaluations[primaryTargetFramework.Moniker];
+        return projectEvaluation.TfmEvaluations[primaryTargetFramework.Moniker];
     }
 
     // As ProjectLoader.NotResolvableTfmRank.
     private static int NotResolvableRank(
         TargetFramework targetFramework)
-        => targetFramework
-            .NetVersion is null
+        => targetFramework.NetVersion is null
             ? 1
             : 0;
 
@@ -301,8 +284,7 @@ public sealed partial record ProjectFile(
             .TfmEvaluations
             .Values
             .SelectMany(
-                tfmEvaluation => tfmEvaluation
-                    .Compile)
+                tfmEvaluation => tfmEvaluation.Compile)
             .Distinct(
                 StringComparer.Ordinal)
             .OrderBy(
@@ -325,8 +307,7 @@ public sealed partial record ProjectFile(
                         .Distinct()
                         .ToList(),
                     new TargetFramework(
-                        pair
-                            .Key)))
+                        pair.Key)))
             .ToList();
 
     // The union by path, the first occurrence's metadata standing for all: the loader walks
@@ -359,13 +340,11 @@ public sealed partial record ProjectFile(
         HashSet<string> seenPaths,
         TfmEvaluation tfmEvaluation)
     {
-        foreach (var projectReferenceEntry in tfmEvaluation
-            .ProjectReferences)
+        foreach (var projectReferenceEntry in tfmEvaluation.ProjectReferences)
         {
             if (seenPaths
                 .Add(
-                    projectReferenceEntry
-                        .Path))
+                    projectReferenceEntry.Path))
             {
                 entries
                     .Add(
@@ -393,11 +372,10 @@ public sealed partial record ProjectFile(
                 targetFramework);
         }
 
-        if (LanguageVersionFacts
-            .TryParse(
-                langVersion
-                    .Trim(),
-                out var specified))
+        if (LanguageVersionFacts.TryParse(
+            langVersion
+                .Trim(),
+            out var specified))
         {
             return specified
                 .MapSpecifiedToEffectiveVersion();
@@ -406,9 +384,7 @@ public sealed partial record ProjectFile(
         // A version newer than this Roslyn knows, from a newer SDK, reads at the newest it
         // has; any other value it cannot read, at the framework's default.
         var newest
-            = LanguageVersion
-                .Latest
-                .MapSpecifiedToEffectiveVersion();
+            = LanguageVersion.Latest.MapSpecifiedToEffectiveVersion();
 
         return LangVersionMajor(langVersion) > MajorOf(newest)
             ? newest
@@ -425,32 +401,24 @@ public sealed partial record ProjectFile(
             = SdkDefaultCSharpMajor(
                 targetFramework);
 
-        return LanguageVersionFacts
-            .TryParse(
-                major == LegacyCSharpMajor
-                    ? LegacyLanguageVersionText
-                    : major
-                        .ToString(
-                            System
-                                .Globalization
-                                .CultureInfo
-                                .InvariantCulture),
-                out var version)
+        return LanguageVersionFacts.TryParse(
+            major == LegacyCSharpMajor
+                ? LegacyLanguageVersionText
+                : major
+                    .ToString(
+                        System.Globalization.CultureInfo.InvariantCulture),
+            out var version)
             ? version
-            : LanguageVersion
-                .Latest
-                .MapSpecifiedToEffectiveVersion();
+            : LanguageVersion.Latest.MapSpecifiedToEffectiveVersion();
     }
 
     // The SDK's default, as its evaluation reports it.
     private static int SdkDefaultCSharpMajor(
         TargetFramework targetFramework)
     {
-        if (targetFramework
-                .NetVersion is { } version)
+        if (targetFramework.NetVersion is { } version)
         {
-            return version
-                .Major switch
+            return version.Major switch
             {
                 >= 6 => version.Major + CSharpMajorAheadOfNetMajor,
                 5 => Net5CSharpMajor,
@@ -458,11 +426,9 @@ public sealed partial record ProjectFile(
             };
         }
 
-        return targetFramework
-            .NetStandardVersion is { } standard
+        return targetFramework.NetStandardVersion is { } standard
             && standard >= NetStandard21
-            || targetFramework
-                .NetCoreAppVersion is
+            || targetFramework.NetCoreAppVersion is
             {
                 Major: 3
             }
@@ -489,18 +455,11 @@ public sealed partial record ProjectFile(
             return UnboundedCSharpMajor;
         }
 
-        return decimal
-            .TryParse(
-                normalized,
-                System
-                    .Globalization
-                    .NumberStyles
-                    .Number,
-                System
-                    .Globalization
-                    .CultureInfo
-                    .InvariantCulture,
-                out var version)
+        return decimal.TryParse(
+            normalized,
+            System.Globalization.NumberStyles.Number,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out var version)
             ? (int)version
             : 0;
     }
@@ -514,9 +473,8 @@ public sealed partial record ProjectFile(
         string projectPath)
     {
         var fullProjectPath
-            = Path
-                .GetFullPath(
-                    projectPath);
+            = Path.GetFullPath(
+                projectPath);
 
         // Kept for the run only: the next run a daemon serves reads the project as it is then.
         return RunScope.Active is { } runScope
@@ -534,14 +492,12 @@ public sealed partial record ProjectFile(
         string fullProjectPath)
     {
         var projectDirectory
-            = Path
-                .GetDirectoryName(
-                    fullProjectPath)!;
+            = Path.GetDirectoryName(
+                fullProjectPath)!;
 
         var xDocument
-            = XDocument
-                .Load(
-                    fullProjectPath);
+            = XDocument.Load(
+                fullProjectPath);
 
         var targetFrameworks
             = TargetFrameworkValues(
@@ -600,27 +556,23 @@ public sealed partial record ProjectFile(
     private static List<TargetFramework> InheritedTargetFrameworks(
         string projectDirectory)
     {
-        foreach (var directory in DirectoryWalk
-            .Ancestors(
-                projectDirectory))
+        foreach (var directory in DirectoryWalk.Ancestors(
+            projectDirectory))
         {
             var propsPath
-                = Path
-                    .Combine(
-                        directory,
-                        "Directory.Build.props");
+                = Path.Combine(
+                    directory,
+                    "Directory.Build.props");
 
-            if (!File
-                .Exists(
-                    propsPath))
+            if (!File.Exists(
+                propsPath))
             {
                 continue;
             }
 
             var xDocument
-                = XDocument
-                    .Load(
-                        propsPath);
+                = XDocument.Load(
+                    propsPath);
 
             var targetFrameworks
                 = TargetFrameworkValues(
@@ -646,8 +598,7 @@ public sealed partial record ProjectFile(
             xDocument)
             .SelectMany(
                 element => SplitList(
-                    element
-                        .Value))
+                    element.Value))
             .Where(
                 moniker => !IsPropertyReference(
                     moniker))
@@ -672,27 +623,23 @@ public sealed partial record ProjectFile(
     private static string? InheritedLangVersion(
         string projectDirectory)
     {
-        foreach (var directory in DirectoryWalk
-            .Ancestors(
-                projectDirectory))
+        foreach (var directory in DirectoryWalk.Ancestors(
+            projectDirectory))
         {
             var propsPath
-                = Path
-                    .Combine(
-                        directory,
-                        "Directory.Build.props");
+                = Path.Combine(
+                    directory,
+                    "Directory.Build.props");
 
-            if (!File
-                .Exists(
-                    propsPath))
+            if (!File.Exists(
+                propsPath))
             {
                 continue;
             }
 
             if (LangVersionValue(
-                    XDocument
-                        .Load(
-                            propsPath)) is { } langVersion)
+                    XDocument.Load(
+                        propsPath)) is { } langVersion)
             {
                 return langVersion;
             }
@@ -760,11 +707,10 @@ public sealed partial record ProjectFile(
     private static HashSet<string> DefaultCompileGlob(
         string projectDirectory)
     {
-        return Directory
-            .EnumerateFiles(
-                projectDirectory,
-                "*.cs",
-                SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(
+            projectDirectory,
+            "*.cs",
+            SearchOption.AllDirectories)
             .Where(
                 file => !IsInBuildDirectory(
                     file,
@@ -783,10 +729,9 @@ public sealed partial record ProjectFile(
             = Path.DirectorySeparatorChar;
 
         var relativePath
-            = Path
-                .GetRelativePath(
-                    projectDirectory,
-                    path);
+            = Path.GetRelativePath(
+                projectDirectory,
+                path);
 
         return relativePath
             .StartsWith(
@@ -807,9 +752,8 @@ public sealed partial record ProjectFile(
             = IncludeOf(
                 compileElement);
 
-        if (!string
-            .IsNullOrEmpty(
-                include))
+        if (!string.IsNullOrEmpty(
+            include))
         {
             compileFiles
                 .Add(
@@ -821,12 +765,10 @@ public sealed partial record ProjectFile(
         var remove
             = compileElement
                 .Attribute(
-                    "Remove")
-                ?.Value;
+                    "Remove")?.Value;
 
-        if (!string
-            .IsNullOrEmpty(
-                remove))
+        if (!string.IsNullOrEmpty(
+            remove))
         {
             RemoveCompileItems(
                 compileFiles,
@@ -862,8 +804,7 @@ public sealed partial record ProjectFile(
 
         compileFiles
             .RemoveWhere(
-                regex
-                    .IsMatch);
+                regex.IsMatch);
     }
 
     private static bool ContainsGlob(
@@ -894,8 +835,7 @@ public sealed partial record ProjectFile(
             if (character == '*')
             {
                 if (index + 1
-                    < rootedPattern
-                        .Length
+                    < rootedPattern.Length
                     && rootedPattern[index + 1] == '*')
                 {
                     stringBuilder
@@ -921,10 +861,9 @@ public sealed partial record ProjectFile(
             {
                 stringBuilder
                     .Append(
-                        Regex
-                            .Escape(
-                                character
-                                    .ToString()));
+                        Regex.Escape(
+                            character
+                                .ToString()));
             }
         }
 
@@ -960,8 +899,7 @@ public sealed partial record ProjectFile(
                 .Add(
                     new ConditionalDefineConstants(
                         SplitList(
-                            element
-                                .Value)
+                            element.Value)
                             .Where(
                                 constant => !IsPropertyReference(
                                     constant))
@@ -985,8 +923,7 @@ public sealed partial record ProjectFile(
                     element) is null)
             .SelectMany(
                 element => SplitList(
-                    element
-                        .Value))
+                    element.Value))
             .Where(
                 constant => !IsPropertyReference(
                     constant))
@@ -1000,8 +937,7 @@ public sealed partial record ProjectFile(
         foreach (var candidate in new[]
             {
                 defineConstantsElement,
-                defineConstantsElement
-                    .Parent,
+                defineConstantsElement.Parent,
             })
         {
             var condition
@@ -1020,8 +956,7 @@ public sealed partial record ProjectFile(
                     .Match(
                         condition);
 
-            if (match
-                .Success)
+            if (match.Success)
             {
                 return match
                     .Groups[1]
@@ -1089,9 +1024,8 @@ public sealed partial record ProjectFile(
             .Select(
                 IncludeOf)
             .Where(
-                include => !string
-                    .IsNullOrEmpty(
-                        include))
+                include => !string.IsNullOrEmpty(
+                    include))
             .Select(
                 include => include!
                     .Trim())
@@ -1150,9 +1084,8 @@ public sealed partial record ProjectFile(
                 = IncludeOf(
                     element);
 
-            if (string
-                .IsNullOrEmpty(
-                    include))
+            if (string.IsNullOrEmpty(
+                include))
             {
                 continue;
             }
@@ -1186,45 +1119,40 @@ public sealed partial record ProjectFile(
         XElement item)
         => item
             .Attribute(
-                "Include")
-            ?.Value;
+                "Include")?.Value;
 
     private static string ResolveRelative(
         string projectDirectory,
         string relativePath)
     {
-        return Path
-            .GetFullPath(
-                Path
-                    .Combine(
-                        projectDirectory,
-                        relativePath
-                            .Replace(
-                                '\\',
-                                Path.DirectorySeparatorChar)));
+        return Path.GetFullPath(
+            Path.Combine(
+                projectDirectory,
+                relativePath
+                    .Replace(
+                        '\\',
+                        Path.DirectorySeparatorChar)));
     }
 
     private static bool IsPrivateAssetsAll(
         XElement projectReferenceElement)
-        => string
-            .Equals(
-                ChildOrAttributeValue(
-                    projectReferenceElement,
-                    "PrivateAssets")
-                    ?.Trim(),
-                "all",
-                StringComparison.OrdinalIgnoreCase);
+        => string.Equals(
+            ChildOrAttributeValue(
+                projectReferenceElement,
+                "PrivateAssets")
+                ?.Trim(),
+            "all",
+            StringComparison.OrdinalIgnoreCase);
 
     private static bool IsReferenceOutputAssemblyFalse(
         XElement projectReferenceElement)
-        => string
-            .Equals(
-                ChildOrAttributeValue(
-                    projectReferenceElement,
-                    "ReferenceOutputAssembly")
-                    ?.Trim(),
-                "false",
-                StringComparison.OrdinalIgnoreCase);
+        => string.Equals(
+            ChildOrAttributeValue(
+                projectReferenceElement,
+                "ReferenceOutputAssembly")
+                ?.Trim(),
+            "false",
+            StringComparison.OrdinalIgnoreCase);
 
     // As MSBuild reads item metadata: a nested element or an attribute, the element winning.
     private static string? ChildOrAttributeValue(
@@ -1234,13 +1162,11 @@ public sealed partial record ProjectFile(
             name,
             item)
             .Select(
-                element => element
-                    .Value)
+                element => element.Value)
             .FirstOrDefault()
             ?? item
                 .Attribute(
-                    name)
-                ?.Value;
+                    name)?.Value;
 
     private static IEnumerable<XElement> ElementsNamed(
         string localName,
@@ -1285,9 +1211,8 @@ public sealed partial record ProjectFile(
             "PackageId",
             xDocument)
             .Any()
-            ? Path
-                .GetFileNameWithoutExtension(
-                    fullProjectPath)
+            ? Path.GetFileNameWithoutExtension(
+                fullProjectPath)
             : null;
     }
 

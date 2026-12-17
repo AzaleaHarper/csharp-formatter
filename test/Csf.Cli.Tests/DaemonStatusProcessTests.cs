@@ -13,193 +13,160 @@ public sealed class DaemonStatusProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-status-")
+        = Directory.CreateTempSubdirectory(
+            "csf-status-")
             .FullName;
 
     public DaemonStatusProcessTests()
     {
-        Directory
-            .CreateDirectory(
-                RuntimeDirectory);
+        Directory.CreateDirectory(
+            RuntimeDirectory);
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
     }
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     [Fact]
     public async Task A_Run_As_Dotnet_Csf_Dll_Starts_A_Working_Daemon()
     {
         var file
-            = Path
-                .Combine(
-                    Work,
-                    "F.cs");
+            = Path.Combine(
+                Work,
+                "F.cs");
 
-        File
-            .WriteAllText(
-                file,
-                "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
+        File.WriteAllText(
+            file,
+            "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
 
         var run
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "--check",
-                        file
-                    ],
-                    RuntimeDirectory,
-                    command: [
-                        DotnetHost.Resolve(),
-                        CsfBinaryPath.Resolve() + ".dll"
-                    ]);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "--check",
+                    file
+                ],
+                RuntimeDirectory,
+                command: [
+                    DotnetHost.Resolve(),
+                    CsfBinaryPath.Resolve() + ".dll"
+                ]);
 
-        Assert
-            .True(
-                run.ExitCode == 1,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 1,
+            run
+                .ToString());
 
-        Assert
-            .DoesNotContain(
-                "daemon unavailable",
-                run
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "daemon unavailable",
+            run.StandardError,
+            StringComparison.Ordinal);
 
         var daemons
-            = DaemonProcesses
-                .WithRuntimeDirectory(
-                    RuntimeDirectory);
+            = DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory);
 
-        Assert
-            .True(
-                daemons.Count == 1,
-                $"{daemons.Count} daemons: {string.Join(", ", daemons)}");
+        Assert.True(
+            daemons.Count == 1,
+            $"{daemons.Count} daemons: {string.Join(", ", daemons)}");
 
         var commandLine
-            = File
-                .ReadAllText(
-                    $"/proc/{daemons[0]}/cmdline")
+            = File.ReadAllText(
+                $"/proc/{daemons[0]}/cmdline")
                 .Replace(
                     '\0',
                     ' ');
 
-        Assert
-            .Contains(
-                "csf.dll daemon",
-                commandLine,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "csf.dll daemon",
+            commandLine,
+            StringComparison.Ordinal);
 
         var stop
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "daemon",
-                        "--stop"
-                    ],
-                    RuntimeDirectory);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "daemon",
+                    "--stop"
+                ],
+                RuntimeDirectory);
 
-        Assert
-            .True(
-                stop.ExitCode == 0,
-                stop
-                    .ToString());
+        Assert.True(
+            stop.ExitCode == 0,
+            stop
+                .ToString());
 
-        Assert
-            .Empty(
-                await DaemonProcesses
-                    .WaitUntilGoneAsync(
-                        RuntimeDirectory,
-                        TimeSpan
-                            .FromSeconds(
-                                10)));
+        Assert.Empty(
+            await DaemonProcesses.WaitUntilGoneAsync(
+                RuntimeDirectory,
+                TimeSpan.FromSeconds(
+                    10)));
     }
 
     public void Dispose()
     {
-        DaemonProcesses
-            .Kill(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        DaemonProcesses.Kill(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     [Fact]
     public async Task Status_With_No_Daemon_Says_So_And_Starts_None()
     {
         var status
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "daemon",
-                        "--status"
-                    ],
-                    RuntimeDirectory);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "daemon",
+                    "--status"
+                ],
+                RuntimeDirectory);
 
-        Assert
-            .True(
-                status.ExitCode == 0,
-                status
-                    .ToString());
+        Assert.True(
+            status.ExitCode == 0,
+            status
+                .ToString());
 
-        Assert
-            .Contains(
-                "csf daemon: no daemon running",
-                status
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "csf daemon: no daemon running",
+            status.StandardError,
+            StringComparison.Ordinal);
 
         var json
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "daemon",
-                        "--status",
-                        "--json"
-                    ],
-                    RuntimeDirectory);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "daemon",
+                    "--status",
+                    "--json"
+                ],
+                RuntimeDirectory);
 
-        Assert
-            .True(
-                json.ExitCode == 0,
-                json
-                    .ToString());
+        Assert.True(
+            json.ExitCode == 0,
+            json
+                .ToString());
 
-        Assert
-            .Contains(
-                "\"sessions\":[]",
-                json
-                    .StandardOutput,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "\"sessions\":[]",
+            json.StandardOutput,
+            StringComparison.Ordinal);
 
-        Assert
-            .Empty(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        Assert.Empty(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
     }
 }

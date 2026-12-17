@@ -69,15 +69,13 @@ internal class Upper
         Convert<string, object> c
             = s => s;
 
-        Console
-            .WriteLine(
-                widened
-                    .Produce());
+        Console.WriteLine(
+            widened
+                .Produce());
 
-        Console
-            .WriteLine(
-                c(
-                    "x"));
+        Console.WriteLine(
+            c(
+                "x"));
 
         narrowed
             .Consume(
