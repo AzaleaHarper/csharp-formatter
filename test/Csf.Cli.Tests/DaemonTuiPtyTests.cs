@@ -44,7 +44,8 @@ public sealed class DaemonTuiPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -131,7 +132,8 @@ public sealed class DaemonTuiPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
 
             var capturedOutput
                 = stringBuilder
@@ -165,7 +167,8 @@ public sealed class DaemonTuiPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -226,12 +229,14 @@ public sealed class DaemonTuiPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
 
             Assert
                 .DoesNotContain(
                     "add-workspace",
-                    stringBuilder.ToString());
+                    stringBuilder
+                        .ToString());
         }
         finally
         {
@@ -252,7 +257,8 @@ public sealed class DaemonTuiPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -310,12 +316,14 @@ public sealed class DaemonTuiPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
 
             Assert
                 .DoesNotContain(
                     "add-workspace",
-                    stringBuilder.ToString());
+                    stringBuilder
+                        .ToString());
         }
         finally
         {
@@ -336,7 +344,8 @@ public sealed class DaemonTuiPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -396,7 +405,8 @@ public sealed class DaemonTuiPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
 
             var capturedOutput
                 = stringBuilder
@@ -434,7 +444,8 @@ public sealed class DaemonTuiPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -501,12 +512,14 @@ public sealed class DaemonTuiPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
 
             Assert
                 .Contains(
                     "add-workspace",
-                    stringBuilder.ToString());
+                    stringBuilder
+                        .ToString());
         }
         finally
         {
@@ -531,7 +544,8 @@ public sealed class DaemonTuiPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -567,7 +581,8 @@ public sealed class DaemonTuiPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
         }
         finally
         {
@@ -588,7 +603,8 @@ public sealed class DaemonTuiPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -624,7 +640,8 @@ public sealed class DaemonTuiPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
         }
         finally
         {
@@ -645,7 +662,8 @@ public sealed class DaemonTuiPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -707,7 +725,8 @@ public sealed class DaemonTuiPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
         }
         finally
         {
@@ -748,7 +767,8 @@ public sealed class DaemonTuiNoSessionsPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -803,7 +823,8 @@ public sealed class DaemonTuiNoSessionsPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
         }
         finally
         {
@@ -824,7 +845,8 @@ public sealed class DaemonTuiNoSessionsPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -873,7 +895,8 @@ public sealed class DaemonTuiNoSessionsPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
 
             var capturedOutput
                 = stringBuilder
@@ -908,7 +931,8 @@ public sealed class DaemonTuiNoSessionsPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -961,7 +985,8 @@ public sealed class DaemonTuiNoSessionsPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
         }
         finally
         {
@@ -1003,7 +1028,8 @@ public sealed class DaemonTuiDisconnectionPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -1051,7 +1077,8 @@ public sealed class DaemonTuiDisconnectionPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
         }
         finally
         {
@@ -1126,7 +1153,8 @@ public sealed class DaemonTuiAutoSpawnPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
         }
         finally
         {
@@ -1250,9 +1278,9 @@ internal static class PtyTuiTestHelpers
             = new();
 
         foreach (var baseDir in baseDirs
-                .Select(
-                    Path.GetFullPath)
-                .Distinct())
+            .Select(
+                Path.GetFullPath)
+            .Distinct())
         {
             if (!Directory
                 .Exists(
@@ -1360,7 +1388,8 @@ internal static class PtyTuiTestHelpers
     {
         try
         {
-            if (tuiProcess.HasExited)
+            if (tuiProcess
+                .HasExited)
             {
                 return;
             }
@@ -1444,13 +1473,14 @@ internal static class PtyTuiTestHelpers
                     1000);
 
             foreach (var pidLine in pgrepOutput
-                    .Split(
-                        '\n',
-                        StringSplitOptions.RemoveEmptyEntries))
+                .Split(
+                    '\n',
+                    StringSplitOptions.RemoveEmptyEntries))
             {
                 if (!int
                     .TryParse(
-                        pidLine.Trim(),
+                        pidLine
+                            .Trim(),
                         out var pid))
                 {
                     continue;
@@ -1697,7 +1727,9 @@ internal static class PtyTuiTestHelpers
                         captured)
                     : captured;
 
-            if (haystack.Contains(expectedSubstring))
+            if (haystack
+                .Contains(
+                    expectedSubstring))
             {
                 return;
             }
@@ -1802,15 +1834,17 @@ internal static class PtyTuiTestHelpers
         {
             Completed
                 = Task
-                    .Run(() => ReadToEndAsync(process.StandardOutput));
+                    .Run(
+                        () => ReadToEndAsync(
+                            process
+                                .StandardOutput));
 
             _
                 = Task
                     .Run(
-                        () =>
-                            process
-                                .StandardError
-                                .ReadToEndAsync());
+                        () => process
+                            .StandardError
+                            .ReadToEndAsync());
         }
 
         public Task Completed { get; }
@@ -1852,7 +1886,8 @@ internal static class PtyTuiTestHelpers
                             .ReadAsync(
                                 buffer,
                                 0,
-                                buffer.Length);
+                                buffer
+                                    .Length);
                 }
                 catch (ObjectDisposedException)
                 {

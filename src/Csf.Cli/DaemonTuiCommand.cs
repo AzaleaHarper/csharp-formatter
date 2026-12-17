@@ -74,7 +74,8 @@ public static class DaemonTuiCommand
             daemonClient,
             consoleKeyReader,
             tuiState,
-            cancellationTokenSource.Token);
+            cancellationTokenSource
+                .Token);
     }
 
     private static async Task<int> RunLiveAsync(
@@ -126,7 +127,9 @@ public static class DaemonTuiCommand
                 async liveDisplayContext =>
                     {
                         void Refresh()
-                            => RefreshDisplay(liveDisplayContext, tuiState);
+                            => RefreshDisplay(
+                                liveDisplayContext,
+                                tuiState);
 
                         TuiKeyHandler tuiKeyHandler
                             = new(
@@ -154,7 +157,8 @@ public static class DaemonTuiCommand
                                 liveDisplayContext,
                                 resizeCancellation,
                                 tuiState,
-                                pollCancellation.Token);
+                                pollCancellation
+                                    .Token);
 
                         var inputResult
                             = await RunInputLoopAsync(
@@ -162,7 +166,8 @@ public static class DaemonTuiCommand
                                 keyReader,
                                 liveDisplayContext,
                                 tuiState,
-                                resizeCancellation.Token);
+                                resizeCancellation
+                                    .Token);
 
                         if (inputResult == 0
                             && resizeCancellation
@@ -245,7 +250,8 @@ public static class DaemonTuiCommand
                             cancellationToken);
 
                 // Cancelled while a request was in flight: the display is about to go.
-                if (cancellationToken.IsCancellationRequested)
+                if (cancellationToken
+                    .IsCancellationRequested)
                 {
                     return;
                 }
@@ -265,7 +271,8 @@ public static class DaemonTuiCommand
 
                     tuiState
                         .UpdateFromList(
-                            listResponse.Sessions);
+                            listResponse
+                                .Sessions);
 
                     tuiState
                         .UpdateFromPing(
@@ -282,7 +289,8 @@ public static class DaemonTuiCommand
             }
             catch
             {
-                if (cancellationToken.IsCancellationRequested)
+                if (cancellationToken
+                    .IsCancellationRequested)
                 {
                     return;
                 }
@@ -378,7 +386,8 @@ public static class DaemonTuiCommand
         TuiState tuiState)
         => TuiRenderer
             .BuildLayout(
-                tuiState.Snapshot(),
+                tuiState
+                    .Snapshot(),
                 AnsiConsole
                     .Profile
                     .Height);

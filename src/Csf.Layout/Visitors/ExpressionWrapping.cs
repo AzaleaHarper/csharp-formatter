@@ -15,26 +15,14 @@ internal static class ExpressionWrapping
     public static bool Breaks(
         BinaryExpressionSyntax binary)
         => IsAlwaysChoppedOperator(
-            binary.Kind())
+            binary
+                .Kind())
             || CountBinaryOperators(binary) >= 2
             || AnyOperandCarriesSameLineTrailingComment(
                 binary)
             || BinaryExpressionVisitor
                 .HasCommentBeforeAnOperator(
                     binary);
-
-    /// <summary>
-    /// Returns true for the one lambda body the chop-always rule leaves on its line
-    /// (spec § 3): exactly one binary operator whose operands are each at most one
-    /// member deep (<c>x =&gt; x.A &amp;&amp; x.B</c>).
-    /// </summary>
-    public static bool IsSmallLambdaBinary(
-        BinaryExpressionSyntax binary)
-        => CountBinaryOperators(binary) == 1
-            && IsShallowOperand(
-                binary.Left)
-            && IsShallowOperand(
-                binary.Right);
 
     // `&&`, `||` and `??` chains chop from one operator (spec § 3); every other binary keeps
     // the two-operator rule.
@@ -78,8 +66,24 @@ internal static class ExpressionWrapping
 
         return CommentVisitor
             .HasSameLineTrailingComment(
-                expression.GetLastToken());
+                expression
+                    .GetLastToken());
     }
+
+    /// <summary>
+    /// Returns true for the one lambda body the chop-always rule leaves on its line
+    /// (spec § 3): exactly one binary operator whose operands are each at most one
+    /// member deep (<c>x =&gt; x.A &amp;&amp; x.B</c>).
+    /// </summary>
+    public static bool IsSmallLambdaBinary(
+        BinaryExpressionSyntax binary)
+        => CountBinaryOperators(binary) == 1
+            && IsShallowOperand(
+                binary
+                    .Left)
+            && IsShallowOperand(
+                binary
+                    .Right);
 
     private static int CountBinaryOperators(
         ExpressionSyntax expression)
@@ -91,9 +95,11 @@ internal static class ExpressionWrapping
 
         return 1
             + CountBinaryOperators(
-                binary.Left)
+                binary
+                    .Left)
             + CountBinaryOperators(
-                binary.Right);
+                binary
+                    .Right);
     }
 
     private static bool IsShallowOperand(

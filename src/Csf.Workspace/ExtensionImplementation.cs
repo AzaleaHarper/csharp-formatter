@@ -17,27 +17,32 @@ internal static class ExtensionImplementation
         IMethodSymbol method)
     {
         if (!method
-                .IsImplicitlyDeclared
-            || method.ContainingType is not { } containingType)
+            .IsImplicitlyDeclared
+            || method
+                .ContainingType is not { } containingType)
         {
             return null;
         }
 
         return containingType
             .GetTypeMembers()
-            .Where(type => type.IsExtension)
-            .SelectMany(extensionBlock => extensionBlock.GetMembers())
+            .Where(
+                type => type
+                    .IsExtension)
+            .SelectMany(
+                extensionBlock => extensionBlock
+                    .GetMembers())
             .SelectMany(
                 MethodsOf)
             .FirstOrDefault(
-                declared =>
-                    SymbolEqualityComparer
-                        .Default
-                        .Equals(
-                            declared
-                                .AssociatedExtensionImplementation
-                                ?.OriginalDefinition,
-                            method.OriginalDefinition));
+                declared => SymbolEqualityComparer
+                    .Default
+                    .Equals(
+                        declared
+                            .AssociatedExtensionImplementation
+                            ?.OriginalDefinition,
+                        method
+                            .OriginalDefinition));
     }
 
     private static IEnumerable<IMethodSymbol> MethodsOf(
@@ -47,15 +52,14 @@ internal static class ExtensionImplementation
             IMethodSymbol method => [
                 method
             ],
-            IPropertySymbol property =>
-                new[]
-                {
-                    property
-                        .GetMethod,
-                    property
-                        .SetMethod,
-                }
-                    .OfType<IMethodSymbol>(),
+            IPropertySymbol property => new[]
+            {
+                property
+                    .GetMethod,
+                property
+                    .SetMethod,
+            }
+                .OfType<IMethodSymbol>(),
             _ => [],
         };
 
@@ -65,5 +69,10 @@ internal static class ExtensionImplementation
     /// </summary>
     public static int[] ReceiverFirst(
         int[] permutation)
-        => [0, ..permutation.Select(newIndex => newIndex + 1)];
+        => [
+            0,
+            ..permutation
+                .Select(
+                    newIndex => newIndex + 1)
+        ];
 }

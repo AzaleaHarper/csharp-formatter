@@ -25,19 +25,19 @@ public class CommandLineLogTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "--log",
-                                    "/tmp/csf.log",
-                                    "F.cs"
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "--log",
+                                "/tmp/csf.log",
+                                "F.cs"
+                            ]));
 
         Assert
             .Contains(
                 "--log is only valid with the 'daemon' subcommand",
-                argumentException.Message,
+                argumentException
+                    .Message,
                 StringComparison.Ordinal);
     }
 
@@ -59,11 +59,10 @@ public class CommandLineLogTests
     public void Log_Without_A_Path_Is_Refused()
         => Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--log"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--log"
+                        ]));
 }

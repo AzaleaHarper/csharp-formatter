@@ -412,7 +412,9 @@ public sealed record CommandLineOptions(
                     // In daemon mode `--workspace <root>` is repeatable: each names a session to
                     // reserve.
                     if (daemonServer
-                        && HasNextValue(argList, i))
+                        && HasNextValue(
+                            argList,
+                            i))
                     {
                         i++;
 
@@ -425,7 +427,9 @@ public sealed record CommandLineOptions(
                 }
                 default:
                 {
-                    if (arg.StartsWith('-'))
+                    if (arg
+                        .StartsWith(
+                            '-'))
                     {
                         throw new ArgumentException(
                             $"Unknown option: {arg}");
@@ -563,7 +567,9 @@ public sealed record CommandLineOptions(
     private static bool HasNextValue(
         List<string> argList,
         int currentIndex)
-        => currentIndex + 1 < argList.Count
+        => currentIndex + 1
+            < argList
+                .Count
             && !argList[currentIndex + 1]
                 .StartsWith(
                     '-');
@@ -576,7 +582,9 @@ public sealed record CommandLineOptions(
         string flagName,
         string raw)
     {
-        if (string.IsNullOrEmpty(raw))
+        if (string
+            .IsNullOrEmpty(
+                raw))
         {
             throw InvalidDuration(
                 flagName,
@@ -591,17 +599,17 @@ public sealed record CommandLineOptions(
 
         // Zero too: the daemon's watchdog would fire on its first tick.
         if (!double
-                .TryParse(
-                    numericPart,
-                    System
-                        .Globalization
-                        .NumberStyles
-                        .Float,
-                    System
-                        .Globalization
-                        .CultureInfo
-                        .InvariantCulture,
-                    out var numericValue)
+            .TryParse(
+                numericPart,
+                System
+                    .Globalization
+                    .NumberStyles
+                    .Float,
+                System
+                    .Globalization
+                    .CultureInfo
+                    .InvariantCulture,
+                out var numericValue)
             || numericValue <= 0)
         {
             throw InvalidDuration(
@@ -611,19 +619,18 @@ public sealed record CommandLineOptions(
 
         return unitChar switch
         {
-            'h' =>
-                TimeSpan
-                    .FromHours(
-                        numericValue),
-            'm' =>
-                TimeSpan
-                    .FromMinutes(
-                        numericValue),
-            's' =>
-                TimeSpan
-                    .FromSeconds(
-                        numericValue),
-            _ => throw InvalidDuration(flagName, raw),
+            'h' => TimeSpan
+                .FromHours(
+                    numericValue),
+            'm' => TimeSpan
+                .FromMinutes(
+                    numericValue),
+            's' => TimeSpan
+                .FromSeconds(
+                    numericValue),
+            _ => throw InvalidDuration(
+                flagName,
+                raw),
         };
     }
 
@@ -638,17 +645,17 @@ public sealed record CommandLineOptions(
         string raw)
     {
         if (!int
-                .TryParse(
-                    raw,
-                    System
-                        .Globalization
-                        .NumberStyles
-                        .Integer,
-                    System
-                        .Globalization
-                        .CultureInfo
-                        .InvariantCulture,
-                    out var maxSessions)
+            .TryParse(
+                raw,
+                System
+                    .Globalization
+                    .NumberStyles
+                    .Integer,
+                System
+                    .Globalization
+                    .CultureInfo
+                    .InvariantCulture,
+                out var maxSessions)
             || maxSessions < 0)
         {
             throw InvalidMaxSessions(
@@ -755,7 +762,9 @@ public sealed record CommandLineOptions(
                 .GetEnvironmentVariable(
                     "CSF_NO_DAEMON");
 
-        if (string.IsNullOrEmpty(csfNoDaemon))
+        if (string
+            .IsNullOrEmpty(
+                csfNoDaemon))
         {
             return false;
         }

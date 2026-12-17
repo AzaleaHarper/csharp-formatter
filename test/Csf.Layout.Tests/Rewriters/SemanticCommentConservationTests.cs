@@ -27,7 +27,8 @@ public sealed class SemanticCommentConservationTests
         Assert
             .DoesNotContain(
                 "keep me",
-                rewritten.ToFullString());
+                rewritten
+                    .ToFullString());
     }
 
     [Fact]
@@ -36,15 +37,15 @@ public sealed class SemanticCommentConservationTests
         var exception
             = Assert
                 .Throws<InvalidOperationException>(
-                    () =>
-                        Run(
-                            new CommentCopyingRewriter(),
-                            "unused_using"));
+                    () => Run(
+                        new CommentCopyingRewriter(),
+                        "unused_using"));
 
         Assert
             .Contains(
                 "the unused_using rewrite would duplicate 1 ('// keep me')",
-                exception.Message);
+                exception
+                    .Message);
     }
 
     [Fact]
@@ -53,15 +54,15 @@ public sealed class SemanticCommentConservationTests
         var exception
             = Assert
                 .Throws<InvalidOperationException>(
-                    () =>
-                        Run(
-                            new CommentCopyingRewriter(),
-                            "comment_copier"));
+                    () => Run(
+                        new CommentCopyingRewriter(),
+                        "comment_copier"));
 
         Assert
             .Contains(
                 "the comment_copier rewrite would duplicate 1 ('// keep me')",
-                exception.Message);
+                exception
+                    .Message);
     }
 
     [Fact]
@@ -70,15 +71,15 @@ public sealed class SemanticCommentConservationTests
         var exception
             = Assert
                 .Throws<InvalidOperationException>(
-                    () =>
-                        Run(
-                            new CommentDroppingRewriter(),
-                            "comment_dropper"));
+                    () => Run(
+                        new CommentDroppingRewriter(),
+                        "comment_dropper"));
 
         Assert
             .Contains(
                 "the comment_dropper rewrite would drop 1 ('// keep me')",
-                exception.Message);
+                exception
+                    .Message);
     }
 
     private static CompilationUnitSyntax Run(
@@ -130,7 +131,8 @@ public sealed class SemanticCommentConservationTests
                         token
                             .LeadingTrivia
                             .AddRange(
-                                token.LeadingTrivia))
+                                token
+                                    .LeadingTrivia))
                 : token;
     }
 

@@ -115,14 +115,16 @@ public static class DaemonAutoSpawn
                 daemonClient,
                 cancellationToken);
 
-        if (CanReuseRunningDaemon(pingResult))
+        if (CanReuseRunningDaemon(
+            pingResult))
         {
             return daemonClient;
         }
 
         // A daemon that took the connection and did not answer is alive on the endpoint: a
         // spawn could not bind it, and every client would wait on it in turn. Report it.
-        if (pingResult.TimedOut)
+        if (pingResult
+            .TimedOut)
         {
             throw DaemonDidNotAnswer(
                 effectiveEndpoint,
@@ -134,7 +136,8 @@ public static class DaemonAutoSpawn
         cancellationToken
             .ThrowIfCancellationRequested();
 
-        if (IsStaleRunningDaemon(pingResult))
+        if (IsStaleRunningDaemon(
+            pingResult))
         {
             await ShutDownStaleDaemonAsync(
                 daemonClient,
@@ -172,12 +175,14 @@ public static class DaemonAutoSpawn
                 daemonClient,
                 cancellationToken);
 
-        if (CanReuseRunningDaemon(secondPing))
+        if (CanReuseRunningDaemon(
+            secondPing))
         {
             return daemonClient;
         }
 
-        if (secondPing.TimedOut)
+        if (secondPing
+            .TimedOut)
         {
             throw DaemonDidNotAnswer(
                 effectiveEndpoint,
@@ -208,7 +213,8 @@ public static class DaemonAutoSpawn
         => pingResult
             .Responded
             && IdentityMatchesCurrent(
-                pingResult.Identity);
+                pingResult
+                    .Identity);
 
     private static InvalidOperationException DaemonDidNotAnswer(
         string endpoint,
@@ -217,7 +223,8 @@ public static class DaemonAutoSpawn
             DaemonUnresponsive
                 .Describe(
                     endpoint,
-                    pingResult.Error));
+                    pingResult
+                        .Error));
 
     // Stale: alive on the endpoint, so it must be shut down before a spawn, but on the
     // wrong build.
@@ -226,7 +233,8 @@ public static class DaemonAutoSpawn
         => pingResult
             .Responded
             && !IdentityMatchesCurrent(
-                pingResult.Identity);
+                pingResult
+                    .Identity);
 
     private static bool IdentityMatchesCurrent(
         string? daemonIdentity)
@@ -306,14 +314,17 @@ public static class DaemonAutoSpawn
 
         while (true)
         {
-            if (await EndpointListeningAsync(endpoint, cancellationToken))
+            if (await EndpointListeningAsync(
+                endpoint,
+                cancellationToken))
             {
                 var pingResult
                     = await PingAsync(
                         daemonClient,
                         cancellationToken);
 
-                if (pingResult.Responded)
+                if (pingResult
+                    .Responded)
                 {
                     return;
                 }
@@ -371,7 +382,8 @@ public static class DaemonAutoSpawn
                 .Response
                 .Identity,
             Responded: contact.Response.Status != DaemonStatus.Errored,
-            TimedOut: contact.TimedOut);
+            TimedOut: contact
+                .TimedOut);
     }
 
     private static InvalidOperationException EndpointTimedOut(
@@ -390,7 +402,8 @@ public static class DaemonAutoSpawn
                 Math
                     .Min(
                         delay.TotalMilliseconds * 2,
-                        MaxPollInterval.TotalMilliseconds));
+                        MaxPollInterval
+                            .TotalMilliseconds));
 
     // A socket file nobody listens on, left by a daemon that died without cleaning up, is
     // removed before the spawn: the daemon removes it too before binding, but a client that
@@ -506,7 +519,8 @@ public static class DaemonAutoSpawn
         {
             throw SpawnFailed(
                 spawnTarget,
-                reason: ex.Message);
+                reason: ex
+                    .Message);
         }
     }
 
@@ -517,7 +531,7 @@ public static class DaemonAutoSpawn
         DaemonSpawnTarget spawnTarget)
     {
         foreach (var leadingArgument in spawnTarget
-                .LeadingArguments)
+            .LeadingArguments)
         {
             processStartInfo
                 .ArgumentList

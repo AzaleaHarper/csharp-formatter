@@ -176,12 +176,14 @@ public sealed class WorkspaceSessionFreshnessTests
         Assert
             .Equal(
                 WorkspaceUse.Loaded,
-                warmWorkspace.Use);
+                warmWorkspace
+                    .Use);
 
         Assert
             .Equal(
                 "the project set changed",
-                warmWorkspace.Reason);
+                warmWorkspace
+                    .Reason);
     }
 
     [Fact]
@@ -248,12 +250,14 @@ public sealed class WorkspaceSessionFreshnessTests
         Assert
             .Equal(
                 WorkspaceUse.Refreshed,
-                second.Use);
+                second
+                    .Use);
 
         Assert
             .Equal(
                 1,
-                second.RefreshedFileCount);
+                second
+                    .RefreshedFileCount);
 
         Assert
             .Equal(
@@ -263,7 +267,8 @@ public sealed class WorkspaceSessionFreshnessTests
         Assert
             .Equal(
                 1,
-                _session.RefreshCountForTesting);
+                _session
+                    .RefreshCountForTesting);
 
         Assert
             .NotSame(
@@ -277,7 +282,16 @@ public sealed class WorkspaceSessionFreshnessTests
         Assert
             .Contains(
                 "public int F() => 1;",
-                second.LoadResult.Model!.Compilations[0].SyntaxTreeFor(Path.Combine(_projectFolder, "A.cs"))!.ToString());
+                second
+                    .LoadResult
+                    .Model!
+                    .Compilations[0]
+                    .SyntaxTreeFor(
+                        Path
+                            .Combine(
+                                _projectFolder,
+                                "A.cs"))!
+                    .ToString());
 
         Assert
             .Equal(
@@ -336,20 +350,21 @@ public sealed class WorkspaceSessionFreshnessTests
         Assert
             .Equal(
                 WorkspaceUse.Loaded,
-                warmWorkspace.Use);
+                warmWorkspace
+                    .Use);
 
         Assert
             .NotNull(
-                warmWorkspace.Reason);
+                warmWorkspace
+                    .Reason);
 
         Assert
             .Contains(
                 acceptableReasons,
-                reason =>
-                    warmWorkspace
-                        .Reason
-                        .Contains(
-                            reason));
+                reason => warmWorkspace
+                    .Reason
+                    .Contains(
+                        reason));
 
         Assert
             .Equal(
@@ -380,12 +395,14 @@ public sealed class WorkspaceSessionFreshnessTests
         Assert
             .Equal(
                 WorkspaceUse.Loaded,
-                first.Use);
+                first
+                    .Use);
 
         Assert
             .Equal(
                 WorkspaceUse.Reused,
-                second.Use);
+                second
+                    .Use);
 
         Assert
             .Same(
@@ -426,7 +443,10 @@ public sealed class WorkspaceSessionFreshnessTests
 
         Assert
             .Equal(
-                2 + 1 + 2 + 5 * ancestors,
+                2
+                    + 1
+                    + 2
+                    + 5 * ancestors,
                 warmWorkspace
                     .Snapshot
                     .TrackedFileCount);
@@ -489,13 +509,12 @@ public sealed class WorkspaceSessionFreshnessTests
                     "App",
                     files
                         .Select(
-                            file =>
-                                CSharpSyntaxTree
-                                    .ParseText(
-                                        File
-                                            .ReadAllText(
-                                                file),
-                                        path: file)));
+                            file => CSharpSyntaxTree
+                                .ParseText(
+                                    File
+                                        .ReadAllText(
+                                            file),
+                                    path: file)));
 
         return new LoadResult(
             new WorkspaceModel(

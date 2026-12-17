@@ -65,7 +65,8 @@ internal static class ConditionDoc
                 .Build(
                     expression);
 
-        return OpensABlockOnItsFirstLine(expression)
+        return OpensABlockOnItsFirstLine(
+            expression)
             ? new DocIndent(
                 1,
                 doc)
@@ -110,15 +111,20 @@ internal static class ConditionDoc
             {
                 RawKind: (int)SyntaxKind.IsExpression,
                 Right: TypeSyntax type
-            } when ArrayTypeListPatternVisitor
-                .IsArrayTypeListPattern(
-                    type) => true,
+            }
+                when ArrayTypeListPatternVisitor
+                    .IsArrayTypeListPattern(
+                        type)
+                => true,
             BinaryExpressionSyntax binary => OpensABlockOnItsFirstLine(
-                binary.Left),
+                binary
+                    .Left),
             ConditionalExpressionSyntax ternary => OpensABlockOnItsFirstLine(
-                ternary.Condition),
+                ternary
+                    .Condition),
             AssignmentExpressionSyntax assignment => OpensABlockOnItsFirstLine(
-                assignment.Left),
+                assignment
+                    .Left),
             _ => false,
         };
 }

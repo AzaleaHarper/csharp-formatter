@@ -18,14 +18,17 @@ internal static class CheckedExpressionVisitor
                         checkedExpression
                             .Keyword
                             .Text,
-                        checkedExpression.Keyword,
+                        checkedExpression
+                            .Keyword,
                         CommentVisitor
                             .TokenThen(
                                 "(",
-                                checkedExpression.OpenParenToken,
+                                checkedExpression
+                                    .OpenParenToken,
                                 ExpressionVisitor
                                     .Build(
-                                        checkedExpression.Expression))),
+                                        checkedExpression
+                                            .Expression))),
                 new DocText(
                     ")"),
             ]);

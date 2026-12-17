@@ -228,7 +228,8 @@ public sealed class PlanVerifierTests
                             [])
                         .References
                         .Append(
-                            libCompilation.ToMetadataReference()),
+                            libCompilation
+                                .ToMetadataReference()),
                     new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary));
 

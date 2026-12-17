@@ -28,7 +28,9 @@ internal static class ArgumentListVisitor
 
     public static Doc Build(
         ArgumentListSyntax argumentList)
-        => Build(argumentList, linePrefix: "");
+        => Build(
+            argumentList,
+            linePrefix: "");
 
     /// <summary>
     /// Renders an argument list with <paramref name="linePrefix"/> before each chopped
@@ -49,7 +51,8 @@ internal static class ArgumentListVisitor
         if (SemanticContext.InFlatInterpolationHole)
         {
             return BuildInlineArguments(
-                argumentList.Arguments);
+                argumentList
+                    .Arguments);
         }
 
         return BuildChopped(
@@ -58,9 +61,12 @@ internal static class ArgumentListVisitor
             brackets: RoundBrackets,
             comments: ListComments
                 .Of(
-                    close: argumentList.CloseParenToken,
-                    items: argumentList.Arguments,
-                    open: argumentList.OpenParenToken),
+                    close: argumentList
+                        .CloseParenToken,
+                    items: argumentList
+                        .Arguments,
+                    open: argumentList
+                        .OpenParenToken),
             linePrefix: linePrefix);
     }
 
@@ -69,7 +75,8 @@ internal static class ArgumentListVisitor
     {
         List<Doc> docList
             = new(
-                arguments.Count * 2 + 1)
+                arguments.Count * 2
+                    + 1)
             {
                 new DocText(
                     "("),
@@ -106,15 +113,18 @@ internal static class ArgumentListVisitor
     private static List<Doc> RenderArguments(
         ArgumentListSyntax argumentList)
         => RenderArguments(
-            argumentList.Arguments,
-            argumentList.OpenParenToken,
+            argumentList
+                .Arguments,
+            argumentList
+                .OpenParenToken,
             RenderArgument);
 
     private static Doc RenderArgument(
         ArgumentSyntax argument)
         => RenderWithPrefix(
             argument,
-            argument.Expression,
+            argument
+                .Expression,
             ArgumentPrefix(
                 argument));
 
@@ -128,7 +138,8 @@ internal static class ArgumentListVisitor
                 .NameColon is null
                 ? ""
                 : NameColonPrefix(
-                    argument.NameColon);
+                    argument
+                        .NameColon);
 
         var refKind
             = argument
@@ -164,7 +175,9 @@ internal static class ArgumentListVisitor
                                     .Arguments[0])}"),
                     CommentVisitor
                         .TrailingCommentsBeforeCloser(
-                            argumentList.Arguments[0].GetLastToken()),
+                            argumentList
+                                .Arguments[0]
+                                .GetLastToken()),
                     new DocText(
                         ")"),
                 ]);
@@ -172,15 +185,20 @@ internal static class ArgumentListVisitor
 
         return BuildChopped(
             argumentDocs: RenderArguments(
-                argumentList.Arguments,
-                argumentList.OpenParenToken,
+                argumentList
+                    .Arguments,
+                argumentList
+                    .OpenParenToken,
                 RenderAttributeArgument),
             brackets: RoundBrackets,
             comments: ListComments
                 .Of(
-                    close: argumentList.CloseParenToken,
-                    items: argumentList.Arguments,
-                    open: argumentList.OpenParenToken),
+                    close: argumentList
+                        .CloseParenToken,
+                    items: argumentList
+                        .Arguments,
+                    open: argumentList
+                        .OpenParenToken),
             linePrefix: "");
     }
 
@@ -188,7 +206,8 @@ internal static class ArgumentListVisitor
         AttributeArgumentSyntax argument)
         => RenderWithPrefix(
             argument,
-            argument.Expression,
+            argument
+                .Expression,
             AttributeArgumentPrefix(
                 argument));
 
@@ -250,7 +269,8 @@ internal static class ArgumentListVisitor
                 .NameColon is not null)
         {
             return NameColonPrefix(
-                argument.NameColon);
+                argument
+                    .NameColon);
         }
 
         return "";
@@ -274,10 +294,13 @@ internal static class ArgumentListVisitor
         => BuildChopped(
             argumentDocs: argumentDocs,
             brackets: brackets,
-            closeLeading: comments.CloseLeading,
+            closeLeading: comments
+                .CloseLeading,
             linePrefix: linePrefix,
-            openParenTrailing: comments.OpenTrailing,
-            separatorComments: comments.Separators);
+            openParenTrailing: comments
+                .OpenTrailing,
+            separatorComments: comments
+                .Separators);
 
     /// <summary>
     /// Chops a bracketed, comma-separated list one item per line. Shared by argument lists
@@ -295,16 +318,19 @@ internal static class ArgumentListVisitor
     {
         List<Doc> docList
             = new(
-                argumentDocs.Count * 3 + 2)
+                argumentDocs.Count * 3
+                    + 2)
             {
                 new DocText(
-                    brackets.Open),
+                    brackets
+                        .Open),
                 openParenTrailing,
                 new DocIndent(
                     1,
                     BuildChoppedItems(
                         argumentDocs,
-                        brackets.Close,
+                        brackets
+                            .Close,
                         closeLeading,
                         linePrefix,
                         separatorComments)),
@@ -323,7 +349,8 @@ internal static class ArgumentListVisitor
     {
         List<Doc> docList
             = new(
-                argumentDocs.Count * 5 + 1);
+                argumentDocs.Count * 5
+                    + 1);
 
         for (
             var index = 0;
@@ -424,7 +451,8 @@ internal static class ArgumentListVisitor
                     linePrefix: "",
                     openParenTrailing: DocEmpty.Instance,
                     separatorComments: NoSeparatorComments(
-                        itemDocs.Count)),
+                        itemDocs
+                            .Count)),
                 WhenFlat: new DocText(
                     flatText)));
 
@@ -465,14 +493,14 @@ internal static class ArgumentListVisitor
         ArgumentListSyntax argumentList)
         => CommentVisitor
             .HasInlineTrailingBlockComment(
-                argumentList.OpenParenToken)
+                argumentList
+                    .OpenParenToken)
             || argumentList
                 .Arguments
                 .Any(
-                    static argument =>
-                        CommentVisitor
-                            .HasInlineLeadingBlockComment(
-                                argument));
+                    static argument => CommentVisitor
+                        .HasInlineLeadingBlockComment(
+                            argument));
 
     /// <summary>
     /// Gets the comment emitted after the open bracket. A block-comment label for the first
@@ -502,7 +530,8 @@ internal static class ArgumentListVisitor
     {
         List<Doc> argumentDocs
             = new(
-                arguments.Count);
+                arguments
+                    .Count);
 
         for (
             var index = 0;

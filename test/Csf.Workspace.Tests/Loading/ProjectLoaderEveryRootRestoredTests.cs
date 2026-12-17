@@ -27,10 +27,12 @@ public sealed class ProjectLoaderEveryRootRestoredTests
             [
                 WriteProject(
                     "Alpha",
-                    directoryInfo.FullName),
+                    directoryInfo
+                        .FullName),
                 WriteProject(
                     "Beta",
-                    directoryInfo.FullName),
+                    directoryInfo
+                        .FullName),
             ];
 
             var workspaceModel
@@ -52,12 +54,13 @@ public sealed class ProjectLoaderEveryRootRestoredTests
 
             Assert
                 .All(
-                    workspaceModel.Outcomes,
-                    outcome =>
-                        Assert
-                            .Equal(
-                                ProjectSoundness.Sound,
-                                outcome.Soundness));
+                    workspaceModel
+                        .Outcomes,
+                    outcome => Assert
+                        .Equal(
+                            ProjectSoundness.Sound,
+                            outcome
+                                .Soundness));
         }
         finally
         {

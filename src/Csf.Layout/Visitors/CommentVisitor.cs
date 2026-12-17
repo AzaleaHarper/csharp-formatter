@@ -64,9 +64,12 @@ internal static class CommentVisitor
     private static Doc BuildInlineLeadingBlockComment(
         SyntaxTriviaList leadingTrivia)
     {
-        foreach (var trivia in InlineTailTrivia(leadingTrivia))
+        foreach (var trivia in InlineTailTrivia(
+            leadingTrivia))
         {
-            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            if (trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia))
             {
                 return new DocConcat(
                     [
@@ -91,7 +94,8 @@ internal static class CommentVisitor
         SyntaxToken precedingCloseBracket)
         => BuildFromTriviaList(
             SkipSameLineTrailingComment(
-                precedingCloseBracket.TrailingTrivia));
+                precedingCloseBracket
+                    .TrailingTrivia));
 
     // The same-line comment before the first line break is BuildSameLineTrailing's, and
     // would otherwise be emitted twice.
@@ -110,7 +114,9 @@ internal static class CommentVisitor
                 continue;
             }
 
-            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            if (trivia
+                .IsKind(
+                    SyntaxKind.EndOfLineTrivia))
             {
                 seenEndOfLine
                     = true;
@@ -136,7 +142,8 @@ internal static class CommentVisitor
 
         triviaList
             .AddRange(
-                token.LeadingTrivia);
+                token
+                    .LeadingTrivia);
 
         return BuildFromTriviaList(
             triviaList);
@@ -149,9 +156,13 @@ internal static class CommentVisitor
     public static Doc BuildInlineLabelFromTrailing(
         SyntaxToken token)
     {
-        foreach (var trivia in SameLineLeadingTrivia(token.TrailingTrivia))
+        foreach (var trivia in SameLineLeadingTrivia(
+            token
+                .TrailingTrivia))
         {
-            if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            if (trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia))
             {
                 return new DocConcat(
                     [
@@ -173,14 +184,18 @@ internal static class CommentVisitor
     /// </summary>
     public static Doc BuildLeading(
         SyntaxNode node)
-        => BuildFromTriviaList(node.GetLeadingTrivia());
+        => BuildFromTriviaList(
+            node
+                .GetLeadingTrivia());
 
     /// <summary>
     /// As <see cref="BuildLeading(SyntaxNode)"/>, for a token's leading trivia.
     /// </summary>
     public static Doc BuildLeading(
         SyntaxToken token)
-        => BuildFromTriviaList(token.LeadingTrivia);
+        => BuildFromTriviaList(
+            token
+                .LeadingTrivia);
 
     /// <summary>
     /// As <see cref="BuildLeading(SyntaxToken)"/>, with the line break before the comments
@@ -192,7 +207,8 @@ internal static class CommentVisitor
     {
         var doc
             = BuildFromTriviaList(
-                token.LeadingTrivia);
+                token
+                    .LeadingTrivia);
 
         if (doc is DocEmpty)
         {
@@ -217,7 +233,8 @@ internal static class CommentVisitor
     {
         var doc
             = BuildFromTriviaList(
-                precedingToken.TrailingTrivia);
+                precedingToken
+                    .TrailingTrivia);
 
         if (doc is DocEmpty)
         {
@@ -241,19 +258,24 @@ internal static class CommentVisitor
 
         foreach (var trivia in triviaList)
         {
-            if (CommentTrivia.IsAny(trivia))
+            if (CommentTrivia
+                .IsAny(
+                    trivia))
             {
                 AppendCommentLines(
                     items,
                     trivia);
             }
-            else if (IsDirective(trivia))
+            else if (IsDirective(
+                trivia))
             {
                 AppendDirective(
                     items,
                     trivia);
             }
-            else if (trivia.IsKind(SyntaxKind.DisabledTextTrivia))
+            else if (trivia
+                .IsKind(
+                    SyntaxKind.DisabledTextTrivia))
             {
                 AppendDisabledText(
                     items,
@@ -311,7 +333,8 @@ internal static class CommentVisitor
                 items
                     .Add(
                         new DocText(
-                            line.TrimStart()));
+                            line
+                                .TrimStart()));
 
                 continue;
             }
@@ -337,7 +360,8 @@ internal static class CommentVisitor
             items
                 .Add(
                     new DocText(
-                        line.TrimStart()));
+                        line
+                            .TrimStart()));
         }
 
         items
@@ -406,7 +430,9 @@ internal static class CommentVisitor
                                     .Take(
                                         lineCount)
                                     .Select(
-                                        static line => line.TrimEnd('\r')))));
+                                        static line => line
+                                            .TrimEnd(
+                                                '\r')))));
         }
 
         items
@@ -452,14 +478,18 @@ internal static class CommentVisitor
             = new();
 
         foreach (var trivia in token
-                .TrailingTrivia)
+            .TrailingTrivia)
         {
-            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            if (trivia
+                .IsKind(
+                    SyntaxKind.EndOfLineTrivia))
             {
                 break;
             }
 
-            if (CommentTrivia.IsAny(trivia))
+            if (CommentTrivia
+                .IsAny(
+                    trivia))
             {
                 AddSpaceThenComment(
                     docList,
@@ -479,7 +509,9 @@ internal static class CommentVisitor
     /// </summary>
     public static Doc BuildTrailing(
         SyntaxNode node)
-        => BuildTrailingFromTriviaList(node.GetTrailingTrivia());
+        => BuildTrailingFromTriviaList(
+            node
+                .GetTrailingTrivia());
 
     /// <summary>
     /// As <see cref="BuildTrailing(SyntaxNode)"/>, for a token's trailing trivia (a list
@@ -487,7 +519,9 @@ internal static class CommentVisitor
     /// </summary>
     public static Doc BuildTrailing(
         SyntaxToken token)
-        => BuildTrailingFromTriviaList(token.TrailingTrivia);
+        => BuildTrailingFromTriviaList(
+            token
+                .TrailingTrivia);
 
     // Every comment, not only the first: `A = 1, /* x */ // y` is a shape one pass of the
     // formatter makes, and the next pass must keep it.
@@ -499,7 +533,9 @@ internal static class CommentVisitor
 
         foreach (var trivia in triviaList)
         {
-            if (CommentTrivia.IsAny(trivia))
+            if (CommentTrivia
+                .IsAny(
+                    trivia))
             {
                 AddSpaceThenComment(
                     docList,
@@ -540,9 +576,11 @@ internal static class CommentVisitor
             = false;
 
         foreach (var trivia in token
-                .TrailingTrivia)
+            .TrailingTrivia)
         {
-            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            if (trivia
+                .IsKind(
+                    SyntaxKind.EndOfLineTrivia))
             {
                 seenEndOfLine
                     = true;
@@ -551,14 +589,16 @@ internal static class CommentVisitor
             }
 
             if (trivia
-                    .IsKind(
-                        SyntaxKind.MultiLineCommentTrivia)
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia)
                 && !seenEndOfLine)
             {
                 continue;
             }
 
-            if (CommentTrivia.IsAny(trivia))
+            if (CommentTrivia
+                .IsAny(
+                    trivia))
             {
                 return SpaceThenComment(
                     trivia);
@@ -589,10 +629,9 @@ internal static class CommentVisitor
         => token
             .TrailingTrivia
             .Any(
-                static trivia =>
-                    trivia
-                        .IsKind(
-                            SyntaxKind.SingleLineCommentTrivia));
+                static trivia => trivia
+                    .IsKind(
+                        SyntaxKind.SingleLineCommentTrivia));
 
     /// <summary>
     /// True when a block comment sits on the same line as <paramref name="node"/>'s first
@@ -600,17 +639,18 @@ internal static class CommentVisitor
     /// </summary>
     public static bool HasInlineLeadingBlockComment(
         SyntaxNode node)
-        => HasInlineLeadingBlockComment(node.GetLeadingTrivia());
+        => HasInlineLeadingBlockComment(
+            node
+                .GetLeadingTrivia());
 
     private static bool HasInlineLeadingBlockComment(
         SyntaxTriviaList leadingTrivia)
         => InlineTailTrivia(
             leadingTrivia)
             .Any(
-                static trivia =>
-                    trivia
-                        .IsKind(
-                            SyntaxKind.MultiLineCommentTrivia));
+                static trivia => trivia
+                    .IsKind(
+                        SyntaxKind.MultiLineCommentTrivia));
 
     private static IEnumerable<SyntaxTrivia> InlineTailTrivia(
         SyntaxTriviaList leadingTrivia)
@@ -640,7 +680,9 @@ internal static class CommentVisitor
             index < leadingTrivia.Count;
             index++)
         {
-            if (leadingTrivia[index].IsKind(SyntaxKind.EndOfLineTrivia))
+            if (leadingTrivia[index]
+                .IsKind(
+                    SyntaxKind.EndOfLineTrivia))
             {
                 lastEndOfLineIndex
                     = index;
@@ -657,12 +699,12 @@ internal static class CommentVisitor
     public static bool HasInlineTrailingBlockComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token.TrailingTrivia)
+            token
+                .TrailingTrivia)
             .Any(
-                static trivia =>
-                    trivia
-                        .IsKind(
-                            SyntaxKind.MultiLineCommentTrivia));
+                static trivia => trivia
+                    .IsKind(
+                        SyntaxKind.MultiLineCommentTrivia));
 
     /// <summary>
     /// True when <see cref="BuildLeading(SyntaxToken)"/> would place anything from
@@ -713,7 +755,9 @@ internal static class CommentVisitor
     /// </remarks>
     internal static bool HasNothingButWhitespaceInside(
         SyntaxNode pattern)
-        => HasNothingButWhitespaceInside(pattern, []);
+        => HasNothingButWhitespaceInside(
+            pattern,
+            []);
 
     /// <summary>
     /// As <see cref="HasNothingButWhitespaceInside(SyntaxNode)"/>, ignoring what sits inside
@@ -724,8 +768,14 @@ internal static class CommentVisitor
         SyntaxNode? except,
         SyntaxNode node)
         => except is null
-            ? HasNothingButWhitespaceInside(node, [])
-            : HasNothingButWhitespaceInside(node, [except]);
+            ? HasNothingButWhitespaceInside(
+                node,
+                [])
+            : HasNothingButWhitespaceInside(
+                node,
+                [
+                    except
+                ]);
 
     /// <summary>
     /// As <see cref="HasNothingButWhitespaceInside(SyntaxNode)"/>, ignoring what sits inside
@@ -746,17 +796,19 @@ internal static class CommentVisitor
                 .GetLastToken();
 
         foreach (var token in node
-                .DescendantTokens())
+            .DescendantTokens())
         {
             var owner
                 = OwnerOf(
-                    token,
-                    placedByTheirOwnLayout);
+                    placedByTheirOwnLayout,
+                    token);
 
             if (token != first
                 && !(owner is not null
                     && token != owner.GetFirstToken())
-                && !OnlyWhitespace(token.LeadingTrivia))
+                && !OnlyWhitespace(
+                    token
+                        .LeadingTrivia))
             {
                 return false;
             }
@@ -764,7 +816,9 @@ internal static class CommentVisitor
             if (token != last
                 && !(owner is not null
                     && token != owner.GetLastToken())
-                && !OnlyWhitespace(token.TrailingTrivia))
+                && !OnlyWhitespace(
+                    token
+                        .TrailingTrivia))
             {
                 return false;
             }
@@ -774,15 +828,16 @@ internal static class CommentVisitor
     }
 
     private static SyntaxNode? OwnerOf(
-        SyntaxToken token,
-        ReadOnlySpan<SyntaxNode> candidates)
+        ReadOnlySpan<SyntaxNode> candidates,
+        SyntaxToken token)
     {
         foreach (var candidate in candidates)
         {
             if (candidate
                 .Span
                 .Contains(
-                    token.Span))
+                    token
+                        .Span))
             {
                 return candidate;
             }
@@ -795,10 +850,9 @@ internal static class CommentVisitor
         SyntaxTriviaList triviaList)
         => triviaList
             .All(
-                trivia =>
-                    trivia
-                        .IsKind(
-                            SyntaxKind.WhitespaceTrivia)
+                trivia => trivia
+                    .IsKind(
+                        SyntaxKind.WhitespaceTrivia)
                     || trivia
                         .IsKind(
                             SyntaxKind.EndOfLineTrivia));
@@ -810,7 +864,8 @@ internal static class CommentVisitor
     public static bool HasSameLineTrailingComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token.TrailingTrivia)
+            token
+                .TrailingTrivia)
             .Any(
                 CommentTrivia.IsAny);
 
@@ -822,12 +877,12 @@ internal static class CommentVisitor
     public static bool HasSameLineTrailingLineComment(
         SyntaxToken token)
         => SameLineLeadingTrivia(
-            token.TrailingTrivia)
+            token
+                .TrailingTrivia)
             .Any(
-                static trivia =>
-                    trivia
-                        .IsKind(
-                            SyntaxKind.SingleLineCommentTrivia));
+                static trivia => trivia
+                    .IsKind(
+                        SyntaxKind.SingleLineCommentTrivia));
 
     /// <summary>
     /// True when <paramref name="token"/>'s trailing trivia holds a comment: what
@@ -862,12 +917,12 @@ internal static class CommentVisitor
         => string
             .Concat(
                 SameLineLeadingTrivia(
-                    token.TrailingTrivia)
+                    token
+                        .TrailingTrivia)
                     .Where(
                         CommentTrivia.IsBlock)
                     .Select(
-                        static trivia =>
-                            trivia.ToFullString() + " "));
+                        static trivia => trivia.ToFullString() + " "));
 
     /// <summary>
     /// Renders <paramref name="operatorText"/>, the comments between the operator and its
@@ -894,7 +949,7 @@ internal static class CommentVisitor
             = false;
 
         foreach (var trivia in operatorToken
-                .TrailingTrivia)
+            .TrailingTrivia)
         {
             if (!CommentTrivia
                 .IsAny(
@@ -943,7 +998,8 @@ internal static class CommentVisitor
             parts
                 .Add(
                     BuildLeadingAsPreceding(
-                        value.GetFirstToken()));
+                        value
+                            .GetFirstToken()));
 
             parts
                 .Add(
@@ -985,7 +1041,8 @@ internal static class CommentVisitor
         }
 
         return TrailingCommentsBeforeCloser(
-            expression.GetLastToken());
+            expression
+                .GetLastToken());
     }
 
     /// <summary>
@@ -1023,7 +1080,8 @@ internal static class CommentVisitor
                 .GetLastToken();
 
         if (expression is AssignmentExpressionSyntax
-            || !HasSameLineTrailingComment(lastToken))
+            || !HasSameLineTrailingComment(
+                lastToken))
         {
             return false;
         }
@@ -1034,7 +1092,9 @@ internal static class CommentVisitor
         while (node
                 .Parent is { } parent)
         {
-            if (PrintsTrailingCommentOf(child: node, parent: parent))
+            if (PrintsTrailingCommentOf(
+                child: node,
+                parent: parent))
             {
                 return false;
             }
@@ -1086,9 +1146,13 @@ internal static class CommentVisitor
         List<Doc> docList
             = new();
 
-        foreach (var trivia in SameLineLeadingTrivia(token.TrailingTrivia))
+        foreach (var trivia in SameLineLeadingTrivia(
+            token
+                .TrailingTrivia))
         {
-            if (CommentTrivia.IsAny(trivia))
+            if (CommentTrivia
+                .IsAny(
+                    trivia))
             {
                 docList
                     .Add(
@@ -1120,9 +1184,13 @@ internal static class CommentVisitor
         List<SyntaxTrivia> comments
             = [];
 
-        foreach (var trivia in SameLineLeadingTrivia(token.TrailingTrivia))
+        foreach (var trivia in SameLineLeadingTrivia(
+            token
+                .TrailingTrivia))
         {
-            if (CommentTrivia.IsAny(trivia))
+            if (CommentTrivia
+                .IsAny(
+                    trivia))
             {
                 comments
                     .Add(
@@ -1215,7 +1283,9 @@ internal static class CommentVisitor
     {
         foreach (var trivia in trailingTrivia)
         {
-            if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+            if (trivia
+                .IsKind(
+                    SyntaxKind.EndOfLineTrivia))
             {
                 yield break;
             }

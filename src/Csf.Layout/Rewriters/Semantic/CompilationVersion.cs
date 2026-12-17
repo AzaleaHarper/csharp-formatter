@@ -76,7 +76,10 @@ public static class CompilationVersion
         SyntaxTree tree)
         where TNode : SyntaxNode
     {
-        if (ReferenceEquals(node.SyntaxTree, tree))
+        if (ReferenceEquals(
+            node
+                .SyntaxTree,
+            tree))
         {
             return node;
         }
@@ -88,7 +91,8 @@ public static class CompilationVersion
         if (!root
             .FullSpan
             .Contains(
-                node.Span))
+                node
+                    .Span))
         {
             return null;
         }
@@ -99,7 +103,8 @@ public static class CompilationVersion
             var candidate
                 = root
                     .FindNode(
-                        node.Span,
+                        node
+                            .Span,
                         findInsideTrivia: true,
                         getInnermostNodeForTie: true);
             candidate is not null
@@ -143,15 +148,16 @@ public static class CompilationVersion
                 static _ => new())
             .GetOrAdd(
                 languageVersion,
-                static (version, source) =>
-                    CSharpSyntaxTree
-                        .ParseText(
-                            source.GetText(),
-                            ((CSharpParseOptions)source
-                                .Options)
-                                .WithLanguageVersion(
-                                    version),
-                            source.FilePath),
+                static (version, source) => CSharpSyntaxTree
+                    .ParseText(
+                        source
+                            .GetText(),
+                        ((CSharpParseOptions)source
+                            .Options)
+                            .WithLanguageVersion(
+                                version),
+                        source
+                            .FilePath),
                 tree);
     }
 }

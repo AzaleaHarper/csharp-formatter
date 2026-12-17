@@ -54,10 +54,9 @@ public static partial class SolutionFile
             = new();
 
         foreach (var projectElement in document
-                .Descendants()
-                .Where(
-                    element =>
-                        element.Name.LocalName == "Project"))
+            .Descendants()
+            .Where(
+                element => element.Name.LocalName == "Project"))
         {
             if (projectElement
                     .Attribute(
@@ -89,12 +88,14 @@ public static partial class SolutionFile
             = new();
 
         foreach (Match match in ProjectLineRegex()
-                .Matches(
-                    content))
+            .Matches(
+                content))
         {
             AddIfCsproj(
                 projectPaths,
-                match.Groups[1].Value,
+                match
+                    .Groups[1]
+                    .Value,
                 directory);
         }
 

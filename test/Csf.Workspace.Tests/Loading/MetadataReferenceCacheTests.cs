@@ -18,7 +18,8 @@ public sealed class MetadataReferenceCacheTests
             var dllPath
                 = Path
                     .Combine(
-                        directory.FullName,
+                        directory
+                            .FullName,
                         "Rebuilt.dll");
 
             // Two real assemblies stand in for a DLL before and after a rebuild.

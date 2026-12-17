@@ -208,13 +208,15 @@ public static class MSBuildEvaluator
                     .Success(
                         new ProjectEvaluation(
                             ProjectFilePath: fullProjectPath,
-                            TargetFrameworks: firstCall.TargetFrameworks,
+                            TargetFrameworks: firstCall
+                                .TargetFrameworks,
                             TfmEvaluations: new Dictionary<string, TfmEvaluation>(
                                 StringComparer.Ordinal)
                             {
                                 [firstCall.TargetFrameworks[0]]
                                     = ToTfmEvaluation(
-                                        firstCall.Result),
+                                        firstCall
+                                            .Result),
                             }),
                         processesStarted: 1);
             }
@@ -222,7 +224,8 @@ public static class MSBuildEvaluator
             return EvaluateEachTargetFramework(
                 fullProjectPath: fullProjectPath,
                 processesStarted: 1,
-                targetFrameworks: firstCall.TargetFrameworks);
+                targetFrameworks: firstCall
+                    .TargetFrameworks);
         }
         finally
         {
@@ -583,12 +586,11 @@ public static class MSBuildEvaluator
                     .ToList();
 
             foreach (var group in requests
-                    .GroupBy(
-                        request =>
-                            request
-                                .GlobalJsonDirectory
-                            ?? string.Empty,
-                        StringComparer.Ordinal))
+                .GroupBy(
+                    request => request
+                        .GlobalJsonDirectory
+                        ?? string.Empty,
+                    StringComparer.Ordinal))
             {
                 var groupRequests
                     = group
@@ -600,15 +602,16 @@ public static class MSBuildEvaluator
                     = group.Key.Length == 0
                         ? Path
                             .GetDirectoryName(
-                                groupRequests[0].ProjectPath)!
+                                groupRequests[0]
+                                    .ProjectPath)!
                         : group
                             .Key;
 
                 processesStarted++;
 
                 foreach (var (projectPath, evaluation) in EvaluateGroup(
-                        groupRequests,
-                        workingDirectory))
+                    groupRequests,
+                    workingDirectory))
                 {
                     evaluations[projectPath]
                         = evaluation;
@@ -623,7 +626,8 @@ public static class MSBuildEvaluator
             Interlocked
                 .Add(
                     ref _batchedEvaluationCount,
-                    evaluations.Count);
+                    evaluations
+                        .Count);
 
             return new BatchEvaluation(
                 evaluations,
@@ -645,13 +649,15 @@ public static class MSBuildEvaluator
     {
         foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
         {
-            if (entry.Key is string name
+            if (entry
+                .Key is string name
                 && string
                     .Equals(
                         name,
                         "MSBuildUserExtensionsPath",
                         StringComparison.OrdinalIgnoreCase)
-                && entry.Value is string value
+                && entry
+                    .Value is string value
                 && value.Length > 0)
             {
                 return true;
@@ -665,7 +671,9 @@ public static class MSBuildEvaluator
                         .SpecialFolder
                         .LocalApplicationData);
 
-        if (string.IsNullOrEmpty(localApplicationData))
+        if (string
+            .IsNullOrEmpty(
+                localApplicationData))
         {
             return false;
         }
@@ -688,7 +696,8 @@ public static class MSBuildEvaluator
                     .Any();
         }
         catch (Exception exception)
-        when (exception is IOException or UnauthorizedAccessException)
+        when (exception is IOException
+            or UnauthorizedAccessException)
         {
             return true;
         }
@@ -757,10 +766,9 @@ public static class MSBuildEvaluator
             var evaluationCount
                 = requests
                     .Sum(
-                        request =>
-                            request
-                                .DeclaredTargetFrameworks
-                                ?.Count
+                        request => request
+                            .DeclaredTargetFrameworks
+                            ?.Count
                             ?? 1);
 
             // The exit code says nothing the files do not: a project that failed wrote none.
@@ -800,7 +808,8 @@ public static class MSBuildEvaluator
                         recursive: true);
             }
             catch (Exception exception)
-            when (exception is IOException or UnauthorizedAccessException)
+            when (exception is IOException
+                or UnauthorizedAccessException)
             {
                 // The temp directory stays behind; nothing of the run depends on it.
             }
@@ -830,7 +839,8 @@ public static class MSBuildEvaluator
                                 new XAttribute(
                                     "Include",
                                     MSBuildEscape(
-                                        request.ProjectPath)),
+                                        request
+                                            .ProjectPath)),
                                 new XElement(
                                     "AdditionalProperties",
                                     "TargetFramework="
@@ -847,7 +857,8 @@ public static class MSBuildEvaluator
                             new XAttribute(
                                 "Include",
                                 MSBuildEscape(
-                                    request.ProjectPath))));
+                                    request
+                                        .ProjectPath))));
             }
         }
 
@@ -937,7 +948,8 @@ public static class MSBuildEvaluator
         {
             return (
                 FailureReasonForExitCode(
-                    process.ExitCode,
+                    process
+                        .ExitCode,
                     standardError),
                 null);
         }
@@ -1127,9 +1139,9 @@ public static class MSBuildEvaluator
                 StringComparer.Ordinal);
 
         foreach (var file in Directory
-                .EnumerateFiles(
-                    resultsDirectory,
-                    "*.tsv"))
+            .EnumerateFiles(
+                resultsDirectory,
+                "*.tsv"))
         {
             if (BatchRow
                     .Read(
@@ -1137,7 +1149,8 @@ public static class MSBuildEvaluator
             {
                 if (!rowsByProject
                     .TryGetValue(
-                        row.ProjectPath,
+                        row
+                            .ProjectPath,
                         out var rows))
                 {
                     rows
@@ -1160,10 +1173,13 @@ public static class MSBuildEvaluator
         foreach (var request in requests)
         {
             if (rowsByProject
-                    .TryGetValue(
-                        request.ProjectPath,
-                        out var rows)
-                && ProjectEvaluationFromRows(request, rows) is { } evaluation)
+                .TryGetValue(
+                    request
+                        .ProjectPath,
+                    out var rows)
+                && ProjectEvaluationFromRows(
+                    request,
+                    rows) is { } evaluation)
             {
                 evaluations[request.ProjectPath]
                     = evaluation;
@@ -1199,8 +1215,8 @@ public static class MSBuildEvaluator
                         MsBuildProperty.TargetFramework);
 
             if (string
-                    .IsNullOrEmpty(
-                        targetFramework)
+                .IsNullOrEmpty(
+                    targetFramework)
                 || !string
                     .IsNullOrEmpty(
                         row
@@ -1211,7 +1227,8 @@ public static class MSBuildEvaluator
             }
 
             return new ProjectEvaluation(
-                ProjectFilePath: request.ProjectPath,
+                ProjectFilePath: request
+                    .ProjectPath,
                 TargetFrameworks: [
                     targetFramework
                 ],
@@ -1220,7 +1237,8 @@ public static class MSBuildEvaluator
                 {
                     [targetFramework]
                         = ToTfmEvaluation(
-                            row.ToMSBuildResult()),
+                            row
+                                .ToMSBuildResult()),
                 });
         }
 
@@ -1250,8 +1268,8 @@ public static class MSBuildEvaluator
                         MsBuildProperty.TargetFramework);
 
             if (string
-                    .IsNullOrEmpty(
-                        targetFramework)
+                .IsNullOrEmpty(
+                    targetFramework)
                 || !declared
                     .Contains(
                         targetFramework,
@@ -1260,7 +1278,8 @@ public static class MSBuildEvaluator
                     .TryAdd(
                         targetFramework,
                         ToTfmEvaluation(
-                            row.ToMSBuildResult())))
+                            row
+                                .ToMSBuildResult())))
             {
                 return null;
             }
@@ -1290,13 +1309,15 @@ public static class MSBuildEvaluator
             || evaluatedList.Count != declared.Count
             || !evaluatedList
                 .All(
-                    tfmEvaluations.ContainsKey))
+                    tfmEvaluations
+                        .ContainsKey))
         {
             return null;
         }
 
         return new ProjectEvaluation(
-            ProjectFilePath: request.ProjectPath,
+            ProjectFilePath: request
+                .ProjectPath,
             TargetFrameworks: evaluatedList,
             TfmEvaluations: tfmEvaluations);
     }
@@ -1359,13 +1380,15 @@ public static class MSBuildEvaluator
         => Items(
             itemType,
             msBuildResult)
-            .Select(item => item.FullPath)
+            .Select(
+                item => item
+                    .FullPath)
             .Where(
-                fullPath =>
-                    !string
-                        .IsNullOrEmpty(
-                            fullPath))
-            .Select(fullPath => fullPath!)
+                fullPath => !string
+                    .IsNullOrEmpty(
+                        fullPath))
+            .Select(
+                fullPath => fullPath!)
             .ToList();
 
     // enable | disable | true | false, case ignored, as ProjectFile.ImplicitUsingsEnabledValue.
@@ -1391,7 +1414,9 @@ public static class MSBuildEvaluator
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var item in Items("ProjectReference", msBuildResult))
+        foreach (var item in Items(
+            "ProjectReference",
+            msBuildResult))
         {
             AddProjectReferenceEntry(
                 entries,
@@ -1421,11 +1446,13 @@ public static class MSBuildEvaluator
         HashSet<string> seenPaths)
     {
         if (string
-                .IsNullOrEmpty(
-                    item.FullPath)
+            .IsNullOrEmpty(
+                item
+                    .FullPath)
             || !seenPaths
                 .Add(
-                    item.FullPath))
+                    item
+                        .FullPath))
         {
             return;
         }
@@ -1433,11 +1460,14 @@ public static class MSBuildEvaluator
         entries
             .Add(
                 new ProjectReferenceEntry(
-                    Path: item.FullPath,
+                    Path: item
+                        .FullPath,
                     PrivateAssetsAll: IsPrivateAssetsAll(
-                        item.PrivateAssets),
+                        item
+                            .PrivateAssets),
                     ReferenceOutputAssembly: !IsReferenceOutputAssemblyFalse(
-                        item.ReferenceOutputAssembly)));
+                        item
+                            .ReferenceOutputAssembly)));
     }
 
     // MSBuild emits the metadata only when set.
@@ -1511,13 +1541,12 @@ public static class MSBuildEvaluator
                     .Ancestors(
                         projectDirectory)
                     .FirstOrDefault(
-                        directory =>
-                            File
-                                .Exists(
-                                    Path
-                                        .Combine(
-                                            directory,
-                                            "global.json"))));
+                        directory => File
+                            .Exists(
+                                Path
+                                    .Combine(
+                                        directory,
+                                        "global.json"))));
         }
     }
 
@@ -1555,8 +1584,8 @@ public static class MSBuildEvaluator
                 = new();
 
             foreach (var line in File
-                    .ReadLines(
-                        file))
+                .ReadLines(
+                    file))
             {
                 var parts
                     = line

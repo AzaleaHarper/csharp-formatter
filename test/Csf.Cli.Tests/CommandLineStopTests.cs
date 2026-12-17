@@ -15,13 +15,12 @@ public class CommandLineStopTests
     public void Stop_Flag_Outside_Daemon_Mode_Throws()
         => Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "foo.cs",
-                                "--stop"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "foo.cs",
+                            "--stop"
+                        ]));
 
     [Fact]
     public void Stop_Flag_Sets_DaemonStop_In_Daemon_Mode()
@@ -36,7 +35,8 @@ public class CommandLineStopTests
 
         Assert
             .True(
-                commandLineOptions.DaemonStop);
+                commandLineOptions
+                    .DaemonStop);
     }
 
     [Fact]
@@ -45,20 +45,20 @@ public class CommandLineStopTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--stop",
-                                    "--add-workspace",
-                                    "/some/path"
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--stop",
+                                "--add-workspace",
+                                "/some/path"
+                            ]));
 
         Assert
             .Contains(
                 "mutually exclusive",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -67,18 +67,18 @@ public class CommandLineStopTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--stop",
-                                    "--status"
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--stop",
+                                "--status"
+                            ]));
 
         Assert
             .Contains(
                 "mutually exclusive",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 }

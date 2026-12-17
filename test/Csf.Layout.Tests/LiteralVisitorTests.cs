@@ -131,10 +131,9 @@ public class LiteralVisitorTests
             .GetRoot()
             .DescendantTokens()
             .Single(
-                static token =>
-                    token
-                        .IsKind(
-                            SyntaxKind.MultiLineRawStringLiteralToken))
+                static token => token
+                    .IsKind(
+                        SyntaxKind.MultiLineRawStringLiteralToken))
             .ValueText;
 
     [Fact]

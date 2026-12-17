@@ -31,98 +31,6 @@ internal static class BinaryExpressionVisitor
             : BuildWhole(
                 binary);
 
-    // The first operand stays on the line the chain starts on; every later operator starts a
-    // line one level in.
-    private static DocConcat BuildBroken(
-        BinaryExpressionSyntax binary)
-    {
-        var operands
-            = WrappedOperands(
-                binary);
-
-        List<Doc> continuationLines
-            = new(
-                (operands.Count - 1) * 4);
-
-        for (
-            var index = 1;
-            index < operands.Count;
-            index++)
-        {
-            continuationLines
-                .Add(
-                    BuildOperatorLine(
-                        operands[index]));
-        }
-
-        if (LastOperandEndsItsLine(operands))
-        {
-            AppendTerminatorBreak(
-                continuationLines);
-        }
-
-        return new DocConcat(
-            [
-                operands[0]
-                    .Doc,
-                operands[0]
-                    .TrailingComment,
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        continuationLines)),
-            ]);
-    }
-
-    // The last operand's trailing comment is the one after the chain's own last token,
-    // which its owner (see CommentVisitor.OwnsTrailingComment) prints; printed here too it
-    // came out twice.
-    private static List<Operand> WrappedOperands(
-        BinaryExpressionSyntax binary)
-    {
-        var operands
-            = FlattenSameOperator(
-                binary);
-
-        operands[^1]
-            = operands[^1] with
-            {
-                EndsLine = false,
-                TrailingComment = DocEmpty.Instance,
-            };
-
-        return operands;
-    }
-
-    private static DocConcat BuildOperatorLine(
-        Operand operand)
-        => new DocConcat(
-            [
-                DocLine.Hard,
-                operand
-                    .LeadingComment,
-                new DocText(
-                    $"{operand
-                        .OperatorText} "),
-                operand
-                    .Doc,
-                operand
-                    .TrailingComment,
-            ]);
-
-    private static bool LastOperandEndsItsLine(
-        List<Operand> operands)
-        => operands[^1]
-            .EndsLine;
-
-    // A `//` comment on the final operand would swallow whatever the caller appends on
-    // the same line (`;`, `)`), so the terminator is forced onto the next line.
-    private static void AppendTerminatorBreak(
-        List<Doc> docList)
-        => docList
-            .Add(
-                DocLine.Hard);
-
     /// <summary>
     /// Whole form: one line while it fits, else broken at its operators (spec § 9). The one
     /// lambda body the chop-always rule leaves whole takes it directly
@@ -138,15 +46,16 @@ internal static class BinaryExpressionVisitor
                 RawKind: (int)SyntaxKind.IsExpression,
                 Right: ArrayTypeSyntax arrayType
             }
-            && ArrayTypeListPatternVisitor
-                .IsArrayTypeListPattern(
-                    arrayType))
+                && ArrayTypeListPatternVisitor
+                    .IsArrayTypeListPattern(
+                        arrayType))
         {
             return new DocConcat(
                 [
                     ExpressionVisitor
                         .Build(
-                            binary.Left),
+                            binary
+                                .Left),
                     new DocText(
                         " is "),
                     ArrayTypeListPatternVisitor
@@ -160,7 +69,8 @@ internal static class BinaryExpressionVisitor
         // that shape is rendered structurally: the structural path recurses into holes
         // through ExpressionVisitor, which would chop a chain or ternary hole, so a normal
         // `$"..."` concat must keep the NormalizeWhitespace path.
-        if (ContainsCorruptingVerbatimInterpolatedString(binary))
+        if (ContainsCorruptingVerbatimInterpolatedString(
+            binary))
         {
             return BuildInlineStructural(
                 binary);
@@ -212,47 +122,13 @@ internal static class BinaryExpressionVisitor
 
             docList
                 .Add(
-                    operands[index].Doc);
+                    operands[index]
+                        .Doc);
         }
 
         return new DocConcat(
             docList);
     }
-
-    private static List<Operand> FlattenSameOperator(
-        BinaryExpressionSyntax binary)
-        => Joints(
-            binary)
-            .Select(joint => BuildOperand(joint.Operand, joint.Operator))
-            .ToList();
-
-    private static Operand BuildOperand(
-        ExpressionSyntax expression,
-        SyntaxToken? operatorToken)
-        // A `//` comment after the operand ends its line, so EndsLine lets the chain force a
-        // break before anything the caller appends on that line.
-        => new(
-            Doc: ExpressionVisitor
-                .Build(
-                    expression),
-            EndsLine: CommentVisitor
-                .HasSameLineTrailingLineComment(
-                    expression.GetLastToken()),
-            LeadingComment: operatorToken is { } token
-                ? new DocConcat(
-                    [
-                        CommentVisitor
-                            .BuildLeading(
-                                token),
-                        CommentVisitor
-                            .BuildLeading(
-                                expression.GetFirstToken()),
-                    ])
-                : DocEmpty.Instance,
-            OperatorText: operatorToken?.Text ?? "",
-            TrailingComment: CommentVisitor
-                .BuildSameLineTrailing(
-                    expression.GetLastToken()));
 
     // Flat while the line fits, otherwise the operators lead continuation lines (spec § 9).
     // A type test (`is`, `as`) breaks inside its left operand instead, the type staying
@@ -263,7 +139,8 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary,
         DocText flat)
     {
-        if (HoldsALineCommentTheWrappedFormPlaces(binary))
+        if (HoldsALineCommentTheWrappedFormPlaces(
+            binary))
         {
             return BuildBroken(
                 binary);
@@ -298,8 +175,8 @@ internal static class BinaryExpressionVisitor
         }
 
         if (binary
-                .IsKind(
-                    SyntaxKind.IsExpression)
+            .IsKind(
+                SyntaxKind.IsExpression)
             || binary
                 .IsKind(
                     SyntaxKind.AsExpression))
@@ -310,7 +187,8 @@ internal static class BinaryExpressionVisitor
                         [
                             ExpressionVisitor
                                 .Build(
-                                    binary.Left),
+                                    binary
+                                        .Left),
                             new DocText(
                                 $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}")
                         ]),
@@ -323,6 +201,144 @@ internal static class BinaryExpressionVisitor
                     binary),
                 WhenFlat: flat));
     }
+
+    // The first operand stays on the line the chain starts on; every later operator starts a
+    // line one level in.
+    private static DocConcat BuildBroken(
+        BinaryExpressionSyntax binary)
+    {
+        var operands
+            = WrappedOperands(
+                binary);
+
+        List<Doc> continuationLines
+            = new(
+                (operands.Count - 1) * 4);
+
+        for (
+            var index = 1;
+            index < operands.Count;
+            index++)
+        {
+            continuationLines
+                .Add(
+                    BuildOperatorLine(
+                        operands[index]));
+        }
+
+        if (LastOperandEndsItsLine(
+            operands))
+        {
+            AppendTerminatorBreak(
+                continuationLines);
+        }
+
+        return new DocConcat(
+            [
+                operands[0]
+                    .Doc,
+                operands[0]
+                    .TrailingComment,
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        continuationLines)),
+            ]);
+    }
+
+    // The last operand's trailing comment is the one after the chain's own last token,
+    // which its owner (see CommentVisitor.OwnsTrailingComment) prints; printed here too it
+    // came out twice.
+    private static List<Operand> WrappedOperands(
+        BinaryExpressionSyntax binary)
+    {
+        var operands
+            = FlattenSameOperator(
+                binary);
+
+        operands[^1]
+            = operands[^1] with
+            {
+                EndsLine = false,
+                TrailingComment = DocEmpty.Instance,
+            };
+
+        return operands;
+    }
+
+    private static List<Operand> FlattenSameOperator(
+        BinaryExpressionSyntax binary)
+        => Joints(
+            binary)
+            .Select(
+                joint => BuildOperand(
+                    joint
+                        .Operand,
+                    joint
+                        .Operator))
+            .ToList();
+
+    private static Operand BuildOperand(
+        ExpressionSyntax expression,
+        SyntaxToken? operatorToken)
+        // A `//` comment after the operand ends its line, so EndsLine lets the chain force a
+        // break before anything the caller appends on that line.
+        => new(
+            Doc: ExpressionVisitor
+                .Build(
+                    expression),
+            EndsLine: CommentVisitor
+                .HasSameLineTrailingLineComment(
+                    expression
+                        .GetLastToken()),
+            LeadingComment: operatorToken is { } token
+                ? new DocConcat(
+                    [
+                        CommentVisitor
+                            .BuildLeading(
+                                token),
+                        CommentVisitor
+                            .BuildLeading(
+                                expression
+                                    .GetFirstToken()),
+                    ])
+                : DocEmpty.Instance,
+            OperatorText: operatorToken
+                ?.Text
+                ?? "",
+            TrailingComment: CommentVisitor
+                .BuildSameLineTrailing(
+                    expression
+                        .GetLastToken()));
+
+    private static DocConcat BuildOperatorLine(
+        Operand operand)
+        => new DocConcat(
+            [
+                DocLine.Hard,
+                operand
+                    .LeadingComment,
+                new DocText(
+                    $"{operand
+                        .OperatorText} "),
+                operand
+                    .Doc,
+                operand
+                    .TrailingComment,
+            ]);
+
+    private static bool LastOperandEndsItsLine(
+        List<Operand> operands)
+        => operands[^1]
+            .EndsLine;
+
+    // A `//` comment on the final operand would swallow whatever the caller appends on
+    // the same line (`;`, `)`), so the terminator is forced onto the next line.
+    private static void AppendTerminatorBreak(
+        List<Doc> docList)
+        => docList
+            .Add(
+                DocLine.Hard);
 
     /// <summary>
     /// True when a comment sits before an operator of the chain, on the operator token or
@@ -337,9 +353,10 @@ internal static class BinaryExpressionVisitor
             .Skip(
                 1)
             .Any(
-                static joint =>
-                    CarriesComment(
-                        joint.Operator!.Value)
+                static joint => CarriesComment(
+                    joint
+                        .Operator!
+                        .Value)
                     || CarriesComment(
                         joint
                             .Operand
@@ -356,24 +373,28 @@ internal static class BinaryExpressionVisitor
         HashSet<SyntaxToken> placed
             = new();
 
-        foreach (var (operatorToken, operand) in Joints(binary).Skip(1))
+        foreach (var (operatorToken, operand) in Joints(
+            binary)
+            .Skip(
+                1))
         {
             placed
                 .Add(
-                    operatorToken!.Value);
+                    operatorToken!
+                        .Value);
 
             placed
                 .Add(
-                    operand.GetFirstToken());
+                    operand
+                        .GetFirstToken());
         }
 
         return binary
             .DescendantTokens()
             .Any(
-                token =>
-                    !placed
-                        .Contains(
-                            token)
+                token => !placed
+                    .Contains(
+                        token)
                     && CarriesComment(
                         token));
     }
@@ -392,7 +413,8 @@ internal static class BinaryExpressionVisitor
         List<(SyntaxToken? Operator, ExpressionSyntax Operand)> joints
             = new();
 
-        if (IsRightAssociative(syntaxKind))
+        if (IsRightAssociative(
+            syntaxKind))
         {
             joints
                 .Add(
@@ -404,7 +426,8 @@ internal static class BinaryExpressionVisitor
             var current
                 = binary;
 
-            while (current.Right is BinaryExpressionSyntax inner
+            while (current
+                .Right is BinaryExpressionSyntax inner
                 && inner
                     .IsKind(
                         syntaxKind))
@@ -490,17 +513,19 @@ internal static class BinaryExpressionVisitor
         var inside
             = binary
                 .DescendantTrivia(
-                    binary.Span)
+                    binary
+                        .Span)
                 .ToList();
 
         return inside
             .Any(
-                static trivia =>
-                    trivia
-                        .IsKind(
-                            SyntaxKind.SingleLineCommentTrivia))
+                static trivia => trivia
+                    .IsKind(
+                        SyntaxKind.SingleLineCommentTrivia))
             && !inside
-                .Any(static trivia => trivia.IsDirective)
+                .Any(
+                    static trivia => trivia
+                        .IsDirective)
             && !HasCommentTheWrappedFormCannotPlace(
                 binary);
     }

@@ -205,14 +205,17 @@ public sealed class LiftedLocalScopeTests
             .LiftingCollides(
                 block,
                 ifStatement,
-                ifStatement.Statement);
+                ifStatement
+                    .Statement);
     }
 
     private static BlockSyntax BlockOf(
         string statements)
         => CSharpSyntaxTree
             .ParseText(
-                "class C { void M() { " + statements + " } }")
+                "class C { void M() { "
+                    + statements
+                    + " } }")
             .GetRoot()
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()

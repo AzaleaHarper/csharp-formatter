@@ -49,7 +49,8 @@ public sealed class WorkspacePhaseTimersTests
         Assert
             .Equal(
                 "",
-                stringWriter.ToString());
+                stringWriter
+                    .ToString());
     }
 
     [Fact]

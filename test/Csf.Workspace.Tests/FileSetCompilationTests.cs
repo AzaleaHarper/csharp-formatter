@@ -55,7 +55,8 @@ public sealed class FileSetCompilationTests
         Assert
             .Contains(
                 metadataReference,
-                cSharpCompilation.References);
+                cSharpCompilation
+                    .References);
     }
 
     [Fact]
@@ -116,7 +117,10 @@ public sealed class FileSetCompilationTests
         Assert
             .Equal(
                 "Alpha",
-                firstModel.GetDeclaredSymbol(classDeclarationSyntax)!.Name);
+                firstModel
+                    .GetDeclaredSymbol(
+                        classDeclarationSyntax)!
+                    .Name);
     }
 
     [Fact]
@@ -200,7 +204,8 @@ public sealed class FileSetCompilationTests
         Assert
             .Equal(
                 "Widget",
-                iNamedTypeSymbol.Name);
+                iNamedTypeSymbol
+                    .Name);
     }
 
     [Fact]
@@ -259,9 +264,8 @@ public sealed class FileSetCompilationTests
                 .CreateEmpty()
                 .References
                 .Select(
-                    reference =>
-                        reference
-                            .Display
+                    reference => reference
+                        .Display
                         ?? string.Empty)
                 .ToList();
 
@@ -272,22 +276,20 @@ public sealed class FileSetCompilationTests
         Assert
             .All(
                 referencePaths,
-                path =>
-                    Assert
-                        .Contains(
-                            Path
-                                .Combine(
-                                    "packs",
-                                    "Microsoft.NETCore.App.Ref"),
-                            path));
+                path => Assert
+                    .Contains(
+                        Path
+                            .Combine(
+                                "packs",
+                                "Microsoft.NETCore.App.Ref"),
+                        path));
 
         Assert
             .DoesNotContain(
                 referencePaths,
-                path =>
-                    path
-                        .StartsWith(
-                            AppContext.BaseDirectory,
-                            StringComparison.Ordinal));
+                path => path
+                    .StartsWith(
+                        AppContext.BaseDirectory,
+                        StringComparison.Ordinal));
     }
 }

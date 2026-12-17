@@ -36,12 +36,12 @@ internal static class WhitespaceNormalizer
             = default(SyntaxToken);
 
         foreach (var token in normalized
-                .DescendantTokens())
+            .DescendantTokens())
         {
-            if (IsSpacedWithElementKeyword(token))
+            if (IsSpacedWithElementKeyword(
+                token))
             {
-                (respaced
-                    ??= [])[token]
+                (respaced ??= [])[token]
                     = SyntaxTriviaList.Empty;
             }
 
@@ -49,22 +49,28 @@ internal static class WhitespaceNormalizer
                 && token.LeadingTrivia.Count == 0)
             {
                 if (previous.TrailingTrivia.Count == 0
-                    && NeedsSpaceBetween(previous, token))
+                    && NeedsSpaceBetween(
+                        previous,
+                        token))
                 {
-                    (respaced
-                        ??= [])[previous]
+                    (respaced ??= [])[previous]
                         = SyntaxFactory
                             .TriviaList(
                                 SyntaxFactory.Space);
                 }
-                else if (IsSpaceBeforeAnOmittedSize(previous, token)
-                    || IsSpaceAfterANullableType(previous, token)
-                    || IsSpaceAfterAFunctionPointerType(previous, token))
+                else if (IsSpaceBeforeAnOmittedSize(
+                    previous,
+                    token)
+                    || IsSpaceAfterANullableType(
+                        previous,
+                        token)
+                    || IsSpaceAfterAFunctionPointerType(
+                        previous,
+                        token))
                 {
                     // Empty: the token's trailing whitespace goes. Only all-whitespace
                     // trivia gets here, so a comment after the token is never touched.
-                    (respaced
-                        ??= [])[previous]
+                    (respaced ??= [])[previous]
                         = SyntaxTriviaList.Empty;
                 }
             }
@@ -84,11 +90,11 @@ internal static class WhitespaceNormalizer
                 ? normalized
                 : normalized
                     .ReplaceTokens(
-                        respaced.Keys,
-                        (original, token) =>
-                            token
-                                .WithTrailingTrivia(
-                                    respaced[original])));
+                        respaced
+                            .Keys,
+                        (original, token) => token
+                            .WithTrailingTrivia(
+                                respaced[original])));
     }
 
     // The `with` of a C# 15 collection argument element followed by bare spacing; trivia
@@ -100,19 +106,23 @@ internal static class WhitespaceNormalizer
                 SyntaxKind.WithKeyword)
             && token.Parent is WithElementSyntax
             && IsSpacing(
-                token.TrailingTrivia);
+                token
+                    .TrailingTrivia);
 
     private static bool NeedsSpaceBetween(
         SyntaxToken left,
         SyntaxToken right)
     {
-        if (IsWord(right))
+        if (IsWord(
+            right))
         {
             return SeparatesFromAWord(
                 left);
         }
 
-        if (right.IsKind(SyntaxKind.OpenParenToken))
+        if (right
+            .IsKind(
+                SyntaxKind.OpenParenToken))
         {
             // `var (a, b) = t;`, `foreach (var (a, b) in xs)`, `x is var (a, b)`.
             return right.Parent is ParenthesizedVariableDesignationSyntax
@@ -132,7 +142,8 @@ internal static class WhitespaceNormalizer
                 right)
             && SyntaxFacts
                 .IsKeywordKind(
-                    left.Kind());
+                    left
+                        .Kind());
     }
 
     private static bool IsWord(
@@ -142,12 +153,15 @@ internal static class WhitespaceNormalizer
                 SyntaxKind.IdentifierToken)
             || SyntaxFacts
                 .IsKeywordKind(
-                    token.Kind());
+                    token
+                        .Kind());
 
     private static bool SeparatesFromAWord(
         SyntaxToken left)
     {
-        if (left.IsKind(SyntaxKind.CloseParenToken))
+        if (left
+            .IsKind(
+                SyntaxKind.CloseParenToken))
         {
             // `B() is null`, `x with { }`, `catch (E) when`, `(a, b) in xs`,
             // `F(v) select v`; a cast stays glued: `(int)x`.
@@ -181,7 +195,8 @@ internal static class WhitespaceNormalizer
                 .Kind() is SyntaxKind.OmittedArraySizeExpressionToken
                     or SyntaxKind.OmittedTypeArgumentToken
             && IsSpacing(
-                left.TrailingTrivia);
+                left
+                    .TrailingTrivia);
 
     /// <summary>
     /// Roslyn spaces the <c>?</c> of a nullable type from the token after it: <c>object? []</c>,
@@ -200,12 +215,13 @@ internal static class WhitespaceNormalizer
             {
                 SyntaxKind.CloseParenToken
                     or SyntaxKind.CommaToken => true,
-                SyntaxKind.OpenBracketToken =>
-                    right.Parent is ArrayRankSpecifierSyntax,
+                SyntaxKind.OpenBracketToken => right
+                    .Parent is ArrayRankSpecifierSyntax,
                 _ => false,
             }
             && IsSpacing(
-                left.TrailingTrivia);
+                left
+                    .TrailingTrivia);
 
     /// <summary>
     /// Roslyn glues a generic's closing <c>&gt;</c> to the token after it but spaces a function
@@ -225,20 +241,24 @@ internal static class WhitespaceNormalizer
                 SyntaxKind.CloseParenToken
                     or SyntaxKind.CommaToken
                     or SyntaxKind.GreaterThanToken => true,
-                SyntaxKind.OpenBracketToken =>
-                    right.Parent is ArrayRankSpecifierSyntax,
+                SyntaxKind.OpenBracketToken => right
+                    .Parent is ArrayRankSpecifierSyntax,
                 SyntaxKind.AsteriskToken => right.Parent is PointerTypeSyntax,
                 _ => false,
             }
             && IsSpacing(
-                left.TrailingTrivia);
+                left
+                    .TrailingTrivia);
 
     // Some whitespace and nothing else: a comment or a line break is never touched.
     private static bool IsSpacing(
         SyntaxTriviaList trivia)
         => trivia.Count > 0
             && trivia
-                .All(static piece => piece.IsKind(SyntaxKind.WhitespaceTrivia));
+                .All(
+                    static piece => piece
+                        .IsKind(
+                            SyntaxKind.WhitespaceTrivia));
 
     /// <summary>
     /// Puts back the spacing an inline block comment was written with: Roslyn spaces a comment
@@ -262,7 +282,7 @@ internal static class WhitespaceNormalizer
                 .GetEnumerator();
 
         while (sourceTokens
-                .MoveNext()
+            .MoveNext()
             && normalizedTokens
                 .MoveNext())
         {
@@ -274,8 +294,14 @@ internal static class WhitespaceNormalizer
                 = normalizedTokens
                     .Current;
 
-            if (!IsInlineBlockCommentTrivia(source.TrailingTrivia)
-                || !SameComments(target.TrailingTrivia, source.TrailingTrivia))
+            if (!IsInlineBlockCommentTrivia(
+                source
+                    .TrailingTrivia)
+                || !SameComments(
+                    target
+                        .TrailingTrivia,
+                    source
+                        .TrailingTrivia))
             {
                 continue;
             }
@@ -284,19 +310,22 @@ internal static class WhitespaceNormalizer
                 = target
                     .GetNextToken();
 
-            (respaced
-                ??= [])[target]
+            (respaced ??= [])[target]
                 = AsWritten(
                     closesAfter: IsListOrStatementCloser(
                         next),
-                    source: source.TrailingTrivia);
+                    source: source
+                        .TrailingTrivia);
         }
     }
 
     private static bool IsInlineBlockCommentTrivia(
         SyntaxTriviaList triviaList)
         => triviaList
-            .Any(trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+            .Any(
+                trivia => trivia
+                    .IsKind(
+                        SyntaxKind.MultiLineCommentTrivia))
             && triviaList
                 .All(
                     IsSpacingOrSingleLineBlockComment);
@@ -306,11 +335,10 @@ internal static class WhitespaceNormalizer
         => trivia
             .Kind() switch
         {
-            SyntaxKind.MultiLineCommentTrivia =>
-                !trivia
-                    .ToFullString()
-                    .Contains(
-                        '\n'),
+            SyntaxKind.MultiLineCommentTrivia => !trivia
+                .ToFullString()
+                .Contains(
+                    '\n'),
             SyntaxKind.WhitespaceTrivia => true,
             _ => false,
         };
@@ -319,16 +347,22 @@ internal static class WhitespaceNormalizer
         SyntaxTriviaList normalized,
         SyntaxTriviaList source)
         => source
-            .Where(trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
-            .Select(trivia => trivia.ToFullString())
+            .Where(
+                trivia => trivia
+                    .IsKind(
+                        SyntaxKind.MultiLineCommentTrivia))
+            .Select(
+                trivia => trivia
+                    .ToFullString())
             .SequenceEqual(
                 normalized
                     .Where(
-                        trivia =>
-                            !trivia
-                                .IsKind(
-                                    SyntaxKind.WhitespaceTrivia))
-                    .Select(trivia => trivia.ToFullString()));
+                        trivia => !trivia
+                            .IsKind(
+                                SyntaxKind.WhitespaceTrivia))
+                    .Select(
+                        trivia => trivia
+                            .ToFullString()));
 
     private static SyntaxTriviaList AsWritten(
         bool closesAfter,
@@ -398,8 +432,7 @@ internal static class WhitespaceNormalizer
                 .DescendantNodesAndSelf()
                 .OfType<LambdaExpressionSyntax>()
                 .Where(
-                    static lambda =>
-                        lambda.AttributeLists.Count > 0)
+                    static lambda => lambda.AttributeLists.Count > 0)
                 .ToList();
 
         if (attributed.Count == 0)
@@ -436,8 +469,15 @@ internal static class WhitespaceNormalizer
                     .GetNextToken();
 
             if (before.RawKind != 0
-                && IsALineBreak(before.TrailingTrivia, first.LeadingTrivia)
-                && !BreaksWithoutTheLists(after, before, counterparts))
+                && IsALineBreak(
+                    before
+                        .TrailingTrivia,
+                    first
+                        .LeadingTrivia)
+                && !BreaksWithoutTheLists(
+                    after,
+                    before,
+                    counterparts))
             {
                 trailing[before]
                     = before
@@ -457,7 +497,7 @@ internal static class WhitespaceNormalizer
             }
 
             foreach (var list in lambda
-                    .AttributeLists)
+                .AttributeLists)
             {
                 var closing
                     = list
@@ -467,7 +507,11 @@ internal static class WhitespaceNormalizer
                     = closing
                         .GetNextToken();
 
-                if (IsALineBreak(closing.TrailingTrivia, next.LeadingTrivia))
+                if (IsALineBreak(
+                    closing
+                        .TrailingTrivia,
+                    next
+                        .LeadingTrivia))
                 {
                     trailing[closing]
                         = SyntaxFactory
@@ -495,7 +539,9 @@ internal static class WhitespaceNormalizer
                     .Distinct(),
                 (original, token) =>
                     {
-                        if (unindented.Contains(original))
+                        if (unindented
+                            .Contains(
+                                original))
                         {
                             token
                                 = token
@@ -527,12 +573,10 @@ internal static class WhitespaceNormalizer
                         .DescendantNodesAndSelf()
                         .OfType<LambdaExpressionSyntax>()
                         .Where(
-                            static lambda =>
-                                lambda.AttributeLists.Count > 0),
-                    static (_, rewritten) =>
-                        rewritten
-                            .WithAttributeLists(
-                                default))
+                            static lambda => lambda.AttributeLists.Count > 0),
+                    static (_, rewritten) => rewritten
+                        .WithAttributeLists(
+                            default))
                 .NormalizeWhitespace();
 
         Dictionary<SyntaxToken, SyntaxToken> counterparts
@@ -544,8 +588,10 @@ internal static class WhitespaceNormalizer
                 .GetEnumerator();
 
         foreach (var token in normalized
-                .DescendantTokens()
-                .Where(static token => !IsInALambdasAttributeList(token)))
+            .DescendantTokens()
+            .Where(
+                static token => !IsInALambdasAttributeList(
+                    token)))
         {
             if (!others
                 .MoveNext())
@@ -568,11 +614,10 @@ internal static class WhitespaceNormalizer
             && parent
                 .AncestorsAndSelf()
                 .Any(
-                    static ancestor =>
-                        ancestor is AttributeListSyntax
-                        {
-                            Parent: LambdaExpressionSyntax
-                        });
+                    static ancestor => ancestor is AttributeListSyntax
+                    {
+                        Parent: LambdaExpressionSyntax
+                    });
 
     private static bool IsALineBreak(
         SyntaxTriviaList after,
@@ -592,10 +637,9 @@ internal static class WhitespaceNormalizer
         SyntaxTriviaList trivia)
         => trivia
             .All(
-                static item =>
-                    item
-                        .Kind() is SyntaxKind.EndOfLineTrivia
-                            or SyntaxKind.WhitespaceTrivia);
+                static item => item
+                    .Kind() is SyntaxKind.EndOfLineTrivia
+                        or SyntaxKind.WhitespaceTrivia);
 
     // Whether Roslyn breaks the line between the token before a lambda's attribute lists and
     // the one after them when the lists are not there. Unknown counts as no: the break was the

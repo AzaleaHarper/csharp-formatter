@@ -56,8 +56,8 @@ public class IndentMultipleOfFourTests
                             source));
 
         foreach (var line in rendered
-                .Split(
-                    '\n'))
+            .Split(
+                '\n'))
         {
             Assert
                 .Equal(

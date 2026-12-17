@@ -23,10 +23,13 @@ internal static class SwitchStatementVisitor
                     "switch "),
                 ConditionDoc
                     .Build(
-                        @switch.OpenParenToken,
-                        @switch.Expression),
+                        @switch
+                            .OpenParenToken,
+                        @switch
+                            .Expression),
                 BuildBody(
-                    @switch.Sections),
+                    @switch
+                        .Sections),
             ]);
 
     private static DocConcat BuildBody(
@@ -73,7 +76,8 @@ internal static class SwitchStatementVisitor
     {
         List<Doc> docList
             = new(
-                sections.Count);
+                sections
+                    .Count);
 
         foreach (var section in sections)
         {
@@ -95,7 +99,7 @@ internal static class SwitchStatementVisitor
                 section.Labels.Count + 1);
 
         foreach (var label in section
-                .Labels)
+            .Labels)
         {
             docList
                 .Add(
@@ -145,14 +149,16 @@ internal static class SwitchStatementVisitor
                 1,
                 PatternVisitor
                     .Build(
-                        casePattern.Pattern,
+                        casePattern
+                            .Pattern,
                         startLineIndent: -1));
 
         DocText colon
             = new(
                 ":");
 
-        if (casePattern.WhenClause is not { } whenClause)
+        if (casePattern
+                .WhenClause is not { } whenClause)
         {
             return new DocConcat(
                 [
@@ -162,7 +168,9 @@ internal static class SwitchStatementVisitor
                 ]);
         }
 
-        if (WhenClauseDoc.StaysOnThePatternLine(whenClause))
+        if (WhenClauseDoc
+            .StaysOnThePatternLine(
+                whenClause))
         {
             return new DocConcat(
                 [
@@ -189,7 +197,8 @@ internal static class SwitchStatementVisitor
     private static Doc BuildSectionBody(
         SwitchSectionSyntax section)
     {
-        if (IsBracedBody(section))
+        if (IsBracedBody(
+            section))
         {
             return BlockVisitor
                 .Build(
@@ -200,7 +209,8 @@ internal static class SwitchStatementVisitor
         // A section CaseBodyBraceRewriter left bare: its switch shares a name across sections.
         return BlockVisitor
             .BuildBareStatementList(
-                section.Statements);
+                section
+                    .Statements);
     }
 
     private static bool IsBracedBody(

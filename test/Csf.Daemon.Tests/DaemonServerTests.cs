@@ -46,7 +46,8 @@ public class DaemonServerTests
         _serverTask
             = _server
                 .RunAsync(
-                    _cts.Token);
+                    _cts
+                        .Token);
     }
 
     /// <summary>
@@ -80,16 +81,19 @@ public class DaemonServerTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .NotNull(
-                daemonResponse.Error);
+                daemonResponse
+                    .Error);
 
         Assert
             .Contains(
                 "daemon connect failed",
-                daemonResponse.Error);
+                daemonResponse
+                    .Error);
     }
 
     public async ValueTask DisposeAsync()
@@ -121,7 +125,9 @@ public class DaemonServerTests
         _cts
             .Dispose();
 
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -163,7 +169,8 @@ public class DaemonServerTests
             var task
                 = daemonServer
                     .RunAsync(
-                        cts.Token);
+                        cts
+                            .Token);
 
             using CancellationTokenSource socketWaitCts
                 = new(
@@ -178,7 +185,8 @@ public class DaemonServerTests
                 await Task
                     .Delay(
                         10,
-                        socketWaitCts.Token);
+                        socketWaitCts
+                            .Token);
             }
 
             var daemonClient
@@ -196,12 +204,14 @@ public class DaemonServerTests
             Assert
                 .Equal(
                     DaemonStatus.Ok,
-                    daemonResponse.Status);
+                    daemonResponse
+                        .Status);
 
             Assert
                 .Equal(
                     "build-identity-xyz",
-                    daemonResponse.Identity);
+                    daemonResponse
+                        .Identity);
 
             await cts
                 .CancelAsync();
@@ -221,7 +231,9 @@ public class DaemonServerTests
         }
         finally
         {
-            if (Directory.Exists(tempDirectory))
+            if (Directory
+                .Exists(
+                    tempDirectory))
             {
                 Directory
                     .Delete(
@@ -254,15 +266,18 @@ public class DaemonServerTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .NotNull(
-                daemonResponse.Workspace);
+                daemonResponse
+                    .Workspace);
 
         Assert
             .NotNull(
-                daemonResponse.LoadedAt);
+                daemonResponse
+                    .LoadedAt);
     }
 
     /// <summary>
@@ -338,11 +353,13 @@ public class DaemonServerTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .NotNull(
-                daemonResponse.Error);
+                daemonResponse
+                    .Error);
 
         // Server must still be running — verify it responds to a subsequent ping.
         var daemonClient
@@ -363,7 +380,8 @@ public class DaemonServerTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                pingResponse.Status);
+                pingResponse
+                    .Status);
     }
 
     /// <summary>
@@ -419,7 +437,8 @@ public class DaemonServerTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         // Server should stop shortly.
         await _serverTask
@@ -431,7 +450,8 @@ public class DaemonServerTests
         Assert
             .Equal(
                 DaemonStopReason.ShutdownRequested,
-                _server.StopReason);
+                _server
+                    .StopReason);
     }
 
     [Fact]
@@ -457,12 +477,15 @@ public class DaemonServerTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .Contains(
                 "unknown op",
-                daemonResponse.Error ?? "");
+                daemonResponse
+                    .Error
+                    ?? "");
     }
 
     // The server starts its accept loop asynchronously; poll until the socket
@@ -482,7 +505,8 @@ public class DaemonServerTests
             await Task
                 .Delay(
                     10,
-                    cancellationTokenSource.Token);
+                    cancellationTokenSource
+                        .Token);
         }
     }
 }

@@ -49,19 +49,22 @@ public sealed class SolutionLocatorConsumerTests
         Assert
             .Contains(
                 lib,
-                scope.ProjectPaths);
+                scope
+                    .ProjectPaths);
 
         Assert
             .Contains(
                 app,
-                scope.ProjectPaths);
+                scope
+                    .ProjectPaths);
 
         Assert
             .Equal(
                 [
                     app
                 ],
-                scope.AddedByRepositoryScan);
+                scope
+                    .AddedByRepositoryScan);
     }
 
     [Fact]
@@ -94,7 +97,8 @@ public sealed class SolutionLocatorConsumerTests
                     lib,
                     tool
                 ],
-                scope.ProjectPaths);
+                scope
+                    .ProjectPaths);
     }
 
     [Fact]
@@ -155,7 +159,8 @@ public sealed class SolutionLocatorConsumerTests
                     lib,
                     app
                 ],
-                scope.ProjectPaths);
+                scope
+                    .ProjectPaths);
     }
 
     [Fact]
@@ -196,7 +201,8 @@ public sealed class SolutionLocatorConsumerTests
                 [
                     lib
                 ],
-                scope.ProjectPaths);
+                scope
+                    .ProjectPaths);
     }
 
     [Fact]
@@ -234,7 +240,8 @@ public sealed class SolutionLocatorConsumerTests
                     .Combine(
                         _root,
                         "All.slnx"),
-                scope.SolutionPath);
+                scope
+                    .SolutionPath);
 
         Assert
             .Equal(
@@ -274,8 +281,7 @@ public sealed class SolutionLocatorConsumerTests
                     .Concat(
                         references
                             .Select(
-                                reference =>
-                                    $"""    <ProjectReference Include="{reference}" />{"\n"}"""))}  </ItemGroup>
+                                reference => $"""    <ProjectReference Include="{reference}" />{"\n"}"""))}  </ItemGroup>
                 </Project>
                 """);
 
@@ -297,8 +303,7 @@ public sealed class SolutionLocatorConsumerTests
                     .Concat(
                         projects
                             .Select(
-                                project =>
-                                    $"""  <Project Path="{project}" />{"\n"}"""))}</Solution>
+                                project => $"""  <Project Path="{project}" />{"\n"}"""))}</Solution>
                 """);
 
     private string Source(

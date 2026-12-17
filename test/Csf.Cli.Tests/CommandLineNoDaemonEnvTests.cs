@@ -27,19 +27,40 @@ public sealed class CommandLineNoDaemonEnvTests
     public void Csf_No_Daemon_Env_Falsey_Or_Empty_Leaves_No_Daemon_Off(
         string value)
         => WithEnv(
-            () => Assert.False(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
+            () => Assert
+                .False(
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "x.cs"
+                            ])
+                        .NoDaemon),
             value);
 
     [Fact]
     public void Csf_No_Daemon_Env_Sets_No_Daemon()
         => WithEnv(
-            () => Assert.True(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
+            () => Assert
+                .True(
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "x.cs"
+                            ])
+                        .NoDaemon),
             "1");
 
     [Fact]
     public void Csf_No_Daemon_Env_Truthy_Non_Numeric_Sets_No_Daemon()
         => WithEnv(
-            () => Assert.True(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
+            () => Assert
+                .True(
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "x.cs"
+                            ])
+                        .NoDaemon),
             "yes");
 
     // Default state: no flag AND no env leaves NoDaemon off, so the daemon path is
@@ -49,7 +70,14 @@ public sealed class CommandLineNoDaemonEnvTests
     [Fact]
     public void Default_No_Flag_No_Env_Leaves_No_Daemon_Off()
         => WithEnv(
-            () => Assert.False(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
+            () => Assert
+                .False(
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "x.cs"
+                            ])
+                        .NoDaemon),
             null);
 
     // The flag and the env compose: the flag alone still forces in-process even
@@ -57,16 +85,15 @@ public sealed class CommandLineNoDaemonEnvTests
     [Fact]
     public void Flag_Sets_No_Daemon_Even_When_Env_Unset()
         => WithEnv(
-            () =>
-                Assert
-                    .True(
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "--no-daemon",
-                                    "x.cs"
-                                ])
-                            .NoDaemon),
+            () => Assert
+                .True(
+                    CommandLineOptions
+                        .Parse(
+                            [
+                                "--no-daemon",
+                                "x.cs"
+                            ])
+                        .NoDaemon),
             null);
 
     private static void WithEnv(

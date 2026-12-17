@@ -61,12 +61,14 @@ public sealed class CrossProjectReferenceReorderTests
         Assert
             .DoesNotContain(
                 ShapeAreaKey,
-                plan.FamilyKeys);
+                plan
+                    .FamilyKeys);
 
         Assert
             .Contains(
                 BaseAreaKey,
-                plan.FamilyKeys);
+                plan
+                    .FamilyKeys);
     }
 
     [Fact]
@@ -86,12 +88,14 @@ public sealed class CrossProjectReferenceReorderTests
         Assert
             .DoesNotContain(
                 BaseAreaKey,
-                plan.FamilyKeys);
+                plan
+                    .FamilyKeys);
 
         Assert
             .Contains(
                 ShapeAreaKey,
-                plan.FamilyKeys);
+                plan
+                    .FamilyKeys);
     }
 
     [Fact]
@@ -124,12 +128,14 @@ public sealed class CrossProjectReferenceReorderTests
         Assert
             .Contains(
                 BaseAreaKey,
-                plan.FamilyKeys);
+                plan
+                    .FamilyKeys);
 
         Assert
             .Contains(
                 ShapeAreaKey,
-                plan.FamilyKeys);
+                plan
+                    .FamilyKeys);
     }
 
     // Lib declares Hierarchy; App, which references Lib, holds the only reference.
@@ -168,7 +174,8 @@ public sealed class CrossProjectReferenceReorderTests
                             [])
                         .References
                         .Append(
-                            libCompilation.ToMetadataReference()),
+                            libCompilation
+                                .ToMetadataReference()),
                     new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary));
 

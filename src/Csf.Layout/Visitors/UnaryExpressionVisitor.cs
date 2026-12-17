@@ -15,7 +15,8 @@ internal static class UnaryExpressionVisitor
             [
                 ExpressionVisitor
                     .Build(
-                        postfix.Operand),
+                        postfix
+                            .Operand),
                 new DocText(
                     postfix
                         .OperatorToken
@@ -31,9 +32,11 @@ internal static class UnaryExpressionVisitor
                         prefix
                             .OperatorToken
                             .Text,
-                        prefix.OperatorToken,
+                        prefix
+                            .OperatorToken,
                         ExpressionVisitor
                             .Build(
-                                prefix.Operand)),
+                                prefix
+                                    .Operand)),
             ]);
 }

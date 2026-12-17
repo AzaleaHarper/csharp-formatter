@@ -44,7 +44,8 @@ internal static class LiftedLocalScope
             .SelectMany(
                 DeclaredLocalNames)
             .Any(
-                liftedLocalNames.Contains);
+                liftedLocalNames
+                    .Contains);
     }
 
     /// <summary>
@@ -63,7 +64,11 @@ internal static class LiftedLocalScope
         => node switch
         {
             CatchDeclarationSyntax catchDeclaration
-                when !catchDeclaration.Identifier.IsKind(SyntaxKind.None) => [
+                when !catchDeclaration
+                    .Identifier
+                    .IsKind(
+                        SyntaxKind.None)
+                => [
                     catchDeclaration
                         .Identifier
                         .ValueText
@@ -104,6 +109,7 @@ internal static class LiftedLocalScope
         => CollidesWith(
             enclosingBlock
                 .Statements
-                .Where(statement => statement != excludedStatement),
+                .Where(
+                    statement => statement != excludedStatement),
             liftedSubtree);
 }

@@ -29,8 +29,7 @@ public sealed class ProjectLoaderSccTests
                 [
                     "C"
                 ],
-                ["C"]
-                    = [],
+                ["C"] = [],
                 ["D"] =
                 [
                     "C"
@@ -51,12 +50,15 @@ public sealed class ProjectLoaderSccTests
         Assert
             .Equal(
                 4,
-                components.Count);
+                components
+                    .Count);
 
         Assert
             .All(
                 components,
-                component => Assert.Single(component));
+                component => Assert
+                    .Single(
+                        component));
     }
 
     [Fact]
@@ -141,8 +143,7 @@ public sealed class ProjectLoaderSccTests
                 [
                     "A"
                 ],
-                ["C"]
-                    = [],
+                ["C"] = [],
             };
 
         var components
@@ -183,7 +184,10 @@ public sealed class ProjectLoaderSccTests
         List<List<string>> components,
         string node)
         => components
-            .Single(component => component.Contains(node));
+            .Single(
+                component => component
+                    .Contains(
+                        node));
 
     [Fact]
     public void Components_Are_Emitted_In_Reverse_Topological_Order()
@@ -205,8 +209,7 @@ public sealed class ProjectLoaderSccTests
                 [
                     "C"
                 ],
-                ["C"]
-                    = [],
+                ["C"] = [],
             };
 
         var components
@@ -227,6 +230,8 @@ public sealed class ProjectLoaderSccTests
                     "A"
                 ],
                 components
-                    .Select(component => component.Single()));
+                    .Select(
+                        component => component
+                            .Single()));
     }
 }

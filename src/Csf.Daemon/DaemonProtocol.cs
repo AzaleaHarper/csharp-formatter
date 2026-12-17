@@ -194,7 +194,8 @@ public sealed record DaemonResponse(
     /// </summary>
     public static DaemonResponse Errored(
         string error)
-        => OfStatus(DaemonStatus.Errored) with
+        => OfStatus(
+            DaemonStatus.Errored) with
         {
             Error = error
         };
@@ -255,7 +256,9 @@ public static class DaemonSerializer
     public static DaemonRequest? DeserializeRequest(
         string? line)
     {
-        if (string.IsNullOrWhiteSpace(line))
+        if (string
+            .IsNullOrWhiteSpace(
+                line))
         {
             return null;
         }
@@ -282,7 +285,9 @@ public static class DaemonSerializer
     public static DaemonResponse? DeserializeResponse(
         string? line)
     {
-        if (string.IsNullOrWhiteSpace(line))
+        if (string
+            .IsNullOrWhiteSpace(
+                line))
         {
             return null;
         }

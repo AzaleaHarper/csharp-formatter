@@ -267,7 +267,8 @@ public sealed class VarVsExplicitRewriterTests
         return new VarVsExplicitRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

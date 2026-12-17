@@ -22,7 +22,8 @@ public class CommandLineMaxSessionsTests
         Assert
             .Equal(
                 16,
-                commandLineOptions.MaxSessions);
+                commandLineOptions
+                    .MaxSessions);
     }
 
     [Fact]
@@ -40,7 +41,8 @@ public class CommandLineMaxSessionsTests
         Assert
             .Equal(
                 8,
-                commandLineOptions.MaxSessions);
+                commandLineOptions
+                    .MaxSessions);
     }
 
     [Fact]
@@ -58,7 +60,8 @@ public class CommandLineMaxSessionsTests
         Assert
             .Equal(
                 0,
-                commandLineOptions.MaxSessions);
+                commandLineOptions
+                    .MaxSessions);
     }
 
     [Fact]
@@ -69,14 +72,13 @@ public class CommandLineMaxSessionsTests
         // parse time so the user sees an error instead of a silent no-op.
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "--max-sessions",
-                                "8",
-                                "file.cs"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "--max-sessions",
+                            "8",
+                            "file.cs"
+                        ]));
     }
 
     [Fact]
@@ -84,13 +86,12 @@ public class CommandLineMaxSessionsTests
     {
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--max-sessions"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--max-sessions"
+                        ]));
     }
 
     [Fact]
@@ -98,14 +99,13 @@ public class CommandLineMaxSessionsTests
     {
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--max-sessions",
-                                "-1"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--max-sessions",
+                            "-1"
+                        ]));
     }
 
     [Fact]
@@ -113,13 +113,12 @@ public class CommandLineMaxSessionsTests
     {
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--max-sessions",
-                                "abc"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--max-sessions",
+                            "abc"
+                        ]));
     }
 }

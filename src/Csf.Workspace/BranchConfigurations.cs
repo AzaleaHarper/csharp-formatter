@@ -55,7 +55,9 @@ internal static class BranchConfigurations
             return [];
         }
 
-        if (!TryReadBranches(out var branches, root)
+        if (!TryReadBranches(
+            out var branches,
+            root)
             || branches.Count == 0)
         {
             return [];
@@ -63,7 +65,9 @@ internal static class BranchConfigurations
 
         var symbols
             = branches
-                .SelectMany(branch => branch.Symbols)
+                .SelectMany(
+                    branch => branch
+                        .Symbols)
                 .Distinct(
                     StringComparer.Ordinal)
                 .Order(
@@ -72,15 +76,22 @@ internal static class BranchConfigurations
 
         var covered
             = branches
-                .Select(branch => compiledUnder.Any(branch.IsActive))
+                .Select(
+                    branch => compiledUnder
+                        .Any(
+                            branch
+                                .IsActive))
                 .ToArray();
 
         List<IReadOnlyList<string>> sets
             = new();
 
-        foreach (var switched in SetsBySize(symbols))
+        foreach (var switched in SetsBySize(
+            symbols))
         {
-            if (covered.All(isCovered => isCovered))
+            if (covered
+                .All(
+                    isCovered => isCovered))
             {
                 break;
             }
@@ -148,10 +159,12 @@ internal static class BranchConfigurations
             = null;
 
         foreach (var directive in root
-                .DescendantTrivia(
-                    descendIntoTrivia: true)
-                .Select(trivia => trivia.GetStructure())
-                .OfType<DirectiveTriviaSyntax>())
+            .DescendantTrivia(
+                descendIntoTrivia: true)
+            .Select(
+                trivia => trivia
+                    .GetStructure())
+            .OfType<DirectiveTriviaSyntax>())
         {
             switch (directive)
             {
@@ -168,7 +181,8 @@ internal static class BranchConfigurations
 
                     current
                         = new Branch(
-                            ifDirective.Condition,
+                            ifDirective
+                                .Condition,
                             current,
                             []);
 
@@ -191,8 +205,10 @@ internal static class BranchConfigurations
 
                     current
                         = new Branch(
-                            elifDirective.Condition,
-                            elifChain.Parent,
+                            elifDirective
+                                .Condition,
+                            elifChain
+                                .Parent,
                             [
                                 ..elifChain
                                     .Conditions
@@ -201,7 +217,8 @@ internal static class BranchConfigurations
                     elifChain
                         .Conditions
                         .Add(
-                            elifDirective.Condition);
+                            elifDirective
+                                .Condition);
 
                     branches
                         .Add(
@@ -223,7 +240,8 @@ internal static class BranchConfigurations
                     current
                         = new Branch(
                             null,
-                            elseChain.Parent,
+                            elseChain
+                                .Parent,
                             [
                                 ..elseChain
                                     .Conditions
@@ -269,7 +287,10 @@ internal static class BranchConfigurations
             size <= largest;
             size++)
         {
-            foreach (var set in SetsOfSize(0, size, symbols))
+            foreach (var set in SetsOfSize(
+                0,
+                size,
+                symbols))
             {
                 yield return set;
             }
@@ -294,9 +315,15 @@ internal static class BranchConfigurations
                 <= symbols.Count - size;
             index++)
         {
-            foreach (var rest in SetsOfSize(index + 1, size - 1, symbols))
+            foreach (var rest in SetsOfSize(
+                index + 1,
+                size - 1,
+                symbols))
             {
-                yield return [symbols[index], ..rest];
+                yield return [
+                    symbols[index],
+                    ..rest
+                ];
             }
         }
     }
@@ -323,20 +350,20 @@ internal static class BranchConfigurations
             = new();
 
         foreach (var directive in root
-                .DescendantTrivia(
-                    descendIntoTrivia: true)
-                .Select(trivia => trivia.GetStructure())
-                .OfType<DirectiveTriviaSyntax>())
+            .DescendantTrivia(
+                descendIntoTrivia: true)
+            .Select(
+                trivia => trivia
+                    .GetStructure())
+            .OfType<DirectiveTriviaSyntax>())
         {
             ExpressionSyntax? condition
                 = directive switch
                 {
-                    IfDirectiveTriviaSyntax ifDirective =>
-                        ifDirective
-                            .Condition,
-                    ElifDirectiveTriviaSyntax elifDirective =>
-                        elifDirective
-                            .Condition,
+                    IfDirectiveTriviaSyntax ifDirective => ifDirective
+                        .Condition,
+                    ElifDirectiveTriviaSyntax elifDirective => elifDirective
+                        .Condition,
                     _ => null,
                 };
 
@@ -415,15 +442,13 @@ internal static class BranchConfigurations
         IEnumerable<ExpressionSyntax> conditions)
         => conditions
             .SelectMany(
-                condition =>
-                    condition
-                        .DescendantNodesAndSelf()
-                        .OfType<IdentifierNameSyntax>())
+                condition => condition
+                    .DescendantNodesAndSelf()
+                    .OfType<IdentifierNameSyntax>())
             .Select(
-                identifier =>
-                    identifier
-                        .Identifier
-                        .ValueText)
+                identifier => identifier
+                    .Identifier
+                    .ValueText)
             .Distinct(
                 StringComparer.Ordinal)
             .Order(
@@ -446,80 +471,92 @@ internal static class BranchConfigurations
                     Condition)
                 .OfType<ExpressionSyntax>()
                 .SelectMany(
-                    condition =>
-                        condition
-                            .DescendantNodesAndSelf()
-                            .OfType<IdentifierNameSyntax>())
+                    condition => condition
+                        .DescendantNodesAndSelf()
+                        .OfType<IdentifierNameSyntax>())
                 .Select(
-                    identifier =>
-                        identifier
-                            .Identifier
-                            .ValueText);
+                    identifier => identifier
+                        .Identifier
+                        .ValueText);
 
         public bool IsActive(
             IReadOnlySet<string> defined)
-            => (Parent is null || Parent.IsActive(defined))
+            => (Parent is null
+                || Parent
+                    .IsActive(
+                        defined))
                 && !EarlierConditions
-                    .Any(condition => Holds(condition, defined))
-                && (Condition is null || Holds(Condition, defined));
+                    .Any(
+                        condition => Holds(
+                            condition,
+                            defined))
+                && (Condition is null
+                    || Holds(
+                        Condition,
+                        defined));
 
         private static bool Holds(
             ExpressionSyntax condition,
             IReadOnlySet<string> defined)
             => condition switch
             {
-                IdentifierNameSyntax identifier =>
-                    defined
-                        .Contains(
-                            identifier
-                                .Identifier
-                                .ValueText),
-                LiteralExpressionSyntax literal =>
-                    literal
-                        .IsKind(
-                            SyntaxKind.TrueLiteralExpression),
+                IdentifierNameSyntax identifier => defined
+                    .Contains(
+                        identifier
+                            .Identifier
+                            .ValueText),
+                LiteralExpressionSyntax literal => literal
+                    .IsKind(
+                        SyntaxKind.TrueLiteralExpression),
                 PrefixUnaryExpressionSyntax prefixUnary
-                    when prefixUnary.IsKind(SyntaxKind.LogicalNotExpression) =>
-                        !Holds(
-                            prefixUnary.Operand,
-                            defined),
+                    when prefixUnary
+                        .IsKind(
+                            SyntaxKind.LogicalNotExpression)
+                    => !Holds(
+                        prefixUnary
+                            .Operand,
+                        defined),
                 ParenthesizedExpressionSyntax parenthesized => Holds(
-                    parenthesized.Expression,
+                    parenthesized
+                        .Expression,
                     defined),
-                BinaryExpressionSyntax binary =>
-                    binary
-                        .Kind() switch
-                    {
-                        SyntaxKind.EqualsExpression =>
-                            Holds(
-                                binary.Left,
-                                defined)
-                                == Holds(
-                                    binary.Right,
-                                    defined),
-                        SyntaxKind.LogicalAndExpression =>
-                            Holds(
-                                binary.Left,
-                                defined)
-                            && Holds(
-                                binary.Right,
-                                defined),
-                        SyntaxKind.LogicalOrExpression =>
-                            Holds(
-                                binary.Left,
-                                defined)
-                            || Holds(
-                                binary.Right,
-                                defined),
-                        SyntaxKind.NotEqualsExpression =>
-                            Holds(
-                                binary.Left,
-                                defined)
-                                != Holds(
-                                    binary.Right,
-                                    defined),
-                        _ => false,
-                    },
+                BinaryExpressionSyntax binary => binary
+                    .Kind() switch
+                {
+                    SyntaxKind.EqualsExpression => Holds(
+                        binary
+                            .Left,
+                        defined)
+                        == Holds(
+                            binary
+                                .Right,
+                            defined),
+                    SyntaxKind.LogicalAndExpression => Holds(
+                        binary
+                            .Left,
+                        defined)
+                        && Holds(
+                            binary
+                                .Right,
+                            defined),
+                    SyntaxKind.LogicalOrExpression => Holds(
+                        binary
+                            .Left,
+                        defined)
+                        || Holds(
+                            binary
+                                .Right,
+                            defined),
+                    SyntaxKind.NotEqualsExpression => Holds(
+                        binary
+                            .Left,
+                        defined)
+                        != Holds(
+                            binary
+                                .Right,
+                            defined),
+                    _ => false,
+                },
                 _ => false,
             };
     }

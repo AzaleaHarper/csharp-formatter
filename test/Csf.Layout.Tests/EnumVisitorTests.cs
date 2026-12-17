@@ -23,14 +23,6 @@ public class EnumVisitorTests
                 Render(
                     """public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters | SubsurfaceSoaking | FloodFurrows | HandWatering, [Description("A long flags member with an attribute")] SprinkleSubsurfaceSoakingFloodFurrows = Sprinkle | SubsurfaceSoaking | FloodFurrows, }"""));
 
-    [Fact]
-    public void A_Member_Value_With_Parts_Splits_At_Its_Equals()
-        => Assert
-            .Equal(
-                "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX\n        = R\n            | W\n            | X,\n}\n",
-                Render(
-                    "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }"));
-
     [Theory]
     [InlineData(
         "a member value with a comment inside keeps its one line",
@@ -48,6 +40,14 @@ public class EnumVisitorTests
             .True(
                 expected == Render(source),
                 because);
+
+    [Fact]
+    public void A_Member_Value_With_Parts_Splits_At_Its_Equals()
+        => Assert
+            .Equal(
+                "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX\n        = R\n            | W\n            | X,\n}\n",
+                Render(
+                    "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }"));
 
     [Fact]
     public void Empty_Enum_Renders_Inline_Braces()

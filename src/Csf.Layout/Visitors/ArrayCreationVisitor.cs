@@ -15,12 +15,10 @@ internal static class ArrayCreationVisitor
         {
             ArrayCreationExpressionSyntax explicitCreation => BuildExplicit(
                 explicitCreation),
-            ImplicitArrayCreationExpressionSyntax implicitCreation =>
-                BuildImplicit(
-                    implicitCreation),
-            _ =>
-                throw new NotImplementedException(
-                    $"array creation kind {arrayCreation.GetType().Name} is not supported"),
+            ImplicitArrayCreationExpressionSyntax implicitCreation => BuildImplicit(
+                implicitCreation),
+            _ => throw new NotImplementedException(
+                $"array creation kind {arrayCreation.GetType().Name} is not supported"),
         };
 
     private static Doc BuildExplicit(
@@ -29,11 +27,13 @@ internal static class ArrayCreationVisitor
         var headerText
             = $"new {NormalizedText
                 .FlatText(
-                    explicitCreation.Type)}";
+                    explicitCreation
+                        .Type)}";
 
         return BuildWithHeader(
             headerText,
-            explicitCreation.Initializer);
+            explicitCreation
+                .Initializer);
     }
 
     private static Doc BuildImplicit(
@@ -48,7 +48,8 @@ internal static class ArrayCreationVisitor
 
         return BuildWithHeader(
             headerText,
-            implicitCreation.Initializer);
+            implicitCreation
+                .Initializer);
     }
 
     private static Doc BuildWithHeader(

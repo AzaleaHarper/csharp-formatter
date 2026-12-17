@@ -12,7 +12,9 @@ internal static class AttributeVisitor
 {
     public static Doc Build(
         SyntaxList<AttributeListSyntax> attributeLists)
-        => Build(attributeLists, includeFirstListLeadingComment: false);
+        => Build(
+            attributeLists,
+            includeFirstListLeadingComment: false);
 
     /// <summary>
     /// Builds the attribute lists. The first list's leading trivia is also the decorated
@@ -58,7 +60,8 @@ internal static class AttributeVisitor
             .Add(
                 CommentVisitor
                     .BuildBetween(
-                        attributeLists[^1].CloseBracketToken));
+                        attributeLists[^1]
+                            .CloseBracketToken));
 
         // A comment or directive on its own line between the last list and the member sits
         // in the leading trivia of the member's first token after the lists. The
@@ -85,7 +88,8 @@ internal static class AttributeVisitor
     {
         var target
             = TargetPrefix(
-                attributeList.Target);
+                attributeList
+                    .Target);
 
         var attributes
             = attributeList
@@ -110,16 +114,19 @@ internal static class AttributeVisitor
                     .Add(
                         CommentVisitor
                             .BuildSameLineTrailing(
-                                argumentList.CloseParenToken));
+                                argumentList
+                                    .CloseParenToken));
             }
 
-            if (index == attributes.Count - 1)
+            if (index
+                == attributes.Count - 1)
             {
                 docList
                     .Add(
                         CommentVisitor
                             .BuildSameLineTrailing(
-                                attributeList.CloseBracketToken));
+                                attributeList
+                                    .CloseBracketToken));
             }
 
             docList
@@ -133,7 +140,8 @@ internal static class AttributeVisitor
             .Add(
                 CommentVisitor
                     .BuildLeading(
-                        attributeList.CloseBracketToken));
+                        attributeList
+                            .CloseBracketToken));
     }
 
     private static string TargetPrefix(
@@ -151,7 +159,8 @@ internal static class AttributeVisitor
         var nameText
             = NormalizedText
                 .FlatText(
-                    attribute.Name);
+                    attribute
+                        .Name);
 
         List<Doc> docList
             = new(
@@ -162,7 +171,8 @@ internal static class AttributeVisitor
             };
 
         AppendAttributeArguments(
-            attribute.ArgumentList,
+            attribute
+                .ArgumentList,
             docList);
 
         docList

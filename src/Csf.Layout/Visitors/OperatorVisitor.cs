@@ -21,13 +21,15 @@ internal static class OperatorVisitor
                         @operator),
                 AttributeVisitor
                     .Build(
-                        @operator.AttributeLists),
+                        @operator
+                            .AttributeLists),
                 new DocText(
                     HeaderText(
                         @operator)),
                 ParameterListVisitor
                     .Build(
-                        @operator.ParameterList),
+                        @operator
+                            .ParameterList),
                 MethodBodyDoc
                     .Build(
                         @operator),
@@ -41,14 +43,12 @@ internal static class OperatorVisitor
         BaseMethodDeclarationSyntax @operator)
         => @operator switch
         {
-            ConversionOperatorDeclarationSyntax conversionOperator =>
-                ConversionOperatorHeaderText(
-                    conversionOperator),
+            ConversionOperatorDeclarationSyntax conversionOperator => ConversionOperatorHeaderText(
+                conversionOperator),
             OperatorDeclarationSyntax operatorDecl => OperatorHeaderText(
                 operatorDecl),
-            _ =>
-                throw new NotImplementedException(
-                    $"operator kind {@operator.GetType().Name} is not supported"),
+            _ => throw new NotImplementedException(
+                $"operator kind {@operator.GetType().Name} is not supported"),
         };
 
     private static string ConversionOperatorHeaderText(
@@ -56,7 +56,8 @@ internal static class OperatorVisitor
     {
         var modifiers
             = ModifierPrefix(
-                @operator.Modifiers);
+                @operator
+                    .Modifiers);
 
         var implicitOrExplicit
             = @operator
@@ -66,16 +67,19 @@ internal static class OperatorVisitor
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(
-                    @operator.ExplicitInterfaceSpecifier);
+                    @operator
+                        .ExplicitInterfaceSpecifier);
 
         var @checked
             = CheckedPrefix(
-                @operator.CheckedKeyword);
+                @operator
+                    .CheckedKeyword);
 
         var targetType
             = TypeReferenceVisitor
                 .Render(
-                    @operator.Type);
+                    @operator
+                        .Type);
 
         return $"{modifiers}{implicitOrExplicit} {explicitInterface}operator {@checked}{targetType}";
     }
@@ -85,21 +89,25 @@ internal static class OperatorVisitor
     {
         var modifiers
             = ModifierPrefix(
-                @operator.Modifiers);
+                @operator
+                    .Modifiers);
 
         var returnType
             = TypeReferenceVisitor
                 .Render(
-                    @operator.ReturnType);
+                    @operator
+                        .ReturnType);
 
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(
-                    @operator.ExplicitInterfaceSpecifier);
+                    @operator
+                        .ExplicitInterfaceSpecifier);
 
         var @checked
             = CheckedPrefix(
-                @operator.CheckedKeyword);
+                @operator
+                    .CheckedKeyword);
 
         var operatorToken
             = @operator

@@ -37,12 +37,15 @@ public static class FrameworkReferences
     /// </summary>
     public static IReadOnlyList<string> HostBclRefAssemblies(
         out bool fromTrustedPlatformAssemblies)
-        => HostBclReferences(out fromTrustedPlatformAssemblies);
+        => HostBclReferences(
+            out fromTrustedPlatformAssemblies);
 
     /// <summary>The BCL ref-pack assemblies for <paramref name="targetFramework"/>.</summary>
     public static IReadOnlyList<string> RefAssemblies(
         TargetFramework targetFramework)
-        => RefAssembliesFor(DefaultRefPackName, targetFramework);
+        => RefAssembliesFor(
+            DefaultRefPackName,
+            targetFramework);
 
     /// <summary>
     /// The BCL ref-pack assemblies for <paramref name="targetFramework"/>;
@@ -70,7 +73,10 @@ public static class FrameworkReferences
     public static IReadOnlyList<string> RefAssembliesFor(
         string frameworkReferenceName,
         TargetFramework targetFramework)
-        => RefAssembliesFor(frameworkReferenceName, targetFramework, out _);
+        => RefAssembliesFor(
+            frameworkReferenceName,
+            targetFramework,
+            out _);
 
     /// <summary>
     /// The ref-pack assemblies of a shared framework at <paramref name="targetFramework"/>;
@@ -121,8 +127,10 @@ public static class FrameworkReferences
 
             var refDirectory
                 = NewestRefDirectory(
-                    version.Major,
-                    targetFramework.BaseMoniker,
+                    version
+                        .Major,
+                    targetFramework
+                        .BaseMoniker,
                     refPackRoot);
 
             if (refDirectory is null)
@@ -152,7 +160,8 @@ public static class FrameworkReferences
         out bool usedHostFallback)
     {
         if (frameworkReferenceName != DefaultRefPackName
-            || targetFramework.NetStandardVersion is not { } netStandardVersion)
+            || targetFramework
+                .NetStandardVersion is not { } netStandardVersion)
         {
             return HostFallbackSayingOnce(
                 frameworkReferenceName,
@@ -304,20 +313,23 @@ public static class FrameworkReferences
             .EnumerateDirectories(
                 refPackRoot)
             .Select(
-                directory =>
-                    (
-                        Version: ParsedVersion(
-                            directory),
-                        Directory: directory))
-            .Where(candidate => candidate.Version is not null)
-            .OrderByDescending(candidate => candidate.Version)
+                directory => (
+                    Version: ParsedVersion(
+                        directory),
+                    Directory: directory))
+            .Where(
+                candidate => candidate
+                    .Version is not null)
+            .OrderByDescending(
+                candidate => candidate
+                    .Version)
             .Select(
-                candidate =>
-                    Path
-                        .Combine(
-                            candidate.Directory,
-                            "ref",
-                            $"net{candidate.Version!.Major}.0"))
+                candidate => Path
+                    .Combine(
+                        candidate
+                            .Directory,
+                        "ref",
+                        $"net{candidate.Version!.Major}.0"))
             .FirstOrDefault(
                 ContainsRefDlls);
 
@@ -349,11 +361,10 @@ public static class FrameworkReferences
                 Path.PathSeparator,
                 StringSplitOptions.RemoveEmptyEntries)
             .Where(
-                path =>
-                    path
-                        .EndsWith(
-                            ".dll",
-                            StringComparison.OrdinalIgnoreCase)
+                path => path
+                    .EndsWith(
+                        ".dll",
+                        StringComparison.OrdinalIgnoreCase)
                     && File
                         .Exists(
                             path))
@@ -406,8 +417,10 @@ public static class FrameworkReferences
 
             var refDirectory
                 = NewestRefDirectory(
-                    netStandardVersion.Major,
-                    targetFramework.BaseMoniker,
+                    netStandardVersion
+                        .Major,
+                    targetFramework
+                        .BaseMoniker,
                     refPackRoot);
 
             if (refDirectory is not null)
@@ -431,15 +444,22 @@ public static class FrameworkReferences
         => Directory
             .EnumerateDirectories(
                 refPackRoot)
-            .Where(directory => MatchesMajor(major, directory))
+            .Where(
+                directory => MatchesMajor(
+                    major,
+                    directory))
             .OrderByDescending(
-                directory =>
-                    ParsedVersion(
-                        directory)
+                directory => ParsedVersion(
+                    directory)
                     ?? new Version(
                         0,
                         0))
-            .Select(directory => Path.Combine(directory, "ref", moniker))
+            .Select(
+                directory => Path
+                    .Combine(
+                        directory,
+                        "ref",
+                        moniker))
             .FirstOrDefault(
                 ContainsRefDlls);
 
@@ -520,8 +540,8 @@ public static class FrameworkReferences
         foreach (var sharedFrameworkName in SharedFrameworkNames)
         {
             foreach (var refAssembly in RefAssembliesFor(
-                    sharedFrameworkName,
-                    targetFramework))
+                sharedFrameworkName,
+                targetFramework))
             {
                 bySimpleName
                     .TryAdd(

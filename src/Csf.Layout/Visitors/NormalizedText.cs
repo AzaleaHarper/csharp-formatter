@@ -81,9 +81,10 @@ internal static class NormalizedText
                 .Trim();
 
         if (!text
-                .Contains(
-                    '\n')
-            || HasMultiLineTokenOrBlockComment(node))
+            .Contains(
+                '\n')
+            || HasMultiLineTokenOrBlockComment(
+                node))
         {
             return new DocText(
                 text);
@@ -113,7 +114,8 @@ internal static class NormalizedText
             docList
                 .Add(
                     new DocText(
-                        lines[index].Trim()));
+                        lines[index]
+                            .Trim()));
         }
 
         return new DocConcat(
@@ -125,20 +127,18 @@ internal static class NormalizedText
         => node
             .DescendantTokens()
             .Any(
-                static token =>
-                    token
-                        .Text
-                        .Contains(
-                            '\n'))
+                static token => token
+                    .Text
+                    .Contains(
+                        '\n'))
             || node
                 .DescendantTrivia(
                     descendIntoTrivia: true)
                 .Any(
-                    static trivia =>
-                        trivia
-                            .Kind() is not (SyntaxKind.SingleLineCommentTrivia
-                                or SyntaxKind.EndOfLineTrivia
-                                or SyntaxKind.WhitespaceTrivia)
+                    static trivia => trivia
+                        .Kind() is not (SyntaxKind.SingleLineCommentTrivia
+                            or SyntaxKind.EndOfLineTrivia
+                            or SyntaxKind.WhitespaceTrivia)
                         && trivia
                             .ToFullString()
                             .Contains(
@@ -180,7 +180,8 @@ internal static class NormalizedText
 
         Dictionary<string, string> substitutions
             = new(
-                corrupting.Count);
+                corrupting
+                    .Count);
 
         var counter
             = 0;
@@ -189,12 +190,11 @@ internal static class NormalizedText
             = node
                 .ReplaceNodes(
                     corrupting,
-                    (original, _) =>
-                        Placeholder(
-                            ref counter,
-                            original,
-                            placeholderBase,
-                            substitutions));
+                    (original, _) => Placeholder(
+                        ref counter,
+                        original,
+                        placeholderBase,
+                        substitutions));
 
         var text
             = PlainNormalizedText(
@@ -203,17 +203,18 @@ internal static class NormalizedText
         // Longest key first: the placeholders share a base, so `{base}1` is a prefix of
         // `{base}10` and replacing it first would corrupt the eleventh string.
         foreach (var substitution in substitutions
-                .OrderByDescending(
-                    s =>
-                        s
-                            .Key
-                            .Length))
+            .OrderByDescending(
+                s => s
+                    .Key
+                    .Length))
         {
             text
                 = text
                     .Replace(
-                        substitution.Key,
-                        substitution.Value);
+                        substitution
+                            .Key,
+                        substitution
+                            .Value);
         }
 
         return text;
@@ -233,7 +234,9 @@ internal static class NormalizedText
         var placeholderBase
             = "__CsfInterpolationPlaceholder__";
 
-        while (sourceText.Contains(placeholderBase))
+        while (sourceText
+            .Contains(
+                placeholderBase))
         {
             placeholderBase
                 += "9";

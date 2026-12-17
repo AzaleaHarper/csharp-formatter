@@ -25,7 +25,10 @@ public sealed class RewriterPipeline
     /// or not it is currently enabled.
     /// </summary>
     public static IReadOnlyList<string> SyntacticRuleIds { get; }
-        = ["explicit_access", "modifier_order", ];
+        = [
+            "explicit_access",
+            "modifier_order",
+        ];
 
     /// <summary>
     /// The rewriters in pipeline order. Exposed for test introspection only.
@@ -36,7 +39,8 @@ public sealed class RewriterPipeline
     // LocalFunctionPlacementRewriter reorders only inside a block, so it must follow the
     // two brace rewriters or a local function in a bare body moves only on the next run.
     public static RewriterPipeline Default { get; }
-        = Build(fileScopedNamespacesAllowed: true);
+        = Build(
+            fileScopedNamespacesAllowed: true);
 
     // Below C# 10 `namespace X;` does not compile (CS8370).
     private static readonly RewriterPipeline WithoutFileScopedNamespaces
@@ -61,7 +65,8 @@ public sealed class RewriterPipeline
         if (!codeMovesAllowed
             || !memberReorderAllowed
             || !sortSystemDirectivesFirst
-            || AnySyntacticRuleDisabled(disabledRuleIds))
+            || AnySyntacticRuleDisabled(
+                disabledRuleIds))
         {
             return Build(
                 fileScopedNamespacesAllowed,
@@ -81,7 +86,8 @@ public sealed class RewriterPipeline
         => disabledRuleIds is not null
             && SyntacticRuleIds
                 .Any(
-                    disabledRuleIds.Contains);
+                    disabledRuleIds
+                        .Contains);
 
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,

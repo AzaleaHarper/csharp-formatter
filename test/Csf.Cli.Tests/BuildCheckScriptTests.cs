@@ -85,17 +85,20 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 2,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 "CANNOT JUDGE",
-                result.Error);
+                result
+                    .Error);
 
         Assert
             .DoesNotContain(
                 "PASS",
-                result.Output);
+                result
+                    .Output);
     }
 
     [LinuxFact]
@@ -115,17 +118,20 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 2,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 "CANNOT JUDGE [repo]",
-                result.Error);
+                result
+                    .Error);
 
         Assert
             .DoesNotContain(
                 "PASS",
-                result.Output);
+                result
+                    .Output);
     }
 
     [LinuxFact]
@@ -177,8 +183,7 @@ public sealed class BuildCheckScriptTests
                 environment: new Dictionary<string, string>
                 {
                     ["GIT_CONFIG_COUNT"] = "1",
-                    ["GIT_CONFIG_KEY_0"]
-                        = $"url.file://{remotes}/.insteadOf",
+                    ["GIT_CONFIG_KEY_0"] = $"url.file://{remotes}/.insteadOf",
                     ["GIT_CONFIG_VALUE_0"] = "https://github.com/",
                 },
                 list: "owner/lib",
@@ -187,17 +192,20 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 1,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 "SUMMARY: 0/1 PASSED.",
-                result.Output);
+                result
+                    .Output);
 
         Assert
             .Contains(
                 "  - owner/lib",
-                result.Output);
+                result
+                    .Output);
     }
 
     [LinuxFact]
@@ -219,17 +227,20 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 1,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 "FAIL: csf exited 134",
-                result.Error);
+                result
+                    .Error);
 
         Assert
             .DoesNotContain(
                 "PASS",
-                result.Output);
+                result
+                    .Output);
     }
 
     [LinuxFact]
@@ -248,17 +259,20 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 1,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 "FAIL [repo]: csf exited 134",
-                result.Error);
+                result
+                    .Error);
 
         Assert
             .DoesNotContain(
                 "PASS",
-                result.Output);
+                result
+                    .Output);
     }
 
     [LinuxFact]
@@ -277,17 +291,20 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 1,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 "csf introduced 1 new compile error(s)",
-                result.Error);
+                result
+                    .Error);
 
         Assert
             .Contains(
                 "error CS0103",
-                result.Error);
+                result
+                    .Error);
     }
 
     [LinuxFact]
@@ -306,17 +323,20 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 0,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 "PASS [repo]: csf added 0 net-new errors",
-                result.Output);
+                result
+                    .Output);
 
         Assert
             .Contains(
                 "projects built: 1",
-                result.Output);
+                result
+                    .Output);
     }
 
     [LinuxFact]
@@ -335,10 +355,10 @@ public sealed class BuildCheckScriptTests
                     repo)!;
 
         foreach (var name in new[]
-        {
-            "one.slnx",
-            "two.slnx",
-        })
+            {
+                "one.slnx",
+                "two.slnx",
+            })
         {
             File
                 .WriteAllText(
@@ -358,19 +378,22 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 2,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 "CANNOT JUDGE [repo]",
-                result.Error);
+                result
+                    .Error);
 
         // The build's own words, which every SDK uses: the code differs (MSB1011 up to
         // .NET 9, MSB1050 since).
         Assert
             .Contains(
                 "more than one project or solution file",
-                result.Error);
+                result
+                    .Error);
     }
 
     public void Dispose()
@@ -395,17 +418,20 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 0,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Contains(
                 $"error: {repo}/A.cs: stand-in error",
-                result.Output);
+                result
+                    .Output);
 
         Assert
             .Contains(
                 "csf exit 2",
-                result.Output);
+                result
+                    .Output);
     }
 
     [LinuxFact]
@@ -424,7 +450,8 @@ public sealed class BuildCheckScriptTests
         Assert
             .Equal(
                 0,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         // mktemp names its files and directories tmp.XXXXXXXXXX; the builds' own
         // scratch (MSBuild's and NuGet's) is not the script's to remove.
@@ -505,11 +532,11 @@ public sealed class BuildCheckScriptTests
                 scripts);
 
         foreach (var name in new[]
-        {
-            "corpus-build-check.sh",
-            "repo-build-check.sh",
-            "run-batch.sh",
-        })
+            {
+                "corpus-build-check.sh",
+                "repo-build-check.sh",
+                "run-batch.sh",
+            })
         {
             File
                 .Copy(
@@ -658,7 +685,7 @@ public sealed class BuildCheckScriptTests
             = "false";
 
         foreach (var (key, value) in environment
-                ?? new Dictionary<string, string>())
+            ?? new Dictionary<string, string>())
         {
             startInfo
                 .Environment[key]
@@ -690,7 +717,8 @@ public sealed class BuildCheckScriptTests
         {
             await process
                 .WaitForExitAsync(
-                    timeout.Token);
+                    timeout
+                        .Token);
         }
         catch (OperationCanceledException)
         {
@@ -720,10 +748,16 @@ public sealed class BuildCheckScriptTests
             var scripts
                 = Path
                     .Combine(
-                        directory.FullName,
+                        directory
+                            .FullName,
                         "scripts");
 
-            if (File.Exists(Path.Combine(scripts, "repo-build-check.sh")))
+            if (File
+                .Exists(
+                    Path
+                        .Combine(
+                            scripts,
+                            "repo-build-check.sh")))
             {
                 return scripts;
             }

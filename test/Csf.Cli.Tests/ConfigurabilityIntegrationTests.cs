@@ -144,7 +144,8 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .Equal(
                 FormatStatus.Changed,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         // Braces now wrap DoWork().
         Assert
@@ -186,7 +187,8 @@ public sealed class ConfigurabilityIntegrationTests
 
         FormatRunner formatRunner
             = new(
-                memberReorderEnabled: csfOptions.ReorderMembers,
+                memberReorderEnabled: csfOptions
+                    .ReorderMembers,
                 resolver: csfConfigResolver);
 
         var formatResult
@@ -199,7 +201,8 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .NotEqual(
                 FormatStatus.Errored,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         return formatResult;
     }
@@ -232,7 +235,8 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .Equal(
                 FormatStatus.Changed,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         Assert
             .Equal(
@@ -338,7 +342,8 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .Equal(
                 FormatStatus.Changed,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         var text
             = await File
@@ -385,7 +390,8 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         Assert
             .Equal(
@@ -500,7 +506,9 @@ public sealed class ConfigurabilityIntegrationTests
 
     public void Dispose()
     {
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -676,16 +684,17 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         Assert
             .Contains(
-                formatResult.Warnings,
-                warning =>
-                    warning
-                        .Contains(
-                            "mixes line endings",
-                            StringComparison.Ordinal));
+                formatResult
+                    .Warnings,
+                warning => warning
+                    .Contains(
+                        "mixes line endings",
+                        StringComparison.Ordinal));
 
         Assert
             .Equal(
@@ -950,7 +959,8 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .NotEqual(
                 FormatStatus.Errored,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         return formatResult;
     }
@@ -1027,7 +1037,8 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .NotEqual(
                 FormatStatus.Errored,
-                formatResult.Status);
+                formatResult
+                    .Status);
     }
 
     // Source order is Method-before-Field; the reorder hoists Field ahead of Method.
@@ -1142,7 +1153,8 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .NotEqual(
                 FormatStatus.Errored,
-                formatResult.Status);
+                formatResult
+                    .Status);
     }
 
     // The leading-space count of the shallowest indented line — one indent level. The
@@ -1156,9 +1168,9 @@ public sealed class ConfigurabilityIntegrationTests
             .Split(
                 '\n')
             .Select(
-                line =>
-                    line.Length - line.TrimStart(' ').Length)
-            .Where(leadingSpaces => leadingSpaces > 0)
+                line => line.Length - line.TrimStart(' ').Length)
+            .Where(
+                leadingSpaces => leadingSpaces > 0)
             .Min();
 
     [Fact]
@@ -1253,6 +1265,7 @@ public sealed class ConfigurabilityIntegrationTests
         Assert
             .NotEqual(
                 FormatStatus.Errored,
-                formatResult.Status);
+                formatResult
+                    .Status);
     }
 }

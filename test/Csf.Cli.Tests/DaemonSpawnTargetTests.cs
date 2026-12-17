@@ -16,16 +16,19 @@ public sealed class DaemonSpawnTargetTests
         Assert
             .Equal(
                 "/opt/csf/csf",
-                target.FileName);
+                target
+                    .FileName);
 
         Assert
             .Empty(
-                target.LeadingArguments);
+                target
+                    .LeadingArguments);
 
         Assert
             .Equal(
                 "/opt/csf/csf",
-                target.ToString());
+                target
+                    .ToString());
     }
 
     [Fact]
@@ -40,19 +43,22 @@ public sealed class DaemonSpawnTargetTests
         Assert
             .Equal(
                 "/usr/share/dotnet/dotnet",
-                target.FileName);
+                target
+                    .FileName);
 
         Assert
             .Equal(
                 [
                     "/opt/csf/csf.dll"
                 ],
-                target.LeadingArguments);
+                target
+                    .LeadingArguments);
 
         Assert
             .Equal(
                 "/usr/share/dotnet/dotnet /opt/csf/csf.dll",
-                target.ToString());
+                target
+                    .ToString());
     }
 
     [Fact]
@@ -67,7 +73,8 @@ public sealed class DaemonSpawnTargetTests
 
         Assert
             .Empty(
-                target.LeadingArguments);
+                target
+                    .LeadingArguments);
     }
 
     [Fact]
@@ -75,7 +82,10 @@ public sealed class DaemonSpawnTargetTests
     {
         Assert
             .Throws<InvalidOperationException>(
-                () => DaemonSpawnTarget.Resolve(null, "/opt/csf/csf.dll"));
+                () => DaemonSpawnTarget
+                    .Resolve(
+                        null,
+                        "/opt/csf/csf.dll"));
     }
 
     [Fact]
@@ -92,6 +102,7 @@ public sealed class DaemonSpawnTargetTests
                 [
                     @"C:\tools\csf\csf.dll"
                 ],
-                target.LeadingArguments);
+                target
+                    .LeadingArguments);
     }
 }

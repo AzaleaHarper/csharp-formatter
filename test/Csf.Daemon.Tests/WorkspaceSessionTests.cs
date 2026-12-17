@@ -31,7 +31,9 @@ public class WorkspaceSessionTests
             .SuppressFinalize(
                 this);
 
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -66,7 +68,8 @@ public class WorkspaceSessionTests
 
         Assert
             .InRange(
-                loadedAt.Value,
+                loadedAt
+                    .Value,
                 before,
                 after);
     }
@@ -80,7 +83,8 @@ public class WorkspaceSessionTests
 
         Assert
             .Null(
-                workspaceSession.LastLoadedAtOrNull);
+                workspaceSession
+                    .LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -97,7 +101,8 @@ public class WorkspaceSessionTests
         Assert
             .Equal(
                 1,
-                workspaceSnapshot.Version);
+                workspaceSnapshot
+                    .Version);
 
         Assert
             .True(
@@ -106,7 +111,8 @@ public class WorkspaceSessionTests
         Assert
             .Equal(
                 1,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
     }
 
     [Fact]
@@ -125,6 +131,7 @@ public class WorkspaceSessionTests
         Assert
             .Equal(
                 1,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
     }
 }

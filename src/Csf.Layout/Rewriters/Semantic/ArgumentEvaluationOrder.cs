@@ -32,7 +32,9 @@ internal static class ArgumentEvaluationOrder
         => Changes(
             [
                 ..arguments
-                    .Select(argument => argument.Expression),
+                    .Select(
+                        argument => argument
+                            .Expression),
             ],
             model,
             slots);
@@ -105,11 +107,10 @@ internal static class ArgumentEvaluationOrder
                     or AnonymousMethodExpressionSyntax
                     or TypeOfExpressionSyntax
                     or DefaultExpressionSyntax => true,
-                _ =>
-                    model
-                        .GetConstantValue(
-                            expression)
-                        .HasValue,
+                _ => model
+                    .GetConstantValue(
+                        expression)
+                    .HasValue,
             };
 
     private static bool IsSideEffectFree(
@@ -121,7 +122,10 @@ internal static class ArgumentEvaluationOrder
                 model)
             && !expression
                 .DescendantNodesAndSelf()
-                .Any(node => RunsCode(model, node));
+                .Any(
+                    node => RunsCode(
+                        model,
+                        node));
 
     // Code a node of an expression IsSideEffectFree accepts can still run: a user-defined
     // operator or conversion, a property or positional pattern (a getter, Deconstruct), a list
@@ -134,30 +138,33 @@ internal static class ArgumentEvaluationOrder
         {
             RecursivePatternSyntax
                 or ListPatternSyntax => true,
-            BinaryExpressionSyntax binary when binary
-                .IsKind(
-                    SyntaxKind.AddExpression)
-                && model
-                    .GetTypeInfo(
-                        binary)
-                    .Type is
-                {
-                    SpecialType: SpecialType.System_String
-                }
-                && (!IsToStringFree(
-                    model
+            BinaryExpressionSyntax binary
+                when binary
+                    .IsKind(
+                        SyntaxKind.AddExpression)
+                    && model
                         .GetTypeInfo(
-                            binary.Left)
-                        .Type)
-                    || !IsToStringFree(
+                            binary)
+                        .Type is
+                    {
+                        SpecialType: SpecialType.System_String
+                    }
+                    && (!IsToStringFree(
                         model
                             .GetTypeInfo(
-                                binary.Right)
-                            .Type)) => true,
-            ExpressionSyntax expression =>
-                RunsUserDefinedConversion(
-                    expression,
-                    model)
+                                binary
+                                    .Left)
+                            .Type)
+                        || !IsToStringFree(
+                            model
+                                .GetTypeInfo(
+                                    binary
+                                        .Right)
+                                .Type))
+                => true,
+            ExpressionSyntax expression => RunsUserDefinedConversion(
+                expression,
+                model)
                 || model
                     .GetSymbolInfo(
                         expression)

@@ -35,18 +35,19 @@ public sealed class SelfLoadIntegrationTests
 
         Assert
             .NotNull(
-                loadResult.Model);
+                loadResult
+                    .Model);
 
         Assert
             .All(
                 loadResult
                     .Model
                     .Outcomes,
-                outcome =>
-                    Assert
-                        .Equal(
-                            ProjectSoundness.Sound,
-                            outcome.Soundness));
+                outcome => Assert
+                    .Equal(
+                        ProjectSoundness.Sound,
+                        outcome
+                            .Soundness));
 
         // csf is a multi-project solution: every src/ and test/ project compiles
         // independently after the per-(project, TFM) refactor. The file we asked
@@ -57,13 +58,12 @@ public sealed class SelfLoadIntegrationTests
                 .Model
                 .Compilations
                 .Single(
-                    projectCompilation =>
-                        projectCompilation
-                            .Project
-                            .ProjectFilePath
-                            .EndsWith(
-                                "Csf.Workspace.csproj",
-                                StringComparison.Ordinal))
+                    projectCompilation => projectCompilation
+                        .Project
+                        .ProjectFilePath
+                        .EndsWith(
+                            "Csf.Workspace.csproj",
+                            StringComparison.Ordinal))
                 .Compilation;
 
         // CSharpCompilation is a Roslyn (NuGet package) type. Resolving it proves the
@@ -80,7 +80,8 @@ public sealed class SelfLoadIntegrationTests
         Assert
             .NotEqual(
                 TypeKind.Error,
-                iNamedTypeSymbol.TypeKind);
+                iNamedTypeSymbol
+                    .TypeKind);
     }
 
     // Walks up from the test assembly looking for the repo's Csf.sln.
@@ -102,12 +103,11 @@ public sealed class SelfLoadIntegrationTests
             .Ancestors(
                 startDirectory)
             .FirstOrDefault(
-                directory =>
-                    File
-                        .Exists(
-                            Path
-                                .Combine(
-                                    directory,
-                                    "Csf.sln")));
+                directory => File
+                    .Exists(
+                        Path
+                            .Combine(
+                                directory,
+                                "Csf.sln")));
     }
 }

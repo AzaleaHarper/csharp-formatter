@@ -38,7 +38,8 @@ internal static class CsfProcess
             = Process
                 .Start(
                     startInfo)
-                ?? throw new InvalidOperationException("csf did not start");
+                ?? throw new InvalidOperationException(
+                    "csf did not start");
 
         if (standardInput is not null)
         {
@@ -72,14 +73,16 @@ internal static class CsfProcess
         {
             await process
                 .WaitForExitAsync(
-                    timeout.Token);
+                    timeout
+                        .Token);
 
             await Task
                 .WhenAll(
                     standardOutput,
                     standardError)
                 .WaitAsync(
-                    timeout.Token);
+                    timeout
+                        .Token);
         }
         catch (OperationCanceledException)
         {
@@ -96,7 +99,8 @@ internal static class CsfProcess
         }
 
         return new CsfRun(
-            process.ExitCode,
+            process
+                .ExitCode,
             (await standardError)
                 .Replace(
                     folder,
@@ -140,10 +144,10 @@ internal static class CsfProcess
             };
 
         foreach (var argument in effectiveCommand
-                .Skip(
-                    1)
-                .Concat(
-                    arguments))
+            .Skip(
+                1)
+            .Concat(
+                arguments))
         {
             startInfo
                 .ArgumentList
@@ -161,7 +165,7 @@ internal static class CsfProcess
                 "CSF_NO_DAEMON");
 
         foreach (var (name, value) in environment
-                ?? new Dictionary<string, string>())
+            ?? new Dictionary<string, string>())
         {
             startInfo
                 .Environment[name]

@@ -25,7 +25,8 @@ public sealed class ProjectLoaderRestoreErrorsTests
             var projectPath
                 = RestoreErrorFixture
                     .Write(
-                        rootDirectory.FullName);
+                        rootDirectory
+                            .FullName);
 
             var loadResult
                 = ProjectLoader
@@ -49,30 +50,32 @@ public sealed class ProjectLoaderRestoreErrorsTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var outcome
                 = loadResult
                     .Model
                     .Outcomes
                     .Single(
-                        outcome =>
-                            outcome
-                                .Project
-                                .ProjectFilePath
-                                == Path
-                                    .GetFullPath(
-                                        projectPath));
+                        outcome => outcome
+                            .Project
+                            .ProjectFilePath
+                            == Path
+                                .GetFullPath(
+                                    projectPath));
 
             Assert
                 .Equal(
                     ProjectSoundness.Degraded,
-                    outcome.Soundness);
+                    outcome
+                        .Soundness);
 
             Assert
                 .Equal(
                     "restore of App.csproj reported NU1101: Unable to find package No.Such.Package.Csf. No packages exist with this id in source(s): local",
-                    outcome.Detail);
+                    outcome
+                        .Detail);
         }
         finally
         {

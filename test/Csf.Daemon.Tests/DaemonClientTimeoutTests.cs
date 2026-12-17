@@ -71,7 +71,8 @@ public sealed class DaemonClientTimeoutTests
 
         Assert
             .False(
-                contact.TimedOut);
+                contact
+                    .TimedOut);
 
         Assert
             .Contains(
@@ -105,12 +106,14 @@ public sealed class DaemonClientTimeoutTests
         Assert
             .Equal(
                 DaemonRunOutcome.NotStarted,
-                result.Outcome);
+                result
+                    .Outcome);
 
         Assert
             .Contains(
                 "did not answer within 300ms",
-                result.Error,
+                result
+                    .Error,
                 StringComparison.Ordinal);
     }
 
@@ -140,7 +143,8 @@ public sealed class DaemonClientTimeoutTests
 
         Assert
             .True(
-                contact.TimedOut);
+                contact
+                    .TimedOut);
 
         Assert
             .Equal(

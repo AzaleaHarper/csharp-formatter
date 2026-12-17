@@ -49,7 +49,8 @@ public sealed class DegradationSummaryProcessTests
         Assert
             .Contains(
                 "csf: 1 project(s) degraded/failed; unused_private_member off: App (",
-                run.StandardError);
+                run
+                    .StandardError);
     }
 
     [Fact]
@@ -66,7 +67,8 @@ public sealed class DegradationSummaryProcessTests
         Assert
             .Contains(
                 "csf: 1 project(s) degraded/failed; reorder limited to the sound set, unused_private_member off: App (",
-                run.StandardError);
+                run
+                    .StandardError);
     }
 
     // A restored project (fresh obj/project.assets.json, a .git marker for the repository

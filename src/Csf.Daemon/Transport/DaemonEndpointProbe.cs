@@ -40,7 +40,8 @@ public static class DaemonEndpointProbe
                         cancellationToken);
         }
         catch (OperationCanceledException)
-        when (cancellationToken.IsCancellationRequested)
+        when (cancellationToken
+            .IsCancellationRequested)
         {
             throw;
         }
@@ -98,14 +99,17 @@ public static class DaemonEndpointProbe
                                 .Control(
                                     DaemonOp.Ping))
                         .AsMemory(),
-                    answerWait.Token);
+                    answerWait
+                        .Token);
 
             await streamReader
                 .ReadLineAsync(
-                    answerWait.Token);
+                    answerWait
+                        .Token);
         }
         catch (OperationCanceledException)
-        when (cancellationToken.IsCancellationRequested)
+        when (cancellationToken
+            .IsCancellationRequested)
         {
             throw;
         }

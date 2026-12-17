@@ -33,11 +33,10 @@ internal static class TypeParameterVisitor
             = list
                 .Parameters
                 .Select(
-                    parameter =>
-                        (Doc)new DocText(
-                            NormalizedText
-                                .FlatText(
-                                    parameter)))
+                    parameter => (Doc)new DocText(
+                        NormalizedText
+                            .FlatText(
+                                parameter)))
                 .ToList();
 
         return ArgumentListVisitor

@@ -34,7 +34,8 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
         => HasStaticModifier(
-            node.Modifiers)
+            node
+                .Modifiers)
             ? base
                 .VisitConstructorDeclaration(
                     node)
@@ -47,7 +48,10 @@ public sealed class ExplicitAccessRewriter
     private static bool HasStaticModifier(
         SyntaxTokenList modifiers)
         => modifiers
-            .Any(t => t.IsKind(SyntaxKind.StaticKeyword));
+            .Any(
+                t => t
+                    .IsKind(
+                        SyntaxKind.StaticKeyword));
 
     public override SyntaxNode? VisitConversionOperatorDeclaration(
         ConversionOperatorDeclarationSyntax node)
@@ -57,7 +61,9 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitDelegateDeclaration(
         DelegateDeclarationSyntax node)
-        => WithExplicitAccess(SyntaxKind.InternalKeyword, node);
+        => WithExplicitAccess(
+            SyntaxKind.InternalKeyword,
+            node);
 
     public override SyntaxNode? VisitDestructorDeclaration(
         DestructorDeclarationSyntax node)
@@ -67,7 +73,9 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
-        => WithExplicitAccess(SyntaxKind.InternalKeyword, node); // enum members keep no access
+        => WithExplicitAccess(
+            SyntaxKind.InternalKeyword,
+            node); // enum members keep no access
 
     public override SyntaxNode? VisitEventDeclaration(
         EventDeclarationSyntax node)
@@ -114,7 +122,9 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
         // Interface members keep their implicit public, so there is no descent.
-        => WithExplicitAccess(SyntaxKind.InternalKeyword, node);
+        => WithExplicitAccess(
+            SyntaxKind.InternalKeyword,
+            node);
 
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
@@ -192,8 +202,12 @@ public sealed class ExplicitAccessRewriter
         T node)
         where T : MemberDeclarationSyntax
     {
-        if (HasAccessModifier(node.Modifiers)
-            || ForbidsExplicitAccess(node.Modifiers))
+        if (HasAccessModifier(
+            node
+                .Modifiers)
+            || ForbidsExplicitAccess(
+                node
+                    .Modifiers))
         {
             return node;
         }
@@ -209,7 +223,8 @@ public sealed class ExplicitAccessRewriter
                 .Token(
                     accessKind)
                 .WithLeadingTrivia(
-                    anchorToken.LeadingTrivia)
+                    anchorToken
+                        .LeadingTrivia)
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
 
@@ -217,7 +232,8 @@ public sealed class ExplicitAccessRewriter
             = node
                 .ReplaceToken(
                     anchorToken,
-                    anchorToken.WithLeadingTrivia());
+                    anchorToken
+                        .WithLeadingTrivia());
 
         return (T)node
             .WithModifiers(
@@ -231,7 +247,11 @@ public sealed class ExplicitAccessRewriter
     private static bool HasAccessModifier(
         SyntaxTokenList modifiers)
         => modifiers
-            .Any(t => AccessKinds.Contains(t.Kind()));
+            .Any(
+                t => AccessKinds
+                    .Contains(
+                        t
+                            .Kind()));
 
     // A `file` type cannot carry an access modifier (CS9052), and a `partial` type may
     // declare its access on a sibling in another file, which a file-by-file pass cannot
@@ -240,10 +260,9 @@ public sealed class ExplicitAccessRewriter
         SyntaxTokenList modifiers)
         => modifiers
             .Any(
-                t =>
-                    t
-                        .IsKind(
-                            SyntaxKind.FileKeyword)
+                t => t
+                    .IsKind(
+                        SyntaxKind.FileKeyword)
                     || t
                         .IsKind(
                             SyntaxKind.PartialKeyword));

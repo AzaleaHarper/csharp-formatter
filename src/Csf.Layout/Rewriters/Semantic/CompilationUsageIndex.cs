@@ -100,18 +100,18 @@ internal sealed class CompilationUsageIndex
             return Cache
                 .GetValue(
                     compilation,
-                    computedCompilation =>
-                        Compute(
-                            computedCompilation,
-                            stringValuesOfTheRun: null));
+                    computedCompilation => Compute(
+                        computedCompilation,
+                        stringValuesOfTheRun: null));
         }
 
         if (CacheWithTheRun
-                .TryGetValue(
-                    compilation,
-                    out var compilationUsageIndex)
+            .TryGetValue(
+                compilation,
+                out var compilationUsageIndex)
             && ReferenceEquals(
-                compilationUsageIndex._stringValuesOfTheRun,
+                compilationUsageIndex
+                    ._stringValuesOfTheRun,
                 stringValuesOfTheRun))
         {
             return compilationUsageIndex;
@@ -139,18 +139,20 @@ internal sealed class CompilationUsageIndex
         var stringValues
             = StringLiteralValues
                 .In(
-                    compilation.SyntaxTrees);
+                    compilation
+                        .SyntaxTrees);
 
         var disabledText
             = DisabledTextGuard
                 .ForTrees(
-                    compilation.SyntaxTrees);
+                    compilation
+                        .SyntaxTrees);
 
         ReachabilityGraph reachabilityGraph
             = new();
 
         foreach (var syntaxTree in compilation
-                .SyntaxTrees)
+            .SyntaxTrees)
         {
             CollectReferencesInTree(
                 compilation,
@@ -159,11 +161,10 @@ internal sealed class CompilationUsageIndex
 
             AnchorMethodsNamedOutsideTheCode(
                 compilation,
-                name =>
-                    IsNamedIn(
-                        name,
-                        stringValues,
-                        stringValuesOfTheRun)
+                name => IsNamedIn(
+                    name,
+                    stringValues,
+                    stringValuesOfTheRun)
                     || disabledText
                         .MightReference(
                             name),
@@ -173,7 +174,8 @@ internal sealed class CompilationUsageIndex
 
         return new CompilationUsageIndex(
             disabledText,
-            reachabilityGraph.LiveClosure(),
+            reachabilityGraph
+                .LiveClosure(),
             stringValues,
             stringValuesOfTheRun);
     }
@@ -188,7 +190,8 @@ internal sealed class CompilationUsageIndex
                 .GetSemanticModel(
                     syntaxTree);
 
-        foreach (var reference in ReferenceNodes(syntaxTree))
+        foreach (var reference in ReferenceNodes(
+            syntaxTree))
         {
             RecordReference(
                 reachabilityGraph,
@@ -219,7 +222,9 @@ internal sealed class CompilationUsageIndex
                 .DescendantNodes(
                     descendIntoTrivia: true)
                 .OfType<SimpleNameSyntax>()
-                .Where(simpleName => !IsInsideCref(simpleName));
+                .Where(
+                    simpleName => !IsInsideCref(
+                        simpleName));
 
         return crefs
             .Concat<SyntaxNode>(
@@ -329,7 +334,8 @@ internal sealed class CompilationUsageIndex
             .Ancestors(
                 ascendOutOfTrivia: true)
             .OfType<MemberDeclarationSyntax>()
-            .FirstOrDefault(member => member is not BaseTypeDeclarationSyntax);
+            .FirstOrDefault(
+                member => member is not BaseTypeDeclarationSyntax);
 
     // An attribute-protected private method (`[Fact]`, `[ModuleInitializer]`) is never removed, so
     // a reference inside it is a real use and must anchor its target. Disabled text cannot enclose
@@ -352,9 +358,9 @@ internal sealed class CompilationUsageIndex
             = null;
 
         foreach (var method in syntaxTree
-                .GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>())
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<MethodDeclarationSyntax>())
         {
             if (!isNamed(
                 method
@@ -369,8 +375,11 @@ internal sealed class CompilationUsageIndex
                     .GetSemanticModel(
                         syntaxTree);
 
-            if (semanticModel.GetDeclaredSymbol(method) is not { } methodSymbol
-                || !IsRemovalCandidateMethod(methodSymbol))
+            if (semanticModel
+                .GetDeclaredSymbol(
+                    method) is not { } methodSymbol
+                || !IsRemovalCandidateMethod(
+                    methodSymbol))
             {
                 continue;
             }
@@ -437,7 +446,10 @@ internal sealed class CompilationUsageIndex
     /// </summary>
     public bool IsNamedByAString(
         string name)
-        => IsNamedIn(name, _stringValues, _stringValuesOfTheRun);
+        => IsNamedIn(
+            name,
+            _stringValues,
+            _stringValuesOfTheRun);
 
     private static bool IsNamedIn(
         string name,

@@ -87,7 +87,8 @@ public sealed class DaemonBusyProcessTests
         var serving
             = daemonServer
                 .RunAsync(
-                    stop.Token);
+                    stop
+                        .Token);
 
         var file
             = Path
@@ -149,24 +150,28 @@ public sealed class DaemonBusyProcessTests
         Assert
             .True(
                 heldRun.ExitCode == 0,
-                heldRun.ToString());
+                heldRun
+                    .ToString());
 
         // The turned-away run formatted in its own process: the unformatted file would change.
         Assert
             .True(
                 turnedAway.ExitCode == 1,
-                turnedAway.ToString());
+                turnedAway
+                    .ToString());
 
         Assert
             .Contains(
                 Program.BusyFallbackMessage,
-                turnedAway.StandardError,
+                turnedAway
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
             .DoesNotContain(
                 "daemon unavailable",
-                turnedAway.StandardError,
+                turnedAway
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert

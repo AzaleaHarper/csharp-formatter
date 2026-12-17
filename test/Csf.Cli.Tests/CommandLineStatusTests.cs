@@ -14,13 +14,12 @@ public class CommandLineStatusTests
     public void Status_Flag_Outside_Daemon_Mode_Throws()
         => Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "foo.cs",
-                                "--status"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "foo.cs",
+                            "--status"
+                        ]));
 
     [Fact]
     public void Status_Flag_Sets_DaemonStatus_In_Daemon_Mode()
@@ -35,7 +34,8 @@ public class CommandLineStatusTests
 
         Assert
             .True(
-                commandLineOptions.DaemonStatus);
+                commandLineOptions
+                    .DaemonStatus);
     }
 
     [Fact]
@@ -52,10 +52,12 @@ public class CommandLineStatusTests
 
         Assert
             .True(
-                commandLineOptions.DaemonStatus);
+                commandLineOptions
+                    .DaemonStatus);
 
         Assert
             .True(
-                commandLineOptions.EmitJson);
+                commandLineOptions
+                    .EmitJson);
     }
 }

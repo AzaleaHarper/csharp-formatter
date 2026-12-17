@@ -78,11 +78,11 @@ public sealed class WorkspaceModelTests
                     .ProjectCompilationsContaining(
                         "/repo/Shared.cs")
                     .Select(
-                        projectCompilation =>
-                            projectCompilation
-                                .TargetFramework
-                                .Moniker)
-                    .OrderBy(moniker => moniker));
+                        projectCompilation => projectCompilation
+                            .TargetFramework
+                            .Moniker)
+                    .OrderBy(
+                        moniker => moniker));
 
         Assert
             .Equal(
@@ -93,10 +93,9 @@ public sealed class WorkspaceModelTests
                     .ProjectCompilationsContaining(
                         "/repo/New.cs")
                     .Select(
-                        projectCompilation =>
-                            projectCompilation
-                                .TargetFramework
-                                .Moniker));
+                        projectCompilation => projectCompilation
+                            .TargetFramework
+                            .Moniker));
     }
 
     [Fact]

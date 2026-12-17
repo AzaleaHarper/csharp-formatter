@@ -36,6 +36,16 @@ public class LambdaVisitorTests
                 Render(
                     "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
 
+    [Fact]
+    public void A_Call_Body_Chops_Its_Arguments_From_The_Arrow_Line()
+    {
+        Assert
+            .Equal(
+                "value => Compute(\n    value,\n    \"a literal that fits\")",
+                Render(
+                    "value => Compute(value, \"a literal that fits\")"));
+    }
+
     // A comment between the list and `=>` is not placed by the chopped list, so the header
     // keeps its text, however long.
     [Fact]
@@ -45,6 +55,23 @@ public class LambdaVisitorTests
                 "(string trackingNumber, string carrierCodeWithALongName, CancellationToken token) /* why */ =>\n    {\n        return 1;\n    }",
                 Render(
                     "(string trackingNumber, string carrierCodeWithALongName, CancellationToken token) /* why */ => { return 1; }"));
+
+    [Fact]
+    public void A_Comment_Between_The_Header_And_The_Body_Keeps_The_One_Line_Text()
+    {
+        // Neither the header's list nor the body lays this comment out, so the lambda is the
+        // plain text however long: no group to break.
+        var lambda
+            = (LambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """value => /* note */ Compute(value, "a literal that is long enough to run this lambda well past eighty")""");
+
+        Assert
+            .IsType<Csf.Domain.DocText>(
+                LambdaVisitor
+                    .Build(
+                        lambda));
+    }
 
     // An empty list has nothing to lay out: a comment in it keeps the lambda's inline text,
     // as one outside the list does.
@@ -57,6 +84,14 @@ public class LambdaVisitorTests
                         (LambdaExpressionSyntax)SyntaxFactory
                             .ParseExpression(
                                 "(/* none */) => 1")));
+
+    [Fact]
+    public void A_Comment_Inside_The_Body_Is_Placed_By_The_Bodys_Own_Layout()
+        => Assert
+            .Equal(
+                "value => Compute(\n    value,\n    /* note */ \"a literal that is long enough to run this lambda well past eighty\")",
+                Render(
+                    """value => Compute(value, /* note */ "a literal that is long enough to run this lambda well past eighty")"""));
 
     // A comment or directive outside the parameter list is not placed by the wrapped form, so
     // such a lambda keeps its inline text however long: no group to break.
@@ -103,6 +138,17 @@ public class LambdaVisitorTests
     }
 
     [Fact]
+    public void A_Long_Call_Body_Chops_The_Same_Way()
+    {
+        // The shape owes nothing to the width: 92 columns flat, it is the one above.
+        Assert
+            .Equal(
+                "value => Compute(\n    value,\n    \"a literal that is long enough to run this lambda well past eighty\")",
+                Render(
+                    """value => Compute(value, "a literal that is long enough to run this lambda well past eighty")"""));
+    }
+
+    [Fact]
     public void A_Nest_Of_Lambdas_Chops_At_Every_Level()
     {
         using var scope
@@ -121,6 +167,45 @@ public class LambdaVisitorTests
                                     .ParseExpression(
                                         Nested(
                                             4)))));
+    }
+
+    [Fact]
+    public void A_One_Link_Access_Body_Chops_As_A_Value_Chain_Does()
+    {
+        // `x => x.IsActive` — the body lays out as the same expression does anywhere, and a
+        // link on a value receiver chops (spec § 4).
+        var simpleLambdaExpressionSyntax
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => x.IsActive""");
+
+        Assert
+            .Equal(
+                "x => x\n    .IsActive",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
+    }
+
+    [Fact]
+    public void A_One_Link_Call_Body_Chops_As_A_Value_Chain_Does()
+    {
+        // `x => x.ToList()` — a one-link call on a value receiver chops as a chain does.
+        var simpleLambdaExpressionSyntax
+            = (SimpleLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """x => x.ToList()""");
+
+        Assert
+            .Equal(
+                "x => x\n    .ToList()",
+                _renderer
+                    .Render(
+                        LambdaVisitor
+                            .Build(
+                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -159,31 +244,6 @@ public class LambdaVisitorTests
                 Render(
                     "(int a, // first\n int b) => { return a + b; }"));
 
-    [Fact]
-    public void A_Comment_Inside_The_Body_Is_Placed_By_The_Bodys_Own_Layout()
-        => Assert
-            .Equal(
-                "value => Compute(\n    value,\n    /* note */ \"a literal that is long enough to run this lambda well past eighty\")",
-                Render(
-                    """value => Compute(value, /* note */ "a literal that is long enough to run this lambda well past eighty")"""));
-
-    [Fact]
-    public void A_Comment_Between_The_Header_And_The_Body_Keeps_The_One_Line_Text()
-    {
-        // Neither the header's list nor the body lays this comment out, so the lambda is the
-        // plain text however long: no group to break.
-        var lambda
-            = (LambdaExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """value => /* note */ Compute(value, "a literal that is long enough to run this lambda well past eighty")""");
-
-        Assert
-            .IsType<Csf.Domain.DocText>(
-                LambdaVisitor
-                    .Build(
-                        lambda));
-    }
-
     // In a flat interpolation hole an inline lambda keeps its one-line text, however long: a
     // break there would split the string the hole sits in.
     [Fact]
@@ -199,27 +259,6 @@ public class LambdaVisitorTests
                         (LambdaExpressionSyntax)SyntaxFactory
                             .ParseExpression(
                                 "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) => trackingNumber")));
-    }
-
-    [Fact]
-    public void A_Call_Body_Chops_Its_Arguments_From_The_Arrow_Line()
-    {
-        Assert
-            .Equal(
-                "value => Compute(\n    value,\n    \"a literal that fits\")",
-                Render(
-                    "value => Compute(value, \"a literal that fits\")"));
-    }
-
-    [Fact]
-    public void A_Long_Call_Body_Chops_The_Same_Way()
-    {
-        // The shape owes nothing to the width: 92 columns flat, it is the one above.
-        Assert
-            .Equal(
-                "value => Compute(\n    value,\n    \"a literal that is long enough to run this lambda well past eighty\")",
-                Render(
-                    """value => Compute(value, "a literal that is long enough to run this lambda well past eighty")"""));
     }
 
     [Fact]
@@ -347,7 +386,8 @@ public class LambdaVisitorTests
         Assert
             .Equal(
                 12,
-                SemanticContext.LambdaBodies!.Builds);
+                SemanticContext.LambdaBodies!
+                    .Builds);
     }
 
     // Run(v1 => Run(v2 => ... Run(vN => 1)))
@@ -396,45 +436,6 @@ public class LambdaVisitorTests
                 "(\n    firstOperandWithALongName,\n    secondOperandWithALongName,\n    thirdOperandWithALongName) => firstOperandWithALongName",
                 Render(
                     """(firstOperandWithALongName, secondOperandWithALongName, thirdOperandWithALongName) => firstOperandWithALongName"""));
-    }
-
-    [Fact]
-    public void A_One_Link_Access_Body_Chops_As_A_Value_Chain_Does()
-    {
-        // `x => x.IsActive` — the body lays out as the same expression does anywhere, and a
-        // link on a value receiver chops (spec § 4).
-        var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """x => x.IsActive""");
-
-        Assert
-            .Equal(
-                "x => x\n    .IsActive",
-                _renderer
-                    .Render(
-                        LambdaVisitor
-                            .Build(
-                                simpleLambdaExpressionSyntax)));
-    }
-
-    [Fact]
-    public void A_One_Link_Call_Body_Chops_As_A_Value_Chain_Does()
-    {
-        // `x => x.ToList()` — a one-link call on a value receiver chops as a chain does.
-        var simpleLambdaExpressionSyntax
-            = (SimpleLambdaExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """x => x.ToList()""");
-
-        Assert
-            .Equal(
-                "x => x\n    .ToList()",
-                _renderer
-                    .Render(
-                        LambdaVisitor
-                            .Build(
-                                simpleLambdaExpressionSyntax)));
     }
 
     [Fact]

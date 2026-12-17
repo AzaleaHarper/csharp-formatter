@@ -46,10 +46,10 @@ public sealed class GitIgnoredWalkHookTests
                     "hooked");
 
         foreach (var repository in new[]
-        {
-            orchard,
-            hooked,
-        })
+            {
+                orchard,
+                hooked,
+            })
         {
             Directory
                 .CreateDirectory(
@@ -142,7 +142,8 @@ public sealed class GitIgnoredWalkHookTests
                         [
                             orchard
                         ],
-                        warnings.Add)
+                        warnings
+                            .Add)
                     .ToList();
         }
         finally
@@ -171,10 +172,10 @@ public sealed class GitIgnoredWalkHookTests
     public void Dispose()
     {
         foreach (var file in Directory
-                .EnumerateFiles(
-                    _root,
-                    "*",
-                    SearchOption.AllDirectories))
+            .EnumerateFiles(
+                _root,
+                "*",
+                SearchOption.AllDirectories))
         {
             File
                 .SetAttributes(

@@ -59,8 +59,11 @@ public sealed class StripRedundantParensRewriter
 
         if (node is null
             || visitedNode is null
-            || ReferenceEquals(visitedNode, node)
-            || !IsCheckedOnItsOwn(node))
+            || ReferenceEquals(
+                visitedNode,
+                node)
+            || !IsCheckedOnItsOwn(
+                node))
         {
             return visitedNode;
         }
@@ -95,23 +98,20 @@ public sealed class StripRedundantParensRewriter
         SyntaxNode? reparsedNode
             = rewrittenNode switch
             {
-                CompilationUnitSyntax =>
-                    SyntaxFactory
-                        .ParseCompilationUnit(
-                            text,
-                            options: (CSharpParseOptions)parseOptions),
-                GlobalStatementSyntax =>
-                    SyntaxFactory
-                        .ParseStatement(
-                            text,
-                            consumeFullText: true,
-                            options: parseOptions),
-                _ =>
-                    SyntaxFactory
-                        .ParseMemberDeclaration(
-                            text,
-                            consumeFullText: true,
-                            options: parseOptions),
+                CompilationUnitSyntax => SyntaxFactory
+                    .ParseCompilationUnit(
+                        text,
+                        options: (CSharpParseOptions)parseOptions),
+                GlobalStatementSyntax => SyntaxFactory
+                    .ParseStatement(
+                        text,
+                        consumeFullText: true,
+                        options: parseOptions),
+                _ => SyntaxFactory
+                    .ParseMemberDeclaration(
+                        text,
+                        consumeFullText: true,
+                        options: parseOptions),
             };
 
         var expectedNode
@@ -137,7 +137,8 @@ public sealed class StripRedundantParensRewriter
             return false;
         }
 
-        if (expected.IsToken)
+        if (expected
+            .IsToken)
         {
             return expected.IsMissing == reparsed.IsMissing
                 && expected.AsToken().Text == reparsed.AsToken().Text;
@@ -199,7 +200,8 @@ public sealed class StripRedundantParensRewriter
         ParenthesizedExpressionSyntax original,
         ParenthesizedExpressionSyntax rewritten)
     {
-        if (HasCommentInsideTheParens(rewritten))
+        if (HasCommentInsideTheParens(
+            rewritten))
         {
             return false;
         }
@@ -209,17 +211,20 @@ public sealed class StripRedundantParensRewriter
                 .Expression;
 
         if (expressionSyntax is ConditionalAccessExpressionSyntax
-            && IsReceiverOfAPostfixOperator(original))
+            && IsReceiverOfAPostfixOperator(
+                original))
         {
             return false;
         }
 
-        if (IsPrimaryExpression(expressionSyntax))
+        if (IsPrimaryExpression(
+            expressionSyntax))
         {
             return true;
         }
 
-        if (ParentIsNoOperatorContext(original))
+        if (ParentIsNoOperatorContext(
+            original))
         {
             return true;
         }
@@ -259,14 +264,18 @@ public sealed class StripRedundantParensRewriter
         => parenthesizedExpression
             .Parent switch
         {
-            MemberAccessExpressionSyntax memberAccess =>
-                memberAccess.Expression == parenthesizedExpression,
-            ElementAccessExpressionSyntax elementAccess =>
-                elementAccess.Expression == parenthesizedExpression,
-            InvocationExpressionSyntax invocation =>
-                invocation.Expression == parenthesizedExpression,
-            ConditionalAccessExpressionSyntax conditionalAccess =>
-                conditionalAccess.Expression == parenthesizedExpression,
+            MemberAccessExpressionSyntax memberAccess => memberAccess
+                .Expression
+                == parenthesizedExpression,
+            ElementAccessExpressionSyntax elementAccess => elementAccess
+                .Expression
+                == parenthesizedExpression,
+            InvocationExpressionSyntax invocation => invocation
+                .Expression
+                == parenthesizedExpression,
+            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess
+                .Expression
+                == parenthesizedExpression,
             PostfixUnaryExpressionSyntax => true,
             _ => false,
         };
@@ -317,11 +326,13 @@ public sealed class StripRedundantParensRewriter
 
         var innerPrecedence
             = BinaryPrecedence(
-                innerBinary.Kind());
+                innerBinary
+                    .Kind());
 
         var parentPrecedence
             = BinaryPrecedence(
-                parentBinary.Kind());
+                parentBinary
+                    .Kind());
 
         return innerPrecedence > parentPrecedence;
     }
@@ -374,8 +385,10 @@ public sealed class StripRedundantParensRewriter
 
         if (NeedsSeparatingSpace(
             left: previousToken,
-            leftTrailing: previousToken.TrailingTrivia,
-            right: expressionSyntax.GetFirstToken(),
+            leftTrailing: previousToken
+                .TrailingTrivia,
+            right: expressionSyntax
+                .GetFirstToken(),
             rightLeading: leadingTrivia))
         {
             leadingTrivia
@@ -394,10 +407,12 @@ public sealed class StripRedundantParensRewriter
                 .GetNextToken();
 
         if (NeedsSeparatingSpace(
-            left: expressionSyntax.GetLastToken(),
+            left: expressionSyntax
+                .GetLastToken(),
             leftTrailing: trailingTrivia,
             right: nextToken,
-            rightLeading: nextToken.LeadingTrivia))
+            rightLeading: nextToken
+                .LeadingTrivia))
         {
             trailingTrivia
                 = SyntaxFactory

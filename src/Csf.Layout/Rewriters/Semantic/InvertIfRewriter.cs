@@ -59,7 +59,9 @@ public sealed class InvertIfRewriter
         return Invert(
             blockSyntax,
             IsBooleanNot(
-                TrailingIf(node)!.Condition));
+                TrailingIf(
+                    node)!
+                    .Condition));
     }
 
     private bool IsInvertibleMethodBody(
@@ -87,13 +89,15 @@ public sealed class InvertIfRewriter
             .LiftingCollides(
                 originalBlock,
                 trailingIf,
-                trailingIf.Statement))
+                trailingIf
+                    .Statement))
         {
             return false;
         }
 
         return ReturnsVoid(
-            originalBlock.Parent);
+            originalBlock
+                .Parent);
     }
 
     private static bool IsMethodOrLocalFunctionBody(
@@ -113,7 +117,8 @@ public sealed class InvertIfRewriter
             && HasNonEmptyBlockBody(
                 ifStatement)
             && !ConditionHasSideEffects(
-                ifStatement.Condition)
+                ifStatement
+                    .Condition)
             && !DiscardsCommentOrDirective(
                 ifStatement);
 
@@ -121,7 +126,11 @@ public sealed class InvertIfRewriter
     // after it.
     private static bool HasNonEmptyBlockBody(
         IfStatementSyntax ifStatement)
-        => ifStatement.Statement is BlockSyntax { Statements.Count: > 0 };
+        => ifStatement
+            .Statement is BlockSyntax
+        {
+            Statements.Count: > 0
+        };
 
     private static bool ConditionHasSideEffects(
         ExpressionSyntax condition)
@@ -188,11 +197,10 @@ public sealed class InvertIfRewriter
                     CommentTrivia.IsPlainOrDirective)
             || rebuiltTokens
                 .Any(
-                    static token =>
-                        token
-                            .LeadingTrivia
-                            .Any(
-                                CommentTrivia.IsPlainOrDirective)
+                    static token => token
+                        .LeadingTrivia
+                        .Any(
+                            CommentTrivia.IsPlainOrDirective)
                         || token
                             .TrailingTrivia
                             .Any(
@@ -267,7 +275,8 @@ public sealed class InvertIfRewriter
                 ? WithoutNot(
                     logicalNot)
                 : Negate(
-                    trailingIf.Condition);
+                    trailingIf
+                        .Condition);
 
         var ifStatementSyntax
             = (IfStatementSyntax)ParseStatement(
@@ -277,7 +286,8 @@ public sealed class InvertIfRewriter
             .WithCondition(
                 expressionSyntax)
             .WithLeadingTrivia(
-                trailingIf.GetLeadingTrivia());
+                trailingIf
+                    .GetLeadingTrivia());
     }
 
     // The operand's own parentheses go too: the guard of `if (!(a && b))` is `if (a && b)`.
@@ -341,7 +351,8 @@ public sealed class InvertIfRewriter
                     SyntaxKind.LogicalNotExpression)
             && _model
                 .GetTypeInfo(
-                    logicalNot.Operand)
+                    logicalNot
+                        .Operand)
                 .Type
                 ?.SpecialType
                 == SpecialType.System_Boolean;

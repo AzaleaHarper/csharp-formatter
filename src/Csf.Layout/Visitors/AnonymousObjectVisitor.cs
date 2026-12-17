@@ -95,13 +95,16 @@ internal static class AnonymousObjectVisitor
         var doc
             = Atoms
                 .IsAtom(
-                    member.Expression)
+                    member
+                        .Expression)
                 ? Atoms
                     .Text(
-                        member.Expression)
+                        member
+                            .Expression)
                 : ExpressionVisitor
                     .Build(
-                        member.Expression);
+                        member
+                            .Expression);
 
         if (member
                 .NameEquals is null)
@@ -117,7 +120,10 @@ internal static class AnonymousObjectVisitor
                     .Identifier
                     .Text);
 
-        if (Atoms.IsAtom(member.Expression))
+        if (Atoms
+            .IsAtom(
+                member
+                    .Expression))
         {
             return EqualsClauseDoc
                 .BuildInline(

@@ -59,7 +59,8 @@ internal static class JumpStatementVisitor
                     CommentVisitor
                         .OperatorThen(
                             "yield return",
-                            @yield.ReturnOrBreakKeyword,
+                            @yield
+                                .ReturnOrBreakKeyword,
                             yielded,
                             ExpressionVisitor
                                 .Build(
@@ -95,8 +96,10 @@ internal static class JumpStatementVisitor
             [
                 CommentVisitor
                     .OperatorThen(
-                        ReturnKeyword.TrimEnd(),
-                        @return.ReturnKeyword,
+                        ReturnKeyword
+                            .TrimEnd(),
+                        @return
+                            .ReturnKeyword,
                         expressionSyntax,
                         ExpressionVisitor
                             .Build(
@@ -117,8 +120,10 @@ internal static class JumpStatementVisitor
             [
                 CommentVisitor
                     .OperatorThen(
-                        ThrowKeyword.TrimEnd(),
-                        @throw.ThrowKeyword,
+                        ThrowKeyword
+                            .TrimEnd(),
+                        @throw
+                            .ThrowKeyword,
                         expressionSyntax,
                         ExpressionVisitor
                             .Build(

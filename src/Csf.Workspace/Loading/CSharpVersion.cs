@@ -50,10 +50,9 @@ public readonly record struct CSharpVersion(
             // it would not compile.
             LanguageFeature.TargetTypedDefault => 8,
             LanguageFeature.TargetTypedNew => 9,
-            _ =>
-                throw new ArgumentOutOfRangeException(
-                    nameof(feature),
-                    feature,
-                    "No minimum C# version is mapped for this language feature."),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(feature),
+                feature,
+                "No minimum C# version is mapped for this language feature."),
         };
 }

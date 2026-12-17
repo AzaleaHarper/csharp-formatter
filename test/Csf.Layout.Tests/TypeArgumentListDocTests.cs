@@ -129,6 +129,7 @@ public class TypeArgumentListDocTests
             .False(
                 TypeArgumentListDoc
                     .CanChop(
-                        generic.TypeArgumentList));
+                        generic
+                            .TypeArgumentList));
     }
 }

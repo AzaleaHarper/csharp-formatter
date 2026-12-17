@@ -255,7 +255,9 @@ public sealed class MemberOrderProofTests
             .Matches(
                 text,
                 @"\b_(gate|beta|alpha)\b")
-            .Select(match => match.Value)
+            .Select(
+                match => match
+                    .Value)
             .Distinct()
             .ToArray();
 }

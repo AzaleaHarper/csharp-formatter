@@ -19,15 +19,18 @@ public class DaemonAdminCommand_AddRemoveTests
         Assert
             .Equal(
                 "/some/path",
-                commandLineOptions.DaemonAddWorkspace);
+                commandLineOptions
+                    .DaemonAddWorkspace);
 
         Assert
             .Null(
-                commandLineOptions.DaemonRemoveWorkspace);
+                commandLineOptions
+                    .DaemonRemoveWorkspace);
 
         Assert
             .False(
-                commandLineOptions.DaemonStatus);
+                commandLineOptions
+                    .DaemonStatus);
     }
 
     [Fact]
@@ -36,18 +39,18 @@ public class DaemonAdminCommand_AddRemoveTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "--add-workspace",
-                                    "/some/path",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "--add-workspace",
+                                "/some/path",
+                            ]));
 
         Assert
             .Contains(
                 "only valid with the 'daemon' subcommand",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -56,20 +59,20 @@ public class DaemonAdminCommand_AddRemoveTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--status",
-                                    "--add-workspace",
-                                    "/some/path",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--status",
+                                "--add-workspace",
+                                "/some/path",
+                            ]));
 
         Assert
             .Contains(
                 "mutually exclusive",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -78,17 +81,17 @@ public class DaemonAdminCommand_AddRemoveTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "--remove-workspace",
-                                    "/some/path",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "--remove-workspace",
+                                "/some/path",
+                            ]));
 
         Assert
             .Contains(
                 "only valid with the 'daemon' subcommand",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 }

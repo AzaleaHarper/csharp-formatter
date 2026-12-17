@@ -34,7 +34,8 @@ public sealed class DaemonTuiBehaviourPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -86,14 +87,16 @@ public sealed class DaemonTuiBehaviourPtyTests
             Assert
                 .Equal(
                     0,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
 
             Assert
                 .DoesNotContain(
                     "add-workspace",
                     PtyTuiTestHelpers
                         .NormalizeVisibleText(
-                            stringBuilder.ToString()));
+                            stringBuilder
+                                .ToString()));
         }
         finally
         {
@@ -114,7 +117,8 @@ public sealed class DaemonTuiBehaviourPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -153,7 +157,8 @@ public sealed class DaemonTuiBehaviourPtyTests
             Assert
                 .DoesNotContain(
                     DaemonTuiCommand.PollLoopDidNotStopMessage,
-                    stringBuilder.ToString());
+                    stringBuilder
+                        .ToString());
         }
         finally
         {
@@ -177,7 +182,8 @@ public sealed class DaemonTuiBehaviourPtyTests
         using var process
             = PtyTuiTestHelpers
                 .StartTuiInPty(
-                    _daemonFixture.XdgRuntimeDir);
+                    _daemonFixture
+                        .XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -260,7 +266,8 @@ public sealed class DaemonTuiBehaviourPtyTests
     {
         var tuiPid
             = ChildPidOf(
-                scriptProcess.Id);
+                scriptProcess
+                    .Id);
 
         using var python
             = Process
@@ -289,7 +296,8 @@ public sealed class DaemonTuiBehaviourPtyTests
                         RedirectStandardError = true,
                         UseShellExecute = false,
                     })
-                ?? throw new InvalidOperationException("python3 did not start");
+                ?? throw new InvalidOperationException(
+                    "python3 did not start");
 
         var stderr
             = python
@@ -316,8 +324,8 @@ public sealed class DaemonTuiBehaviourPtyTests
             attempt++)
         {
             foreach (var procDir in Directory
-                    .EnumerateDirectories(
-                        "/proc"))
+                .EnumerateDirectories(
+                    "/proc"))
             {
                 if (!int
                     .TryParse(

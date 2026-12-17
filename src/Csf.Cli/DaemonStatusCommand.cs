@@ -38,7 +38,8 @@ public static class DaemonStatusCommand
                     daemonRequest,
                     cancellationToken);
 
-        if (contact.TimedOut)
+        if (contact
+            .TimedOut)
         {
             await Console
                 .Error
@@ -49,7 +50,8 @@ public static class DaemonStatusCommand
             return 1;
         }
 
-        if (contact.Unreachable)
+        if (contact
+            .Unreachable)
         {
             await Console
                 .Error
@@ -70,7 +72,8 @@ public static class DaemonStatusCommand
             = contact
                 .Response;
 
-        if (DaemonReturnedError(daemonResponse))
+        if (DaemonReturnedError(
+            daemonResponse))
         {
             await Console
                 .Error

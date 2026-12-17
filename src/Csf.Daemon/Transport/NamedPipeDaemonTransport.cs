@@ -34,8 +34,7 @@ public sealed class NamedPipeDaemonListener
         CancellationToken cancellationToken)
     {
         var namedPipeServerStream
-            = _pendingInstance
-                ??= CreateInstance();
+            = _pendingInstance ??= CreateInstance();
 
         try
         {

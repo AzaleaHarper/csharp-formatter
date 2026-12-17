@@ -124,7 +124,9 @@ public sealed class FormatRunner
             // token leaves the whole file untouched. The parameter reorder already left it
             // alone (ReorderPlanner blocks whatever a skipped file declares or calls), so any
             // text the pre-pass supplied for it is the member reorder's and is dropped too.
-            if (FormatSkipMarker.IsPresent(originalText))
+            if (FormatSkipMarker
+                .IsPresent(
+                    originalText))
             {
                 return new FormatResult(
                     path,
@@ -144,7 +146,8 @@ public sealed class FormatRunner
             // any text the pre-pass supplied for it is dropped too.
             if (GeneratedCode
                 .IsGenerated(
-                    csfOptions.RawKeys,
+                    csfOptions
+                        .RawKeys,
                     path,
                     originalText))
             {
@@ -200,7 +203,8 @@ public sealed class FormatRunner
                 = _isMemberReorderEnabled
                     || SemanticRewriterPipeline
                         .RuleIds(
-                            csfOptions.DisabledRuleIds)
+                            csfOptions
+                                .DisabledRuleIds)
                         .Count
                         > 0;
 
@@ -461,7 +465,8 @@ public sealed class FormatRunner
                 captureText,
                 checkOnly,
                 finalized,
-                sourceFile.InputEncoding,
+                sourceFile
+                    .InputEncoding,
                 originalText,
                 path,
                 warnings,
@@ -481,7 +486,8 @@ public sealed class FormatRunner
             return new FormatResult(
                 path,
                 FormatStatus.Errored,
-                ex.Message);
+                ex
+                    .Message);
         }
     }
 
@@ -506,7 +512,8 @@ public sealed class FormatRunner
         string path,
         SyntaxTree syntaxTree)
     {
-        if (BranchDependentSyntaxExplainsParseErrors(syntaxTree))
+        if (BranchDependentSyntaxExplainsParseErrors(
+            syntaxTree))
         {
             return new FormatResult(
                 path,
@@ -543,7 +550,10 @@ public sealed class FormatRunner
                 .ToString();
 
         return conditionalSymbols
-            .Any(symbol => ParsesCleanlyWith(sourceText, symbol));
+            .Any(
+                symbol => ParsesCleanlyWith(
+                    sourceText,
+                    symbol));
     }
 
     private static HashSet<string> ConditionalDirectiveSymbols(
@@ -554,8 +564,8 @@ public sealed class FormatRunner
                 StringComparer.Ordinal);
 
         foreach (var trivia in syntaxTree
-                .GetRoot()
-                .DescendantTrivia())
+            .GetRoot()
+            .DescendantTrivia())
         {
             CollectConditionDirectiveSymbols(
                 symbols,
@@ -576,9 +586,9 @@ public sealed class FormatRunner
         }
 
         foreach (var identifierName in conditionalDirective
-                .Condition
-                .DescendantNodesAndSelf()
-                .OfType<IdentifierNameSyntax>())
+            .Condition
+            .DescendantNodesAndSelf()
+            .OfType<IdentifierNameSyntax>())
         {
             symbols
                 .Add(
@@ -621,7 +631,10 @@ public sealed class FormatRunner
             && root
                 .DescendantTrivia(
                     descendIntoTrivia: true)
-                .Any(trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia));
+                .Any(
+                    trivia => trivia
+                        .IsKind(
+                            SyntaxKind.DisabledTextTrivia));
 
     /// <summary>
     /// Resolves what every pass of the per-file transform reads besides its text (see
@@ -815,7 +828,7 @@ public sealed class FormatRunner
                 .Clear();
 
             foreach (var symbols in inputs
-                    .BranchConfigurations)
+                .BranchConfigurations)
             {
                 // At Roslyn's newest version: a branch pass binds nothing, and a branch
                 // can hold code only a newer target compiles.
@@ -836,9 +849,11 @@ public sealed class FormatRunner
                         CSharpSyntaxTree
                             .ParseText(
                                 current,
-                                cancellationToken: inputs.CancellationToken,
+                                cancellationToken: inputs
+                                    .CancellationToken,
                                 options: parseOptions),
-                        inputs.CancellationToken))
+                        inputs
+                            .CancellationToken))
                 {
                     skipped
                         .Add(
@@ -855,7 +870,7 @@ public sealed class FormatRunner
                         startText: current);
 
                 if (branchPass
-                        .RoundTripFailed
+                    .RoundTripFailed
                     || !branchPass
                         .ReachedFixedPoint)
                 {
@@ -880,11 +895,12 @@ public sealed class FormatRunner
                     = RunToFixedPoint(
                         branchPass: false,
                         inputs: inputs,
-                        parseOptions: inputs.DefaultParseOptions,
+                        parseOptions: inputs
+                            .DefaultParseOptions,
                         startText: current);
 
                 if (check
-                        .RoundTripFailed
+                    .RoundTripFailed
                     || !check
                         .ReachedFixedPoint)
                 {
@@ -988,7 +1004,8 @@ public sealed class FormatRunner
                     .IsSafe(
                         out var passReason,
                         passFormatted,
-                        passRewrittenRoot.SyntaxTree,
+                        passRewrittenRoot
+                            .SyntaxTree,
                         parseOptions);
 
             PerfTimers
@@ -1011,7 +1028,10 @@ public sealed class FormatRunner
             // indent csf gave it is re-cut to fit (spec § 12). It runs on the checked
             // render, as only rendered text tells a piece's column; the next pass lays
             // the new pieces out and checks them, and the run's value is kept.
-            if (inputs.CsfOptions.RuleEnabled(StringPieceRecut.RuleId))
+            if (inputs
+                .CsfOptions
+                .RuleEnabled(
+                    StringPieceRecut.RuleId))
             {
                 passFormatted
                     = StringPieceRecut
@@ -1065,9 +1085,11 @@ public sealed class FormatRunner
             = CSharpSyntaxTree
                 .ParseText(
                     text,
-                    cancellationToken: inputs.CancellationToken,
+                    cancellationToken: inputs
+                        .CancellationToken,
                     options: parseOptions,
-                    path: inputs.Path);
+                    path: inputs
+                        .Path);
 
         PerfTimers
             .Add(
@@ -1077,7 +1099,8 @@ public sealed class FormatRunner
         var passRoot
             = (CompilationUnitSyntax)passTree
                 .GetRoot(
-                    inputs.CancellationToken);
+                    inputs
+                        .CancellationToken);
 
         // Bound to this pass's tree: a model from an earlier pass throws or silently degrades
         // on the new nodes.
@@ -1112,18 +1135,22 @@ public sealed class FormatRunner
                     disabledRuleIds: inputs
                         .CsfOptions
                         .DisabledRuleIds,
-                    extraTfmModels: inputs.ExtraTfmModels,
-                    fileHasDeadMemberCandidates: inputs.FileHasDeadMemberCandidates,
+                    extraTfmModels: inputs
+                        .ExtraTfmModels,
+                    fileHasDeadMemberCandidates: inputs
+                        .FileHasDeadMemberCandidates,
                     fileScopedNamespacesAllowed: inputs
                         .LanguageGates
                         .FileScopedNamespaces,
                     finalModel: out var passRewriteFinalModel,
-                    memberReorderAllowed: inputs.MemberReorderAllowed,
+                    memberReorderAllowed: inputs
+                        .MemberReorderAllowed,
                     model: passModel,
                     notPatternAllowed: inputs
                         .LanguageGates
                         .NotPattern,
-                    projectHasApproximateTfmReferences: inputs.ProjectHasApproximateTfmReferences,
+                    projectHasApproximateTfmReferences: inputs
+                        .ProjectHasApproximateTfmReferences,
                     rawStringLiteralsAllowed: inputs
                         .LanguageGates
                         .RawStringLiterals,
@@ -1133,8 +1160,7 @@ public sealed class FormatRunner
                     // The string values of every compilation of the run: unused_private_member
                     // keeps a private member another project names by reflection. Asked for
                     // only when that rule weighs a removal; memoized per workspace model.
-                    stringValuesOfTheRun: () =>
-                        SemanticModelProvider.CurrentWorkspaceStringValues,
+                    stringValuesOfTheRun: () => SemanticModelProvider.CurrentWorkspaceStringValues,
                     switchExpressionAllowed: inputs
                         .LanguageGates
                         .SwitchExpression,
@@ -1186,7 +1212,8 @@ public sealed class FormatRunner
                         .CsfOptions
                         .SeparateImportDirectiveGroups,
                     indentUnit: IndentUnitOf(
-                        inputs.CsfOptions));
+                        inputs
+                            .CsfOptions));
 
         PerfTimers
             .Add(
@@ -1241,15 +1268,18 @@ public sealed class FormatRunner
         // no symbol for a receiver, the classifier falls back to the identifier's casing.
         if (rewriteFinalModel is not null
             && ReferenceEquals(
-                rewriteFinalModel.SyntaxTree,
-                rewrittenRoot.SyntaxTree))
+                rewriteFinalModel
+                    .SyntaxTree,
+                rewrittenRoot
+                    .SyntaxTree))
         {
             return rewriteFinalModel;
         }
 
         return SemanticModelProvider
             .ForSingleTree(
-                rewrittenRoot.SyntaxTree);
+                rewrittenRoot
+                    .SyntaxTree);
     }
 
     // One indentation level as text for the layout's literal chain-link prefixes: the
@@ -1308,7 +1338,8 @@ public sealed class FormatRunner
         File
             .WriteAllText(
                 $"{path}.csf-rewritten",
-                rewrittenRoot.ToFullString());
+                rewrittenRoot
+                    .ToFullString());
 
         File
             .WriteAllText(
@@ -1340,7 +1371,8 @@ public sealed class FormatRunner
         string lfText,
         WhitespaceOptions whitespace)
     {
-        if (UsesDefaultSerialization(whitespace))
+        if (UsesDefaultSerialization(
+            whitespace))
         {
             return lfText;
         }
@@ -1378,7 +1410,11 @@ public sealed class FormatRunner
         WhitespaceOptions whitespace,
         CancellationToken cancellationToken)
     {
-        if (IsAlreadyFinal(formatted, inputEncoding, originalText, whitespace))
+        if (IsAlreadyFinal(
+            formatted,
+            inputEncoding,
+            originalText,
+            whitespace))
         {
             return new FormatResult(
                 path,
@@ -1435,7 +1471,8 @@ public sealed class FormatRunner
         WhitespaceOptions whitespace,
         CancellationToken cancellationToken)
     {
-        if (UsesDefaultSerialization(whitespace))
+        if (UsesDefaultSerialization(
+            whitespace))
         {
             await SourceFileWriter
                 .WriteAsync(
@@ -1450,7 +1487,8 @@ public sealed class FormatRunner
             .WriteFinalizedAsync(
                 finalized,
                 path,
-                whitespace.Utf8Bom,
+                whitespace
+                    .Utf8Bom,
                 cancellationToken);
     }
 

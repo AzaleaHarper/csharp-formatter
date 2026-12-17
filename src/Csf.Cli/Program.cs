@@ -44,10 +44,8 @@ internal static class Program
         => stopReason switch
         {
             DaemonStopReason.Cancelled => "csf daemon: stopped; cancelled",
-            DaemonStopReason.IdleTimeout =>
-                $"csf daemon: stopped; idle for {(long)(idleTimeout?.TotalSeconds ?? 0)}s without a run",
-            DaemonStopReason.ShutdownRequested =>
-                "csf daemon: stopped; shutdown requested",
+            DaemonStopReason.IdleTimeout => $"csf daemon: stopped; idle for {(long)(idleTimeout?.TotalSeconds ?? 0)}s without a run",
+            DaemonStopReason.ShutdownRequested => "csf daemon: stopped; shutdown requested",
             _ => "csf daemon: stopped",
         };
 
@@ -68,12 +66,14 @@ internal static class Program
             await Console
                 .Error
                 .WriteLineAsync(
-                    ex.Message);
+                    ex
+                        .Message);
 
             return 3;
         }
 
-        if (commandLineOptions.ShowHelp)
+        if (commandLineOptions
+            .ShowHelp)
         {
             Console
                 .WriteLine(
@@ -82,7 +82,8 @@ internal static class Program
             return 0;
         }
 
-        if (commandLineOptions.ShowVersion)
+        if (commandLineOptions
+            .ShowVersion)
         {
             Console
                 .WriteLine(
@@ -94,18 +95,19 @@ internal static class Program
         // --status and --stop are clients of a running daemon, so they go before
         // RunDaemonServerAsync, which would bind the endpoint itself.
         if (commandLineOptions
-                .DaemonServer
+            .DaemonServer
             && commandLineOptions
                 .DaemonStatus)
         {
             return await DaemonStatusCommand
                 .RunAsync(
                     cancellationToken: CancellationToken.None,
-                    emitJson: commandLineOptions.EmitJson);
+                    emitJson: commandLineOptions
+                        .EmitJson);
         }
 
         if (commandLineOptions
-                .DaemonServer
+            .DaemonServer
             && commandLineOptions
                 .DaemonStop)
         {
@@ -119,7 +121,8 @@ internal static class Program
         {
             return await DaemonAdminCommand
                 .AddWorkspaceAsync(
-                    commandLineOptions.EmitJson,
+                    commandLineOptions
+                        .EmitJson,
                     addRoot,
                     CancellationToken.None);
         }
@@ -129,25 +132,29 @@ internal static class Program
         {
             return await DaemonAdminCommand
                 .RemoveWorkspaceAsync(
-                    commandLineOptions.EmitJson,
+                    commandLineOptions
+                        .EmitJson,
                     removeRoot,
                     CancellationToken.None);
         }
 
-        if (commandLineOptions.ShowTui)
+        if (commandLineOptions
+            .ShowTui)
         {
             return await DaemonTuiCommand
                 .RunAsync(
                     CancellationToken.None);
         }
 
-        if (commandLineOptions.DaemonServer)
+        if (commandLineOptions
+            .DaemonServer)
         {
             return await RunDaemonServerAsync(
                 commandLineOptions);
         }
 
-        if (commandLineOptions.Stdin)
+        if (commandLineOptions
+            .Stdin)
         {
             return await RunStandardInputAsync(
                 args,
@@ -167,7 +174,8 @@ internal static class Program
             await Console
                 .Error
                 .WriteLineAsync(
-                    ex.Message);
+                    ex
+                        .Message);
 
             return 3;
         }
@@ -188,7 +196,8 @@ internal static class Program
             return 0;
         }
 
-        if (ShouldUseDaemon(commandLineOptions))
+        if (ShouldUseDaemon(
+            commandLineOptions))
         {
             return await RunDaemonClientAsync(
                 args,
@@ -223,7 +232,8 @@ internal static class Program
         using var daemonLog
             = DaemonLog
                 .Begin(
-                    commandLineOptions.DaemonLogPath);
+                    commandLineOptions
+                        .DaemonLogPath);
 
         await Console
             .Error
@@ -241,21 +251,24 @@ internal static class Program
             .Error
             .WriteLineAsync(
                 DescribeIdleTimeout(
-                    commandLineOptions.IdleTimeout));
+                    commandLineOptions
+                        .IdleTimeout));
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                maxSessions: commandLineOptions.MaxSessions,
+                maxSessions: commandLineOptions
+                    .MaxSessions,
                 onEvict: WriteEvictionToStderr,
                 sessionIdle: ResolvePoolSessionIdle(
-                    commandLineOptions.SessionIdle));
+                    commandLineOptions
+                        .SessionIdle));
 
         PooledWorkspaceLoader pooledWorkspaceLoader
             = new(
                 workspaceSessionPool);
 
         foreach (var root in commandLineOptions
-                .WorkspaceRoots)
+            .WorkspaceRoots)
         {
             var absoluteRoot
                 = Path
@@ -279,7 +292,10 @@ internal static class Program
 
         Directory
             .SetCurrentDirectory(
-                Path.GetPathRoot(Path.GetTempPath()) ?? "/");
+                Path
+                    .GetPathRoot(
+                        Path.GetTempPath())
+                    ?? "/");
 
         using DaemonServer daemonServer
             = new(
@@ -287,41 +303,41 @@ internal static class Program
                 identity: FormatBuildIdentity
                     .Current
                     .ToString(),
-                idleTimeout: commandLineOptions.IdleTimeout,
+                idleTimeout: commandLineOptions
+                    .IdleTimeout,
                 runHandler: (
                     error,
                     output,
                     daemonRequest,
                     started,
-                    cancellationToken) =>
-                    RunForClientAsync(
-                        error,
-                        output,
-                        daemonRequest,
-                        started,
-                        pooledWorkspaceLoader,
-                        cancellationToken),
-                sessionAddEager: pooledWorkspaceLoader.AddEagerly,
-                sessionInfo: () => workspaceSessionPool.Snapshot(),
-                sessionInvalidate: workspaceSessionPool.InvalidateAll,
-                sessionInvalidateOne: keyOrRoot =>
-                    workspaceSessionPool
-                        .Invalidate(
-                            pooledWorkspaceLoader
-                                .ResolveKey(
-                                    keyOrRoot)),
-                sessionList: () =>
-                    workspaceSessionPool
-                        .SnapshotSessions()
-                        .Select(
-                            WorkspaceSessionSnapshotToInfo)
-                        .ToList(),
-                sessionRemove: keyOrRoot =>
-                    workspaceSessionPool
-                        .Remove(
-                            pooledWorkspaceLoader
-                                .ResolveKey(
-                                    keyOrRoot)),
+                    cancellationToken) => RunForClientAsync(
+                    error,
+                    output,
+                    daemonRequest,
+                    started,
+                    pooledWorkspaceLoader,
+                    cancellationToken),
+                sessionAddEager: pooledWorkspaceLoader
+                    .AddEagerly,
+                sessionInfo: () => workspaceSessionPool
+                    .Snapshot(),
+                sessionInvalidate: workspaceSessionPool
+                    .InvalidateAll,
+                sessionInvalidateOne: keyOrRoot => workspaceSessionPool
+                    .Invalidate(
+                        pooledWorkspaceLoader
+                            .ResolveKey(
+                                keyOrRoot)),
+                sessionList: () => workspaceSessionPool
+                    .SnapshotSessions()
+                    .Select(
+                        WorkspaceSessionSnapshotToInfo)
+                    .ToList(),
+                sessionRemove: keyOrRoot => workspaceSessionPool
+                    .Remove(
+                        pooledWorkspaceLoader
+                            .ResolveKey(
+                                keyOrRoot)),
                 transportFactory: DaemonTransport.Default);
 
         using CancellationTokenSource cancellationTokenSource
@@ -342,14 +358,17 @@ internal static class Program
         {
             await daemonServer
                 .RunAsync(
-                    cancellationTokenSource.Token);
+                    cancellationTokenSource
+                        .Token);
 
             await Console
                 .Error
                 .WriteLineAsync(
                     DescribeStop(
-                        daemonServer.StopReason,
-                        commandLineOptions.IdleTimeout));
+                        daemonServer
+                            .StopReason,
+                        commandLineOptions
+                            .IdleTimeout));
         }
         catch (DaemonEndpointInUseException daemonEndpointInUseException)
         {
@@ -412,12 +431,17 @@ internal static class Program
             CommandLineOptions
                 .Parse(
                     [
-                        ..daemonRequest.Arguments ?? []
+                        ..daemonRequest
+                            .Arguments
+                            ?? []
                     ]),
             [
-                ..daemonRequest.Files ?? []
+                ..daemonRequest
+                    .Files
+                    ?? []
             ],
-            daemonRequest.Source,
+            daemonRequest
+                .Source,
             workspaceLoader);
     }
 
@@ -430,11 +454,16 @@ internal static class Program
                 .LastAcquiredAt
                 .ToString(
                     "o"),
-            LeaseCount: workspaceSessionSnapshot.LeaseCount,
-            LoadedAt: workspaceSessionSnapshot.LoadedAt,
-            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
-            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
-            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
+            LeaseCount: workspaceSessionSnapshot
+                .LeaseCount,
+            LoadedAt: workspaceSessionSnapshot
+                .LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot
+                .MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot
+                .TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot
+                .WorkspaceRoot);
 
     /// <summary>
     /// <c>csf --stdin &lt;path&gt;</c>: formats standard input as the content of the path and
@@ -471,7 +500,8 @@ internal static class Program
                         .Paths[0])
         ];
 
-        if (ShouldUseDaemon(commandLineOptions))
+        if (ShouldUseDaemon(
+            commandLineOptions))
         {
             return await RunDaemonClientAsync(
                 args,
@@ -509,7 +539,9 @@ internal static class Program
         var environment
             = ClientProcessState.Current();
 
-        if (DiagnosticsVariables.AnySet(environment))
+        if (DiagnosticsVariables
+            .AnySet(
+                environment))
         {
             return await RunInProcessAsync(
                 commandLineOptions,
@@ -531,7 +563,8 @@ internal static class Program
             return await RunInProcessInsteadAsync(
                 commandLineOptions,
                 files,
-                invalidOperationException.Message,
+                invalidOperationException
+                    .Message,
                 source);
         }
 
@@ -551,7 +584,8 @@ internal static class Program
                     Console.Error,
                     Console.Out);
 
-        switch (daemonRunResult.Outcome)
+        switch (daemonRunResult
+            .Outcome)
         {
             case DaemonRunOutcome.Busy:
             {
@@ -587,7 +621,8 @@ internal static class Program
                 return await RunInProcessInsteadAsync(
                     commandLineOptions,
                     files,
-                    daemonRunResult.Error,
+                    daemonRunResult
+                        .Error,
                     source);
             }
         }
@@ -613,7 +648,8 @@ internal static class Program
     private static List<string> DiscoverFiles(
         CommandLineOptions commandLineOptions)
     {
-        if (commandLineOptions.ChangedFilesMode)
+        if (commandLineOptions
+            .ChangedFilesMode)
         {
             return ChangedFiles
                 .Discover(
@@ -621,18 +657,19 @@ internal static class Program
                         ? commandLineOptions
                             .Paths[0]
                         : null,
-                    commandLineOptions.Since)
+                    commandLineOptions
+                        .Since)
                 .ToList();
         }
 
         return FileDiscovery
             .Discover(
-                commandLineOptions.Paths,
-                warning =>
-                    Console
-                        .Error
-                        .WriteLine(
-                            warning))
+                commandLineOptions
+                    .Paths,
+                warning => Console
+                    .Error
+                    .WriteLine(
+                        warning))
             .ToList();
     }
 
@@ -681,24 +718,22 @@ internal static class Program
         var memberReorderEnabled
             = files
                 .All(
-                    file =>
-                        csfConfigResolver
-                            .For(
-                                Path
-                                    .GetFullPath(
-                                        file))
-                            .ReorderMembers);
+                    file => csfConfigResolver
+                        .For(
+                            Path
+                                .GetFullPath(
+                                    file))
+                        .ReorderMembers);
 
         var parameterReorderEnabled
             = files
                 .All(
-                    file =>
-                        csfConfigResolver
-                            .For(
-                                Path
-                                    .GetFullPath(
-                                        file))
-                            .ReorderParameters);
+                    file => csfConfigResolver
+                        .For(
+                            Path
+                                .GetFullPath(
+                                    file))
+                        .ReorderParameters);
 
         FormatRunner formatRunner
             = new(
@@ -730,7 +765,8 @@ internal static class Program
 
         var prePassResult
             = await PrePassAsync(
-                commandLineOptions.UseWorkspace,
+                commandLineOptions
+                    .UseWorkspace,
                 files,
                 memberReorderEnabled,
                 parameterReorderEnabled,
@@ -745,9 +781,14 @@ internal static class Program
         {
             SemanticModelProvider
                 .SetActiveWorkspace(
-                    prePassResult.WorkspaceModel,
-                    prePassResult.DeadCandidateFiles,
-                    prePassResult.WorkspaceModel?.IsFullySound ?? false);
+                    prePassResult
+                        .WorkspaceModel,
+                    prePassResult
+                        .DeadCandidateFiles,
+                    prePassResult
+                        .WorkspaceModel
+                        ?.IsFullySound
+                        ?? false);
         }
 
         if (prePassStopwatch is not null)
@@ -814,21 +855,26 @@ internal static class Program
                                     .FormatAsync(
                                         cancellationToken: ct,
                                         captureText: source is not null,
-                                        checkOnly: commandLineOptions.CheckOnly,
+                                        checkOnly: commandLineOptions
+                                            .CheckOnly,
                                         path: file,
                                         presuppliedSource: reorderedSource,
                                         sourceText: source,
-                                        useWorkspace: commandLineOptions.UseWorkspace)
+                                        useWorkspace: commandLineOptions
+                                            .UseWorkspace)
                                 : await cleanFileGate
                                     .FormatAsync(
                                         cancellationToken: ct,
-                                        checkOnly: commandLineOptions.CheckOnly,
+                                        checkOnly: commandLineOptions
+                                            .CheckOnly,
                                         formatRunner: formatRunner,
                                         path: file,
                                         presuppliedSource: reorderedSource,
-                                        useWorkspace: commandLineOptions.UseWorkspace);
+                                        useWorkspace: commandLineOptions
+                                            .UseWorkspace);
 
-                        switch (formatResult.Status)
+                        switch (formatResult
+                            .Status)
                         {
                             case FormatStatus.Changed:
                             {
@@ -837,7 +883,8 @@ internal static class Program
                                         ref changedCount);
 
                                 await ReportChangedAsync(
-                                    commandLineOptions.CheckOnly,
+                                    commandLineOptions
+                                        .CheckOnly,
                                     formatResult,
                                     source);
 
@@ -857,7 +904,8 @@ internal static class Program
                             case FormatStatus.NoChange:
                             {
                                 await ReportUnchangedAsync(
-                                    commandLineOptions.CheckOnly,
+                                    commandLineOptions
+                                        .CheckOnly,
                                     formatResult,
                                     source);
 
@@ -883,7 +931,8 @@ internal static class Program
 
         cleanFileGate
             ?.SayWhatItDid(
-                files.Count);
+                files
+                    .Count);
 
         // A no-op unless CSF_FINE_TIMINGS=1, on its own, not only beside CSF_PHASE_TIMINGS.
         Csf
@@ -898,8 +947,10 @@ internal static class Program
         // says nothing about these.
         var outOfScopeCount
             = await ApplyOutOfScopeRewritesAsync(
-                commandLineOptions.CheckOnly,
-                prePassResult.OutOfScope);
+                commandLineOptions
+                    .CheckOnly,
+                prePassResult
+                    .OutOfScope);
 
         if (erroredCount > 0)
         {
@@ -908,7 +959,8 @@ internal static class Program
 
         if (CheckModeFoundChanges(
             changedCount + outOfScopeCount,
-            commandLineOptions.CheckOnly))
+            commandLineOptions
+                .CheckOnly))
         {
             return 1;
         }
@@ -959,7 +1011,8 @@ internal static class Program
                 await Console
                     .Out
                     .WriteAsync(
-                        result.FormattedText);
+                        result
+                            .FormattedText);
             }
 
             return;
@@ -1004,7 +1057,9 @@ internal static class Program
         await Console
             .Out
             .WriteAsync(
-                result.FormattedText ?? source);
+                result
+                    .FormattedText
+                    ?? source);
     }
 
     // Warnings go to stderr, like errors, so stdout stays the formatter's output alone.
@@ -1012,7 +1067,7 @@ internal static class Program
         FormatResult result)
     {
         foreach (string warning in result
-                .Warnings)
+            .Warnings)
         {
             await Console
                 .Error

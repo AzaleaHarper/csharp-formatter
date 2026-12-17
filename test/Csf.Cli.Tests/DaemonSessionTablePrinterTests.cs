@@ -41,7 +41,13 @@ public sealed class DaemonSessionTablePrinterTests
 
         Assert
             .StartsWith(
-                "/repo" + new string (' ', 34) + new string (' ', 29),
+                "/repo"
+                    + new string(
+                        ' ',
+                        34)
+                    + new string(
+                        ' ',
+                        29),
                 row);
     }
 
@@ -93,7 +99,8 @@ public sealed class DaemonSessionTablePrinterTests
         Assert
             .Equal(
                 3,
-                lines.Length);
+                lines
+                    .Length);
 
         Assert
             .Equal(
@@ -125,7 +132,8 @@ public sealed class DaemonSessionTablePrinterTests
         Assert
             .Equal(
                 $"(no warm sessions){Environment.NewLine}",
-                writer.ToString());
+                writer
+                    .ToString());
     }
 
     [Fact]
@@ -174,7 +182,9 @@ public sealed class DaemonSessionTablePrinterTests
             .Matches(
                 line,
                 "[^ ]+")
-            .Select(match => match.Index)
+            .Select(
+                match => match
+                    .Index)
             .ToArray();
 
     [Fact]

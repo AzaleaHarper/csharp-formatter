@@ -20,7 +20,8 @@ internal static class AssignmentVisitor
         var target
             = ExpressionVisitor
                 .Build(
-                    assignment.Left);
+                    assignment
+                        .Left);
 
         var operatorComment
             = OperatorComment(
@@ -29,19 +30,23 @@ internal static class AssignmentVisitor
         if (operatorComment is DocEmpty
             && Atoms
                 .IsAtom(
-                    assignment.Right))
+                    assignment
+                        .Right))
         {
             return EqualsClauseDoc
                 .BuildInline(
                     assignment
                         .OperatorToken
                         .Text,
-                    assignment.OperatorToken,
+                    assignment
+                        .OperatorToken,
                     target,
                     Atoms
                         .Text(
-                            assignment.Right),
-                    assignment.Right);
+                            assignment
+                                .Right),
+                    assignment
+                        .Right);
         }
 
         if (assignment
@@ -53,7 +58,8 @@ internal static class AssignmentVisitor
             return BuildCollectionValue(
                 collectionExpression,
                 operatorComment,
-                assignment.OperatorToken,
+                assignment
+                    .OperatorToken,
                 target);
         }
 
@@ -63,12 +69,15 @@ internal static class AssignmentVisitor
                 assignment
                     .OperatorToken
                     .Text,
-                assignment.OperatorToken,
+                assignment
+                    .OperatorToken,
                 target,
                 ExpressionVisitor
                     .Build(
-                        assignment.Right),
-                assignment.Right);
+                        assignment
+                            .Right),
+                assignment
+                    .Right);
     }
 
     /// <summary>
@@ -81,7 +90,8 @@ internal static class AssignmentVisitor
         var target
             = ExpressionVisitor
                 .Build(
-                    assignment.Left);
+                    assignment
+                        .Left);
 
         var operatorText
             = OperatorText(
@@ -102,23 +112,27 @@ internal static class AssignmentVisitor
             return BuildCollectionValue(
                 collectionExpression,
                 operatorComment,
-                assignment.OperatorToken,
+                assignment
+                    .OperatorToken,
                 target);
         }
 
         var wrappedValue
             = ExpressionVisitor
                 .Build(
-                    assignment.Right);
+                    assignment
+                        .Right);
 
         return EqualsClauseDoc
             .BuildWrapped(
                 operatorComment,
                 operatorText,
-                assignment.OperatorToken,
+                assignment
+                    .OperatorToken,
                 target,
                 wrappedValue,
-                assignment.Right);
+                assignment
+                    .Right);
     }
 
     private static string OperatorText(
@@ -133,7 +147,8 @@ internal static class AssignmentVisitor
         AssignmentExpressionSyntax assignment)
         => CommentVisitor
             .BuildLeading(
-                assignment.OperatorToken);
+                assignment
+                    .OperatorToken);
 
     // A comment that keeps its own line above the operator forces the wrapped shape, as it
     // does for a declaration.
@@ -157,7 +172,8 @@ internal static class AssignmentVisitor
         return operatorComment is DocEmpty
             ? EqualsClauseDoc
                 .BuildInline(
-                    operatorText: operatorToken.Text,
+                    operatorText: operatorToken
+                        .Text,
                     operatorToken: operatorToken,
                     target: target,
                     value: collectionBlock,
@@ -166,7 +182,8 @@ internal static class AssignmentVisitor
             : EqualsClauseDoc
                 .BuildWrapped(
                     leadingComment: operatorComment,
-                    operatorText: operatorToken.Text,
+                    operatorText: operatorToken
+                        .Text,
                     operatorToken: operatorToken,
                     target: target,
                     value: collectionBlock,

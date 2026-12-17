@@ -88,25 +88,23 @@ internal sealed class WholeSetReorderPlan
         ISymbol symbol)
         => symbol switch
         {
-            IMethodSymbol method =>
-                Csf
-                    .Layout
-                    .Rewriters
-                    .Semantic
-                    .ParameterReorder
-                    .FamilyRootOf(
-                        method),
+            IMethodSymbol method => Csf
+                .Layout
+                .Rewriters
+                .Semantic
+                .ParameterReorder
+                .FamilyRootOf(
+                    method),
             IPropertySymbol
             {
                 IsIndexer: true
-            } indexer =>
-                Csf
-                    .Layout
-                    .Rewriters
-                    .Semantic
-                    .ParameterReorder
-                    .IndexerFamilyRootOf(
-                        indexer),
+            } indexer => Csf
+                .Layout
+                .Rewriters
+                .Semantic
+                .ParameterReorder
+                .IndexerFamilyRootOf(
+                    indexer),
             _ => symbol,
         };
 
@@ -116,13 +114,15 @@ internal sealed class WholeSetReorderPlan
         => new(
             _byFamilyKey
                 .Where(
-                    entry =>
-                        !familyKeys
-                            .Contains(
-                                entry.Key))
+                    entry => !familyKeys
+                        .Contains(
+                            entry
+                                .Key))
                 .ToDictionary(
-                    entry => entry.Key,
-                    entry => entry.Value,
+                    entry => entry
+                        .Key,
+                    entry => entry
+                        .Value,
                     StringComparer.Ordinal));
 }
 

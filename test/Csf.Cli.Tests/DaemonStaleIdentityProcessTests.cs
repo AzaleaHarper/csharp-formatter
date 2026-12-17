@@ -76,7 +76,8 @@ public sealed class DaemonStaleIdentityProcessTests
         var serving
             = staleDaemon
                 .RunAsync(
-                    stop.Token);
+                    stop
+                        .Token);
 
         var file
             = Path
@@ -108,25 +109,29 @@ public sealed class DaemonStaleIdentityProcessTests
 
         Assert
             .False(
-                stop.IsCancellationRequested);
+                stop
+                    .IsCancellationRequested);
 
         // The run went through a daemon: the unformatted file would change, and neither
         // fallback to the client's own process was taken.
         Assert
             .True(
                 run.ExitCode == 1,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .DoesNotContain(
                 "daemon unavailable",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
             .DoesNotContain(
                 Program.BusyFallbackMessage,
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
 
         // The daemon that served it is one csf process of this build, on the same socket,
@@ -150,14 +155,16 @@ public sealed class DaemonStaleIdentityProcessTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                ping.Status);
+                ping
+                    .Status);
 
         Assert
             .Equal(
                 FormatBuildIdentity
                     .Current
                     .ToString(),
-                ping.Identity);
+                ping
+                    .Identity);
 
         Assert
             .Contains(
@@ -180,7 +187,8 @@ public sealed class DaemonStaleIdentityProcessTests
         Assert
             .True(
                 stopRun.ExitCode == 0,
-                stopRun.ToString());
+                stopRun
+                    .ToString());
 
         Assert
             .Empty(

@@ -25,7 +25,8 @@ internal static class UsingStatementVisitor
                 BuildHeader(
                     @using),
                 BuildBracedBody(
-                    @using.Statement)
+                    @using
+                        .Statement)
             ]);
 
     private static DocConcat BuildHeader(
@@ -92,10 +93,11 @@ internal static class UsingStatementVisitor
                     {
                         Variables.Count: 1
                     } declaration
-                } when declaration
-                    .Variables[0]
-                    .Initializer is { } initializer =>
-                    (
+                }
+                    when declaration
+                        .Variables[0]
+                        .Initializer is { } initializer
+                    => (
                         $"{keyword} ({declaration.Type.WithoutTrivia().NormalizeSpacing().ToFullString()} {declaration.Variables[0].Identifier.Text} = ",
                         initializer
                             .Value),

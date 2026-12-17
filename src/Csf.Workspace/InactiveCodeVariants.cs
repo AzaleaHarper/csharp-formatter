@@ -103,23 +103,24 @@ internal static class InactiveCodeVariants
                 .GetSubText(
                     code)
                 .Lines
-                .Select(line => line.ToString())
+                .Select(
+                    line => line
+                        .ToString())
                 .Where(
-                    line =>
-                        !line
-                            .TrimStart()
-                            .StartsWith(
-                                '#'));
+                    line => !line
+                        .TrimStart()
+                        .StartsWith(
+                            '#'));
 
         var depth
             = 0;
 
         foreach (var token in SyntaxFactory
-                .ParseTokens(
-                    string
-                        .Join(
-                            "\n",
-                            lines)))
+            .ParseTokens(
+                string
+                    .Join(
+                        "\n",
+                        lines)))
         {
             depth
                 += token
@@ -147,7 +148,10 @@ internal static class InactiveCodeVariants
         if (symbols.Count > CombinedSymbolLimit)
         {
             return symbols
-                .Select(symbol => (IReadOnlyList<string>)[symbol]);
+                .Select(
+                    symbol => (IReadOnlyList<string>)[
+                        symbol
+                    ]);
         }
 
         return Enumerable
@@ -155,13 +159,13 @@ internal static class InactiveCodeVariants
                 1,
                 (1 << symbols.Count) - 1)
             .Select(
-                mask =>
-                    (IReadOnlyList<string>)symbols
-                        .Where(
-                            (_, position) =>
-                                (mask & 1 << position) != 0)
-                        .ToList())
-            .OrderBy(combination => combination.Count);
+                mask => (IReadOnlyList<string>)symbols
+                    .Where(
+                        (_, position) => (mask & 1 << position) != 0)
+                    .ToList())
+            .OrderBy(
+                combination => combination
+                    .Count);
     }
 
     private static HashSet<string> ConditionSymbols(
@@ -180,7 +184,9 @@ internal static class InactiveCodeVariants
             ? root
                 .DescendantTrivia(
                     descendIntoTrivia: true)
-                .Select(trivia => trivia.GetStructure())
+                .Select(
+                    trivia => trivia
+                        .GetStructure())
                 .OfType<ConditionalDirectiveTriviaSyntax>()
             : [];
 
@@ -191,10 +197,9 @@ internal static class InactiveCodeVariants
             .DescendantNodesAndSelf()
             .OfType<IdentifierNameSyntax>()
             .Select(
-                identifier =>
-                    identifier
-                        .Identifier
-                        .ValueText);
+                identifier => identifier
+                    .Identifier
+                    .ValueText);
 
     // Per compilation, its references to compilations of the set, by reference identity.
     private static List<(CompilationReference Reference, int Index)>[] InSetReferences(
@@ -215,21 +220,19 @@ internal static class InactiveCodeVariants
 
         return compilations
             .Select(
-                compilation =>
-                    compilation
-                        .References
-                        .OfType<CompilationReference>()
-                        .Where(
-                            reference =>
-                                indexOf
-                                    .ContainsKey(
-                                        reference.Compilation))
-                        .Select(
-                            reference =>
-                                (
-                                    reference,
-                                    indexOf[reference.Compilation]))
-                        .ToList())
+                compilation => compilation
+                    .References
+                    .OfType<CompilationReference>()
+                    .Where(
+                        reference => indexOf
+                            .ContainsKey(
+                                reference
+                                    .Compilation))
+                    .Select(
+                        reference => (
+                            reference,
+                            indexOf[reference.Compilation]))
+                    .ToList())
             .ToArray();
     }
 
@@ -242,7 +245,8 @@ internal static class InactiveCodeVariants
         var node
             = root
                 .FindToken(
-                    code.Start)
+                    code
+                        .Start)
                 .Parent;
 
         while (node is not null
@@ -263,12 +267,14 @@ internal static class InactiveCodeVariants
         {
             switch (node)
             {
-                case BlockSyntax or ArrowExpressionClauseSyntax when node
-                    .Parent is BaseMethodDeclarationSyntax
-                        or AccessorDeclarationSyntax
-                        or LocalFunctionStatementSyntax
-                        or AnonymousFunctionExpressionSyntax
-                        or BasePropertyDeclarationSyntax:
+                case BlockSyntax
+                    or ArrowExpressionClauseSyntax
+                    when node
+                        .Parent is BaseMethodDeclarationSyntax
+                            or AccessorDeclarationSyntax
+                            or LocalFunctionStatementSyntax
+                            or AnonymousFunctionExpressionSyntax
+                            or BasePropertyDeclarationSyntax:
                 case AnonymousFunctionExpressionSyntax:
                 case GlobalStatementSyntax:
                 {
@@ -291,7 +297,9 @@ internal static class InactiveCodeVariants
             .Range(
                 0,
                 count)
-            .Select(_ => new HashSet<string>(StringComparer.Ordinal))
+            .Select(
+                _ => new HashSet<string>(
+                    StringComparer.Ordinal))
             .ToArray();
 
     // Each file's trees, one per compilation that compiles it, in compilation order. A tree
@@ -308,7 +316,7 @@ internal static class InactiveCodeVariants
             index++)
         {
             foreach (var tree in compilations[index]
-                    .SyntaxTrees)
+                .SyntaxTrees)
             {
                 if (!tree
                     .GetRoot()
@@ -356,7 +364,9 @@ internal static class InactiveCodeVariants
     {
         var cuts
             = second
-                .OrderBy(span => span.Start)
+                .OrderBy(
+                    span => span
+                        .Start)
                 .ToList();
 
         List<TextSpan> remaining
@@ -383,14 +393,16 @@ internal static class InactiveCodeVariants
                             TextSpan
                                 .FromBounds(
                                     start,
-                                    cut.Start));
+                                    cut
+                                        .Start));
                 }
 
                 start
                     = Math
                         .Max(
                             start,
-                            cut.End);
+                            cut
+                                .End);
             }
 
             if (start < span.End)
@@ -400,7 +412,8 @@ internal static class InactiveCodeVariants
                         TextSpan
                             .FromBounds(
                                 start,
-                                span.End));
+                                span
+                                    .End));
             }
         }
 
@@ -448,15 +461,18 @@ internal static class InactiveCodeVariants
 
             _named
                 = NewSets(
-                    compilations.Count);
+                    compilations
+                        .Count);
 
             _declarationNamed
                 = NewSets(
-                    compilations.Count);
+                    compilations
+                        .Count);
 
             _framework
                 = NewSets(
-                    compilations.Count);
+                    compilations
+                        .Count);
 
             _inSetReferences
                 = InSetReferences(
@@ -465,7 +481,8 @@ internal static class InactiveCodeVariants
 
         public InactiveCode Build()
         {
-            foreach (var parses in ParsesByFile(_compilations))
+            foreach (var parses in ParsesByFile(
+                _compilations))
             {
                 ReadFile(
                     parses);
@@ -512,17 +529,22 @@ internal static class InactiveCodeVariants
                         .ToList();
 
                 if (symbols.Count > CombinedSymbolLimit
-                    && FirstDirectiveNaming(index, symbols) is { } directive)
+                    && FirstDirectiveNaming(
+                        index,
+                        symbols) is { } directive)
                 {
                     uncombined
                         .Add(
                             new UncombinedSymbols(
-                                directive.SyntaxTree,
-                                directive.SpanStart,
+                                directive
+                                    .SyntaxTree,
+                                directive
+                                    .SpanStart,
                                 symbols));
                 }
 
-                foreach (var switched in Combinations(symbols))
+                foreach (var switched in Combinations(
+                    symbols))
                 {
                     VariantFor(
                         index,
@@ -533,17 +555,17 @@ internal static class InactiveCodeVariants
             var variants
                 = _variants
                     .OrderBy(
-                        entry =>
-                            entry
-                                .Key
-                                .Index)
+                        entry => entry
+                            .Key
+                            .Index)
                     .ThenBy(
-                        entry =>
-                            entry
-                                .Key
-                                .Switched,
+                        entry => entry
+                            .Key
+                            .Switched,
                         StringComparer.Ordinal)
-                    .Select(entry => entry.Value)
+                    .Select(
+                        entry => entry
+                            .Value)
                     .OfType<InactiveCodeVariant>()
                     .ToList();
 
@@ -562,10 +584,10 @@ internal static class InactiveCodeVariants
             var compiled
                 = parses
                     .Where(
-                        parse =>
-                            !SyntaxTreeErrors
-                                .HasError(
-                                    parse.Tree))
+                        parse => !SyntaxTreeErrors
+                            .HasError(
+                                parse
+                                    .Tree))
                     .ToList();
 
             var inactive
@@ -573,7 +595,9 @@ internal static class InactiveCodeVariants
                     .InactiveEverywhere(
                         [
                             ..compiled
-                                .Select(parse => parse.Tree)
+                                .Select(
+                                    parse => parse
+                                        .Tree)
                         ]);
 
             if (inactive.Count > 0)
@@ -583,7 +607,9 @@ internal static class InactiveCodeVariants
                         (
                             [
                                 ..compiled
-                                    .Select(parse => parse.Tree)
+                                    .Select(
+                                        parse => parse
+                                            .Tree)
                             ],
                             inactive));
 
@@ -621,20 +647,29 @@ internal static class InactiveCodeVariants
                 // A branch whose braces do not pair up can move other code out of a body.
                 var bodiesHold
                     = regions
-                        .All(region => BracesPairUp(tree, region.Code));
+                        .All(
+                            region => BracesPairUp(
+                                tree,
+                                region
+                                    .Code));
 
                 foreach (var region in regions)
                 {
                     _named[index]
                         .UnionWith(
-                            region.Symbols);
+                            region
+                                .Symbols);
 
                     if (!bodiesHold
-                        || !IsInsideABody(root, region.Code))
+                        || !IsInsideABody(
+                            root,
+                            region
+                                .Code))
                     {
                         _declarationNamed[index]
                             .UnionWith(
-                                region.Symbols);
+                                region
+                                    .Symbols);
                     }
                 }
             }
@@ -648,18 +683,18 @@ internal static class InactiveCodeVariants
             var symbolSets
                 = parses
                     .Select(
-                        parse =>
-                            ((CSharpParseOptions)parse
-                                .Tree
-                                .Options)
-                                .PreprocessorSymbolNames
-                                .ToHashSet(
-                                    StringComparer.Ordinal))
+                        parse => ((CSharpParseOptions)parse
+                            .Tree
+                            .Options)
+                            .PreprocessorSymbolNames
+                            .ToHashSet(
+                                StringComparer.Ordinal))
                     .ToList();
 
             var apart
                 = symbolSets
-                    .SelectMany(symbols => symbols)
+                    .SelectMany(
+                        symbols => symbols)
                     .ToHashSet(
                         StringComparer.Ordinal);
 
@@ -669,9 +704,11 @@ internal static class InactiveCodeVariants
                     .ExceptWith(
                         symbols
                             .Where(
-                                symbol =>
-                                    symbolSets
-                                        .All(other => other.Contains(symbol))));
+                                symbol => symbolSets
+                                    .All(
+                                        other => other
+                                            .Contains(
+                                                symbol))));
             }
 
             return apart;
@@ -729,7 +766,9 @@ internal static class InactiveCodeVariants
                         index
                     ]);
 
-            while (pending.TryDequeue(out var next))
+            while (pending
+                .TryDequeue(
+                    out var next))
             {
                 if (!seen
                     .Add(
@@ -739,16 +778,17 @@ internal static class InactiveCodeVariants
                 }
 
                 foreach (var tree in _compilations[next]
-                        .SyntaxTrees)
+                    .SyntaxTrees)
                 {
                     if (ConditionalDirectives(
-                            tree.GetRoot())
+                            tree
+                                .GetRoot())
                             .FirstOrDefault(
-                                directive =>
-                                    ConditionSymbolsOf(
-                                        directive)
-                                        .Any(
-                                            symbols.Contains)) is { } directive)
+                                directive => ConditionSymbolsOf(
+                                    directive)
+                                    .Any(
+                                        symbols
+                                            .Contains)) is { } directive)
                     {
                         return directive;
                     }
@@ -777,7 +817,10 @@ internal static class InactiveCodeVariants
                             ",",
                             switched));
 
-            if (_variants.TryGetValue(key, out var built))
+            if (_variants
+                .TryGetValue(
+                    key,
+                    out var built))
             {
                 return built;
             }
@@ -795,7 +838,7 @@ internal static class InactiveCodeVariants
                 = new();
 
             foreach (var tree in compilation
-                    .SyntaxTrees)
+                .SyntaxTrees)
             {
                 if (Reparsed(
                         switched,
@@ -814,9 +857,9 @@ internal static class InactiveCodeVariants
                     = variantTree;
 
                 if (_inactiveByTree
-                        .TryGetValue(
-                            tree,
-                            out var inactive)
+                    .TryGetValue(
+                        tree,
+                        out var inactive)
                     && Subtract(
                         inactive,
                         UncompiledCode
@@ -839,7 +882,8 @@ internal static class InactiveCodeVariants
                 var referencedSwitched
                     = switched
                         .Where(
-                            _declarationNamed[referenced].Contains)
+                            _declarationNamed[referenced]
+                                .Contains)
                         .ToList();
 
                 if (referencedSwitched.Count == 0
@@ -896,7 +940,7 @@ internal static class InactiveCodeVariants
                     .GetRoot();
 
             if (!root
-                    .ContainsDirectives
+                .ContainsDirectives
                 || !ConditionSymbols(
                     root)
                     .Overlaps(
@@ -911,7 +955,8 @@ internal static class InactiveCodeVariants
 
             HashSet<string> symbols
                 = new(
-                    parseOptions.PreprocessorSymbolNames,
+                    parseOptions
+                        .PreprocessorSymbolNames,
                     StringComparer.Ordinal);
 
             symbols
@@ -921,13 +966,15 @@ internal static class InactiveCodeVariants
             var variantTree
                 = CSharpSyntaxTree
                     .ParseText(
-                        tree.GetText(),
+                        tree
+                            .GetText(),
                         parseOptions
                             .WithPreprocessorSymbols(
                                 symbols
                                     .Order(
                                         StringComparer.Ordinal)),
-                        tree.FilePath);
+                        tree
+                            .FilePath);
 
             return SyntaxTreeErrors
                 .HasError(
@@ -948,24 +995,25 @@ internal static class InactiveCodeVariants
                 var reached
                     = variants
                         .SelectMany(
-                            variant =>
-                                trees
-                                    .SelectMany(
-                                        tree =>
+                            variant => trees
+                                .SelectMany(
+                                    tree => variant
+                                        .OnlyHere
+                                        .GetValueOrDefault(
                                             variant
-                                                .OnlyHere
-                                                .GetValueOrDefault(
-                                                    variant
-                                                        .VariantTreeOf(
-                                                            tree))
-                                            ?? []));
+                                                .VariantTreeOf(
+                                                    tree))
+                                        ?? []));
 
                 unreached
                     .AddRange(
                         Subtract(
                             inactive,
                             reached)
-                            .Select(span => new UnreachedCode(trees[0], span)));
+                            .Select(
+                                span => new UnreachedCode(
+                                    trees[0],
+                                    span)));
             }
 
             return unreached;

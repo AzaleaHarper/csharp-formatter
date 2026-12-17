@@ -26,7 +26,10 @@ internal static class InitializerProof
 
         return initializers.Count > 0
             && initializers
-                .All(initializer => IsProvableSyntax(initializer.Value));
+                .All(
+                    initializer => IsProvableSyntax(
+                        initializer
+                            .Value));
     }
 
     private static bool IsProvableSyntax(
@@ -36,45 +39,40 @@ internal static class InitializerProof
                 node => node is not AnonymousFunctionExpressionSyntax)
             .OfType<ExpressionSyntax>()
             .All(
-                node =>
-                    node switch
-                    {
-                        TypeSyntax
-                            or LiteralExpressionSyntax
-                            or DefaultExpressionSyntax
-                            or TypeOfExpressionSyntax
-                            or SizeOfExpressionSyntax
-                            or AnonymousFunctionExpressionSyntax
-                            or ParenthesizedExpressionSyntax
-                            or CheckedExpressionSyntax
-                            or BinaryExpressionSyntax
-                            or ConditionalExpressionSyntax
-                            or CastExpressionSyntax
-                            or ArrayCreationExpressionSyntax
-                            or ImplicitArrayCreationExpressionSyntax
-                            or OmittedArraySizeExpressionSyntax => true,
-                        MemberAccessExpressionSyntax access =>
-                            access
-                                .IsKind(
-                                    SyntaxKind.SimpleMemberAccessExpression),
-                        InitializerExpressionSyntax initializer =>
-                            initializer
-                                .IsKind(
-                                    SyntaxKind.ArrayInitializerExpression),
-                        PostfixUnaryExpressionSyntax postfix =>
-                            postfix
-                                .IsKind(
-                                    SyntaxKind.SuppressNullableWarningExpression),
-                        PrefixUnaryExpressionSyntax prefix =>
-                            ExpressionShapes
-                                .IsPureUnaryOperator(
-                                    prefix.Kind()),
-                        InvocationExpressionSyntax invocation =>
-                            ExpressionShapes
-                                .IsNameOf(
-                                    invocation),
-                        _ => false,
-                    });
+                node => node switch
+                {
+                    TypeSyntax
+                        or LiteralExpressionSyntax
+                        or DefaultExpressionSyntax
+                        or TypeOfExpressionSyntax
+                        or SizeOfExpressionSyntax
+                        or AnonymousFunctionExpressionSyntax
+                        or ParenthesizedExpressionSyntax
+                        or CheckedExpressionSyntax
+                        or BinaryExpressionSyntax
+                        or ConditionalExpressionSyntax
+                        or CastExpressionSyntax
+                        or ArrayCreationExpressionSyntax
+                        or ImplicitArrayCreationExpressionSyntax
+                        or OmittedArraySizeExpressionSyntax => true,
+                    MemberAccessExpressionSyntax access => access
+                        .IsKind(
+                            SyntaxKind.SimpleMemberAccessExpression),
+                    InitializerExpressionSyntax initializer => initializer
+                        .IsKind(
+                            SyntaxKind.ArrayInitializerExpression),
+                    PostfixUnaryExpressionSyntax postfix => postfix
+                        .IsKind(
+                            SyntaxKind.SuppressNullableWarningExpression),
+                    PrefixUnaryExpressionSyntax prefix => ExpressionShapes
+                        .IsPureUnaryOperator(
+                            prefix
+                                .Kind()),
+                    InvocationExpressionSyntax invocation => ExpressionShapes
+                        .IsNameOf(
+                            invocation),
+                    _ => false,
+                });
 
     // A value or a type the compilation cannot resolve proves nothing: unresolved counts as code.
     internal static bool RunsNoCode(
@@ -90,14 +88,13 @@ internal static class InitializerProof
         return initializers.Count > 0
             && initializers
                 .All(
-                    initializer =>
-                        semanticModel
-                            .GetOperation(
-                                initializer,
-                                cancellationToken) is ISymbolInitializerOperation
-                        {
-                            Value: { } value
-                        }
+                    initializer => semanticModel
+                        .GetOperation(
+                            initializer,
+                            cancellationToken) is ISymbolInitializerOperation
+                    {
+                        Value: { } value
+                    }
                         && RunsNoCode(
                             value));
     }
@@ -106,12 +103,13 @@ internal static class InitializerProof
         MemberDeclarationSyntax member)
         => member switch
         {
-            BaseFieldDeclarationSyntax field =>
-                field
-                    .Declaration
-                    .Variables
-                    .Select(variable => variable.Initializer)
-                    .OfType<EqualsValueClauseSyntax>(),
+            BaseFieldDeclarationSyntax field => field
+                .Declaration
+                .Variables
+                .Select(
+                    variable => variable
+                        .Initializer)
+                .OfType<EqualsValueClauseSyntax>(),
             PropertyDeclarationSyntax
             {
                 Initializer: { } initializer
@@ -135,14 +133,20 @@ internal static class InitializerProof
 
         // A user-defined conversion is a call, whatever it converts.
         if (operation is IConversionOperation conversion
-            && (conversion.Conversion.IsUserDefined || conversion.OperatorMethod is not null))
+            && (conversion
+                .Conversion
+                .IsUserDefined
+                || conversion
+                    .OperatorMethod is not null))
         {
             return false;
         }
 
         // A constant is computed by the compiler: a literal, `null`, `nameof`, an enum
         // member, a `const` field of any type, or operators over those.
-        if (operation.ConstantValue.HasValue)
+        if (operation
+            .ConstantValue
+            .HasValue)
         {
             return true;
         }
@@ -159,40 +163,45 @@ internal static class InitializerProof
                 Target: IAnonymousFunctionOperation
             } => true,
             IConversionOperation languageConversion => RunsNoCode(
-                languageConversion.Operand),
-            IUnaryOperation unary =>
-                unary
-                    .OperatorMethod is null
+                languageConversion
+                    .Operand),
+            IUnaryOperation unary => unary
+                .OperatorMethod is null
                 && RunsNoCode(
-                    unary.Operand),
-            IBinaryOperation binary =>
-                binary
-                    .OperatorMethod is null
+                    unary
+                        .Operand),
+            IBinaryOperation binary => binary
+                .OperatorMethod is null
                 && RunsNoCode(
-                    binary.LeftOperand)
+                    binary
+                        .LeftOperand)
                 && RunsNoCode(
-                    binary.RightOperand),
+                    binary
+                        .RightOperand),
             IConditionalOperation
             {
                 WhenFalse: { } whenFalse
-            } conditional =>
-                RunsNoCode(
-                    conditional.Condition)
+            } conditional => RunsNoCode(
+                conditional
+                    .Condition)
                 && RunsNoCode(
-                    conditional.WhenTrue)
+                    conditional
+                        .WhenTrue)
                 && RunsNoCode(
                     whenFalse),
-            IArrayCreationOperation array =>
-                array
-                    .DimensionSizes
-                    .All(
-                        RunsNoCode)
-                && (array.Initializer is null || RunsNoCode(array.Initializer)),
-            IArrayInitializerOperation arrayInitializer =>
-                arrayInitializer
-                    .ElementValues
-                    .All(
-                        RunsNoCode),
+            IArrayCreationOperation array => array
+                .DimensionSizes
+                .All(
+                    RunsNoCode)
+                && (array
+                    .Initializer is null
+                    || RunsNoCode(
+                        array
+                            .Initializer)),
+            IArrayInitializerOperation arrayInitializer => arrayInitializer
+                .ElementValues
+                .All(
+                    RunsNoCode),
             // A static field of a built-in type (`string.Empty`): reading another type's
             // static field can run that type's static constructor, which for a built-in
             // type is the runtime's own.

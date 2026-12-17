@@ -64,15 +64,18 @@ public sealed class GeneratedPartialSafetyTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 source: "namespace N; public partial class C { public int Read() => _seed; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
 
             var loadResult
@@ -84,7 +87,8 @@ public sealed class GeneratedPartialSafetyTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var cSharpCompilation
                 = loadResult
@@ -98,12 +102,11 @@ public sealed class GeneratedPartialSafetyTests
                 = cSharpCompilation
                     .SyntaxTrees
                     .Single(
-                        tree =>
-                            tree
-                                .FilePath
-                                .Contains(
-                                    $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                                    StringComparison.Ordinal));
+                        tree => tree
+                            .FilePath
+                            .Contains(
+                                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                                StringComparison.Ordinal));
 
             var semanticModel
                 = cSharpCompilation
@@ -115,7 +118,8 @@ public sealed class GeneratedPartialSafetyTests
             // available to a removal rule.
             Assert
                 .DoesNotContain(
-                    semanticModel.GetDiagnostics(),
+                    semanticModel
+                        .GetDiagnostics(),
                     diagnostic => diagnostic.Id == "CS0103");
 
             // Resolve the `_seed` reference in the generated tree to a symbol and assert it is
@@ -126,8 +130,10 @@ public sealed class GeneratedPartialSafetyTests
                     .DescendantNodes()
                     .OfType<IdentifierNameSyntax>()
                     .Single(
-                        identifierName =>
-                            identifierName.Identifier.ValueText == "_seed");
+                        identifierName => identifierName
+                            .Identifier
+                            .ValueText
+                            == "_seed");
 
             var iSymbol
                 = semanticModel
@@ -142,12 +148,14 @@ public sealed class GeneratedPartialSafetyTests
             Assert
                 .Equal(
                     "N.C._seed",
-                    iSymbol.ToDisplayString());
+                    iSymbol
+                        .ToDisplayString());
 
             Assert
                 .Equal(
                     Accessibility.Private,
-                    iSymbol.DeclaredAccessibility);
+                    iSymbol
+                        .DeclaredAccessibility);
         }
         finally
         {
@@ -178,13 +186,15 @@ public sealed class GeneratedPartialSafetyTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             const string generatedSource
                 = "namespace N; public partial class C { public int R() => _x; }";
 
             WriteGeneratedSourceFile(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 source: generatedSource);
 
             const string handWrittenSource
@@ -192,7 +202,8 @@ public sealed class GeneratedPartialSafetyTests
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     source: handWrittenSource);
 
             var formattedText
@@ -278,7 +289,9 @@ public sealed class GeneratedPartialSafetyTests
             .GetDiagnostics()
             .Where(
                 diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(diagnostic => diagnostic.Id)
+            .Select(
+                diagnostic => diagnostic
+                    .Id)
             .ToHashSet();
 
     // The headline case: a hand-written `partial class C` whose private field `_seed` is used
@@ -300,16 +313,19 @@ public sealed class GeneratedPartialSafetyTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             // The generated partial references the hand-written part's PRIVATE field.
             WriteGeneratedSourceFile(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 source: "namespace N; public partial class C { public int Read() => _seed; }");
 
             var handWrittenPath
                 = WriteHandWritten(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
 
             var formattedText
@@ -378,7 +394,8 @@ public sealed class GeneratedPartialSafetyTests
         var assetsPath
             = Path
                 .Combine(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     "project.assets.json");
 
         File
@@ -465,7 +482,8 @@ public sealed class GeneratedPartialSafetyTests
 
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: prePassResult.WorkspaceModel);
+                workspace: prePassResult
+                    .WorkspaceModel);
 
         var formatResult
             = await new FormatRunner()
@@ -477,7 +495,8 @@ public sealed class GeneratedPartialSafetyTests
 
         Assert
             .NotNull(
-                formatResult.FormattedText);
+                formatResult
+                    .FormattedText);
 
         return formatResult
             .FormattedText;

@@ -33,16 +33,19 @@ internal static class DelegateVisitor
                         @delegate),
                 AttributeVisitor
                     .Build(
-                        @delegate.AttributeLists),
+                        @delegate
+                            .AttributeLists),
                 new DocText(
                     HeaderText(
                         @delegate)),
                 ParameterListVisitor
                     .Build(
-                        @delegate.ParameterList),
+                        @delegate
+                            .ParameterList),
                 ConstraintClauseVisitor
                     .Build(
-                        @delegate.ConstraintClauses),
+                        @delegate
+                            .ConstraintClauses),
                 new DocText(
                     ";"),
                 CommentVisitor
@@ -61,13 +64,16 @@ internal static class DelegateVisitor
                         " ",
                         @delegate
                             .Modifiers
-                            .Select(m => m.ValueText))
+                            .Select(
+                                m => m
+                                    .ValueText))
                     + """ """;
 
         var returnType
             = TypeReferenceVisitor
                 .Render(
-                    @delegate.ReturnType);
+                    @delegate
+                        .ReturnType);
 
         var identifier
             = @delegate
@@ -77,7 +83,8 @@ internal static class DelegateVisitor
         var typeParameters
             = TypeParameterVisitor
                 .Render(
-                    @delegate.TypeParameterList);
+                    @delegate
+                        .TypeParameterList);
 
         return $"{modifiers}delegate {returnType} {identifier}{typeParameters}";
     }

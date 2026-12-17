@@ -24,7 +24,8 @@ public sealed class ParameterReorderApplyTests
                     .WithArguments(
                         ParameterReorder
                             .Apply(
-                                list.Arguments,
+                                list
+                                    .Arguments,
                                 Reversal(
                                     list
                                         .Arguments
@@ -90,7 +91,8 @@ public sealed class ParameterReorderApplyTests
                     .WithParameters(
                         ParameterReorder
                             .Apply(
-                                list.Parameters,
+                                list
+                                    .Parameters,
                                 Reversal(
                                     list
                                         .Parameters
@@ -100,5 +102,14 @@ public sealed class ParameterReorderApplyTests
 
     private static int[] Reversal(
         int count)
-        => [..Enumerable.Range(0, count).Select(index => count - 1 - index)];
+        => [
+            ..Enumerable
+                .Range(
+                    0,
+                    count)
+                .Select(
+                    index => count
+                        - 1
+                        - index)
+        ];
 }

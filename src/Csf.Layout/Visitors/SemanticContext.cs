@@ -154,7 +154,8 @@ internal static class SemanticContext
         }
 
         public void Dispose()
-            => InFlatInterpolationHoleSlot.Value = _isPrevious;
+            => InFlatInterpolationHoleSlot
+                .Value = _isPrevious;
     }
 
     internal readonly struct Scope

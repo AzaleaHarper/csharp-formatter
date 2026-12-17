@@ -17,7 +17,8 @@ internal static class SwitchExpressionVisitor
             [
                 ExpressionVisitor
                     .Build(
-                        @switch.GoverningExpression),
+                        @switch
+                            .GoverningExpression),
                 new DocText(
                     " switch"),
                 BuildArmsBlock(
@@ -46,7 +47,8 @@ internal static class SwitchExpressionVisitor
                     "{"),
                 CommentVisitor
                     .SameLineTrailingComments(
-                        @switch.OpenBraceToken),
+                        @switch
+                            .OpenBraceToken),
                 DocLine.Hard,
                 new DocText(
                     "}"),
@@ -61,13 +63,15 @@ internal static class SwitchExpressionVisitor
                     "{"),
                 CommentVisitor
                     .SameLineTrailingComments(
-                        @switch.OpenBraceToken),
+                        @switch
+                            .OpenBraceToken),
                 new DocIndent(
                     1,
                     new DocConcat(
                         [
                             BuildArmList(
-                                @switch.Arms),
+                                @switch
+                                    .Arms),
                             BuildCloseBraceComment(
                                 @switch)
                         ])),
@@ -138,7 +142,8 @@ internal static class SwitchExpressionVisitor
         var patternDoc
             = PatternVisitor
                 .Build(
-                    arm.Pattern);
+                    arm
+                        .Pattern);
 
         var tail
             = BuildWhenClauseAndResult(
@@ -179,7 +184,8 @@ internal static class SwitchExpressionVisitor
             [
                 CommentVisitor
                     .BuildLeading(
-                        arm.Pattern),
+                        arm
+                            .Pattern),
                 patternDoc,
                 placedTail,
             ]);
@@ -190,14 +196,17 @@ internal static class SwitchExpressionVisitor
     private static Doc BuildWhenClauseAndResult(
         SwitchExpressionArmSyntax arm)
     {
-        if (arm.WhenClause is not { } whenClause)
+        if (arm
+                .WhenClause is not { } whenClause)
         {
             return BuildArmResult(
                 arm,
                 " =>");
         }
 
-        if (WhenClauseDoc.StaysOnThePatternLine(whenClause))
+        if (WhenClauseDoc
+            .StaysOnThePatternLine(
+                whenClause))
         {
             return new DocConcat(
                 [
@@ -238,7 +247,8 @@ internal static class SwitchExpressionVisitor
                 .Build(
                     expression);
 
-        if (!HasCommentAroundArrow(arm))
+        if (!HasCommentAroundArrow(
+            arm))
         {
             return new DocConcat(
                 [
@@ -254,17 +264,20 @@ internal static class SwitchExpressionVisitor
                     arrow),
                 CommentVisitor
                     .BuildTrailing(
-                        arm.EqualsGreaterThanToken),
+                        arm
+                            .EqualsGreaterThanToken),
                 new DocIndent(
                     1,
                     new DocConcat(
                         [
                             CommentVisitor
                                 .BuildLeadingAsPreceding(
-                                    arm.EqualsGreaterThanToken),
+                                    arm
+                                        .EqualsGreaterThanToken),
                             CommentVisitor
                                 .BuildLeadingAsPreceding(
-                                    expression.GetFirstToken()),
+                                    expression
+                                        .GetFirstToken()),
                             DocLine.Hard,
                             resultDoc,
                         ])),
@@ -275,13 +288,16 @@ internal static class SwitchExpressionVisitor
         SwitchExpressionArmSyntax arm)
         => CommentVisitor
             .HasLeadingCommentOrDirective(
-                arm.EqualsGreaterThanToken)
+                arm
+                    .EqualsGreaterThanToken)
             || CommentVisitor
                 .HasTrailingComment(
-                    arm.EqualsGreaterThanToken)
+                    arm
+                        .EqualsGreaterThanToken)
             || CommentVisitor
                 .HasLeadingCommentOrDirective(
-                    arm.Expression);
+                    arm
+                        .Expression);
 
     private static Doc BuildArmTrailingComment(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,
@@ -317,5 +333,6 @@ internal static class SwitchExpressionVisitor
         // trivia.
         => CommentVisitor
             .BuildLeadingAsPreceding(
-                @switch.CloseBraceToken);
+                @switch
+                    .CloseBraceToken);
 }

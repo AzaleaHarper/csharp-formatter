@@ -76,16 +76,19 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .ArgumentList
                     .WithArguments(
                         Reordered(
-                            node.ArgumentList!.Arguments,
+                            node
+                                .ArgumentList!
+                                .Arguments,
                             attributeSyntax
                                 .ArgumentList
                                 .Arguments,
                             plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteAttributeArguments(
-                                    arguments,
-                                    constructor!,
-                                    permutation))));
+                            (
+                                arguments,
+                                permutation) => RewriteAttributeArguments(
+                                arguments,
+                                constructor!,
+                                permutation))));
     }
 
     // Property-initialiser arguments (`Name = value`) keep their place after the
@@ -99,7 +102,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             = 0;
 
         while (constructorCount < arguments.Count
-            && arguments[constructorCount].NameEquals is null)
+            && arguments[constructorCount]
+                .NameEquals is null)
         {
             constructorCount++;
         }
@@ -159,10 +163,14 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         var anyNamed
             = reorderable
-                .Exists(entry => entry.Argument.NameColon is not null);
+                .Exists(
+                    entry => entry
+                        .Argument
+                        .NameColon is not null);
 
         if (!anyNamed
-            && IsContiguousPermutation(reorderable))
+            && IsContiguousPermutation(
+                reorderable))
         {
             var attributePermutation
                 = new int[arguments.Count];
@@ -187,15 +195,16 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         reorderable
             .Sort(
-                (left, right) =>
-                    left
-                        .NewIndex
-                        .CompareTo(
-                            right.NewIndex));
+                (left, right) => left
+                    .NewIndex
+                    .CompareTo(
+                        right
+                            .NewIndex));
 
         List<AttributeArgumentSyntax> rebuilt
             = new(
-                arguments.Count);
+                arguments
+                    .Count);
 
         foreach ((AttributeArgumentSyntax argument, int parameterIndex, int _) in reorderable)
         {
@@ -203,7 +212,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .Add(
                     WithAttributeNameColon(
                         argument,
-                        constructor.Parameters[parameterIndex].Name));
+                        constructor
+                            .Parameters[parameterIndex]
+                            .Name));
         }
 
         for (
@@ -326,8 +337,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         return constructorInitializerSyntax
             .WithArgumentList(
                 WithReorderedArguments(
-                    node.ArgumentList,
-                    constructorInitializerSyntax.ArgumentList,
+                    node
+                        .ArgumentList,
+                    constructorInitializerSyntax
+                        .ArgumentList,
                     plannedReorder,
                     constructor!));
     }
@@ -350,8 +363,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         return elementAccessExpressionSyntax
             .WithArgumentList(
                 WithReorderedArguments(
-                    node.ArgumentList,
-                    elementAccessExpressionSyntax.ArgumentList,
+                    node
+                        .ArgumentList,
+                    elementAccessExpressionSyntax
+                        .ArgumentList,
                     plannedReorder,
                     accessor!));
     }
@@ -375,8 +390,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         return elementBindingExpressionSyntax
             .WithArgumentList(
                 WithReorderedArguments(
-                    node.ArgumentList,
-                    elementBindingExpressionSyntax.ArgumentList,
+                    node
+                        .ArgumentList,
+                    elementBindingExpressionSyntax
+                        .ArgumentList,
                     plannedReorder,
                     accessor!));
     }
@@ -400,8 +417,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         return implicitElementAccessSyntax
             .WithArgumentList(
                 WithReorderedArguments(
-                    node.ArgumentList,
-                    implicitElementAccessSyntax.ArgumentList,
+                    node
+                        .ArgumentList,
+                    implicitElementAccessSyntax
+                        .ArgumentList,
                     plannedReorder,
                     accessor!));
     }
@@ -425,7 +444,8 @@ internal sealed class CallSiteAndDeclarationRewriter
         var plannedReorder
             = _plan
                 .ReorderFor(
-                    indexer.OriginalDefinition);
+                    indexer
+                        .OriginalDefinition);
 
         if (plannedReorder is null)
         {
@@ -461,8 +481,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         return implicitObjectCreationExpressionSyntax
             .WithArgumentList(
                 WithReorderedArguments(
-                    node.ArgumentList,
-                    implicitObjectCreationExpressionSyntax.ArgumentList,
+                    node
+                        .ArgumentList,
+                    implicitObjectCreationExpressionSyntax
+                        .ArgumentList,
                     plannedReorder,
                     constructor!));
     }
@@ -525,7 +547,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .Parameters
                     .WithParameters(
                         Reordered(
-                            node.Parameters!.Parameters,
+                            node
+                                .Parameters!
+                                .Parameters,
                             indexerMemberCrefSyntax
                                 .Parameters
                                 .Parameters,
@@ -575,8 +599,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         return invocationExpressionSyntax
             .WithArgumentList(
                 WithReorderedArguments(
-                    node.ArgumentList,
-                    invocationExpressionSyntax.ArgumentList,
+                    node
+                        .ArgumentList,
+                    invocationExpressionSyntax
+                        .ArgumentList,
                     plannedReorder,
                     declared,
                     indexShift));
@@ -609,14 +635,13 @@ internal sealed class CallSiteAndDeclarationRewriter
                                 .ArgumentList
                                 .Arguments,
                             plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments,
-                                    implementation,
-                                    0,
-                                    ExtensionImplementation
-                                        .ReceiverFirst(
-                                            permutation)))));
+                            (arguments, permutation) => RewriteArguments(
+                                arguments,
+                                implementation,
+                                0,
+                                ExtensionImplementation
+                                    .ReceiverFirst(
+                                        permutation)))));
     }
 
     private PlannedReorder? ReorderForMethod(
@@ -716,7 +741,8 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return _plan
             .ReorderFor(
-                iSymbol.OriginalDefinition);
+                iSymbol
+                    .OriginalDefinition);
     }
 
     public override SyntaxNode? VisitNameMemberCref(
@@ -745,7 +771,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .Parameters
                     .WithParameters(
                         Reordered(
-                            node.Parameters!.Parameters,
+                            node
+                                .Parameters!
+                                .Parameters,
                             nameMemberCrefSyntax
                                 .Parameters
                                 .Parameters,
@@ -780,7 +808,8 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return _plan
             .ReorderFor(
-                iSymbol.OriginalDefinition);
+                iSymbol
+                    .OriginalDefinition);
     }
 
     // Not ParameterReorder.Apply, which moves each element with its trivia: inside a cref
@@ -810,15 +839,18 @@ internal sealed class CallSiteAndDeclarationRewriter
             slotted[slot]
                 = parameters[oldIndex]
                     .WithLeadingTrivia(
-                        parameters[slot].GetLeadingTrivia())
+                        parameters[slot]
+                            .GetLeadingTrivia())
                     .WithTrailingTrivia(
-                        parameters[slot].GetTrailingTrivia());
+                        parameters[slot]
+                            .GetTrailingTrivia());
         }
 
         return SyntaxFactory
             .SeparatedList(
                 slotted,
-                parameters.GetSeparators());
+                parameters
+                    .GetSeparators());
     }
 
     public override SyntaxNode? VisitObjectCreationExpression(
@@ -847,7 +879,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 WithReorderedArguments(
                     node
                         .ArgumentList!,
-                    objectCreationExpressionSyntax.ArgumentList,
+                    objectCreationExpressionSyntax
+                        .ArgumentList,
                     plannedReorder,
                     constructor!));
     }
@@ -872,8 +905,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         return primaryConstructorBaseTypeSyntax
             .WithArgumentList(
                 WithReorderedArguments(
-                    node.ArgumentList,
-                    primaryConstructorBaseTypeSyntax.ArgumentList,
+                    node
+                        .ArgumentList,
+                    primaryConstructorBaseTypeSyntax
+                        .ArgumentList,
                     plannedReorder,
                     constructor!));
     }
@@ -896,8 +931,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         return withElementSyntax
             .WithArgumentList(
                 WithReorderedArguments(
-                    node.ArgumentList,
-                    withElementSyntax.ArgumentList,
+                    node
+                        .ArgumentList,
+                    withElementSyntax
+                        .ArgumentList,
                     plannedReorder,
                     constructor!));
     }
@@ -916,7 +953,8 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return _plan
             .ReorderFor(
-                constructor.OriginalDefinition);
+                constructor
+                    .OriginalDefinition);
     }
 
     private T WithReorderedArguments<T>(
@@ -929,15 +967,16 @@ internal sealed class CallSiteAndDeclarationRewriter
         => (T)visited
             .WithArguments(
                 Reordered(
-                    written.Arguments,
-                    visited.Arguments,
+                    written
+                        .Arguments,
+                    visited
+                        .Arguments,
                     plannedReorder,
-                    (arguments, permutation) =>
-                        RewriteArguments(
-                            arguments,
-                            callee,
-                            indexShift,
-                            permutation)));
+                    (arguments, permutation) => RewriteArguments(
+                        arguments,
+                        callee,
+                        indexShift,
+                        permutation)));
 
     // Reorders a list as visited, the calls inside it already rewritten, and records the edit:
     // the list as written reordered alone, which another parse of the file must agree with, so
@@ -953,7 +992,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             = reorder(
                 Anchored(
                     written),
-                plannedReorder.Permutation);
+                plannedReorder
+                    .Permutation);
 
         var text
             = writtenReordered
@@ -962,14 +1002,17 @@ internal sealed class CallSiteAndDeclarationRewriter
         if (!string
             .Equals(
                 text,
-                written.ToFullString(),
+                written
+                    .ToFullString(),
                 StringComparison.Ordinal))
         {
             Edits
                 .Add(
                     new ReorderEdit(
-                        written.FullSpan,
-                        plannedReorder.FamilyKey,
+                        written
+                            .FullSpan,
+                        plannedReorder
+                            .FamilyKey,
                         text,
                         MovedElements(
                             written,
@@ -978,7 +1021,8 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return reorder(
             visited,
-            plannedReorder.Permutation);
+            plannedReorder
+                .Permutation);
     }
 
     // The list with the first token of each element marked by its index, to be found after the
@@ -990,31 +1034,35 @@ internal sealed class CallSiteAndDeclarationRewriter
             .SeparatedList(
                 written
                     .Select(
-                        (element, index) =>
-                            element
-                                .ReplaceToken(
-                                    element.GetFirstToken(),
-                                    element
-                                        .GetFirstToken()
-                                        .WithAdditionalAnnotations(
-                                            new SyntaxAnnotation(
-                                                ElementAnchor,
-                                                index
-                                                    .ToString(
-                                                        CultureInfo.InvariantCulture))))),
-                written.GetSeparators());
+                        (element, index) => element
+                            .ReplaceToken(
+                                element
+                                    .GetFirstToken(),
+                                element
+                                    .GetFirstToken()
+                                    .WithAdditionalAnnotations(
+                                        new SyntaxAnnotation(
+                                            ElementAnchor,
+                                            index
+                                                .ToString(
+                                                    CultureInfo.InvariantCulture))))),
+                written
+                    .GetSeparators());
 
     private static List<MovedElement> MovedElements<T>(
         SeparatedSyntaxList<T> written,
         SeparatedSyntaxList<T> writtenReordered)
         where T : SyntaxNode
         => writtenReordered
-            .SelectMany(element => element.GetAnnotatedTokens(ElementAnchor))
+            .SelectMany(
+                element => element
+                    .GetAnnotatedTokens(
+                        ElementAnchor))
             .Select(
-                anchor =>
-                    new MovedElement(
-                        written[int.Parse(anchor.GetAnnotations(ElementAnchor).Single().Data!, CultureInfo.InvariantCulture)].Span,
-                        anchor.SpanStart - writtenReordered.FullSpan.Start))
+                anchor => new MovedElement(
+                    written[int.Parse(anchor.GetAnnotations(ElementAnchor).Single().Data!, CultureInfo.InvariantCulture)]
+                        .Span,
+                    anchor.SpanStart - writtenReordered.FullSpan.Start))
             .ToList();
 
     private SeparatedSyntaxList<ArgumentSyntax> RewriteArguments(
@@ -1096,8 +1144,11 @@ internal sealed class CallSiteAndDeclarationRewriter
             rebuilt[slots[argIndex]]
                 = argIndex < paramsBoundary
                     ? WithNameColon(
-                        bindings[argIndex].Argument,
-                        callee.Parameters[bindings[argIndex].ParameterIndex].Name)
+                        bindings[argIndex]
+                            .Argument,
+                        callee
+                            .Parameters[bindings[argIndex].ParameterIndex]
+                            .Name)
                     : arguments[argIndex];
         }
 
@@ -1174,7 +1225,8 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                syntaxNodeOrTokenList.Count);
+                syntaxNodeOrTokenList
+                    .Count);
 
         for (
             int slot = 0;

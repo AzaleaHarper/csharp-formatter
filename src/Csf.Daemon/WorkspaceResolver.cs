@@ -63,7 +63,9 @@ public static class WorkspaceResolver
                     .GetDirectoryName(
                         directory))
         {
-            if (DirectoryHasAny(directory, searchPatterns))
+            if (DirectoryHasAny(
+                directory,
+                searchPatterns))
             {
                 return directory;
             }
@@ -94,7 +96,8 @@ public static class WorkspaceResolver
             return false;
         }
         catch (Exception exception)
-        when (exception is IOException or UnauthorizedAccessException)
+        when (exception is IOException
+            or UnauthorizedAccessException)
         {
             return false;
         }

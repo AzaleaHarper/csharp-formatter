@@ -19,7 +19,8 @@ public class CommandLineTests
 
         Assert
             .True(
-                commandLineOptions.CheckOnly);
+                commandLineOptions
+                    .CheckOnly);
     }
 
     [Fact]
@@ -29,13 +30,12 @@ public class CommandLineTests
         // opt-IN flag no longer exists and must be rejected like any unknown flag.
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                """--daemon""",
-                                "x.cs"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            """--daemon""",
+                            "x.cs"
+                        ]));
     }
 
     [Fact]
@@ -48,19 +48,23 @@ public class CommandLineTests
 
         Assert
             .False(
-                commandLineOptions.CheckOnly);
+                commandLineOptions
+                    .CheckOnly);
 
         Assert
             .False(
-                commandLineOptions.ShowHelp);
+                commandLineOptions
+                    .ShowHelp);
 
         Assert
             .False(
-                commandLineOptions.ShowVersion);
+                commandLineOptions
+                    .ShowVersion);
 
         Assert
             .Empty(
-                commandLineOptions.Paths);
+                commandLineOptions
+                    .Paths);
     }
 
     [Theory]
@@ -79,7 +83,8 @@ public class CommandLineTests
 
         Assert
             .True(
-                commandLineOptions.ShowHelp);
+                commandLineOptions
+                    .ShowHelp);
     }
 
     [Fact]
@@ -96,7 +101,8 @@ public class CommandLineTests
 
         Assert
             .True(
-                commandLineOptions.CheckOnly);
+                commandLineOptions
+                    .CheckOnly);
 
         Assert
             .Equal(
@@ -104,7 +110,8 @@ public class CommandLineTests
                     "a.cs",
                     "b.cs"
                 ],
-                commandLineOptions.Paths);
+                commandLineOptions
+                    .Paths);
     }
 
     [Fact]
@@ -140,7 +147,8 @@ public class CommandLineTests
                     "b.cs",
                     "src/"
                 ],
-                commandLineOptions.Paths);
+                commandLineOptions
+                    .Paths);
     }
 
     [Fact]
@@ -148,12 +156,11 @@ public class CommandLineTests
     {
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                """--bogus"""
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            """--bogus"""
+                        ]));
     }
 
     [Theory]
@@ -171,6 +178,7 @@ public class CommandLineTests
 
         Assert
             .True(
-                commandLineOptions.ShowVersion);
+                commandLineOptions
+                    .ShowVersion);
     }
 }

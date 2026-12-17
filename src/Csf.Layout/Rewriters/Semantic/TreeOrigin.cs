@@ -32,7 +32,12 @@ public static class TreeOrigin
                 .SyntaxTree;
 
         if (syntaxTree == origin
-            || syntaxTree.FilePath == origin.FilePath && syntaxTree.Options.Equals(origin.Options))
+            || syntaxTree.FilePath == origin.FilePath
+                && syntaxTree
+                    .Options
+                    .Equals(
+                        origin
+                            .Options))
         {
             return root;
         }
@@ -40,7 +45,8 @@ public static class TreeOrigin
         return (TRoot)origin
             .WithRootAndOptions(
                 root,
-                origin.Options)
+                origin
+                    .Options)
             .GetRoot();
     }
 }

@@ -77,18 +77,15 @@ public static class SemanticModelProvider
             ? WorkspaceStringValues
                 .GetValue(
                     workspace,
-                    workspaceModel =>
-                        new Lazy<IReadOnlySet<string>>(
-                            () =>
-                                StringLiteralValues
-                                    .In(
-                                        workspaceModel
-                                            .Compilations
-                                            .SelectMany(
-                                                projectCompilation =>
-                                                    projectCompilation
-                                                        .Compilation
-                                                        .SyntaxTrees))))
+                    workspaceModel => new Lazy<IReadOnlySet<string>>(
+                        () => StringLiteralValues
+                            .In(
+                                workspaceModel
+                                    .Compilations
+                                    .SelectMany(
+                                        projectCompilation => projectCompilation
+                                            .Compilation
+                                            .SyntaxTrees))))
                 .Value
             : null;
 
@@ -120,7 +117,8 @@ public static class SemanticModelProvider
 
         List<SemanticModel> models
             = new(
-                projectCompilations.Count);
+                projectCompilations
+                    .Count);
 
         foreach (ProjectCompilation projectCompilation in projectCompilations)
         {
@@ -237,7 +235,8 @@ public static class SemanticModelProvider
         var syntaxTree
             = projectCompilation
                 .SyntaxTreeFor(
-                    tree.FilePath);
+                    tree
+                        .FilePath);
 
         if (syntaxTree is null)
         {
@@ -254,7 +253,8 @@ public static class SemanticModelProvider
 
         return CompilationVersion
             .ModelFor(
-                projectCompilation.Compilation,
+                projectCompilation
+                    .Compilation,
                 syntaxTree,
                 tree);
     }
@@ -314,14 +314,15 @@ public static class SemanticModelProvider
         return projectCompilations is not null
             && projectCompilations
                 .Any(
-                    projectCompilation =>
-                        projectCompilation
-                            .ReferencesAreApproximate);
+                    projectCompilation => projectCompilation
+                        .ReferencesAreApproximate);
     }
 
     private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
         SyntaxTree tree)
-        => WorkspaceCompilationsContaining(tree.FilePath);
+        => WorkspaceCompilationsContaining(
+            tree
+                .FilePath);
 
     // Null rather than empty when nothing holds the file, so callers fall back in one test.
     private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
@@ -336,7 +337,9 @@ public static class SemanticModelProvider
             return null;
         }
 
-        if (string.IsNullOrEmpty(filePath))
+        if (string
+            .IsNullOrEmpty(
+                filePath))
         {
             return null;
         }

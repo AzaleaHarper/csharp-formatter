@@ -22,6 +22,14 @@ public class ConditionDocTests
                     "if ((a // first\n && b) || c) { }"));
 
     [Fact]
+    public void A_Sub_Group_Breaks_As_It_Would_Anywhere()
+        => Assert
+            .Equal(
+                "(a /* mid */\n    && b\n    || c)",
+                RenderCondition(
+                    "if (a /* mid */ && b || c) { }"));
+
+    [Fact]
     public void A_Sub_Group_Holding_A_Line_Comment_Is_Laid_Out_With_Its_Comments()
     {
         // A `&&` chain inside an `||` chain breaks as it would anywhere, its operator line one
@@ -32,14 +40,6 @@ public class ConditionDocTests
                 RenderCondition(
                     "if (a\n // before\n && b ||\n // after\n c) { }"));
     }
-
-    [Fact]
-    public void A_Sub_Group_Breaks_As_It_Would_Anywhere()
-        => Assert
-            .Equal(
-                "(a /* mid */\n    && b\n    || c)",
-                RenderCondition(
-                    "if (a /* mid */ && b || c) { }"));
 
     [Fact]
     public void An_Own_Line_Comment_After_An_Operator_Goes_Above_The_Operators_Line()
@@ -74,7 +74,9 @@ public class ConditionDocTests
             .Render(
                 ConditionDoc
                     .Build(
-                        ifStatementSyntax.OpenParenToken,
-                        ifStatementSyntax.Condition));
+                        ifStatementSyntax
+                            .OpenParenToken,
+                        ifStatementSyntax
+                            .Condition));
     }
 }

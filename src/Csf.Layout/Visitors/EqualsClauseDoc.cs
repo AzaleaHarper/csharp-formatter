@@ -31,7 +31,8 @@ internal static class EqualsClauseDoc
         var doc
             = CommentVisitor
                 .BuildLeading(
-                    equalsValueClause.EqualsToken);
+                    equalsValueClause
+                        .EqualsToken);
 
         // Spec § 3: a collection-expression value keeps `=` on the target's line and
         // opens `[` on the next.
@@ -56,7 +57,8 @@ internal static class EqualsClauseDoc
             return doc is DocEmpty
                 ? BuildInline(
                     operatorText: operatorText,
-                    operatorToken: equalsValueClause.EqualsToken,
+                    operatorToken: equalsValueClause
+                        .EqualsToken,
                     target: target,
                     value: collectionBlock,
                     valueNode: collectionExpression,
@@ -64,7 +66,8 @@ internal static class EqualsClauseDoc
                 : BuildWrapped(
                     leadingComment: doc,
                     operatorText: operatorText,
-                    operatorToken: equalsValueClause.EqualsToken,
+                    operatorToken: equalsValueClause
+                        .EqualsToken,
                     target: target,
                     value: collectionBlock,
                     valueNode: collectionExpression,
@@ -74,7 +77,8 @@ internal static class EqualsClauseDoc
         return BuildWrapped(
             doc,
             operatorText,
-            equalsValueClause.EqualsToken,
+            equalsValueClause
+                .EqualsToken,
             target,
             ExpressionVisitor
                 .Build(
@@ -191,5 +195,9 @@ internal static class EqualsClauseDoc
         string operatorText,
         Doc target,
         Doc value)
-        => BuildWrapped(DocEmpty.Instance, operatorText, target, value);
+        => BuildWrapped(
+            DocEmpty.Instance,
+            operatorText,
+            target,
+            value);
 }

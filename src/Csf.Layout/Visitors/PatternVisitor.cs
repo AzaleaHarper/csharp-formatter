@@ -14,7 +14,9 @@ internal static class PatternVisitor
 {
     public static Doc Build(
         PatternSyntax pattern)
-        => Build(pattern, startLineIndent: 0);
+        => Build(
+            pattern,
+            startLineIndent: 0);
 
     /// <param name="startLineIndent">
     /// The indent, in levels relative to the pattern's base, of the line the pattern starts
@@ -76,7 +78,8 @@ internal static class PatternVisitor
                             .OperatorToken
                             .Text} "),
                     Build(
-                        binary.Right),
+                        binary
+                            .Right),
                 ]);
 
         var continuationIndent
@@ -90,7 +93,8 @@ internal static class PatternVisitor
                         leftChain,
                         startLineIndent)
                     : Build(
-                        binary.Left,
+                        binary
+                            .Left,
                         startLineIndent),
                 continuationIndent switch
                 {
@@ -120,7 +124,8 @@ internal static class PatternVisitor
                 ? ""
                 : $" {NormalizedText
                     .FlatText(
-                        list.Designation)}";
+                        list
+                            .Designation)}";
 
         return new DocConcat(
             [
@@ -192,7 +197,8 @@ internal static class PatternVisitor
                     new DocText(
                         ".."),
                     Build(
-                        slice.Pattern)
+                        slice
+                            .Pattern)
                 ]);
 
     private static DocConcat BuildParenthesized(
@@ -203,7 +209,8 @@ internal static class PatternVisitor
                 new DocText(
                     "("),
                 Build(
-                    parenthesized.Pattern,
+                    parenthesized
+                        .Pattern,
                     startLineIndent),
                 new DocText(
                     ")"),
@@ -247,7 +254,8 @@ internal static class PatternVisitor
         }
 
         return BuildRecursiveWithProperties(
-            recursive.Designation,
+            recursive
+                .Designation,
             headerText,
             propertyPatternClauseSyntax);
     }
@@ -361,14 +369,17 @@ internal static class PatternVisitor
         var subpatternDocs
             = ArgumentListVisitor
                 .RenderArguments(
-                    propertyClause.Subpatterns,
-                    propertyClause.OpenBraceToken,
+                    propertyClause
+                        .Subpatterns,
+                    propertyClause
+                        .OpenBraceToken,
                     BuildSubpattern);
 
         var separatorComments
             = ArgumentListVisitor
                 .SeparatorComments(
-                    propertyClause.Subpatterns);
+                    propertyClause
+                        .Subpatterns);
 
         var hasTrailingComma
             = propertyClause
@@ -388,7 +399,8 @@ internal static class PatternVisitor
                         "{"),
                     ArgumentListVisitor
                         .OpenParenTrailing(
-                            propertyClause.OpenBraceToken),
+                            propertyClause
+                                .OpenBraceToken),
                     new DocIndent(
                         1,
                         BuildSubpatternList(
@@ -398,7 +410,8 @@ internal static class PatternVisitor
                     DocLine.Hard,
                     ArgumentListVisitor
                         .CloseLeading(
-                            propertyClause.CloseBraceToken),
+                            propertyClause
+                                .CloseBraceToken),
                     new DocText(
                         $"}}{designationText}"),
                 ]);
@@ -425,7 +438,8 @@ internal static class PatternVisitor
 
         var doc
             = Build(
-                subpattern.Pattern);
+                subpattern
+                    .Pattern);
 
         var leading
             = CommentVisitor
@@ -461,7 +475,8 @@ internal static class PatternVisitor
             var expressionText
                 = NormalizedText
                     .FlatText(
-                        expressionColon.Expression);
+                        expressionColon
+                            .Expression);
 
             return $"{expressionText}: ";
         }
@@ -532,7 +547,8 @@ internal static class PatternVisitor
                         .OperatorToken
                         .Text} "),
                 Build(
-                    unary.Pattern,
+                    unary
+                        .Pattern,
                     startLineIndent),
             ]);
 
@@ -553,8 +569,7 @@ internal static class PatternVisitor
             && propertyClause
                 .DescendantTrivia()
                 .Any(
-                    trivia =>
-                        trivia
-                            .IsKind(
-                                SyntaxKind.SingleLineCommentTrivia));
+                    trivia => trivia
+                        .IsKind(
+                            SyntaxKind.SingleLineCommentTrivia));
 }

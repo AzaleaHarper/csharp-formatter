@@ -58,7 +58,7 @@ public static class ProjectDeadCandidateAnalysis
         HashSet<string> filesWithDeadCandidates)
     {
         foreach (var diagnostic in compilation
-                .GetDiagnostics())
+            .GetDiagnostics())
         {
             if (!IsUnusedFieldDiagnostic(
                 diagnostic))
@@ -87,7 +87,9 @@ public static class ProjectDeadCandidateAnalysis
 
     private static bool IsUnusedFieldDiagnostic(
         Diagnostic diagnostic)
-        => diagnostic.Id is "CS0169" or "CS0414";
+        => diagnostic
+            .Id is "CS0169"
+                or "CS0414";
 
     // Must mirror the rule's own method path exactly (reachability and shape), or a file it
     // would change could be skipped.
@@ -101,9 +103,12 @@ public static class ProjectDeadCandidateAnalysis
                     compilation);
 
         foreach (var syntaxTree in compilation
-                .SyntaxTrees)
+            .SyntaxTrees)
         {
-            if (filesWithDeadCandidates.Contains(syntaxTree.FilePath))
+            if (filesWithDeadCandidates
+                .Contains(
+                    syntaxTree
+                        .FilePath))
             {
                 continue;
             }
@@ -115,7 +120,8 @@ public static class ProjectDeadCandidateAnalysis
             {
                 filesWithDeadCandidates
                     .Add(
-                        syntaxTree.FilePath);
+                        syntaxTree
+                            .FilePath);
             }
         }
     }
@@ -135,11 +141,10 @@ public static class ProjectDeadCandidateAnalysis
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Any(
-                method =>
-                    IsDeadRemovableMethod(
-                        compilationUsageIndex,
-                        method,
-                        semanticModel));
+                method => IsDeadRemovableMethod(
+                    compilationUsageIndex,
+                    method,
+                    semanticModel));
     }
 
     private static bool IsDeadRemovableMethod(
@@ -154,7 +159,9 @@ public static class ProjectDeadCandidateAnalysis
             return false;
         }
 
-        if (compilationUsageIndex.IsLive(methodSymbol))
+        if (compilationUsageIndex
+            .IsLive(
+                methodSymbol))
         {
             return false;
         }

@@ -19,18 +19,16 @@ public class BinaryExpressionVisitorTests
         = new();
 
     [Fact]
-    public void Build_Null_Coalesce_Chain_Wraps_Each_Operator()
+    public void A_Single_Comparison_Stays_Whole()
     {
-        // The first operand stays on the line the chain starts on (`= a ?? b ?? c`), every
-        // subsequent `??` on its own continuation line.
         var binaryExpressionSyntax
             = (BinaryExpressionSyntax)SyntaxFactory
                 .ParseExpression(
-                    """a ?? b ?? c""");
+                    """a == b""");
 
         Assert
             .Equal(
-                "a\n    ?? b\n    ?? c",
+                "a == b",
                 _renderer
                     .Render(
                         BinaryExpressionVisitor
@@ -39,18 +37,17 @@ public class BinaryExpressionVisitorTests
     }
 
     [Fact]
-    public void Build_Wraps_Continuations_At_Flat_Plus_Four()
+    public void A_Single_Sum_Stays_Whole()
     {
-        // The first operand stays on its line; each later operator wraps onto its own line at
-        // a flat one-level (+4) indent.
+        // One arithmetic operator: whole on its line (spec § 9).
         var binaryExpressionSyntax
             = (BinaryExpressionSyntax)SyntaxFactory
                 .ParseExpression(
-                    """a + b + c""");
+                    """1 + 2""");
 
         Assert
             .Equal(
-                "a\n    + b\n    + c",
+                "1 + 2",
                 _renderer
                     .Render(
                         BinaryExpressionVisitor
@@ -190,16 +187,38 @@ public class BinaryExpressionVisitorTests
                                 expression)));
 
     [Fact]
-    public void A_Single_Comparison_Stays_Whole()
+    public void Build_Null_Coalesce_Chain_Wraps_Each_Operator()
     {
+        // The first operand stays on the line the chain starts on (`= a ?? b ?? c`), every
+        // subsequent `??` on its own continuation line.
         var binaryExpressionSyntax
             = (BinaryExpressionSyntax)SyntaxFactory
                 .ParseExpression(
-                    """a == b""");
+                    """a ?? b ?? c""");
 
         Assert
             .Equal(
-                "a == b",
+                "a\n    ?? b\n    ?? c",
+                _renderer
+                    .Render(
+                        BinaryExpressionVisitor
+                            .Build(
+                                binaryExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Build_Wraps_Continuations_At_Flat_Plus_Four()
+    {
+        // The first operand stays on its line; each later operator wraps onto its own line at
+        // a flat one-level (+4) indent.
+        var binaryExpressionSyntax
+            = (BinaryExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    """a + b + c""");
+
+        Assert
+            .Equal(
+                "a\n    + b\n    + c",
                 _renderer
                     .Render(
                         BinaryExpressionVisitor
@@ -309,25 +328,6 @@ public class BinaryExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Single_Sum_Stays_Whole()
-    {
-        // One arithmetic operator: whole on its line (spec § 9).
-        var binaryExpressionSyntax
-            = (BinaryExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """1 + 2""");
-
-        Assert
-            .Equal(
-                "1 + 2",
-                _renderer
-                    .Render(
-                        BinaryExpressionVisitor
-                            .Build(
-                                binaryExpressionSyntax)));
-    }
-
-    [Fact]
     public void Wrapped_Continuation_Indents_Are_All_Multiples_Of_Four()
     {
         // Every continuation line's leading-space count must be divisible by 4 — no
@@ -345,8 +345,8 @@ public class BinaryExpressionVisitorTests
                             binaryExpressionSyntax));
 
         foreach (var line in rendered
-                .Split(
-                    '\n'))
+            .Split(
+                '\n'))
         {
             Assert
                 .Equal(

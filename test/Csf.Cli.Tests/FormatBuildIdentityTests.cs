@@ -28,7 +28,10 @@ public sealed class FormatBuildIdentityTests
         var identityNames
             = FormatBuildIdentity
                 .FormattingAssemblies
-                .Select(assembly => assembly.GetName().Name!)
+                .Select(
+                    assembly => assembly
+                        .GetName()
+                        .Name!)
                 .Order(
                     StringComparer.Ordinal)
                 .ToList();
@@ -87,14 +90,13 @@ public sealed class FormatBuildIdentityTests
             }
 
             foreach (var reference in assembly
-                    .GetReferencedAssemblies()
-                    .Where(
-                        reference =>
-                            reference
-                                .Name!
-                                .StartsWith(
-                                    "Csf.",
-                                    StringComparison.Ordinal)))
+                .GetReferencedAssemblies()
+                .Where(
+                    reference => reference
+                        .Name!
+                        .StartsWith(
+                            "Csf.",
+                            StringComparison.Ordinal)))
             {
                 pending
                     .Push(

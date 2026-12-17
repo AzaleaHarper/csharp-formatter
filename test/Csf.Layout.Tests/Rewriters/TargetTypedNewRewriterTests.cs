@@ -324,7 +324,8 @@ public sealed class TargetTypedNewRewriterTests
         return new TargetTypedNewRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

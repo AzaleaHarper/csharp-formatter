@@ -583,7 +583,9 @@ public sealed class UncompiledCallerReorderTests
                         "second.cs",
                         second),
                 ])
-            .Select(file => file.Source)
+            .Select(
+                file => file
+                    .Source)
             .ToArray();
 
     // One project with two target frameworks: net9.0 defines NET9, netstandard2.0 does not.

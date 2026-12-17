@@ -32,7 +32,8 @@ public sealed class ReorderPlannerInheritedCollisionTests
 
         Assert
             .Empty(
-                reorderPlan.Permutations);
+                reorderPlan
+                    .Permutations);
     }
 
     [Fact]
@@ -57,7 +58,8 @@ public sealed class ReorderPlannerInheritedCollisionTests
 
         Assert
             .Empty(
-                reorderPlan.Permutations);
+                reorderPlan
+                    .Permutations);
     }
 
     [Fact]
@@ -86,7 +88,8 @@ public sealed class ReorderPlannerInheritedCollisionTests
 
         Assert
             .Empty(
-                reorderPlan.Permutations);
+                reorderPlan
+                    .Permutations);
     }
 
     [Fact]
@@ -113,7 +116,8 @@ public sealed class ReorderPlannerInheritedCollisionTests
 
         Assert
             .Single(
-                reorderPlan.Permutations);
+                reorderPlan
+                    .Permutations);
     }
 
     [Fact]
@@ -140,6 +144,7 @@ public sealed class ReorderPlannerInheritedCollisionTests
 
         Assert
             .Single(
-                reorderPlan.Permutations);
+                reorderPlan
+                    .Permutations);
     }
 }

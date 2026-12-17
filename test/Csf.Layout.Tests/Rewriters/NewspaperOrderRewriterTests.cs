@@ -985,10 +985,9 @@ public sealed class NewspaperOrderRewriterTests
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Select(
-                method =>
-                    method
-                        .Identifier
-                        .ValueText)
+                method => method
+                    .Identifier
+                    .ValueText)
             .ToArray();
     }
 
@@ -1008,7 +1007,8 @@ public sealed class NewspaperOrderRewriterTests
         return new NewspaperOrderRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

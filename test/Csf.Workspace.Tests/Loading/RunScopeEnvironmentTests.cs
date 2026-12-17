@@ -239,7 +239,8 @@ public sealed class RunScopeEnvironmentTests
             {
                 Assert
                     .True(
-                        first.DebugReferences);
+                        first
+                            .DebugReferences);
             }
 
             Environment
@@ -251,7 +252,8 @@ public sealed class RunScopeEnvironmentTests
             {
                 Assert
                     .False(
-                        second.DebugReferences);
+                        second
+                            .DebugReferences);
             }
         }
         finally

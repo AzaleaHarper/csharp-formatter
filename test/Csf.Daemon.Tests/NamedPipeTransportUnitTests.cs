@@ -30,7 +30,8 @@ public sealed class NamedPipeTransportUnitTests
             = new(
                 pipeName);
 
-        using (NamedPipeDaemonListener namedPipeDaemonListener = new(pipeName))
+        using (NamedPipeDaemonListener namedPipeDaemonListener = new(
+            pipeName))
         {
             namedPipeDaemonListener
                 .Start();
@@ -51,10 +52,9 @@ public sealed class NamedPipeTransportUnitTests
 
         await Assert
             .ThrowsAsync<TimeoutException>(
-                () =>
-                    namedPipeDaemonConnector
-                        .ConnectAsync(
-                            CancellationToken.None));
+                () => namedPipeDaemonConnector
+                    .ConnectAsync(
+                        CancellationToken.None));
     }
 
     /// <summary>
@@ -252,7 +252,8 @@ public sealed class NamedPipeTransportUnitTests
             var runTask
                 = daemonServer
                     .RunAsync(
-                        cancellationTokenSource.Token);
+                        cancellationTokenSource
+                            .Token);
 
             await runTask
                 .WaitAsync(
@@ -262,7 +263,8 @@ public sealed class NamedPipeTransportUnitTests
 
             Assert
                 .False(
-                    cancellationTokenSource.IsCancellationRequested);
+                    cancellationTokenSource
+                        .IsCancellationRequested);
 
             Assert
                 .True(
@@ -272,7 +274,9 @@ public sealed class NamedPipeTransportUnitTests
         }
         finally
         {
-            if (Directory.Exists(tempDir))
+            if (Directory
+                .Exists(
+                    tempDir))
             {
                 Directory
                     .Delete(
