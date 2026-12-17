@@ -10,20 +10,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout;
 
 /// <summary>
-/// Top-level entry: takes a Roslyn <see cref="CompilationUnitSyntax"/> and produces a
-/// <see cref="Doc"/> ready for the renderer: usings, the namespace (file-scoped or
-/// block-scoped), every type-level construct (classes / structs / records / interfaces /
-/// enums / delegates / nested types) and the bodies of their members. Throws
+/// Top-level entry: runs the pre-format rewrites over a <see cref="CompilationUnitSyntax"/>
+/// and builds the <see cref="Doc"/> the renderer consumes. Throws
 /// <see cref="NotImplementedException"/> for a construct no visitor covers.
 /// </summary>
 public static class CSharpDocBuilder
 {
     /// <summary>
-    /// Builds the <see cref="Doc"/> for a (already-rewritten) compilation unit. The
-    /// optional <paramml name="model"/> — when supplied — is bound to <paramref name="compilationUnit"/>'s
-    /// tree and lets the chain-chop layer (spec § 4) classify each member-access
-    /// link's receiver as a type (link stays inline) or a value (link chops). When the
-    /// model is null the chain chopper falls back to the identifier-casing heuristic.
+    /// Builds the <see cref="Doc"/> for an already-rewritten compilation unit. A non-null
+    /// <paramref name="model"/>, bound to the unit's tree, lets the chain chop (spec § 4) tell
+    /// a type receiver from a value receiver; without it the identifier-casing heuristic applies.
     /// </summary>
     public static Doc Build(
         CompilationUnitSyntax compilationUnit,
@@ -31,14 +27,14 @@ public static class CSharpDocBuilder
         => Build(compilationUnit, model, newlinesInInterpolationsAllowed: true);
 
     /// <summary>
-    /// As <see cref="Build(CompilationUnitSyntax, SemanticModel?)"/>, additionally gating
-    /// newlines inside non-verbatim interpolation holes: when
-    /// <paramref name="newlinesInInterpolationsAllowed"/> is false (the file's project is
-    /// below C# 11) <see cref="InterpolatedStringVisitor"/> keeps each hole on one line so
-    /// the output does not emit CS8967. When <paramref name="separateImportDirectiveGroups"/>
-    /// is true, <see cref="UsingsVisitor"/> inserts a blank line between using-directive
-    /// groups whose root namespace segment differs (dotnet_separate_import_directive_groups).
+    /// As <see cref="Build(CompilationUnitSyntax, SemanticModel?)"/>, with the per-file
+    /// layout options.
     /// </summary>
+    /// <param name="newlinesInInterpolationsAllowed">False below C# 11, where a newline inside
+    /// a non-verbatim interpolation hole is CS8967.</param>
+    /// <param name="separateImportDirectiveGroups">The
+    /// <c>dotnet_separate_import_directive_groups</c> option: a blank line between using
+    /// groups whose root namespace differs.</param>
     public static Doc Build(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model,
@@ -84,9 +80,6 @@ public static class CSharpDocBuilder
             }
         }
 
-        // File-scoped attributes (`[assembly: ...]`, `[module: ...]`) live on the
-        // compilation unit's AttributeLists collection. They render on their own
-        // lines between the usings block and the first member.
         if (compilationUnit.AttributeLists.Count > 0)
         {
             sections
@@ -128,32 +121,23 @@ public static class CSharpDocBuilder
                 = member;
         }
 
-        // A trailing `#pragma` / comment with no newline after it (`#pragma warning
-        // restore CS0168` at EOF) lands as leading trivia on the EndOfFileToken — the
-        // member loop never sees it. Route it through CommentVisitor so it survives.
+        // A trailing `#pragma` or comment at end of file is leading trivia of the
+        // EndOfFileToken, which the member loop never sees.
         sections
             .Add(
                 CommentVisitor
                     .BuildLeading(
                         compilationUnit.EndOfFileToken));
 
-        // Final pass: collapses any adjacent DocBlankLines to one,
-        // implementing spec § 8's "max one consecutive blank line" rule.
         return BlankLineNormalizer
             .Normalize(
                 new DocConcat(
                     sections));
     }
 
-    /// <summary>
-    /// True when a blank line must separate two consecutive compilation-unit members.
-    /// Two top-level statements follow the spec § 8 statement-separation rule a block
-    /// applies, lifted to column 0. The first declaration after a run of top-level
-    /// statements gets one, so the entry-point statements are visually divided from the
-    /// program's type definitions. A declaration after a declaration (a type, an enum, a
-    /// delegate, a block-scoped namespace) gets one, as sibling types inside a namespace
-    /// do: without it, a file with no namespace lost the blank line between its types.
-    /// </summary>
+    // Two top-level statements follow the block statement rule (spec § 8) lifted to
+    // column 0; a declaration gets a blank line after anything, as sibling types inside
+    // a namespace do.
     private static bool TopLevelBoundaryRequiresBlankLine(
         MemberDeclarationSyntax currentMember,
         MemberDeclarationSyntax? previousMember)
@@ -208,7 +192,7 @@ public static class CSharpDocBuilder
                     $"Top-level member kind {member.GetType().Name} is not supported."),
         };
 
-    /// <summary>Convenience: parse C# source text and build the Doc directly.</summary>
+    /// <summary>Parses C# source and builds its <see cref="Doc"/>, rewrites included.</summary>
     public static Doc BuildFromSource(
         string source)
     {
@@ -227,16 +211,14 @@ public static class CSharpDocBuilder
     }
 
     /// <summary>
-    /// Pre-format rewrites. The optional <paramref name="model"/> selects workspace mode:
-    /// when non-null the semantic <see cref="SemanticRewriterPipeline"/> (the semantic
-    /// mega-pass) runs first, then the syntactic <see cref="RewriterPipeline.Default"/>;
-    /// when null the semantic pipeline is skipped and the § 12 semantic rewrites degrade
-    /// to warnings (file-only mode).
+    /// Runs the pre-format rewrites. A non-null <paramref name="model"/> selects workspace
+    /// mode: the <see cref="SemanticRewriterPipeline"/> runs first, then
+    /// <see cref="RewriterPipeline.Default"/>; a null model skips the semantic rewrites
+    /// (spec § 12), which degrade to warnings.
     /// </summary>
     /// <remarks>
-    /// Callers that also run <see cref="Csf.Cli.RoundTripCheck"/> must pass the REWRITTEN
-    /// tree to it, not the original — the formatter's output is structurally equivalent
-    /// to the rewritten tree, not the original parse.
+    /// A round-trip check must compare against the rewritten tree, not the original parse:
+    /// the formatter's output is structurally equivalent only to the former.
     /// </remarks>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
@@ -264,28 +246,19 @@ public static class CSharpDocBuilder
             warnings: out _);
 
     /// <summary>
-    /// As <see cref="Rewrite(CompilationUnitSyntax, SemanticModel?, bool)"/>, additionally
-    /// surfacing the non-fatal advisory <paramref name="warnings"/> the semantic
-    /// pipeline collected (spec § 12) — e.g. a public member a naming rewriter
-    /// declined to rename. The list is empty in file-only mode (no semantic pipeline).
-    /// <paramref name="fileScopedNamespacesAllowed"/> gates the block→file-scoped
-    /// namespace upgrade: false for a file whose project is below C# 10.
-    /// <paramref name="memberReorderAllowed"/> gates BOTH member-reorder passes — the
-    /// syntactic <c>MemberReorderRewriter</c> (via <see cref="RewriterPipeline.For"/>)
-    /// and the semantic newspaper-order pass — off together when the run disabled
-    /// <c>csf_reorder_members</c>. It is a RUN-level flag, not the per-file option.
-    /// <paramref name="finalModel"/> receives the last <see cref="SemanticModel"/>
-    /// produced by any semantic pass; it is bound to the last tree that a semantic
-    /// rewriter emitted, which may or may not equal the <paramref name="compilationUnit"/>
-    /// the syntactic pipeline returned. Callers may reuse this model for a downstream
-    /// step (e.g. the render phase) when
-    /// <c>finalModel.SyntaxTree == rewrittenRoot.SyntaxTree</c> — i.e. when the
-    /// syntactic pipeline was a no-op and did not produce a new tree. Null when
-    /// <paramref name="model"/> is null (file-only mode).
-    /// <paramref name="stringValuesOfTheRun"/> gives the string values of every compilation
-    /// of the run, for <c>unused_private_member</c> to keep a private member another
-    /// project names by reflection; asked for only when that rule needs them.
+    /// Runs the pre-format rewrites with every run-level option and surfaces the advisory
+    /// warnings the semantic pipeline collected (spec § 12).
     /// </summary>
+    /// <param name="finalModel">The model bound to the last tree a semantic pass emitted, or
+    /// null in file-only mode. It describes the returned tree only when the syntactic
+    /// pipeline changed nothing (<c>finalModel.SyntaxTree == result.SyntaxTree</c>).</param>
+    /// <param name="warnings">Empty in file-only mode.</param>
+    /// <param name="fileScopedNamespacesAllowed">False below C# 10.</param>
+    /// <param name="memberReorderAllowed">A run-level flag, not the per-file option: it turns
+    /// off both the syntactic member reorder and the semantic newspaper order together.</param>
+    /// <param name="stringValuesOfTheRun">The string literal values of every compilation of
+    /// the run, so <c>unused_private_member</c> keeps a member another project names by
+    /// reflection; called only when that rule needs them.</param>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
         IReadOnlySet<string> disabledRuleIds,
@@ -330,16 +303,9 @@ public static class CSharpDocBuilder
                     compilationUnit);
         }
 
-        // IDEMPOTENCY GUARD: split multi-variable declarations BEFORE the semantic
-        // pipeline. VarVsExplicitRewriter keys off the syntactic SHAPE of a
-        // declaration — how many variables it holds — but SplitVariableDeclarationRewriter,
-        // which reshapes it, lives in RewriterPipeline.Default and runs AFTER the
-        // semantic pipeline. On raw input the semantic pass sees an un-split
-        // `int a = 1, b = 2;` and skips it (one `var` cannot cover two variables); a
-        // SECOND format pass — fed the now-split `int a = 1;` / `int b = 2;` — DOES
-        // convert them, so format(format(x)) != format(x). Pre-splitting makes the
-        // semantic pipeline always observe one variable per declaration. The pass is
-        // idempotent, so RewriterPipeline.Default re-running it later is a no-op.
+        // Idempotency: VarVsExplicitRewriter skips a multi-variable declaration, and the
+        // syntactic pipeline splits those only after the semantic pipeline has run, so
+        // without this pre-split a second format would convert what the first left alone.
         var tsSplit
             = PerfTimers.Now();
 
@@ -351,7 +317,6 @@ public static class CSharpDocBuilder
                 .Visit(
                     compilationUnit);
 
-        // Same comment check as the syntactic pipeline's: no comment dropped or copied.
         CommentConservation
             .Verify(
                 compilationUnit,
@@ -400,9 +365,8 @@ public static class CSharpDocBuilder
             = semanticRewriterPipeline
                 .Warnings;
 
-        // Track the most-recently-bound semantic model through the remaining passes.
-        // Each pass that skips its rebind (fast-path) returns null from its out-param,
-        // meaning the previous step's model is still the freshest one.
+        // A pass that skips its rebind returns a null model, meaning the previous one is
+        // still the freshest.
         var semanticModel
             = semanticPipelineModel;
 
@@ -419,12 +383,9 @@ public static class CSharpDocBuilder
                 PerfPhase.SyntacticPipeline,
                 tsSyntactic);
 
-        // IDEMPOTENCY GUARD: settle `var`↔explicit for locals that RewriterPipeline.Default
-        // just braced out of a switch section — see RunVarVsExplicitSettlePass. Without
-        // this re-pass a switch-section local stays explicit on the first format pass
-        // but converts to `var` on the second. Skipped when var_vs_explicit is disabled:
-        // the settle pass re-runs VarVsExplicitRewriter, which the main pipeline already
-        // omitted, so running it here would re-introduce the very rewrite the user disabled.
+        // Idempotency: a local the syntactic pipeline just braced out of a switch section
+        // would otherwise convert to `var` only on the second format. Skipped when
+        // var_vs_explicit is disabled, or the settle pass would reintroduce that rewrite.
         var tsSettle
             = PerfTimers.Now();
 
@@ -451,12 +412,9 @@ public static class CSharpDocBuilder
                 = settleModel;
         }
 
-        // The § 7-step-3 newspaper member ordering runs LAST: it refines the
-        // methods section after the syntactic MemberReorderRewriter has done the
-        // kind-grouping pass, so it is not part of SemanticRewriterPipeline.Build
-        // (that pipeline runs ahead of RewriterPipeline.Default). Skipped wholesale
-        // when the run disabled member reorder — leaving methods in source order,
-        // consistent with the omitted syntactic MemberReorderRewriter above.
+        // The newspaper order (spec § 7, step 3) refines the methods group the syntactic
+        // MemberReorderRewriter has just formed, so it cannot run inside the semantic
+        // pipeline, which precedes the syntactic one.
         if (!memberReorderAllowed)
         {
             finalModel
@@ -498,8 +456,6 @@ public static class CSharpDocBuilder
             .Contains(
                 SemanticRewriterPipeline.VarVsExplicitRuleId);
 
-    // Trivial pass-through used when the settle pass is disabled, so the out-param
-    // chain stays uniform.
     private static CompilationUnitSyntax NoSettlePass(
         CompilationUnitSyntax compilationUnit,
         out SemanticModel? finalModel)

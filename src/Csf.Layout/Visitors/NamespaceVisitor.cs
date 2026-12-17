@@ -4,12 +4,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a namespace declaration in either form: file-scoped
-/// (<c>namespace Foo;</c>) and block-scoped (<c>namespace Foo { … }</c>).
-/// <see cref="Rewriters.FileScopedNamespaceRewriter"/> turns a lone block-scoped
-/// namespace into the file-scoped form (spec § 6) before layout; the block-scoped
-/// form remains for the files where the grammar disallows that.
+/// Builds Doc IR for a file-scoped or block-scoped namespace.
 /// </summary>
+/// <remarks>
+/// <see cref="Rewriters.FileScopedNamespaceRewriter"/> has already converted every namespace
+/// spec § 6 allows, so the block form reaches here only where that was refused.
+/// </remarks>
 internal static class NamespaceVisitor
 {
     public static Doc Build(
@@ -40,11 +40,8 @@ internal static class NamespaceVisitor
                 DocLine.Hard,
             };
 
-        // A using after a file-scoped namespace declaration is scoped to that
-        // namespace, so its resolution must be preserved: render it here, below
-        // `namespace X;`, rather than relocating it to the compilation unit (which
-        // would rebind it at global scope). Separated by one blank line, mirroring
-        // the compilation-unit usings block.
+        // A using inside a file-scoped namespace binds in that namespace; moving it to the
+        // compilation unit would rebind it at global scope.
         if (fileScoped.Usings.Count > 0)
         {
             items
@@ -64,10 +61,8 @@ internal static class NamespaceVisitor
                 .Add(
                     DocLine.Hard);
 
-            // A blank line separates every sibling top-level
-            // type declaration. Each member visitor already emits its own trailing
-            // hard line, so a blank line BEFORE each member after the first produces
-            // exactly one visually blank line between them.
+            // Each member visitor emits its own trailing hard line, so a blank line before
+            // each member after the first yields exactly one blank line between them.
             for (
                 var index = 0;
                 index < fileScoped.Members.Count;
@@ -123,10 +118,9 @@ internal static class NamespaceVisitor
             ]);
 
     /// <summary>
-    /// A block-scoped namespace without the hard line a top-level member ends with. Nested in
-    /// another block-scoped namespace (<c>namespace A { namespace B { } }</c>, legal C# that
-    /// was refused as an unsupported member kind, audit RF2, 2026-12-13) it is a member like a
-    /// type, and the enclosing member list places the lines around it.
+    /// A block-scoped namespace without the trailing hard line of a top-level member: nested
+    /// in another namespace it is a member like a type, and the enclosing member list places
+    /// the lines around it.
     /// </summary>
     private static DocConcat BuildBlockScopedAsMember(
         NamespaceDeclarationSyntax ns)
@@ -148,12 +142,9 @@ internal static class NamespaceVisitor
                     BuildIndentedMembers(
                         ns)),
                 DocLine.Hard,
-                // Leading trivia of the close brace catches a directive or comment
-                // stranded between the last member and the namespace's `}` — e.g. an
-                // `#endregion` opened around the namespace's types. Mirrors the
-                // identical handling on a type's close brace in TypeVisitor; without
-                // it the directive is dropped and the render fails to round-trip
-                // (an `#endregion` with no `#region`, CS1038).
+                // A directive or comment between the last member and `}` (an `#endregion`
+                // closing a region around the types) sits in the close brace's leading
+                // trivia; dropping it would leave an unmatched `#region` (CS1038).
                 CommentVisitor
                     .BuildLeading(
                         ns.CloseBraceToken),
@@ -169,10 +160,8 @@ internal static class NamespaceVisitor
     }
 
     /// <summary>
-    /// The namespace's name on one line, as a using directive's is (spec § 3): the
-    /// whitespace between its tokens normalized, so a name the source broke after a dot
-    /// (<c>namespace A.B.</c> above <c>    C;</c>) joins its line instead of keeping the
-    /// source's break, which <c>Name.ToString()</c> kept.
+    /// The name on one line (spec § 6): <c>Name.ToString()</c> would keep a break the source
+    /// made after a dot.
     /// </summary>
     private static string NameText(
         BaseNamespaceDeclarationSyntax ns)
@@ -183,11 +172,8 @@ internal static class NamespaceVisitor
     private static DocConcat BuildIndentedMembers(
         NamespaceDeclarationSyntax ns)
     {
-        // Block-scoped namespace renders members one indent in; emit a hard line
-        // before each so they land on their own line at the indented level. The
-        // first hard line moves us off the open-brace line. The member visitors'
-        // *AsMember entry points skip the trailing hard line that's reserved for
-        // top-level members — otherwise we'd get a spurious blank line above `}`.
+        // The *AsMember entry points omit the trailing hard line a top-level member ends
+        // with; emitting it here would put a blank line above `}`.
         List<Doc> items
             = new(
                 (ns.Usings.Count + ns.Members.Count) * 2);
@@ -205,7 +191,6 @@ internal static class NamespaceVisitor
                             ns.Usings));
         }
 
-        // A blank line separates every sibling top-level type.
         for (
             var index = 0;
             index < ns.Members.Count;

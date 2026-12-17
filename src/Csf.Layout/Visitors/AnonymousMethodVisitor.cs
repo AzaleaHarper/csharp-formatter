@@ -4,12 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// An anonymous method, <c>delegate (x) { … }</c>. Its header (<c>async</c>, <c>delegate</c>,
-/// the parameter list when written) stays as text; its block renders as a function body
-/// does: an empty body collapses to <c>delegate { }</c> on the header's line, a populated one
-/// keeps the Allman shape it had, the brace pair at the header line's indent. Left to
-/// the normalized-text fallback it came out as <c>delegate</c>, <c>{</c> and <c>}</c> on three
-/// lines (audit L4, 2026-12-13).
+/// Builds the Doc IR for an anonymous method, <c>delegate (x) { … }</c>: the header stays
+/// as written and the block renders as a function body (spec § 5).
 /// </summary>
 internal static class AnonymousMethodVisitor
 {
@@ -21,8 +17,6 @@ internal static class AnonymousMethodVisitor
                 HeaderText(
                     anonymousMethod));
 
-        // The body as a function body: an empty one collapses onto the header's line, with
-        // an inline comment kept between the braces; a populated one is Allman.
         return new DocConcat(
             [
                 header,
@@ -32,8 +26,6 @@ internal static class AnonymousMethodVisitor
             ]);
     }
 
-    // `async delegate (int x)`: the modifiers, the keyword and the parameter list as written,
-    // each separated by one space.
     private static string HeaderText(
         AnonymousMethodExpressionSyntax anonymousMethod)
     {

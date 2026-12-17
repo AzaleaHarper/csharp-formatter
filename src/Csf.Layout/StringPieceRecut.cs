@@ -7,46 +7,29 @@ using Microsoft.CodeAnalysis.Text;
 namespace Csf.Layout;
 
 /// <summary>
-/// Re-cuts a string the source already cut into <c>+</c> pieces where a piece's line came
-/// out past the line limit (spec § 12). csf lays a chain out at its own indent, often
-/// deeper than the one the pieces were cut for: the words that no longer fit move to the
-/// start of the next piece, and past the last piece into a new one. A string that is not
-/// in pieces is never cut and no two pieces are ever joined, so the source's cuts stay
-/// wherever its pieces still fit.
+/// Re-cuts a string the source already cut into <c>+</c> pieces where a piece's line runs
+/// past the line limit (spec § 12): the words that no longer fit move to the start of the
+/// next piece, or past the last piece into a new one. A string not in pieces is never cut
+/// and no two pieces are ever joined.
 /// </summary>
 /// <remarks>
 /// <para>
-/// It runs on rendered text, between the passes of FormatRunner's fixed-point loop, since
-/// only rendered text tells the column a piece starts at; the next pass lays the new pieces
-/// out.
+/// It runs on rendered text, between the passes of the fixed-point loop, because only
+/// rendered text tells the column a piece starts at; the next pass lays the new pieces out.
 /// </para>
 /// <para>
-/// Only a chain's leading run qualifies: the string literals that start a <c>+</c> chain,
-/// up to its first operand that is not one (an interpolated or UTF-8 string ends it). Up to
-/// there the chain's value is one constant string, so moving text between those literals
-/// cannot change what any operator receives; past another operand a user-defined <c>+</c>
-/// could. Only the run's regular literals are cut or grow: a verbatim or raw piece stays as
-/// written, and text a regular piece hands on before one goes into a new piece. The chain
-/// must be laid out one operand per line, the pieces on consecutive lines, each followed by
-/// nothing but closing punctuation, so no comment or directive is ever moved.
+/// Only a chain's leading run of string literals qualifies: up to the first other operand
+/// the chain's value is one constant string, so moving text between the literals cannot
+/// change what any operator receives, whereas past another operand a user-defined <c>+</c>
+/// could. A verbatim or raw piece is never cut or grown, and the pieces must sit on
+/// consecutive lines with nothing but closing punctuation after them, so no comment or
+/// directive is ever moved.
 /// </para>
 /// <para>
-/// A piece is cut where its own text breaks: at one of its line breaks (a <c>\n</c>
-/// escape) when one is within reach, so text of several lines keeps a line to a piece, and
-/// otherwise after a space that ends a word (never in the indent that opens a text line).
-/// A line break stays on the side of a cut the source keeps its breaks: at the start of a
-/// piece when its pieces open with them, else at the end, and no piece is left holding
-/// nothing but a line break. The words that no longer fit go to the start of the next piece
-/// only when the source cut the two between words, with a space on either side of the cut,
-/// and the next piece goes on with the same text line. A cut the source made inside a word
-/// (between two tags, before a path's next part) or at a line break stays where it is, and
-/// the words go to a new piece after this one. Words handed to the next piece are cut as
-/// late as the line allows, so the source's cuts move least; words that need a new piece
-/// are cut near an even share instead, so no piece is left with a word or two. A piece with
-/// no cut within reach (a long URL) is left as it is, and the run is kept only when fewer of its lines run past
-/// the limit and none further. The cut is made in the literal's source text, so escapes
-/// stay as written, and a run is left alone unless the new pieces' values, joined, equal
-/// the old ones.
+/// Words handed to the next piece are cut as late as the line allows, so the source's cuts
+/// move least; words that need a new piece are cut near an even share instead, so no piece
+/// is left with a word or two. The cut is made in the literal's source text, so escapes stay
+/// as written, and a run is left alone unless the new pieces' values, joined, equal the old.
 /// </para>
 /// </remarks>
 public static class StringPieceRecut
@@ -199,10 +182,8 @@ public static class StringPieceRecut
                 .Select(piece => LineOf(piece, sourceText))
                 .ToList();
 
-        // Laid out one operand per line, each piece on the line after the one before: every
-        // piece but the first opens its line with `+`, and nothing but closing punctuation
-        // follows a piece (nothing at all when another operand follows it). So the chain's
-        // layout is csf's chopped one, and no comment or directive sits among the pieces.
+        // Only csf's own chopped layout qualifies: anything but closing punctuation after a
+        // piece could be a comment or directive, which must not move.
         for (
             var index = 0;
             index < run.Count;
@@ -280,17 +261,10 @@ public static class StringPieceRecut
             ..original
         ];
 
-        // A line break stays on the side of a cut the source keeps its breaks: at the start of
-        // a piece when its pieces open with them, else at the end.
         var leadingLineBreaks
             = KeepsBreaksAtPieceStarts(
                 original);
 
-        // Each regular piece in turn: one past the limit keeps what fits and hands the rest on,
-        // to the start of the next piece when that is regular, goes on with the same text line
-        // and was cut from this one between two words (a space on either side of the cut), or
-        // else to a new piece after it. So a cut the source made inside a word or at a line
-        // break stays where it is.
         for (
             var index = 0;
             index < pieces.Count;
@@ -458,7 +432,6 @@ public static class StringPieceRecut
                 .Token
                 .ContainsDiagnostics;
 
-    // A regular literal: not verbatim (`@"`) nor raw (`"""`).
     private static bool IsRegular(
         LiteralExpressionSyntax literal)
         => literal
@@ -508,7 +481,6 @@ public static class StringPieceRecut
                 : "\n");
     }
 
-    // A piece after the first opens its line with `+`, on the line after the piece before.
     private static bool ContinuesOnTheNextLine(
         PieceLine line,
         LiteralExpressionSyntax piece,
@@ -547,8 +519,6 @@ public static class StringPieceRecut
                         or ']'
                         or '}');
 
-    // True when the source keeps its line breaks at the start of a piece: a piece after the
-    // first opens with one and no piece before the last ends with one.
     private static bool KeepsBreaksAtPieceStarts(
         List<Piece> original)
         => AnyLaterPieceOpensWithLineBreak(
@@ -556,7 +526,6 @@ public static class StringPieceRecut
             && !AnyEarlierPieceEndsWithLineBreak(
                 original);
 
-    // True when a regular piece after the first starts with a line break.
     private static bool AnyLaterPieceOpensWithLineBreak(
         List<Piece> original)
     {
@@ -576,7 +545,6 @@ public static class StringPieceRecut
         return false;
     }
 
-    // True when a regular piece before the last ends with a line break.
     private static bool AnyEarlierPieceEndsWithLineBreak(
         List<Piece> original)
     {
@@ -597,9 +565,8 @@ public static class StringPieceRecut
         return false;
     }
 
-    // Where the rest a piece past the limit hands on goes: to the start of the next piece
-    // when that is regular, goes on with the same text line and was cut from this one
-    // between two words (a space on either side of the cut); else to a new piece after it.
+    // The rest joins the next piece only where the source cut between two words of one
+    // text line; a cut inside a word or at a line break stays where it is.
     private static bool RestOpensANewPiece(
         Piece? next,
         Piece piece)
@@ -813,8 +780,6 @@ public static class StringPieceRecut
             wordCuts);
     }
 
-    // Where a `\n` escape cuts the text: after it, or, `leadingLineBreaks`, before the
-    // break, which begins at the `\r` escape ending just before it when there is one.
     private static int LineCutIndex(
         int afterBreak,
         int carriageReturnStart,
@@ -831,7 +796,6 @@ public static class StringPieceRecut
             : escapeStart;
     }
 
-    // Whether `text` holds anything but line breaks (`\n` and `\r` escapes).
     private static bool HasTextBesidesLineBreaks(
         string text)
     {
@@ -855,9 +819,7 @@ public static class StringPieceRecut
         return false;
     }
 
-    // How many parts `length` characters need, cut after words as late as each part
-    // allows: the first part has `room`, the rest `roomAfter`. At least two, since a part
-    // is cut off only from a piece that does not fit.
+    // At least two: a part is cut off only from a piece that does not fit.
     private static int PartsNeeded(
         int length,
         int room,
@@ -902,7 +864,6 @@ public static class StringPieceRecut
                 2);
     }
 
-    // How many of the pieces' lines run past the limit, and the longest line's length.
     private static (int Lines, int Longest) Overrun(
         int lineLimit,
         List<Piece> pieces,
@@ -942,8 +903,6 @@ public static class StringPieceRecut
             longest);
     }
 
-    // The length of piece `index`'s line: its prefix, the literal and, on the run's last
-    // piece, what follows the chain on its line.
     private static int LineLength(
         int index,
         List<Piece> pieces,
@@ -1001,8 +960,8 @@ public static class StringPieceRecut
                 StringComparison.Ordinal);
     }
 
-    // One piece of a run as the re-cut sees it: what opens its line, and its text, which for
-    // a regular piece is the body between its quotes and for any other the whole token.
+    // Text is the body between the quotes of a regular piece and the whole token of any
+    // other, so a verbatim or raw piece round-trips untouched.
     private sealed record Piece(
         string Prefix,
         bool Regular,
@@ -1014,8 +973,6 @@ public static class StringPieceRecut
                 : Text;
     }
 
-    // One piece's line: what comes before the literal on it (its indent, and `+ ` on a
-    // continuation line) and what comes after.
     private readonly record struct PieceLine(
         string Prefix,
         string Suffix);

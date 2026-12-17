@@ -3,31 +3,13 @@
 namespace Csf.Layout;
 
 /// <summary>
-/// Final pass over the Doc IR before rendering — enforces the blank-line rules from
-/// spec § 8: max one consecutive blank line anywhere; bare members stack with no
-/// blank between them; members with bodies/initializers get one blank line below;
-/// control-transfer statements get one blank line around them.
+/// Collapses adjacent <see cref="DocBlankLine"/>s in the Doc IR so that no two consecutive
+/// blank lines reach the renderer (spec § 8).
 /// </summary>
 /// <remarks>
-/// Visitors emit per-context blank lines directly via
-/// <see cref="DocBlankLine"/> / <see cref="Csf.Layout.Visitors.LayoutConstants.BlankLine"/>;
-/// this normalizer collapses any adjacent <see cref="DocBlankLine"/>s in a
-/// <see cref="DocConcat"/> down to a single one, implementing the "max one blank
-/// anywhere" rule at the IR level. The visitor-emitted "blank below this member"
-/// rules (<c>TypeVisitor.PrecedingMemberRequiresBlankLine</c>,
-/// <c>BlockVisitor.BoundaryRequiresBlankLine</c>) already match the spec — this pass
-/// is purely about collapsing duplicate emissions.
-/// <para>
-/// The renderer also keeps a text-level <c>CollapseExcessBlankLines</c> safety net for
-/// any cases where the IR walk can't see across nested structures.
-/// </para>
-/// <para>
-/// The walk reuses — rather than rebuilds — every subtree it does not actually
-/// change: a node whose normalized children are reference-identical to its current
-/// children is returned unchanged. The Doc IR is immutable, so sharing an unchanged
-/// subtree renders byte-identically while avoiding a full structural copy of the
-/// tree (the common case, where nothing collapses).
-/// </para>
+/// Every subtree the walk does not change is reused rather than rebuilt: the IR is
+/// immutable, so a shared subtree renders identically and the common case, where nothing
+/// collapses, costs no structural copy.
 /// </remarks>
 public static class BlankLineNormalizer
 {
@@ -90,8 +72,8 @@ public static class BlankLineNormalizer
                     = false;
             }
 
-            // Lazily branch to a new list only once a child is actually rewritten
-            // or dropped — an untouched DocConcat is returned as-is.
+            // The list is created only once a child changes, so an untouched concat
+            // costs no copy.
             if (items is null
                 && (dropped || !ReferenceEquals(doc, original)))
             {
@@ -138,8 +120,8 @@ public static class BlankLineNormalizer
         Doc doc)
         => doc is DocBlankLine;
 
-    // DocEmpty contributes nothing to output, so it doesn't reset the "previous was
-    // blank" flag — `[DocBlankLine, DocEmpty, DocBlankLine]` should still collapse.
+    // DocEmpty renders nothing, so it must not reset the blank flag:
+    // `[DocBlankLine, DocEmpty, DocBlankLine]` still collapses.
     private static bool IsNoOp(
         Doc doc)
         => doc is DocEmpty;

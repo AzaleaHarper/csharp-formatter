@@ -5,40 +5,26 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Alphabetises name-bound argument lists (spec § 12) where the sort cannot change what the
-/// code does. A positional argument binds by slot index, so it keeps its slot; the named
-/// arguments bind by name and are sorted among the remaining slots. This covers a fully-named
-/// call, the named part of a mixed call, the assignments of an object or <c>with</c>
-/// initializer, and the named arguments of an attribute.
+/// Sorts named arguments, the assignments of an object or <c>with</c> initializer and the named
+/// arguments of an attribute by name where that cannot change what the code runs (spec § 12).
+/// A positional argument binds by slot and keeps it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A name binds the same in any order, but the code still runs in the order it is written: the
-/// arguments and the initializer values are evaluated in written order, and each initializer
-/// assignment and attribute property runs its setter in turn. A list is sorted only when no two
-/// items the sort moves past each other can see each other:
-/// </para>
-/// <list type="bullet">
-/// <item>Named arguments: the call binds, so every conversion an argument goes through is known,
-/// and no two arguments that swap can matter to each other (<see cref="ArgumentEvaluationOrder"/>).
-/// A call to a method one of whose parameters an interpolated string handler reads arguments for
-/// keeps its order, since those arguments must come before the handler's (CS8950).</item>
-/// <item>An object or <c>with</c> initializer: every target is a field or an auto-property
-/// declared in source that no derived type can override, no value is a nested initializer, and
-/// no two values that swap can matter to each other. An indexer target (<c>[key] = value</c>)
-/// runs code (a dictionary keeps the order it is filled in), so it keeps its order.</item>
-/// <item>An attribute: the named constructor arguments are constants and sort among themselves;
-/// the property and field settings run setters and sort among themselves only when every target
-/// is a field or an auto-property declared in source. They stay after the constructor
-/// arguments, as C# requires (CS1016).</item>
-/// </list>
-/// <para>
-/// A list with a comment among its items keeps its order: the sort moves items, and a comment
-/// beside or above one would be left beside another (see <see cref="HasCommentAmongItems"/>).
+/// A name binds the same in any order, but arguments and initializer values still run in the
+/// order written, and each initializer assignment and attribute property runs its setter in
+/// turn, so a list sorts only when no two items that pass each other can matter to each other
+/// (<see cref="ArgumentEvaluationOrder"/>). A call must bind, so every conversion is known; a
+/// method whose interpolated string handler reads other arguments keeps its order, since C#
+/// requires those before the handler's (CS8950). An initializer sorts only when every target is
+/// a field or auto-property declared in source that no derived type can override and no value
+/// is a nested initializer; an indexer target runs code, so it stays. An attribute's property
+/// settings sort among themselves after the constructor arguments, as C# requires (CS1016).
 /// </para>
 /// <para>
-/// The rule assumes what every rewrite of an initializer assumes: no constructor hands out the
-/// object it builds before its initializer has run.
+/// A list with a comment among its items keeps its order, since the sort would leave the
+/// comment beside another item. The rule assumes, as every initializer rewrite does, that no
+/// constructor hands out the object it builds before its initializer has run.
 /// </para>
 /// </remarks>
 public sealed class AlphabetizeCallSiteRewriter
@@ -103,8 +89,6 @@ public sealed class AlphabetizeCallSiteRewriter
                     order));
     }
 
-    // The method the call binds to, so csf sees its parameters and every conversion an argument
-    // goes through on its way to one; null when it binds to nothing.
     private IMethodSymbol? BoundMethod(
         SyntaxNode? call)
         => call is ExpressionSyntax
@@ -113,10 +97,8 @@ public sealed class AlphabetizeCallSiteRewriter
             ? _model.GetSymbolInfo(call).Symbol as IMethodSymbol
             : null;
 
-    // A method one of whose parameters an interpolated string handler reads arguments for:
-    // `Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message)`. C#
-    // requires each argument the handler reads to be written before the handler's own (CS8950),
-    // so `Write(zone: 7, message: $"at {2}")` keeps its order.
+    // C# requires each argument the handler reads to be written before the handler's own
+    // (CS8950).
     private static bool HandsArgumentsToAnInterpolatedStringHandler(
         IMethodSymbol method)
         => method
@@ -177,9 +159,6 @@ public sealed class AlphabetizeCallSiteRewriter
                     order));
     }
 
-    // An attribute argument's sort key: a named constructor argument (`name: value`) sorts with
-    // the others, a property or field setting (`Name = value`) with the others when their
-    // setters run no code, and a positional argument keeps its slot.
     private static SortKey AttributeArgumentKey(
         AttributeArgumentSyntax argument,
         bool settersSort)
@@ -240,9 +219,8 @@ public sealed class AlphabetizeCallSiteRewriter
             return visited;
         }
 
-        // An initializer whose entries straddle a conditional directive (e.g. a
-        // `#if !NETSTANDARD2_0` block of map entries) must not be reordered, or an
-        // entry is hoisted out of its guard and compiled unconditionally (CS0246).
+        // Reordering entries that straddle a conditional directive would hoist one out of its
+        // guard and compile it unconditionally (CS0246).
         if (ConditionalDirectives.Spans(node))
         {
             return visited;
@@ -286,12 +264,7 @@ public sealed class AlphabetizeCallSiteRewriter
                     order));
     }
 
-    /// <summary>
-    /// The new order of a list's elements, as the old index that each slot takes, or
-    /// <c>null</c> when nothing moves. The named elements of each group sort among the slots of
-    /// that group; a positional or a pinned element keeps its slot. Nothing moves when a
-    /// positional element follows a named one (see <see cref="PositionalFollowsNamed"/>).
-    /// </summary>
+    // The old index each slot takes, or null when nothing moves.
     private static int[]? SortedOrder(
         IReadOnlyList<SortKey> keys)
     {
@@ -351,11 +324,9 @@ public sealed class AlphabetizeCallSiteRewriter
             : null;
     }
 
-    // A positional argument that FOLLOWS a named one is legal only because every named
-    // argument before it sits in its natural position; binding by slot still lands it on
-    // the right parameter. Sorting the named args destroys that in-position property, so
-    // the trailing positional ends up after an out-of-position named argument — CS8323.
-    // When any positional follows a named element, the list is left untouched.
+    // A positional argument after a named one is legal only while every named argument before it
+    // sits in its own position; sorting them would leave it after an out-of-position name
+    // (CS8323).
     private static bool PositionalFollowsNamed(
         IReadOnlyList<SortKey> keys)
     {
@@ -381,11 +352,9 @@ public sealed class AlphabetizeCallSiteRewriter
         return false;
     }
 
-    // A comment among a list's items (above the first, between two, after one) may speak of the item
-    // beside it or of the order itself, as a heading over a group does; after the last item on its
-    // line it speaks of that item when the items take more than one line. The sort moves the items
-    // and leaves such comments where they are, beside another item, so a list with one keeps its
-    // order. A comment inside an item moves with it.
+    // A comment among the items may speak of the item beside it or of the order itself, and the
+    // sort would leave it beside another item; a comment inside an item moves with it. One after
+    // the last item on its line speaks of that item only when the items take more than one line.
     private static bool HasCommentAmongItems<TNode>(
         SeparatedSyntaxList<TNode> items)
         where TNode : SyntaxNode
@@ -479,8 +448,6 @@ public sealed class AlphabetizeCallSiteRewriter
         return false;
     }
 
-    // `Name = value` where the name is a field or auto-property and the value is not a
-    // nested initializer: an element a reorder may move.
     private bool IsPlainMemberAssignment(
         AssignmentExpressionSyntax assignment)
         => assignment.Left is IdentifierNameSyntax
@@ -492,11 +459,9 @@ public sealed class AlphabetizeCallSiteRewriter
                         assignment.Left)
                     .Symbol);
 
-    // A field, or an auto-property declared in source: assigning it runs no code. A virtual,
-    // abstract or overriding property does not count, even when it is an auto-property: an
-    // override can run code, and `with` on a base reference runs the derived type's accessor.
-    // Nor does a declaration with a conditional directive in it or before it: under other
-    // symbols (another target framework) the member can be a property with code.
+    // An override of an auto-property can run code, and `with` on a base reference runs the
+    // derived type's accessor; a declaration with a conditional directive in or before it can be
+    // a property with code under another framework's symbols.
     private static bool IsPlainStorage(
         ISymbol? symbol)
         => symbol switch
@@ -529,8 +494,6 @@ public sealed class AlphabetizeCallSiteRewriter
             _ => false,
         };
 
-    // An accessor list whose accessors have no body, or a record's positional parameter, which
-    // declares such a property.
     private static bool IsAutoPropertyDeclaration(
         SyntaxNode declaration)
         => declaration switch
@@ -583,8 +546,7 @@ public sealed class AlphabetizeCallSiteRewriter
         return slots;
     }
 
-    // Keep every separator (and its trivia) at its original slot; move only the element
-    // nodes. Even slots are nodes, odd slots are separators.
+    // Even slots are nodes, odd slots are separators; a separator's trivia stays with its slot.
     private static SeparatedSyntaxList<T> Reordered<T>(
         SeparatedSyntaxList<T> elements,
         int[] order)
@@ -616,8 +578,7 @@ public sealed class AlphabetizeCallSiteRewriter
                 rebuilt);
     }
 
-    // How an element sorts: by its name within its group, or not at all. A positional element
-    // binds by slot; a pinned element is named but keeps its slot.
+    // A positional element binds by slot; a pinned element is named but keeps its slot.
     private readonly record struct SortKey(
         string? Name,
         int Group,

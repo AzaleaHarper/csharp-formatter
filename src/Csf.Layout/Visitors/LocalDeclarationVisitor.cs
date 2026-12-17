@@ -6,18 +6,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a local variable declaration statement: <c>var x = expr;</c>,
-/// <c>int x = 0;</c>, <c>const int X = 1;</c>, <c>int a, b;</c>. Spec § 9 (spaces);
-/// the visitor preserves the author's <c>var</c>/explicit-type choice as written.
+/// Builds Doc IR for a local declaration statement: the <c>=</c> starts a continuation line
+/// (spec § 3) and the name goes below a long type (spec § 6).
 /// </summary>
 /// <remarks>
-/// The single-initializer path renders the right-hand
-/// side via <see cref="ExpressionVisitor.Build"/>, so invocation arg-list chop,
-/// initializer brace blocks, ternary chops etc. fire end-to-end through the local
-/// declaration. Multi-declarator declarations (<c>int a, b;</c>, <c>int a = 1, b = 2;</c>)
-/// are split one per statement by <see cref="Rewriters.SplitVariableDeclarationRewriter"/>
-/// before layout; the rare <c>int[] x[5]</c> argument-list form renders via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> with no kind-specific layout.
+/// <see cref="Rewriters.SplitVariableDeclarationRewriter"/> has already split a statement of
+/// several declarators (spec § 6), so one reaches here only when it could not be split.
 /// </remarks>
 internal static class LocalDeclarationVisitor
 {
@@ -30,18 +24,13 @@ internal static class LocalDeclarationVisitor
             return singleInitializerDoc;
         }
 
-        // Multi-declarator or no-initializer fallback — preserve canonical
-        // spacing via NormalizeWhitespace; layout for these forms is uncommon
-        // and spec-quiet. Strip trivia first so leading-line comments (which
-        // BlockVisitor already emitted) don't leak into the rendered statement.
         var declarationText
             = NormalizedText
                 .SafeFlatText(
                     local);
 
-        // No initializer: `Type name;`, the name below a long type (DeclarationHeadDoc, her
-        // ruling 2026-12-13) when the pieces of its first declarator give back exactly the
-        // text it had, which a statement of several declarators never does.
+        // Without an initializer the name goes below a long type only when the pieces of the
+        // single declarator give back the text exactly, which several declarators never do.
         if (local
                 .Declaration
                 .Variables[0] is
@@ -89,12 +78,8 @@ internal static class LocalDeclarationVisitor
             return null;
         }
 
-        // A local declaration with an initializer wraps the `=`
-        // onto its own indented continuation line — EXCEPT a lambda initializer
-        // which keeps `name = params =>` on one line and
-        // lets the lambda's own layout wrap any chain body below. The clause goes with
-        // the name, so a name below a long type takes it one level deeper (her ruling
-        // 2026-12-13).
+        // The `=` clause goes with the name, so a name below a long type takes it one level
+        // deeper (spec § 6).
         var doc
             = HeadDoc(
                 afterName: EqualsClauseDoc
@@ -117,10 +102,9 @@ internal static class LocalDeclarationVisitor
     }
 
     /// <summary>
-    /// <paramref name="headerText"/>, the declaration's <c>[await ][using ][modifiers ]Type
-    /// name</c>, then <paramref name="afterName"/>, as <see cref="DeclarationHeadDoc"/> builds
-    /// them (the name below a long type) when its pieces give back exactly that text;
-    /// otherwise the text as it is (a comment between the pieces, say).
+    /// The head <see cref="DeclarationHeadDoc"/> builds when its pieces give back
+    /// <paramref name="headerText"/> exactly; otherwise the text as it is (a comment between
+    /// the pieces, say).
     /// </summary>
     private static Doc HeadDoc(
         Doc afterName,
@@ -160,13 +144,9 @@ internal static class LocalDeclarationVisitor
         VariableDeclaratorSyntax declarator,
         LocalDeclarationStatementSyntax local)
     {
-        // We need everything to the LEFT of the initializer expression —
-        // `[await ][using ][modifiers ]<Type> <name>` — canonically spaced.
-        // Rebuilding the local with an initializer-less declarator and running
-        // NormalizeWhitespace handles every optional component (await, using,
-        // modifiers, generic types) without a one-off builder per component.
-        // We then drop the trailing semicolon NormalizeWhitespace appends; the
-        // caller glues the `=` clause on via EqualsClauseDoc.
+        // Normalizing the local with an initializer-less declarator covers every optional
+        // component (await, using, modifiers, generic types) without a builder per component;
+        // the `;` it appends is dropped.
         var variableDeclaratorSyntax
             = SyntaxFactory
                 .VariableDeclarator(

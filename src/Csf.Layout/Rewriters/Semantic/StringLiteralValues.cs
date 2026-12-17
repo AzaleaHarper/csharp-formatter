@@ -13,6 +13,9 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </summary>
 public static class StringLiteralValues
 {
+    /// <summary>
+    /// Gets the distinct values of every string literal in <paramref name="syntaxTrees"/>.
+    /// </summary>
     public static HashSet<string> In(
         IEnumerable<SyntaxTree> syntaxTrees)
     {

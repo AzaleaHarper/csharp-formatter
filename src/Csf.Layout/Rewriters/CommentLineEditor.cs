@@ -4,25 +4,21 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Shared scaffolding for the comment-trivia rewriters (<see cref="CanonicalTodoRewriter"/>):
-/// walks a comment trivia's physical lines, applies a per-line transform, and
-/// reconstructs the trivia. All four comment kinds are handled — <c>//</c>,
-/// <c>///</c>, <c>/* */</c>, <c>/** */</c>.
+/// Applies a per-line transform to the physical lines of a comment trivia of any kind and
+/// rebuilds the trivia.
 /// </summary>
 /// <remarks>
-/// The reconstructed text is re-parsed with
-/// <see cref="SyntaxFactory.ParseLeadingTrivia"/> so the trivia keeps its
-/// original kind — a <c>///</c> documentation comment stays a documentation
-/// comment rather than degrading to a plain comment.
+/// The rebuilt text is re-parsed with <see cref="SyntaxFactory.ParseLeadingTrivia"/> so a
+/// documentation comment keeps its kind rather than degrading to a plain comment.
 /// </remarks>
 internal static class CommentLineEditor
 {
     /// <summary>
-    /// Returns <paramref name="trivia"/> with <paramref name="tryRewriteLine"/>
-    /// applied to each physical line. The callback receives the line text and
-    /// returns the replacement line or <c>null</c> to leave the line unchanged.
-    /// When no line changes, the original trivia is returned unchanged.
+    /// Returns <paramref name="trivia"/> with <paramref name="tryRewriteLine"/> applied to each
+    /// physical line, or the same trivia when no line changes.
     /// </summary>
+    /// <param name="tryRewriteLine">Receives the 1-based file line number and the line text;
+    /// returns the replacement line, or null to leave the line unchanged.</param>
     public static SyntaxTrivia Edit(
         SyntaxTrivia trivia,
         Func<string, string?> tryRewriteLine)

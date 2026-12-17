@@ -3,21 +3,15 @@
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Shared predicate describing the namespace shape that <see
-/// cref="FileScopedNamespaceRewriter"/> converts to file-scoped form: a sole
-/// top-level block namespace that does not itself nest another namespace. Usings
-/// are never relocated across the conversion — they stay scoped to the namespace
-/// (the renderer emits them after <c>namespace X;</c>), so a body using's
-/// resolution is preserved.
+/// The namespace shape <see cref="FileScopedNamespaceRewriter"/> converts: a sole top-level
+/// block namespace that nests no other namespace.
 /// </summary>
 internal static class NamespaceShape
 {
     /// <summary>
-    /// True when <paramref name="compilationUnit"/> contains exactly one
-    /// top-level member, that member is a block-scoped namespace, and the
-    /// namespace does not itself nest another namespace. A nested namespace
-    /// would become a block namespace sharing the file with the rewritten
-    /// file-scoped one — that combination is a compile error.
+    /// True when the unit's only top-level member is a block namespace that nests no other
+    /// namespace: a nested one would share the file with the file-scoped form, which is a
+    /// compile error.
     /// </summary>
     public static bool IsSoleTopLevelNamespace(
         CompilationUnitSyntax compilationUnit,
@@ -48,10 +42,6 @@ internal static class NamespaceShape
         return true;
     }
 
-    /// <summary>
-    /// True when <paramref name="namespaceDecl"/> contains another namespace
-    /// declaration anywhere in its body.
-    /// </summary>
     public static bool NestsAnotherNamespace(
         NamespaceDeclarationSyntax namespaceDecl)
         => namespaceDecl

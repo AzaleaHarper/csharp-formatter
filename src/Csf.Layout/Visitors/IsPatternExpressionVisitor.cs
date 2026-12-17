@@ -4,21 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an <see cref="IsPatternExpressionSyntax"/> — the
-/// pattern-bearing <c>is</c> form: <c>request is { Body.IsValid: true }</c>,
-/// <c>x is not null</c>, <c>n is &gt; 0 and &lt; 10</c>. Spec § 3 — chop_always
-/// when the pattern is a recursive pattern with ≥ 1 sub-property; everything
-/// else stays inline.
+/// Builds the Doc IR for a pattern <c>is</c> (<c>x is { A: 1 }</c>, <c>x is not null</c>);
+/// the pattern's own layout, the property-pattern chop included, comes from
+/// <see cref="PatternVisitor"/>.
 /// </summary>
-/// <remarks>
-/// The legacy non-pattern <c>is</c> form (<c>request is Foo</c>)
-/// and the <c>as</c> operator are <see cref="BinaryExpressionSyntax"/> nodes
-/// handled by <see cref="BinaryExpressionVisitor"/>; this visitor is strictly for
-/// the C# 8+ pattern-bearing form. Pattern layout is delegated to
-/// <see cref="PatternVisitor"/> — its chop decisions flow through unchanged so
-/// the spec § 3 recursive-pattern shape (`is\n    {\n        …\n    }`)
-/// renders correctly here.
-/// </remarks>
 internal static class IsPatternExpressionVisitor
 {
     public static Doc Build(
@@ -26,23 +15,18 @@ internal static class IsPatternExpressionVisitor
         => Build(firstLineIndent: 0, isPattern: isPattern);
 
     /// <summary>
-    /// <paramref name="firstLineIndent"/>: the indent, in levels relative to this
-    /// expression's base, of the line it starts on — 0 normally; -1 inside an
+    /// Builds the expression with <paramref name="firstLineIndent"/>, the indent in levels
+    /// relative to its base of the line it starts on: 0 normally, -1 inside an
     /// <c>if</c>/<c>while</c> condition, whose parentheses indent everything after the
-    /// keyword's line. The pattern starts on that line, or on the line the tested
-    /// expression ends on when that one chops; an <c>and</c>/<c>or</c> continuation
-    /// goes one level deeper than it (see <see cref="PatternVisitor.Build(PatternSyntax, int)"/>).
+    /// keyword's line. An <c>and</c>/<c>or</c> continuation goes one level deeper than
+    /// the line the pattern starts on.
     /// </summary>
     public static Doc Build(
         int firstLineIndent,
         IsPatternExpressionSyntax isPattern)
     {
-        // When the pattern chops (recursive pattern with sub-properties), it
-        // leads with a hard line — so a trailing space after `is` would dangle
-        // on the previous line. Drop the space in that case; let the pattern's
-        // hard line provide separation. For inline patterns (constant, type,
-        // unary `not null`, relational, etc.) the trailing space separates
-        // `is` from the pattern text on the same line.
+        // A chopping pattern leads with a hard line, so a trailing space after `is`
+        // would dangle at the end of the previous line.
         var separator
             = HasChoppingPattern(
                 isPattern.Pattern)
@@ -71,10 +55,9 @@ internal static class IsPatternExpressionVisitor
 
     private static bool HasChoppingPattern(
         PatternSyntax pattern)
-        // Only an UNTYPED recursive pattern (`{ … }` with no leading type) chops with a
-        // leading hard line — there the trailing space after `is` would dangle. A typed
-        // recursive pattern (`is Foo { … }`) renders the type name first, so `is` keeps
-        // its trailing space or the output collapses to `isFoo`.
+        // Only an untyped recursive pattern leads with a hard line; a typed one
+        // (`is Foo { … }`) renders the type first and needs the space, or the output
+        // reads `isFoo`.
         => pattern is RecursivePatternSyntax
         {
             Type: null,

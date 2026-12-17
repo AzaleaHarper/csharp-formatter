@@ -5,43 +5,25 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Shared scope-collision analysis for the rewriters that <em>lift</em> a statement
-/// subtree out of its nesting and into an enclosing <see cref="BlockSyntax"/> —
-/// <see cref="InvertIfRewriter"/> (lifts an <c>if</c> body into the method block) and
-/// <see cref="RedundantElseRewriter"/> (lifts an <c>else</c> body to follow the
-/// <c>if</c>). Both must answer the same question before lifting: would the locals the
-/// lifted subtree declares clash with locals already declared in the destination block?
+/// Scope-collision analysis shared by the rewriters that lift a statement subtree into an
+/// enclosing <see cref="BlockSyntax"/> (<see cref="InvertIfRewriter"/>,
+/// <see cref="RedundantElseRewriter"/>).
 /// </summary>
 /// <remarks>
-/// <para>
-/// Lifting a subtree's statements into a block puts the locals they declare into that
-/// block's scope. If such a name is also declared elsewhere in the destination block — a
-/// sibling statement, or a nested block such as a <c>foreach</c> — the lift makes one of
-/// the two declarations illegal: CS0128 when the clash is in the <em>same</em> scope, or
-/// CS0136 when the surviving declaration is in a <em>nested</em> scope that would now
-/// shadow the lifted local. Either way the rewrite must be declined and the subtree left
-/// where it is.
-/// </para>
-/// <para>
-/// "Declared local names" is intentionally a <em>name</em> comparison rather than a
-/// symbol comparison: the clash is a compile-time scoping rule keyed on the identifier
-/// text, so two locals named <c>x</c> collide regardless of type, and the check stays
-/// sound even when the <see cref="SemanticModel"/> cannot bind the subtree. The collected
-/// declaration forms are catch variables, <c>foreach</c> variables, local functions,
-/// out-var / pattern designations (<see cref="SingleVariableDesignationSyntax"/>), and
-/// ordinary local declarations (<see cref="VariableDeclaratorSyntax"/>).
-/// </para>
+/// Lifting puts the subtree's locals into the destination block's scope; a name already
+/// declared there, in a sibling (CS0128) or in a nested scope that would now shadow it
+/// (CS0136), makes the lifted code illegal, so the rewrite must be declined. Names are
+/// compared as identifier text, not symbols: the clash is a scoping rule on the text, so two
+/// locals named <c>x</c> collide whatever their types, and the check stays sound when the
+/// <see cref="SemanticModel"/> cannot bind the subtree.
 /// </remarks>
 internal static class LiftedLocalScope
 {
     /// <summary>
-    /// Whether <paramref name="liftedSubtree"/> declares a local whose name is also declared
-    /// by any of <paramref name="destinationSubtrees"/> — the subtrees the lifted statements
-    /// will sit beside (a same-scope sibling clash is CS0128) or come to enclose (a now-nested
-    /// scope is CS0136) after the lift. A shared name means the lift would not compile, so it
-    /// must be declined. The caller supplies the exact destination set, because what the lift
-    /// joins differs per rewriter — e.g. <see cref="RedundantElseRewriter"/> must include the
-    /// surviving then-branch, which the lifted else-body comes to enclose.
+    /// Returns true when <paramref name="liftedSubtree"/> declares a local whose name is also
+    /// declared in any of <paramref name="destinationSubtrees"/>. The caller supplies the
+    /// destination set because what the lift joins differs per rewriter: a lifted else-body
+    /// comes to enclose the surviving then-branch, which must therefore be included.
     /// </summary>
     public static bool CollidesWith(
         IEnumerable<SyntaxNode> destinationSubtrees,
@@ -66,9 +48,8 @@ internal static class LiftedLocalScope
     }
 
     /// <summary>
-    /// The names of every local declared anywhere in <paramref name="node"/>'s subtree
-    /// (inclusive) — catch variables, <c>foreach</c> variables, local functions,
-    /// out-var / pattern designations, and local-variable declarators.
+    /// Enumerates the name of every local declared in <paramref name="node"/>'s subtree,
+    /// <paramref name="node"/> included.
     /// </summary>
     public static IEnumerable<string> DeclaredLocalNames(
         SyntaxNode node)
@@ -111,11 +92,10 @@ internal static class LiftedLocalScope
         };
 
     /// <summary>
-    /// Whether lifting <paramref name="liftedSubtree"/>'s declared locals into
-    /// <paramref name="enclosingBlock"/> would collide (CS0128 / CS0136) with a local
-    /// declared by any statement of the block <em>other than</em>
-    /// <paramref name="excludedStatement"/> — the statement being removed or replaced by
-    /// the lift, whose own declarations must not count against it.
+    /// Returns true when lifting <paramref name="liftedSubtree"/> into
+    /// <paramref name="enclosingBlock"/> would collide with a local declared by a statement
+    /// other than <paramref name="excludedStatement"/>, the statement the lift removes or
+    /// replaces, whose own declarations must not count against it.
     /// </summary>
     public static bool LiftingCollides(
         BlockSyntax enclosingBlock,

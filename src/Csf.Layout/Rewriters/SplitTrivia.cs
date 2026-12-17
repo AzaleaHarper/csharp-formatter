@@ -4,21 +4,14 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Where the comments of a comma-separated list go when a rewriter splits it into one
-/// piece per item (<see cref="AttributeListSplitterRewriter"/>,
-/// <see cref="SplitVariableDeclarationRewriter"/>), so each comment survives exactly once
-/// and in order. A comma's trailing trivia that ends the
-/// line (<c>a, // note</c>) belongs to the item before it; one that does not (the inline label
-/// in <c>a, /* b: */ b</c>) belongs to the item after it, as do the item's own leading comments
-/// (a comment on its own line above it). Comments in the comma's leading trivia (written
-/// between the item and its comma) stay with the item before.
+/// Where the comments of a comma-separated list go when a rewriter splits it into one piece
+/// per item, so each survives once and in order: a comment that ends a comma's line belongs
+/// to the item before it, an inline one after the comma (<c>a, /* b: */ b</c>) to the item
+/// after.
 /// </summary>
 internal static class SplitTrivia
 {
-    /// <summary>
-    /// The trailing trivia for the piece that ends at <paramref name="separator"/>: the
-    /// comma's comments that belong to the item before it, then an end of line.
-    /// </summary>
+    /// <summary>The trailing trivia for the piece that ends at <paramref name="separator"/>.</summary>
     public static SyntaxTriviaList After(
         SyntaxToken separator)
     {
@@ -67,9 +60,7 @@ internal static class SplitTrivia
 
     /// <summary>
     /// The leading trivia for the piece that starts with <paramref name="item"/> after
-    /// <paramref name="separator"/>: the comma's inline label (when it does not end the
-    /// line), then the item's own leading trivia (comments on their own lines above it,
-    /// directives), each comment ending its line.
+    /// <paramref name="separator"/>.
     /// </summary>
     public static SyntaxTriviaList Before(
         SyntaxNode item,
@@ -117,9 +108,8 @@ internal static class SplitTrivia
             .Any(static trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
 
     /// <summary>
-    /// <paramref name="node"/> with every comment removed from its trivia: a part shared by
-    /// all the pieces (a declaration's type and modifiers, an attribute target) keeps its
-    /// comments on the first piece only.
+    /// <paramref name="node"/> without its comments: a part repeated on every piece (a
+    /// declaration's type, an attribute target) keeps them on the first piece only.
     /// </summary>
     public static T? WithoutComments<T>(
         T? node)
@@ -129,7 +119,6 @@ internal static class SplitTrivia
                 node.DescendantTokens(),
                 static (_, token) => WithoutComments(token));
 
-    /// <summary><paramref name="token"/> with the comments removed from its trivia.</summary>
     public static SyntaxToken WithoutComments(
         SyntaxToken token)
         => token

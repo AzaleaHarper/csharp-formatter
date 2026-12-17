@@ -6,39 +6,24 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Applies the guard-clause / invert-<c>if</c> transformation (spec § 12): an
-/// <c>if</c> whose block body is the entire remainder of a
-/// <c>void</c>-returning method or local function becomes
-/// <c>if (!cond) { return; }</c> followed by the body statements lifted into the
-/// enclosing block — the happy path then sits at minimal indentation.
+/// Turns an <c>if</c> whose block body is the whole remainder of a <c>void</c> method or local
+/// function into a guard clause, <c>if (!cond) { return; }</c>, followed by the lifted body
+/// (spec § 12).
 /// </summary>
 /// <remarks>
 /// <para>
-/// CORRECTNESS GUARDS — the rewrite preserves behaviour only under all of:
+/// The <c>if</c> must be the last statement of a method or local function body that returns
+/// <c>void</c>, or the inserted <c>return;</c> would skip a statement or not compile; it must
+/// have no <c>else</c>; and its condition must be free of side effects, since a mutating
+/// condition in a guard would surprise the reader even though it still runs once. A comment or
+/// directive on the header or braces has no place in the rebuilt guard, so such an <c>if</c> is
+/// left alone.
 /// </para>
-/// <list type="bullet">
-///   <item>The <c>if</c> has no <c>else</c> clause.</item>
-///   <item>Its body is a <see cref="BlockSyntax"/>.</item>
-///   <item>It is the <em>last</em> statement of its enclosing block, and that block
-///     is the body of a method or local function (so nothing follows it that the
-///     inserted <c>return;</c> would skip).</item>
-///   <item>That method / local function returns <c>void</c> — only then is a bare
-///     <c>return;</c> legal and equivalent to "do nothing more".</item>
-///   <item>The condition is side-effect-free: no invocation, assignment,
-///     increment/decrement, <c>await</c>, or object creation. A side-effecting
-///     condition runs once today; after inversion it still runs once, but negating
-///     it must not be relied upon to change observable state — and a condition that
-///     mutates state would make the inverted guard's early <c>return;</c> reorder
-///     nothing yet still risks surprising the reader, so we conservatively skip it.</item>
-/// </list>
 /// <para>
-/// The condition is negated with a single logical-not over a parenthesized copy
-/// (<c>!(cond)</c>) — never via De Morgan, which is not always the desired shape.
-/// <see cref="StripRedundantParensRewriter"/>, which runs later in the semantic
-/// pipeline, removes the parentheses when they are redundant. A condition that is
-/// already a logical-not over a <c>bool</c> loses its <c>!</c> instead (<c>!ready</c> guards
-/// with <c>ready</c>, never <c>!!ready</c>). An <c>if</c> whose header or braces carry a
-/// comment or directive is left alone: the guard has no place for it.
+/// The condition is negated with a single <c>!</c> over a parenthesized copy, never by De
+/// Morgan, which is not always the wanted shape; <see cref="StripRedundantParensRewriter"/>
+/// runs later in the pipeline and removes the parentheses when redundant. A condition that is
+/// already <c>!x</c> over a <c>bool</c> loses its <c>!</c> instead of gaining a second.
 /// </para>
 /// </remarks>
 public sealed class InvertIfRewriter
@@ -132,11 +117,8 @@ public sealed class InvertIfRewriter
             && !DiscardsCommentOrDirective(
                 ifStatement);
 
-    /// <summary>
-    /// The <c>if</c> body must be a non-empty block. An empty-body <c>if</c> has no
-    /// "function remainder" to de-nest — inverting it would just produce a guard
-    /// with nothing after it, a pointless churn — so it is left alone.
-    /// </summary>
+    // An empty body has no remainder to de-nest; inverting it would leave a guard with nothing
+    // after it.
     private static bool HasNonEmptyBlockBody(
         IfStatementSyntax ifStatement)
         => ifStatement.Statement is BlockSyntax { Statements.Count: > 0 };
@@ -168,13 +150,8 @@ public sealed class InvertIfRewriter
                 .IsKind(
                     SyntaxKind.PreDecrementExpression);
 
-    /// <summary>
-    /// The rewrite rebuilds the <c>if</c> header and dissolves the body's braces, so a
-    /// comment or directive on one of those tokens — <c>if (ready) // why</c>, a comment
-    /// between the <c>)</c> and the <c>{</c>, one closing the body — has no place in the
-    /// guard. Such an <c>if</c> is left as it is: lost, the comment made
-    /// <see cref="CommentConservation"/> refuse the whole file (2026-12-12).
-    /// </summary>
+    // The header is rebuilt and the body's braces dissolve, so a comment on those tokens would
+    // be lost, and a lost comment makes CommentConservation refuse the whole file.
     private static bool DiscardsCommentOrDirective(
         IfStatementSyntax ifStatement)
     {
@@ -281,12 +258,8 @@ public sealed class InvertIfRewriter
         bool conditionIsBooleanNot,
         IfStatementSyntax trailingIf)
     {
-        // Negate the condition by wrapping the ORIGINAL condition node — its tokens
-        // already carry the trivia the parser produced, so the layout engine spaces
-        // them correctly. NormalizeWhitespace is deliberately NOT used: it mis-spaces
-        // relational/`is` patterns (`is >` -> `is>`, a Roslyn normalizer bug).
-        // The trailing block (`{ return; }`) is parsed from text so its braces get
-        // canonical trivia; the layout engine re-renders block layout anyway.
+        // The original condition node is reused rather than normalized: NormalizeWhitespace
+        // mis-spaces relational patterns (`is >` becomes `is>`).
         var expressionSyntax
             = conditionIsBooleanNot
                 && trailingIf
@@ -307,12 +280,7 @@ public sealed class InvertIfRewriter
                 trailingIf.GetLeadingTrivia());
     }
 
-    /// <summary>
-    /// The operand of a condition's logical-not, its parentheses dropped: the guard of
-    /// <c>if (!ready)</c> is <c>if (ready)</c>, not <c>if (!!ready)</c>, and of
-    /// <c>if (!(a &amp;&amp; b))</c> it is <c>if (a &amp;&amp; b)</c>. An <c>if</c> condition needs
-    /// no parentheses of its own.
-    /// </summary>
+    // The operand's own parentheses go too: the guard of `if (!(a && b))` is `if (a && b)`.
     private static ExpressionSyntax WithoutNot(
         PrefixUnaryExpressionSyntax logicalNot)
     {
@@ -331,15 +299,8 @@ public sealed class InvertIfRewriter
             .WithoutTrivia();
     }
 
-    /// <summary>
-    /// Negates a condition with a single logical-not. The operand is wrapped in
-    /// parentheses unless it is already an atomic primary expression that binds
-    /// tighter than the unary <c>!</c> — preventing both incorrect precedence
-    /// (e.g. <c>!a &amp;&amp; b</c>) and redundant parentheses on a bare identifier.
-    /// Parentheses are never elided via De Morgan, which is not always the desired
-    /// shape. The original condition node is reused unchanged inside the wrapper so
-    /// its tokens keep parser-supplied trivia.
-    /// </summary>
+    // The operand is parenthesized unless it binds tighter than `!` already, so `a && b` does
+    // not become `!a && b`.
     private static PrefixUnaryExpressionSyntax Negate(
         ExpressionSyntax condition)
     {
@@ -370,12 +331,8 @@ public sealed class InvertIfRewriter
             or ThisExpressionSyntax
             or PrefixUnaryExpressionSyntax);
 
-    /// <summary>
-    /// True when the condition is <c>!x</c> over a <c>bool</c> <c>x</c>, whose guard is
-    /// <c>x</c>. Only a <c>bool</c> operand: a type with its own <c>!</c> operator may have
-    /// no conversion to <c>bool</c>, and <c>if (x)</c> would not compile. Asked of the
-    /// original tree, which the model binds.
-    /// </summary>
+    // Only a `bool` operand: a type with its own `!` operator may have no conversion to `bool`,
+    // and `if (x)` would not compile.
     private bool IsBooleanNot(
         ExpressionSyntax condition)
         => condition is PrefixUnaryExpressionSyntax logicalNot

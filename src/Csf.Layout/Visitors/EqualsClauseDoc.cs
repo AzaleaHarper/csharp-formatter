@@ -6,39 +6,15 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Shared layout for the <c>= value</c> clause of an assignment or an initialized
-/// declaration. Spec § 9 — single space around <c>=</c>. There is also the
-/// wrapping form: the operator moves onto its own continuation line, indented one level
-/// past the assignment target.
+/// declaration: the operator (<c>=</c>, or the compound token of an assignment) starts a
+/// continuation line one level in whatever the width, except that a collection-expression
+/// value keeps <c>=</c> on the target's line and opens <c>[</c> below it (spec § 3).
 /// </summary>
-/// <remarks>
-/// The wrapped shape is:
-/// <code>
-/// target
-///     = value;
-/// </code>
-/// — <c>target</c> stays on its line; <c>= value</c> (and the caller's trailing
-/// <c>;</c>) sit one indent level deeper.
-/// <para>
-/// <see cref="BuildInline"/> is the flat <c>target = value</c> form; <see cref="BuildWrapped"/>
-/// is the broken form. <see cref="BuildClause"/> picks between them: a
-/// declaration or an assignment statement wraps the <c>=</c> iff its right-hand side wraps
-/// under the unified rule (<see cref="ExpressionWrapping.Wraps"/>); there is no
-/// "declarations always wrap" special case. A <c>Member = value</c> entry inside <c>{ }</c>
-/// initializer braces never wraps and so never reaches this helper's wrapped form. The
-/// <paramref name="operatorText"/> is <c>=</c> for a declaration and the compound token
-/// (<c>+=</c>, <c>??=</c>, …) for an assignment.
-/// </remarks>
 internal static class EqualsClauseDoc
 {
     /// <summary>
-    /// Builds the <c>= value</c> clause for an initialized declaration or an assignment,
-    /// choosing the shape from the right-hand side. The <c>=</c> moves
-    /// onto its own continuation line iff the right-hand side wraps under the unified rule
-    /// (<see cref="ExpressionWrapping.Wraps"/>) — a 2+-link chain, a 2+-operator binary,
-    /// a conditional, a switch expression. A simple right-hand side (a literal, an
-    /// identifier, a single member access, a single-operator binary, a lambda whose body
-    /// does not wrap) keeps the whole <c>target = value</c> inline. There is no
-    /// "declarations always wrap" special case.
+    /// Builds the <c>= value</c> clause of an initialized declaration or an assignment,
+    /// choosing the collection-expression shape or the wrapped one.
     /// </summary>
     public static Doc BuildClause(
         EqualsValueClauseSyntax equalsValueClause,
@@ -49,18 +25,16 @@ internal static class EqualsClauseDoc
             = equalsValueClause
                 .Value;
 
-        // An own-line comment parked in the `=` token's LEADING trivia
-        // (`name`⏎`// note`⏎`= value`) is dropped unless it is emitted here — the
-        // round-trip guard rejects the lost comment and keeps the file original (#238).
+        // Roslyn parks an own-line comment written between the name and the `=` in the
+        // `=` token's leading trivia; unless it is emitted here the round-trip guard sees
+        // a lost comment and leaves the file unformatted.
         var doc
             = CommentVisitor
                 .BuildLeading(
                     equalsValueClause.EqualsToken);
 
-        // A collection-expression value renders block form: the `=` stays inline
-        // on the target line and `[ … ]` opens below it as an Allman block. The
-        // `=` is never moved onto its own line for `[ … ]` — `target` ⏎ `=` ⏎ `[`
-        // reads as three stranded lines; `target =` ⏎ `[` is the intended shape.
+        // Spec § 3: a collection-expression value keeps `=` on the target's line and
+        // opens `[` on the next.
         if (expressionSyntax is CollectionExpressionSyntax
             {
                 Elements.Count: > 0
@@ -77,9 +51,8 @@ internal static class EqualsClauseDoc
                                 collectionExpression),
                     ]);
 
-            // A leading comment on `=` cannot sit on the inline `target = [` line; wrap so
-            // the comment keeps its own line. No comment (the common case) → the inline
-            // collection shape, unchanged.
+            // A leading comment on `=` has no room on the inline `target = [` line, so the
+            // clause wraps to give it one.
             return doc is DocEmpty
                 ? BuildInline(
                     operatorText: operatorText,
@@ -98,10 +71,6 @@ internal static class EqualsClauseDoc
                     valueOpensItsOwnLine: true);
         }
 
-        // Every initialized declaration / assignment statement puts `=` on its own
-        // continuation line — even a short right-hand side. The only inline `=`s are a
-        // list/collection initializer (handled above) and a property set inside `{ }`
-        // initializer braces, which never reaches this helper.
         return BuildWrapped(
             doc,
             operatorText,
@@ -153,11 +122,9 @@ internal static class EqualsClauseDoc
             ]);
 
     /// <summary>
-    /// Broken form with an own-line <paramref name="leadingComment"/> rendered on its own
-    /// line between <paramref name="target"/> and the <c>= value</c> continuation — the
-    /// comment Roslyn parks in the <c>=</c> token's leading trivia. <paramref name="leadingComment"/>
-    /// is <see cref="DocEmpty"/> when there is no such comment, leaving the shape identical
-    /// to the plain wrapped form.
+    /// Wrapped form with <paramref name="leadingComment"/> (the own-line comment Roslyn
+    /// parks in the <c>=</c> token's leading trivia, or <see cref="DocEmpty"/>) on its own
+    /// line between <paramref name="target"/> and the <c>= value</c> continuation.
     /// </summary>
     public static DocConcat BuildWrapped(
         Doc leadingComment,

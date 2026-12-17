@@ -7,190 +7,81 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Removes a <c>private</c> field the COMPILER itself proves unused across the whole
-/// project compilation. Two compiler diagnostics drive it, both computed over the ENTIRE
-/// compilation — hand-written siblings AND the SDK-pre-emitted generated trees folded in by
-/// #150 — so a private field used only by a generated partial (MVVM
-/// <c>[ObservableProperty]</c>, <c>[GeneratedRegex]</c>, …) is seen as used and KEPT. This
-/// is csf's first cross-file rule.
-/// <list type="bullet">
-/// <item><c>CS0169</c> ("the field is never used") — a pure declaration delete (no read, no
-/// write, so no assignment to clean up).</item>
-/// <item><c>CS0414</c> ("assigned but its value is never used") — the field is written but
-/// never read, so removal must delete the declaration AND every assignment. Slice 2 removes
-/// such a field only in the SAFE SUBSET where both removal hazards are avoided: every
-/// assignment lives in the declaring file (<see cref="UnusedMemberSafety.AllAssignmentsInDeclaringFile"/>
-/// — a write in a sibling/generated partial is unrewritable) AND every assignment's RHS is
-/// provably side-effect-free (<see cref="UnusedMemberSafety.IsSideEffectFree"/> — dropping
-/// the write must not drop an observable effect). When removable, the declarator and each
-/// in-file assignment STATEMENT are deleted together.</item>
-/// </list>
+/// Removes a private field or method the compiler proves unused across the whole project
+/// compilation (spec § 12): a field reported <c>CS0169</c> or <c>CS0414</c>, a method the
+/// reachability walk of <see cref="CompilationUsageIndex"/> finds no live path to. It is the
+/// one rule that deletes code on the strength of a cross-file verdict.
 /// </summary>
 /// <remarks>
 /// <para>
-/// THE MOST DANGEROUS RULE IN THE SYSTEM. csf's per-project compilation is BEST-EFFORT,
-/// not guaranteed complete, and a removal acting on ABSENCE of usage deletes live code the
-/// moment a usage is unseen (unloaded project, unresolved reference, reflection, inactive
-/// <c>#if</c>). Every gate in the safety floor exists to convert "looks unused" into
-/// POSITIVE proof of non-usage on a complete picture, and to bail otherwise:
-/// </para>
-/// <list type="number">
-/// <item>Workspace fully sound — the <c>workspaceFullySound</c> ctor flag (threaded from
-/// <c>Csf.Cli.FormatRunner</c>, which reads
-/// <c>Csf.Workspace.SemanticModelProvider.CurrentWorkspaceIsFullySound</c>; Csf.Layout does
-/// not depend on Csf.Workspace, so the soundness fact arrives the same way the
-/// language-version gate flags do). A Degraded/Failed workspace — and single-file mode,
-/// where the flag defaults <c>false</c> — skips removal entirely (an unloaded project could
-/// reference the field).</item>
-/// <item>File binds clean — the <c>HasErrors</c> floor, exactly as
-/// <see cref="UnusedUsingRewriter"/>: any error-severity diagnostic means csf's view of the
-/// file diverges from the real build, so its <c>CS0169</c>/<c>CS0414</c> verdict cannot be
-/// trusted.</item>
-/// <item>Positive non-usage — the compiler's own <c>CS0169</c>/<c>CS0414</c>, never a
-/// hand-rolled "I didn't find a use".</item>
-/// <item>Conservative attribute guard — keep a field bearing any known
-/// reflection/serialization/DI/test attribute, any UNKNOWN/custom attribute, or whose
-/// containing type carries a type-level serialization marker.</item>
-/// <item>Disabled-<c>#if</c> guard — a member whose name appears as a whole word in the
-/// inactive <c>#if</c> text of any file of the compilation
-/// (<see cref="CompilationUsageIndex.IsNamedInDisabledText"/>) is kept, a method with everything
-/// it calls.</item>
-/// <item>Named-by-a-string guard — a member whose name equals the value of a string literal
-/// anywhere in the compilation, or in any compilation of the run when the workspace provides
-/// their strings (<see cref="CompilationUsageIndex.IsNamedByAString"/>), may be
-/// reached by reflection (<c>GetMethod("Secret")</c>, <c>[UnsafeAccessor(Name = "Secret")]</c>,
-/// <c>[MemberData("Cases")]</c>) and is kept, a method with everything it reaches.</item>
-/// <item>Structural exclusions — only a <c>private</c> field declarator is removed.</item>
-/// </list>
-/// <para>
-/// Unlike the sibling semantic rewriters that visit-then-keep, this pass DECIDES on the
-/// ORIGINAL node: the model is bound to the pre-pass tree, so its diagnostic spans only line
-/// up with the original declarators, and a field has nothing inner for a later pass to
-/// rewrite (this is the last field-touching pass). Removal is computed UP FRONT in
-/// <see cref="RemoveOnePass"/> against the original tree — the dead declarator-name spans and
-/// the dead CS0414 assignment-statement spans — then the traversal merely drops nodes whose
-/// span is in those sets.
+/// csf's compilation is best-effort, so absence of a usage is not proof of non-usage: an
+/// unloaded project, an unresolved reference, reflection or an inactive <c>#if</c> can hide
+/// one. Every gate exists to turn "looks unused" into positive proof on a complete picture:
+/// the workspace must have loaded fully sound (single-file mode never removes), the file must
+/// bind without an error (otherwise csf's view diverges from the real build), and a member
+/// carrying any attribute, named in disabled <c>#if</c> text, or equal to a string literal
+/// anywhere in the run (reflection by name) is kept. Each of these is a safe false negative.
 /// </para>
 /// <para>
-/// FIXED POINT WITHIN ONE RUN (EDGE A). Removing a dead private METHOD can expose a private
-/// FIELD as newly-dead — a field read ONLY by that now-removed method becomes
-/// <c>CS0169</c>/<c>CS0414</c> after the removal. A single collect-then-remove pass reads
-/// field-deadness off the ORIGINAL compilation, where the field is still read, so it would be
-/// KEPT and a SECOND csf run would remove it (non-idempotent — <c>--check</c> flags it).
-/// <see cref="Visit"/> therefore iterates <see cref="RemoveOnePass"/> to a fixed point: after a
-/// pass removes anything it RE-BINDS a fresh model/compilation against the rewritten tree
-/// (<see cref="Rebind"/>, exactly as <c>SemanticRewriterPipeline.Rebind</c> does) and a fresh
-/// rewriter re-collects dead fields (fresh <c>CS0169</c>/<c>CS0414</c> on the reduced
-/// compilation) and dead methods (fresh reachability), repeating until a pass removes nothing.
-/// Every iteration uses the same SOUND signals on the progressively-reduced compilation, so
-/// soundness is preserved; the iteration count is capped (<see cref="MaxFixpointIterations"/>) as
-/// a backstop. The same-file method->field cascade therefore converges in ONE invocation.
-/// A CROSS-FILE method->field cascade — the field declared in a DIFFERENT partial file from the
-/// dead method — may still take two runs: each <c>Visit</c> rewrites only its own file, so the
-/// field's file does not see the method gone until the method's file has been written and the
-/// workspace reloaded. That is an accepted, documented v1 edge; same-file convergence is the
-/// requirement.
+/// Removal is decided on the original tree, where the model's diagnostic spans line up, and
+/// the traversal merely drops nodes whose span is in the dead sets.
 /// </para>
 /// <para>
-/// MULTI-TFM SAFETY — CONSERVATIVE GATE, not a per-TFM fold. A multi-targeting
-/// project compiles the file under every TFM, and a private member is genuinely removable only
-/// when it is dead under EVERY one of those TFM compilations (a member referenced only by code
-/// active under one TFM — a helper called inside a sibling's <c>#if NET9_0</c> branch — is LIVE
-/// there and must be KEPT). The MEASURED cost of folding the removal decision over every per-TFM
-/// model is PROHIBITIVE on a large multi-TFM project: this rule's two whole-compilation signals
-/// (<c>Compilation.GetDiagnostics()</c> for the <c>CS0169</c>/<c>CS0414</c> fields, and the
-/// <see cref="CompilationUsageIndex"/> reachability walk over EVERY tree for the methods) are paid
-/// PER FILE, and <see cref="Csf.Workspace.SemanticModelProvider.AllModelsForTree"/> hands each file
-/// a freshly-rebound per-TFM compilation, so folding multiplies that whole-compilation cost by the
-/// TFM count on every file (an n-files x n-trees x n-TFMs blow-up the synthetic single-tree
-/// micro-benchmark hid but a real Newtonsoft.Json-scale run — ~233 trees x 2 TFMs — surfaced). The
-/// other (cheap, per-node) removal rules fold safely; this whole-compilation rule does not. So when
-/// the file's project is MULTI-TFM (<see cref="_isProjectMultiTfm"/>, i.e.
-/// <see cref="Csf.Workspace.SemanticModelProvider.AllModelsForTree"/> returned more than one model),
-/// the rule removes NOTHING and returns the tree untouched. This is a SAFE false-negative (a kept
-/// member is a missed cleanup, never a break) and is ≈ today's behaviour: under the shallow parser a
-/// multi-TFM file was largely <c>HasErrors</c> -> conservative anyway, so the default-on rule rarely
-/// fired on one. The FULL single-TFM removal (the common case) is UNCHANGED. A future
-/// FrameworkReferences fidelity pass plus an incremental, cross-file-shared per-TFM index could lift
-/// this gate to the correct fold; it is deliberately deferred behind the perf result.
+/// Removing a dead method can expose a field read only by that method as newly dead; a
+/// single pass would keep it and a second run would remove it, so <c>--check</c> would flag
+/// the first run's output. <see cref="Visit"/> therefore iterates <see cref="RemoveOnePass"/>
+/// to a fixed point, rebinding a fresh compilation after each productive pass. A cascade
+/// across two partial files may still take two runs, since each visit rewrites one file.
 /// </para>
 /// <para>
-/// Slice scope: <c>CS0169</c> (Slice 1), the <c>CS0414</c> safe subset (Slice 2), private methods
-/// (Slice 3), and the multi-TFM conservative gate (Slice 3c). The rule ships ON by default; it can
-/// be turned off per file via <c>csf_rule_unused_private_member = false</c> (or
-/// <c>dotnet_diagnostic.IDE0051.severity = none</c>), the one code-removal opt-out. It still no-ops
-/// outside a fully-sound workspace (single-file mode) AND on any multi-TFM project, so the
-/// default-on flip changes nothing for a <c>csf &lt;file.cs&gt;</c> or a multi-targeting library.
+/// A multi-targeting project removes nothing. A member is removable only when it is dead
+/// under every framework's compilation, but this rule's signals (whole-compilation
+/// diagnostics and the reachability walk over every tree) are paid per file, so folding them
+/// over every framework model multiplies that cost by the framework count on every file,
+/// which is prohibitive on a large project. A kept member is a missed cleanup, never a break.
 /// </para>
 /// </remarks>
 internal sealed class UnusedPrivateMemberRewriter
     : CSharpSyntaxRewriter
 {
-    // EDGE-A fixed-point backstop: each productive pass strictly shrinks the member set, so a same-
-    // file method->field cascade converges in 2-3 passes. This cap only guards against a
-    // hypothetical non-converging loop (it should never fire); reaching it logs a diagnostic and
-    // returns the current tree rather than spinning. 16 is comfortably above any real cascade depth.
+    // Backstop only: each productive pass strictly shrinks the member set, so a real cascade
+    // converges in two or three passes.
     private const int MaxFixpointIterations
         = 16;
 
-    // The spans of the ExpressionStatements wrapping a dead CS0414 field's in-file assignments
-    // (`_x = 5;`), IN THIS FILE'S TREE. Dropped by VisitExpressionStatement. The field's own
-    // initializer is NOT here — it goes with the declarator.
+    // A dead CS0414 field's in-file assignment statements; the field's own initializer is not
+    // here, it goes with the declarator.
     private HashSet<TextSpan> _deadAssignmentStatementSpans
         = [];
 
-    // The identifier-token spans of the dead private METHODS declared in THIS FILE'S TREE — the
-    // ones the whole-compilation reachability (CompilationUsageIndex) proved unreachable from any
-    // live anchor AND that clear the per-member floor. Dropped by VisitMethodDeclaration. A whole
-    // dead A→B cluster lands here together, so the single traversal removes it in one pass.
     private HashSet<TextSpan> _deadMethodNameSpans
         = [];
 
-    // False when the workspace pre-pass (ProjectDeadCandidateAnalysis) proved this file holds NO
-    // removal candidate — Visit then short-circuits BEFORE the whole-compilation reachability /
-    // diagnostic work (the rule's O(files²) cost). Defaults true (no pre-pass, single-file, or a
-    // non-sound workspace) so the full per-file path runs, byte-identical. A true value never forces
-    // a removal — it only DECLINES to skip; every removal decision and safety-floor gate is unchanged.
-    // The pre-pass set is a SUPERSET of the files the rule would touch (the per-member floor only ever
-    // shrinks removals), so a skipped file provably has nothing removable.
+    // False only when the workspace pre-pass (ProjectDeadCandidateAnalysis) proved the file holds
+    // no candidate; the pre-pass set is a superset of what the rule would touch, so skipping the
+    // whole-compilation work for such a file loses nothing.
     private readonly bool _hasDeadMemberCandidates;
 
-    // The file's project is MULTI-TFM (its AllModelsForTree returned more than one model). True
-    // vetoes ALL removal in the file — the conservative multi-TFM gate: a per-TFM
-    // removal fold is correct but its whole-compilation-cost-per-file is prohibitive at scale (see
-    // the class remarks), so a multi-TFM file is left untouched (safe false-negative). False for a
-    // single-TFM project / single-file mode, where the full removal runs exactly as before.
     private readonly bool _isProjectMultiTfm;
 
     private readonly bool _isWorkspaceFullySound;
 
     private readonly SemanticModel _model;
 
-    // Directive trivia rescued from removed members, waiting to be re-attached
-    // to the next surviving token (#263). A `#region` in a removed member's
-    // leading trivia whose `#endregion` sits on a LATER member must survive the
-    // removal, or the pairing breaks (CS1038) and the round-trip guard leaves
-    // the whole file permanently unformatted. Always drained within the same
-    // pass: a class member is always followed by at least its type's close
-    // brace.
+    // Directive trivia rescued from removed members, waiting for the next surviving token: a
+    // `#region` whose `#endregion` sits on a later member must survive the removal or the pairing
+    // breaks (CS1038) and the round-trip guard leaves the file unformatted. Always drained within
+    // the pass, since a member is followed by at least its type's close brace.
     private readonly List<SyntaxTrivia> _pendingRelocatedDirectives
         = [];
 
-    // The string values of every compilation of the run, asked for only when the rule consults the
-    // usage index (a walk over every tree); null outside a workspace.
+    // Deferred because it walks every tree of every compilation of the run; null outside a
+    // workspace.
     private readonly Func<IReadOnlySet<string>?>? _stringValuesOfTheRun;
 
-    // The declarator-name spans flagged dead (CS0169 OR a removable CS0414 field) IN THIS
-    // FILE'S TREE. Empty until the compilation unit is visited; null-checked nowhere because
-    // the empty set simply removes nothing.
     private HashSet<TextSpan> _unusedFieldNameSpans
         = [];
 
-    /// <summary>
-    /// Single-model construction — the file is compiled under exactly one TFM (or csf runs in
-    /// single-file / BCL-fallback mode). The full removal runs (the common case). Equivalent to the
-    /// multi-model ctor with a 1-element list.
-    /// </summary>
     public UnusedPrivateMemberRewriter(
         SemanticModel model,
         bool workspaceFullySound)
@@ -200,16 +91,11 @@ internal sealed class UnusedPrivateMemberRewriter
             ],
             workspaceFullySound) { }
 
-    /// <summary>
-    /// Multi-TFM construction: <paramref name="models"/> element 0 is the primary bound
-    /// model (the one all removal logic uses); the remaining elements, if any, are this file's model
-    /// in the project's other TFM compilations. They are NOT folded — a per-TFM removal fold is
-    /// correct but its whole-compilation cost per file is prohibitive at scale (see the class
-    /// remarks) — they only signal that the project is MULTI-TFM, which VETOES all removal in the
-    /// file (a safe false-negative; the FULL single-TFM removal is unchanged). A 1-element list
-    /// (single-TFM project / single-file mode) runs the full removal, byte-identical to the prior
-    /// single-model behaviour.
-    /// </summary>
+    /// <param name="models">
+    /// Element 0 is the primary bound model, the one every decision uses; any further element is
+    /// this file's model in another framework compilation and serves only to show that the
+    /// project is multi-targeting.
+    /// </param>
     public UnusedPrivateMemberRewriter(
         IReadOnlyList<SemanticModel> models,
         bool workspaceFullySound,
@@ -253,27 +139,13 @@ internal sealed class UnusedPrivateMemberRewriter
                     node);
         }
 
-        // SHORT-CIRCUIT (perf). The whole-project pre-pass (ProjectDeadCandidateAnalysis) proved this
-        // file holds NO removal candidate, so there is nothing to remove and the expensive
-        // whole-compilation reachability/diagnostic work below would only confirm that — skip it. This
-        // is what turns the rule's former O(files²) cost into O(files): the two whole-compilation
-        // signals are computed ONCE in the pre-pass, not re-derived per file. Defaults true (no
-        // pre-pass / single-file / non-sound workspace, and every internal RemoveToFixpoint
-        // reconstruction), so those paths keep the full removal, byte-identical. Returning the node
-        // untouched is safe — the pre-pass set is a superset of the files the rule would touch.
         if (!_hasDeadMemberCandidates)
         {
             return compilationUnit;
         }
 
-        // CONSERVATIVE MULTI-TFM GATE. A multi-TFM project removes NOTHING — folding this
-        // rule's whole-compilation removal signals over every per-TFM model is prohibitive at scale
-        // (the measured Newtonsoft.Json regression; see the class remarks). Returning the node
-        // untouched skips the fixed-point driver entirely, so no per-file diagnostic / reachability
-        // work is paid on a multi-TFM file. This MUST be enforced here (not only in the per-pass
-        // floor): RemoveToFixpoint reconstructs the rewriter via the single-model ctor each
-        // iteration, which would otherwise lose the multi-TFM flag. A single-TFM project / single-
-        // file mode (a 1-element model list) falls through to the full removal, byte-identical.
+        // Enforced here and not in the per-pass floor: RemoveToFixpoint rebuilds the rewriter
+        // with a single model each iteration, which would lose the multi-targeting flag.
         if (_isProjectMultiTfm)
         {
             return compilationUnit;
@@ -286,20 +158,10 @@ internal sealed class UnusedPrivateMemberRewriter
             _isWorkspaceFullySound);
     }
 
-    // The EDGE-A fixed-point driver. Each iteration runs ONE collect-and-remove pass against a
-    // model bound to the CURRENT tree, then — if anything was removed — re-binds a fresh
-    // model/compilation against the rewritten tree and loops, so a field newly-dead after a
-    // method removal is collected on the reduced compilation and removed in this SAME invocation.
-    // Terminates when a pass removes nothing (the tree is reference-unchanged) or the iteration
-    // cap is hit (a backstop that should never fire — each productive pass strictly shrinks the
-    // member set — logged if it does). The first pass reuses the ctor model; later passes build a
-    // fresh rewriter per iteration because _model is readonly and its span-sets are per-tree. The
-    // soundness flag is threaded so a non-sound workspace still vetoes every pass (RemoveOnePass's
-    // floor reads it), exactly as the single-pass version did. The per-iteration rewriters use the
-    // single-model ctor, so _hasDeadMemberCandidates defaults TRUE for them — correct: the driver is
-    // only entered after Visit's top-level short-circuit passed (this file HAD a candidate) and only
-    // re-iterates after a productive pass, so there is provably remaining work; the short-circuit
-    // gates only the ONE top-level entry, never the within-file method→field cascade.
+    // A fresh rewriter per iteration: the span sets are per tree and _model is readonly. The
+    // per-iteration rewriters default _hasDeadMemberCandidates to true, which is right: the driver
+    // is entered only after the top-level short-circuit passed and iterates only after a
+    // productive pass.
     private static CompilationUnitSyntax RemoveToFixpoint(
         CompilationUnitSyntax compilationUnit,
         SemanticModel initialModel,
@@ -345,18 +207,10 @@ internal sealed class UnusedPrivateMemberRewriter
         return currentUnit;
     }
 
-    // One collect-and-remove pass over a single tree, deciding on the ORIGINAL nodes (the model is
-    // bound to this tree, so the diagnostic / reachability spans line up). Returns the same node
-    // reference UNCHANGED when nothing is removed — the floor vetoes the file, the fast path finds
-    // no candidate, or no candidate clears its gates — which is the driver's fixed-point signal.
+    // Returns the same reference when nothing is removed; that is the driver's stop signal.
     private CompilationUnitSyntax RemoveOnePass(
         CompilationUnitSyntax compilationUnit)
     {
-        // Floor gates 1 + 2, re-evaluated each iteration on the CURRENT model: a non-sound
-        // workspace or any error-severity diagnostic vetoes EVERY removal in the file. (Removing
-        // dead members never introduces an error, so post-first-pass this stays clean — but
-        // re-checking is cheap and keeps every pass on a proven floor.) Returning the node
-        // unchanged is the driver's stop signal.
         if (IsRemovalUnsafeForFile())
         {
             return compilationUnit;
@@ -370,11 +224,8 @@ internal sealed class UnusedPrivateMemberRewriter
             = DiagnosticDeclaratorSpansInThisTree(
                 "CS0414");
 
-        // Fast path: with no CS0169/CS0414 field candidate AND no private method declared in this
-        // tree, there is nothing this file could remove — skip the disabled-text walk, the
-        // reachability request, and the traversal. (HasPrivateMethodDeclaration is a cheap
-        // syntactic check; the costly whole-compilation reachability is only requested below, and
-        // is memoized across files.)
+        // The cheap syntactic method check comes first so that a file with nothing to remove
+        // never requests the whole-compilation reachability index.
         if (_unusedFieldNameSpans.Count == 0
             && cs0414CandidateSpans.Count == 0
             && !HasPrivateMethodDeclaration(compilationUnit))
@@ -399,21 +250,14 @@ internal sealed class UnusedPrivateMemberRewriter
                 compilationUnit);
     }
 
-    // Floor gates 1 (workspace sound) + 2 (file binds clean). Either failing vetoes all
-    // removal in the file. The attribute guard carries the type-level serialization marker,
-    // so a serializer-driven type is handled per-field, not here. (The conservative multi-TFM
-    // gate is enforced earlier, in Visit, so a multi-TFM file never reaches this per-pass floor.)
     private bool IsRemovalUnsafeForFile()
         => !_isWorkspaceFullySound
             || UnusedMemberSafety
                 .HasErrors(
                     _model);
 
-    // The declarator-name spans the compiler flagged with `id` (CS0169 or CS0414) in THIS
-    // file's tree. Both are WHOLE-COMPILATION diagnostics (Compilation.GetDiagnostics, not the
-    // per-tree SemanticModel.GetDiagnostics) — so a field used only by a sibling or #150
-    // generated tree is NOT flagged and is kept. Filtered to this model's tree so the rewriter
-    // only touches fields declared in the file it is rewriting.
+    // Compilation.GetDiagnostics, not the per-tree model's: the verdict must see every tree, so
+    // that a field used only by a sibling or generated partial is not flagged.
     private HashSet<TextSpan> DiagnosticDeclaratorSpansInThisTree(
         string id)
         => _model
@@ -433,10 +277,6 @@ internal sealed class UnusedPrivateMemberRewriter
         => diagnostic.Id == id
             && diagnostic.Location.SourceTree == _model.SyntaxTree;
 
-    // Whether this tree declares any private method at all — the cheap syntactic gate that lets
-    // Visit skip the whole reachability path for a file with nothing method-shaped to remove. A
-    // non-private modifier set rules a method out without binding it; methods with no explicit
-    // modifier default to private, so they pass (and are floor-checked properly later).
     private static bool HasPrivateMethodDeclaration(
         CompilationUnitSyntax compilationUnit)
         => compilationUnit
@@ -445,6 +285,8 @@ internal sealed class UnusedPrivateMemberRewriter
             .Any(
                 MethodMightBePrivate);
 
+    // A method with no explicit modifier defaults to private, so only an explicit wider
+    // accessibility rules one out without binding.
     private static bool MethodMightBePrivate(
         MethodDeclarationSyntax method)
         => !method
@@ -456,11 +298,6 @@ internal sealed class UnusedPrivateMemberRewriter
                             or SyntaxKind.InternalKeyword
                             or SyntaxKind.ProtectedKeyword);
 
-    // Evaluates each CS0414 candidate field against the full safe-subset gate (per-member
-    // floor + all-assignments-in-file + every-RHS-side-effect-free + every-write-is-a-simple-
-    // statement). A field that clears it has its declarator-name span folded into the dead set
-    // and its in-file assignment-STATEMENT spans recorded for VisitExpressionStatement; a field
-    // that fails ANY gate is left entirely untouched (KEEP — never partial surgery).
     private void CollectRemovableCs0414Fields(
         CompilationUnitSyntax compilationUnit,
         HashSet<TextSpan> cs0414CandidateSpans)
@@ -474,7 +311,6 @@ internal sealed class UnusedPrivateMemberRewriter
         }
     }
 
-    // The VariableDeclarators in this tree whose name span the compiler flagged CS0414.
     private static IEnumerable<VariableDeclaratorSyntax> Cs0414Declarators(
         CompilationUnitSyntax compilationUnit,
         HashSet<TextSpan> cs0414CandidateSpans)
@@ -521,10 +357,6 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        // Every write to the field, in this file, must be a removable simple case (an
-        // initializer, or a standalone `_x = pure;` statement). RemovableAssignmentStatementSpans
-        // returns null the moment one is not — a side-effecting RHS, a sub-expression assignment,
-        // a for-initializer, a ref/out write — in which case the field is KEPT.
         if (RemovableAssignmentStatementSpans(
                 fieldSymbol) is not { } assignmentStatementSpans)
         {
@@ -542,12 +374,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 assignmentStatementSpans);
     }
 
-    // The spans of the in-file ExpressionStatements to delete alongside the declarator, or null
-    // if the field is NOT cleanly removable. A field reaching here is CS0414 (assigned, never
-    // read) with all writes in this file. Each write must be either the field's own initializer
-    // (removed with the declarator — only its RHS purity is checked) or a SimpleAssignment that
-    // is the whole of an ExpressionStatement with a side-effect-free RHS. Any other write shape
-    // (compound, sub-expression, for-initializer, ref/out) → null (KEEP).
+    // Null when any write is not removable: a field is removed whole or not at all.
     private HashSet<TextSpan>? RemovableAssignmentStatementSpans(
         IFieldSymbol fieldSymbol)
     {
@@ -576,8 +403,6 @@ internal sealed class UnusedPrivateMemberRewriter
         return statementSpans;
     }
 
-    // The field's own initializer (if any) is removed together with the declarator, so it is
-    // removable iff its RHS is side-effect-free. A field with no initializer is trivially fine.
     private bool InitializerIsRemovable(
         IFieldSymbol fieldSymbol)
         => FieldInitializer(
@@ -587,7 +412,6 @@ internal sealed class UnusedPrivateMemberRewriter
                     initializer.Value,
                     _model);
 
-    // The field's initializer value clause in this tree, or null when the field is uninitialised.
     private static EqualsValueClauseSyntax? FieldInitializer(
         IFieldSymbol fieldSymbol)
         => fieldSymbol
@@ -597,9 +421,8 @@ internal sealed class UnusedPrivateMemberRewriter
             .Select(variableDeclarator => variableDeclarator.Initializer)
             .FirstOrDefault(initializer => initializer is not null);
 
-    // Every assignment-EXPRESSION to the field in this file's tree (simple `=` only reaches a
-    // removable field — a compound `+=` reads the field, so CS0414 never fires for one). The
-    // model is bound to this tree, so binding each LHS is valid.
+    // Only simple `=` can reach a removable field: a compound assignment reads the field, so
+    // CS0414 never fires for one.
     private IEnumerable<AssignmentExpressionSyntax> InThisTreeAssignmentsTo(
         IFieldSymbol fieldSymbol)
         => _model
@@ -623,15 +446,9 @@ internal sealed class UnusedPrivateMemberRewriter
                     boundField.OriginalDefinition,
                     fieldSymbol.OriginalDefinition);
 
-    // A field assignment is a removable simple case only when the assignment is the WHOLE of an
-    // ExpressionStatement that itself sits DIRECTLY in a block (`{ … _x = …; … }`) — not a
-    // sub-expression (`_y = (_x = 5)`), not a for/while initializer, and NOT the braceless body
-    // of a control statement (`if (c) _x = 5;`, `else …`, `while …`, `using …`, a labeled
-    // statement, a switch section). Dropping a braceless body would force the parent's `.Update`
-    // with a null statement slot (a crash); dropping a switch-section statement would silently
-    // delete it. Requiring a BlockSyntax parent confines removal to the one safe shape — and a
-    // field with any non-block write fails this gate, so the whole field is KEPT. The RHS must
-    // also be side-effect-free.
+    // The statement must sit directly in a block: dropping the braceless body of a control
+    // statement would hand its parent a null statement slot, and dropping a switch section's
+    // statement would silently delete it.
     private bool AssignmentIsRemovableStatement(
         AssignmentExpressionSyntax assignment)
         => assignment
@@ -644,12 +461,6 @@ internal sealed class UnusedPrivateMemberRewriter
                     assignment.Right,
                     _model);
 
-    // Records the identifier-token span of every dead private method declared in this tree: one
-    // the whole-compilation reachability proved unreachable from a live anchor AND that clears the
-    // per-member floor (private removable shape, not attribute-protected, not named in disabled
-    // #if text). The reachability index is memoized on _model.Compilation — one walk shared across
-    // every file of the project — so a cross-file/cross-partial dead cluster resolves with each
-    // file dropping its own members, idempotently.
     private void CollectDeadMethods(
         CompilationUnitSyntax compilationUnit)
     {
@@ -703,23 +514,10 @@ internal sealed class UnusedPrivateMemberRewriter
                     .Span);
     }
 
-    // The per-member floor shared by the CS0169, CS0414, and method paths: a private removable
-    // SHAPE, not attribute-protected, and its name not referenced from inactive #if text this pass
-    // cannot see. (Floor gates 1+2 are file-wide and checked once in Visit.) Generalised to
-    // ISymbol so the method path (a private method protected by [Fact]/[ModuleInitializer], or
-    // named in disabled text) is gated by the SAME guards as a field.
-    /// <summary>
-    /// VETO (#308, corpus preview 2026-08-28): removing this member must never
-    /// mint a NEW diagnostic. A member body can hold the LAST reference to a
-    /// primary-constructor parameter (only primary-ctor parameters are in
-    /// scope inside member bodies, so any constructor-owned parameter symbol
-    /// resolved here is one); this rewriter cannot remove parameters, so the
-    /// removal would surface CS9113 — a warnings-as-errors build break
-    /// (InvitationController.requestUiLocalesParser). Same doctrine as the
-    /// half-in-half-out conditional-directive veto: a safe false-negative,
-    /// the member stays. Fields newly orphaned by a removal are NOT vetoed —
-    /// the fixpoint driver cascade-removes them.
-    /// </summary>
+    // A member body can hold the last reference to a primary-constructor parameter (the only
+    // constructor parameters in scope there); this rewriter cannot remove parameters, so the
+    // removal would surface CS9113, a build break under warnings-as-errors. A field orphaned the
+    // same way is not vetoed: the fixed-point driver removes it.
     private bool WouldOrphanAPrimaryConstructorParameter(
         SyntaxNode candidate)
     {
@@ -802,14 +600,10 @@ internal sealed class UnusedPrivateMemberRewriter
             && _deadAssignmentStatementSpans.Count == 0
             && _deadMethodNameSpans.Count == 0;
 
-    // Re-binds a fresh SemanticModel against the rewritten tree by swapping the stale tree for it
-    // inside the same Compilation — the SAME technique SemanticRewriterPipeline.Rebind uses
-    // between passes, so the re-collected CS0169/CS0414 and reachability see the reduced member
-    // set. (A new compilation means CompilationUsageIndex computes a fresh reachability index for
-    // it — correct: the dead set must reflect the post-removal trees.)
-    // The rewritten unit goes back into a tree with the stale tree's parse options and path
-    // (TreeOrigin), so the next pass binds at the project's language version; the caller goes on
-    // with the returned unit, the one the model is bound to.
+    // The rewritten unit goes back into a tree with the stale tree's options and path
+    // (TreeOrigin) and replaces it in the same Compilation; the caller must go on with the
+    // returned unit, the one the model is bound to. The new compilation gets a fresh usage index,
+    // as the dead set must reflect the reduced trees.
     private static (SemanticModel Model, CompilationUnitSyntax Unit) Rebind(
         SemanticModel model,
         CompilationUnitSyntax rewrittenUnit)
@@ -831,10 +625,7 @@ internal sealed class UnusedPrivateMemberRewriter
             unit);
     }
 
-    // The iteration backstop tripped — emit a debug diagnostic (no-op in Release; Csf.Layout has
-    // no production logging facility, so stderr noise is the wrong channel) and let the driver
-    // return the current tree. Reaching here means the cascade did not converge in
-    // MaxFixpointIterations passes, which no real same-file cascade should.
+    // Debug-only: Csf.Layout has no logging facility and stderr noise is the wrong channel.
     private static void FixpointCapReached()
         => System
             .Diagnostics
@@ -845,10 +636,6 @@ internal sealed class UnusedPrivateMemberRewriter
     public override SyntaxNode? VisitExpressionStatement(
         ExpressionStatementSyntax node)
     {
-        // Drop a CS0414 dead field's assignment statement (`_x = 5;`). The span set was computed
-        // against the ORIGINAL tree in Visit, so the original node's span is the key. Returning
-        // null removes the statement and the renderer collapses any resulting spacing. Directive
-        // trivia is rescued or vetoes the drop, like every removal (#263).
         if (_deadAssignmentStatementSpans
                 .Contains(
                     node.Span)
@@ -865,10 +652,8 @@ internal sealed class UnusedPrivateMemberRewriter
     public override SyntaxNode? VisitFieldDeclaration(
         FieldDeclarationSyntax node)
     {
-        // Decide on the ORIGINAL node (its spans are the ones the diagnostic was reported against
-        // and the model is bound to). A field has nothing inner for a sibling pass to rewrite in
-        // this slice, so visiting it first is unnecessary — keep the survivors from the original
-        // declarators directly.
+        // A field has nothing inner for a sibling pass to rewrite, so the survivors are taken
+        // from the original declarators without visiting them.
         var deadDeclarators
             = node
                 .Declaration
@@ -879,8 +664,7 @@ internal sealed class UnusedPrivateMemberRewriter
 
         if (deadDeclarators.Count == 0)
         {
-            // Early return skips token descent, so drain any pending relocated
-            // directives here — otherwise they would drift past this field.
+            // Returning without token descent would let pending directives drift past this field.
             return WithPendingRelocatedDirectives(
                 node);
         }
@@ -888,33 +672,23 @@ internal sealed class UnusedPrivateMemberRewriter
         if (deadDeclarators.Count == node.Declaration.Variables.Count
             && TryStashRelocatableDirectives(node))
         {
-            // Every declarator is dead → drop the whole field (its own leading doc-comment
-            // and blank lines go with it). Returning null removes the node from its parent's
-            // member list; the renderer collapses any resulting spacing. Directive trivia is
-            // rescued or vetoes the drop (#263).
             return null;
         }
 
         if (deadDeclarators.Count == node.Declaration.Variables.Count)
         {
-            // Unrelocatable conditional machinery in the trivia — keep the field (#263).
             return WithPendingRelocatedDirectives(
                 node);
         }
 
-        // Some-but-not-all declarators dead → keep the field, drop only the dead ones. In
-        // production this branch is unreachable: SplitVariableDeclarationRewriter runs in
-        // CSharpDocBuilder.Rewrite BEFORE the semantic pipeline, so this rewriter only ever
-        // sees single-declarator fields. The partial-survivor path is defensive, exercised by
-        // the direct-rewriter unit test.
+        // Unreachable in production: SplitVariableDeclarationRewriter runs before the semantic
+        // pipeline, so every field seen here has one declarator.
         return WithPendingRelocatedDirectives(
             FieldWithOnlySurvivors(
                 deadDeclarators,
                 node));
     }
 
-    // A declarator is removable when its name span is in the dead set (CS0169, or a CS0414 field
-    // already cleared in Visit) AND the field clears every per-member floor gate.
     private bool IsRemovableDeadDeclarator(
         VariableDeclaratorSyntax declarator)
     {
@@ -954,23 +728,19 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        // A string of the compilation, or of the run, equal to the name may reach the member by
-        // reflection (`GetField("_secret", …)`); the usage index anchors such a method, and a
-        // field is kept here.
+        // A string equal to the name may reach the member by reflection (`GetField("_secret")`),
+        // and inactive #if text that names it may use it; the usage index already anchors such a
+        // method, so this check matters for fields.
         if (UsageIndex().IsNamedByAString(identifierText))
         {
             return false;
         }
 
-        // Inactive #if text of any file of the compilation that names it may use it; the usage
-        // index anchors such a method, so what it calls stays too, and a field is kept here.
         return !UsageIndex()
             .IsNamedInDisabledText(
                 identifierText);
     }
 
-    // The compilation's usage index, with the strings of the run's other compilations when the
-    // workspace provides them.
     private CompilationUsageIndex UsageIndex()
         => CompilationUsageIndex
             .ForCompilation(
@@ -978,9 +748,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 _stringValuesOfTheRun
                     ?.Invoke());
 
-    // The early-return counterpart of the VisitToken drain: a node returned
-    // WITHOUT token descent adopts the pending directives into its leading
-    // trivia so they cannot drift past it.
+    // For a node returned without token descent, which VisitToken would otherwise miss.
     private TNode WithPendingRelocatedDirectives<TNode>(
         TNode node)
         where TNode : SyntaxNode
@@ -1003,8 +771,6 @@ internal sealed class UnusedPrivateMemberRewriter
         return relocated;
     }
 
-    // The original field rebuilt with the dead declarators removed and the rest untouched.
-    // SeparatedList re-derives the comma separators for the surviving variables.
     private static FieldDeclarationSyntax FieldWithOnlySurvivors(
         IReadOnlyCollection<VariableDeclaratorSyntax> deadDeclarators,
         FieldDeclarationSyntax node)
@@ -1031,13 +797,6 @@ internal sealed class UnusedPrivateMemberRewriter
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
     {
-        // Drop a dead private method. The dead set was decided in Visit against the ORIGINAL tree
-        // (the model is bound to it, and the reachability index resolved over it), so the original
-        // node's identifier span is the key. Returning null removes the method from its parent's
-        // member list — its own leading doc-comment and blank lines go with it — and the renderer
-        // collapses any resulting spacing, leaving no stranded comment or double blank line. A whole
-        // dead cluster (every member of it in _deadMethodNameSpans) is dropped in this one pass, so
-        // re-running is a no-op. Directive trivia is rescued or vetoes the drop (#263).
         if (_deadMethodNameSpans
                 .Contains(
                     node
@@ -1053,19 +812,10 @@ internal sealed class UnusedPrivateMemberRewriter
                 node);
     }
 
-    // --- directive rescue (#263) -------------------------------------------------------
-    // Collects the directive trivia of a node about to be removed. A
-    // `#region`/`#endregion` pair FULLY CONTAINED in the removal cancels — the
-    // pair disappears with the code it wrapped, leaving no empty husk. A
-    // region directive whose partner lives OUTSIDE the node is queued for
-    // relocation onto the next surviving token, keeping the file's pairing
-    // balanced. Conditional directives (#if/#elif/#else/#endif) change
-    // compilation activity, so relocating them is not provably
-    // meaning-preserving: a group fully contained in the node drops with it
-    // (its code is gone anyway), but any half-in-half-out group VETOES the
-    // removal (returns false; the member stays — a safe false-negative).
-    // Self-contained directives (#pragma, #line …) drop with the member, the
-    // pre-#263 behaviour.
+    // A region pair contained in the node cancels (no empty husk is left); a region directive
+    // whose partner is outside is queued for the next surviving token so the pairing stays
+    // balanced. Conditional directives change what compiles, so relocating one is not provably
+    // meaning-preserving: a group half inside the node vetoes the removal.
     private bool TryStashRelocatableDirectives(
         SyntaxNode node)
     {
@@ -1104,10 +854,8 @@ internal sealed class UnusedPrivateMemberRewriter
                 case SyntaxKind.EndRegionDirectiveTrivia
                     when openRegionIndexes.Count > 0:
                 {
-                    // Matched inside the removal — cancel the pair. The open
-                    // region is always the newest relocatable entry (regions
-                    // nest; nothing else is appended while one is open), so
-                    // earlier indexes stay valid.
+                    // The open region is always the newest relocatable entry (regions nest and
+                    // nothing else is appended while one is open), so earlier indexes stay valid.
                     relocatable
                         .RemoveAt(
                             openRegionIndexes[^1]);
@@ -1142,8 +890,6 @@ internal sealed class UnusedPrivateMemberRewriter
                 case SyntaxKind.ElifDirectiveTrivia when openConditionals == 0:
                 case SyntaxKind.ElseDirectiveTrivia when openConditionals == 0:
                 {
-                    // Half of a conditional group whose other half lives
-                    // outside the node — removal would orphan it.
                     return false;
                 }
             }
@@ -1151,7 +897,6 @@ internal sealed class UnusedPrivateMemberRewriter
 
         if (openConditionals != 0)
         {
-            // An `#if` opened here closes outside the node.
             return false;
         }
 
@@ -1162,11 +907,8 @@ internal sealed class UnusedPrivateMemberRewriter
         return true;
     }
 
-    // Re-attaches rescued directives ahead of the first token visited after
-    // the removal — the next surviving member, or the containing type's close
-    // brace when the removed member was last. Rescued directives each carry
-    // their own end-of-line, so prepending keeps the following token's
-    // indentation intact.
+    // Rescued directives each carry their own end-of-line, so prepending them keeps the
+    // following token's indentation intact.
     public override SyntaxToken VisitToken(
         SyntaxToken token)
     {

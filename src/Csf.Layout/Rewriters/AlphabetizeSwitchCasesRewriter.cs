@@ -5,11 +5,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Alphabetises switch case labels / switch-expression arms, with <c>default:</c>
-/// and the <c>_</c> discard arm pinned last. Spec § 12. Reordering is only safe
-/// when every case is a mutually-exclusive constant — a switch containing pattern
-/// labels, <c>when</c> guards, <c>goto case</c> / <c>goto default</c>, or a bare-name
-/// label is left alone, since first-match order would otherwise be observable.
+/// Sorts switch case labels and switch-expression arms alphabetically, <c>default:</c> and
+/// <c>_</c> last (spec § 12). Only a switch of mutually exclusive constants is reordered:
+/// with a pattern, a <c>when</c> guard, a <c>goto case</c> or a bare-name label, first-match
+/// order would be observable.
 /// </summary>
 public sealed class AlphabetizeSwitchCasesRewriter
     : CSharpSyntaxRewriter
@@ -66,8 +65,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
                     StringComparer.Ordinal)
                 .ToArray();
 
-        // Keep every separator (and its trivia) at its original slot; swap only
-        // the arm nodes. Even slots are nodes, odd slots are separators.
+        // Separators keep their slots so their trivia stays in place; only the arm
+        // nodes move.
         var syntaxNodeOrTokenList
             = arms
                 .GetWithSeparators();

@@ -5,23 +5,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a delegate declaration. A delegate is a one-line
-/// declaration: <c>[modifiers] delegate ReturnType Name[&lt;T&gt;]([params]) [where ...];</c>
-/// The parameter list chops per spec § 3 (chop_always); constraint clauses each
-/// render on their own line indented one level below the header per § 6.
+/// Builds the Doc IR for a delegate declaration: the parameter list chops one per
+/// line and each <c>where</c> constraint takes its own line (spec § 3); attribute
+/// lists sit on their own lines above it (spec § 6).
 /// </summary>
-/// <remarks>
-/// Modifiers come in tree order (<see cref="Rewriters.ModifierOrderRewriter"/> has
-/// already sorted them); the return type and type-parameter list render through
-/// <see cref="TypeReferenceVisitor"/> and <see cref="TypeParameterVisitor"/>.
-/// <see cref="Build"/> emits a
-/// trailing hard line so consecutive top-level delegates stack one per line;
-/// <see cref="BuildAsMember"/> omits it for use as a nested-type member.
-/// Attribute lists render on their own lines via <see cref="AttributeVisitor"/>
-/// per spec § 9.
-/// </remarks>
 internal static class DelegateVisitor
 {
+    /// <summary>
+    /// Builds a top-level delegate, with the trailing hard line that
+    /// <see cref="BuildAsMember"/> leaves to the enclosing type.
+    /// </summary>
     public static Doc Build(
         DelegateDeclarationSyntax @delegate)
         => new DocConcat(
@@ -60,7 +53,6 @@ internal static class DelegateVisitor
     private static string HeaderText(
         DelegateDeclarationSyntax @delegate)
     {
-        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = @delegate.Modifiers.Count == 0
                 ? ""

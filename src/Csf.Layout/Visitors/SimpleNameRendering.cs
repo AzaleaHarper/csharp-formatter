@@ -3,21 +3,12 @@
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Fast-path for extracting the display text of a <see cref="SimpleNameSyntax"/>
-/// at chain-chop and member-access render sites. The plain identifier case
-/// (<see cref="IdentifierNameSyntax"/>) — the overwhelming majority — takes
-/// <see cref="Microsoft.CodeAnalysis.SyntaxToken.Text"/>, which is the token's
-/// pre-stored source-text string and allocates nothing. Other shapes
-/// (<see cref="GenericNameSyntax"/>, etc.) fall back to the prior
-/// <c>WithoutTrivia().NormalizeWhitespace().ToFullString().Trim()</c> pipeline
-/// — those still need the subtree traversal to render type arguments.
+/// Renders the text of a <see cref="SimpleNameSyntax"/>. A plain identifier, the common
+/// case, takes the token's <c>Text</c>, which allocates nothing; a generic name needs the
+/// subtree walk of <see cref="NormalizedText"/> to render its type arguments.
 /// </summary>
 /// <remarks>
-/// Why <see cref="Microsoft.CodeAnalysis.SyntaxToken.Text"/> and not
-/// <c>ValueText</c>: identifiers escaped with <c>@</c> (e.g. <c>@class</c> as a
-/// variable name) need the <c>@</c> preserved in the output for the source to
-/// round-trip; <c>Text</c> keeps the verbatim source spelling, <c>ValueText</c>
-/// strips the escape.
+/// <c>Text</c> rather than <c>ValueText</c> so an <c>@</c> escape (<c>@class</c>) survives.
 /// </remarks>
 internal static class SimpleNameRendering
 {

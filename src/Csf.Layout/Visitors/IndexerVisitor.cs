@@ -5,17 +5,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an indexer declaration. Spec § 6: indexer bodies follow the
-/// property rules — expression-bodied <c>=&gt;</c> wraps to its own line indented +1;
-/// accessor blocks use Allman. The parameter list is bracketed (<c>[int i]</c>) and
-/// follows § 3 chop_always.
+/// Builds the Doc IR for an indexer: the bracketed parameter list chops one per line
+/// (spec § 3); an expression body puts <c>=&gt;</c> on its own line and accessors take
+/// Allman braces (spec § 6).
 /// </summary>
-/// <remarks>
-/// Three shapes mirror <see cref="PropertyVisitor"/>: expression-bodied, auto-accessor
-/// list (rare for indexers but legal as an abstract declaration), and multi-line
-/// accessor list. The parameter list reuses <see cref="ParameterListVisitor"/> via the
-/// <c>BracketedParameterListSyntax</c> overload introduced for this visitor.
-/// </remarks>
 internal static class IndexerVisitor
 {
     public static Doc Build(
@@ -46,7 +39,6 @@ internal static class IndexerVisitor
     private static string HeaderText(
         IndexerDeclarationSyntax indexer)
     {
-        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = indexer.Modifiers.Count == 0
                 ? ""
@@ -63,9 +55,6 @@ internal static class IndexerVisitor
                 .Render(
                     indexer.Type);
 
-        // An explicitly-implemented interface indexer qualifies the `this` keyword
-        // with the interface: `int IBag.this[int i]`. Dropping it silently changes
-        // the member from an interface implementation to an ordinary indexer.
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(
@@ -85,7 +74,6 @@ internal static class IndexerVisitor
                         .ExpressionBody!);
         }
 
-        // No expression body and no accessor list = abstract declaration with `;`.
         if (indexer
                 .AccessorList is null)
         {

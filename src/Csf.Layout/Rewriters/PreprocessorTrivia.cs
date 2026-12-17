@@ -3,10 +3,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Rewriters;
 
-// Predicates over preprocessor-directive trivia shared by the member-reorder
-// rewriters. A type whose member list carries any directive (`#region`,
-// `#if`, etc.) is left in source order so the reorder cannot split a
-// directive pair across non-adjacent member slots.
+/// <summary>
+/// Directive predicates for the member-reorder rewriters: a type whose members carry any
+/// directive stays in source order, or the reorder could split a directive pair.
+/// </summary>
 internal static class PreprocessorTrivia
 {
     public static bool AnyMemberCarriesDirective(

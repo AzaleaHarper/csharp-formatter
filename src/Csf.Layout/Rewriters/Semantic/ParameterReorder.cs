@@ -4,55 +4,36 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Shared parameter-reordering logic: family-root resolution and the canonical
-/// permutation of a parameter list. Used by the whole-set parameter-reorder pre-pass
-/// (<c>Csf.Workspace.WholeSetParameterReorder</c>) so the declaration-side ordering
-/// rules live in exactly one place.
+/// The declaration-side parameter-reordering rules shared with the whole-set reorder pre-pass:
+/// family-root resolution and the canonical permutation of a parameter list (spec § 12).
 /// </summary>
 /// <remarks>
 /// <para>
-/// CANONICAL ORDER. Every reorderable parameter — every parameter except a leading
-/// <c>this</c>-extension receiver and a trailing <c>params</c> array — is sorted into
-/// the canonical order: the <em>required</em> parameters alphabetised, then the
-/// <em>optional</em> parameters (those with a default value) alphabetised as their own
-/// group. A <c>CancellationToken</c> sorts last <em>within its own optionality group</em>
-/// — a required token closes the required group, an optional token closes the optional
-/// group — never to the absolute end, which would leave an optional parameter ahead of
-/// the required token (CS1737).
-/// The <c>this</c> receiver stays first and a <c>params</c> array stays syntactically
-/// last (both language requirements). Because optional parameters can be reordered
-/// among themselves, a call site that omits some optionals — or mixes named and
-/// positional arguments — is rewritten by converting the affected arguments to named
-/// form (see <c>Csf.Workspace.CallSiteAndDeclarationRewriter</c>); a call that passes
-/// every parameter positionally and contiguously is a pure positional permutation.
+/// Canonical order: the required parameters alphabetised, then the optional ones alphabetised
+/// as their own group, a <c>CancellationToken</c> last within its own group rather than at the
+/// absolute end, where it would leave an optional parameter ahead of a required one (CS1737).
+/// A <c>this</c> receiver stays first and a <c>params</c> array last, as the language requires.
 /// </para>
 /// <para>
-/// CONSISTENT "SIGNATURE FAMILY" REORDERING. An interface member and all its
-/// implementations, a <c>virtual</c>/<c>abstract</c> method and all its
-/// <c>override</c>s, and the two halves of a <c>partial</c> method all share one
-/// signature. Sorting any member independently would diverge from the rest of the
-/// family (the parameter <em>names</em> differ, so an alphabetical sort lands on a
-/// different order) and produce uncompilable code (CS0535 / CS0539 / CS0115). The
-/// fix is to pick one canonical member — the <em>family root</em>, see
-/// <see cref="FamilyRootOf"/> — and apply the same permutation, derived from the
-/// root, to every member.
+/// An interface member and its implementations, a <c>virtual</c> method and its overrides, and
+/// the two halves of a <c>partial</c> method share one signature, but not their parameter
+/// names, so sorting each alone would diverge from the rest of the family and not compile
+/// (CS0535, CS0539, CS0115). One member, the family root (<see cref="FamilyRootOf"/>),
+/// therefore supplies the permutation applied to every member.
 /// </para>
 /// </remarks>
 public static class ParameterReorder
 {
     /// <summary>
-    /// Applies <paramref name="permutation"/> to a separated list.
-    /// <c>permutation[oldIndex]</c> is the slot the element at <paramref name="oldIndex"/>
-    /// moves to. Whitespace belongs to the slots and comments to the elements. Each slot
-    /// keeps its indentation and line breaks, so the list keeps its layout (a caller file
-    /// outside the formatting scope is written exactly as the reorder leaves it). Each
-    /// element takes along the comment lines above it, a comment ending its line after it
-    /// (<c>a, // about a</c>, wherever Roslyn parked it: the element's trailing trivia or
-    /// the comma's) and an inline label before it (<c>, /* b: */ b</c>). A moved line
-    /// comment follows the comma after its element's new slot, or the element itself in
-    /// the last slot. Until 2026-12-12 elements moved with their whitespace while the
-    /// commas kept their comments, so a comment landed on another parameter.
+    /// Applies <paramref name="permutation"/> to a separated list: <c>permutation[oldIndex]</c>
+    /// is the slot the element at <c>oldIndex</c> moves to.
     /// </summary>
+    /// <remarks>
+    /// Whitespace belongs to the slots and comments to the elements: a caller file outside the
+    /// formatting scope is written exactly as the reorder leaves it, so each slot keeps its
+    /// indentation and line breaks, while a comment must travel with the parameter it speaks of,
+    /// wherever Roslyn parked it (the element's trailing trivia or the comma's).
+    /// </remarks>
     public static SeparatedSyntaxList<T> Apply<T>(
         SeparatedSyntaxList<T> elements,
         int[] permutation)
@@ -72,8 +53,6 @@ public static class ParameterReorder
             = EndOfLineIn(
                 elements);
 
-        // Element-owned: the bare node, the comment lines above it, comments after it
-        // on its line, comments ending its line, and an inline label before it.
         var cores
             = new T[count];
 
@@ -89,8 +68,6 @@ public static class ParameterReorder
         var labels
             = new List<SyntaxTrivia>[count];
 
-        // Slot-owned: the indentation before an element and the whitespace or line
-        // break after it.
         var indents
             = new List<SyntaxTrivia>[count];
 
@@ -271,7 +248,6 @@ public static class ParameterReorder
             }
             else
             {
-                // After a trailing comma: no element follows to take a label.
                 bareTrailing
                     = trailing;
             }
@@ -346,9 +322,8 @@ public static class ParameterReorder
             }
             else
             {
-                // The last slot has no comma to carry the comment: it ends the element's
-                // line, and what closes the list goes to the next line, indented like
-                // the element's.
+                // The last slot has no comma to carry the comment, so it ends the element's line
+                // and the list's closer moves to the next line.
                 trailing
                     .AddRange(
                         SpacedComments(
@@ -410,7 +385,6 @@ public static class ParameterReorder
                 rebuilt);
     }
 
-    // The list's own line break (LF in the pipeline), or LF if it has none.
     private static SyntaxTrivia EndOfLineIn<T>(
         SeparatedSyntaxList<T> elements)
         where T : SyntaxNode
@@ -439,8 +413,6 @@ public static class ParameterReorder
             .Any(
                 IsEndOfLine);
 
-    // Drops the comments from trivia within a line, keeping one space where a removed
-    // comment leaves two side by side.
     private static SyntaxTriviaList WithoutInlineComments(
         SyntaxTriviaList trivia)
     {
@@ -467,8 +439,7 @@ public static class ParameterReorder
                 kept);
     }
 
-    // Drops each comment with the whitespace before it, and with its line break when it
-    // stands on a line of its own (leading trivia always starts a line).
+    // Leading trivia always starts a line.
     private static SyntaxTriviaList WithoutCommentLines(
         SyntaxTriviaList trivia)
     {
@@ -516,8 +487,6 @@ public static class ParameterReorder
                 kept);
     }
 
-    // The comma's line comments, then its line break: the list's own when the comma
-    // ended a line before, else a new one.
     private static SyntaxToken WithLineComments(
         SyntaxTrivia endOfLine,
         List<SyntaxTrivia> lineComments,
@@ -575,13 +544,13 @@ public static class ParameterReorder
                 SyntaxKind.EndOfLineTrivia);
 
     /// <summary>
-    /// Walks up to the <em>family root</em> of <paramref name="methodSymbol"/> — the
-    /// canonical member whose parameter order the whole signature family follows.
-    /// A partial method's two halves are distinct Roslyn symbols; both normalise to
-    /// the DEFINITION part before the walk, so the halves share one root and one
-    /// permutation (independently sorted halves would diverge — CS8795 — or
-    /// oscillate between passes).
+    /// Walks up to the family root of <paramref name="methodSymbol"/>, the member whose
+    /// parameter order the whole signature family follows.
     /// </summary>
+    /// <remarks>
+    /// A partial method's two halves are distinct symbols; both normalise to the definition part
+    /// first, or independently sorted halves would diverge (CS8795) or oscillate between passes.
+    /// </remarks>
     public static IMethodSymbol FamilyRootOf(
         IMethodSymbol methodSymbol)
     {
@@ -621,11 +590,9 @@ public static class ParameterReorder
                 { } explicitTarget
             ])
         {
-            // An explicit implementation names its target directly — `void I1.M(…)`.
-            // This also roots a default-interface-method explicit REimplementation in
-            // a derived interface (`interface I2 : I1 { void I1.M(…) { } }`), which
-            // the interface-container early-return below would otherwise self-root,
-            // desyncing it from I1.M (CS0539).
+            // Checked before the interface-container return below, which would otherwise
+            // self-root an explicit reimplementation in a derived interface
+            // (`interface I2 : I1 { void I1.M(…) { } }`) and desync it from I1.M (CS0539).
             return explicitTarget;
         }
 
@@ -694,20 +661,14 @@ public static class ParameterReorder
     }
 
     /// <summary>
-    /// Walks up to the <em>family root</em> of an indexer — the canonical indexer whose
-    /// parameter order the whole signature family (an interface indexer + all its
-    /// implementations, a <c>virtual</c>/<c>abstract</c> indexer + all its overrides)
-    /// follows. Indexers carry no family-root walk of their own; their get/set accessor
-    /// methods do, so resolution routes through <see cref="FamilyRootOf"/> on the accessor
-    /// and back to that root accessor's owning indexer. Falls back to the indexer itself
-    /// when it has no accessor or the accessor root is not an indexer property.
+    /// Walks up to the family root of an indexer, resolved through <see cref="FamilyRootOf"/> on
+    /// an accessor and back to that root accessor's indexer; the indexer itself when it has no
+    /// accessor or the accessor root is not an indexer.
     /// </summary>
     public static IPropertySymbol IndexerFamilyRootOf(
         IPropertySymbol indexer)
     {
-        // A partial indexer's two halves are distinct symbols (same problem as
-        // partial methods) — normalise to the definition part so both halves
-        // resolve to one root and one permutation.
+        // A partial indexer's halves are distinct symbols, as a partial method's are.
         var canonicalIndexer
             = indexer
                 .PartialDefinitionPart
@@ -729,13 +690,9 @@ public static class ParameterReorder
     }
 
     /// <summary>
-    /// True when every base type and interface of <paramref name="type"/> resolved
-    /// to a real symbol. The file-set compilation carries no project references, so a
-    /// type from a NuGet package or framework assembly arrives as an unresolved
-    /// <see cref="TypeKind.Error"/> symbol. A method on a type with an unresolved base
-    /// or interface might override or implement an external member csf cannot see;
-    /// reordering such a method standalone would desync that invisible signature
-    /// family (CS0115 / CS0534 / CS0535). Those methods must not be reordered.
+    /// Returns true when every base type and interface of <paramref name="type"/> resolved to a
+    /// real symbol. A method on a type with an unresolved base might override or implement a
+    /// member csf cannot see, and reordering it alone would desync that family (CS0115, CS0535).
     /// </summary>
     public static bool InheritanceIsResolved(
         INamedTypeSymbol type)
@@ -758,7 +715,7 @@ public static class ParameterReorder
             .All(interfaceType => interfaceType.TypeKind != TypeKind.Error);
     }
 
-    /// <summary>True when <paramref name="permutation"/> moves no element.</summary>
+    /// <summary>Returns true when <paramref name="permutation"/> moves no element.</summary>
     public static bool IsIdentity(
         int[] permutation)
     {
@@ -777,9 +734,8 @@ public static class ParameterReorder
     }
 
     /// <summary>
-    /// Reports whether <paramref name="symbol"/> is declared in the compilation's
-    /// file set — its symbol has a source <see cref="Location"/>. A metadata-only symbol
-    /// (e.g. <see cref="object.Equals(object)"/>) is not in source and cannot be reordered.
+    /// Returns true when <paramref name="symbol"/> is declared in source; a metadata-only symbol
+    /// cannot be reordered.
     /// </summary>
     public static bool IsInSource(
         ISymbol symbol)
@@ -788,17 +744,10 @@ public static class ParameterReorder
             .Any(location => location.IsInSource);
 
     /// <summary>
-    /// Every distinct family root <paramref name="methodSymbol"/> is linked to: the root
-    /// of its override / interface walk (<see cref="FamilyRootOf"/>), EVERY interface
-    /// member its override chain implements, and the root of every base method it
-    /// <c>new</c>-hides. A single-element result is the normal case and its element
-    /// equals <see cref="FamilyRootOf"/>. More than one element means the method
-    /// <em>fuses</em> several signature families — one implicit implementation
-    /// satisfying same-signature members of two interfaces, an override that also
-    /// implements an interface member its base does not, or a hider whose hidden base
-    /// member must stay positionally aligned with it. Fused families can only reorder
-    /// as one unit, which the per-root reorder plan cannot express, so callers must
-    /// block every linked family.
+    /// Every distinct family root <paramref name="methodSymbol"/> is linked to: its own root,
+    /// every interface member its override chain implements, and the root of every base method
+    /// it hides. More than one element means the method fuses several families, which could only
+    /// reorder as one unit; the per-root plan cannot express that, so callers block them all.
     /// </summary>
     public static IReadOnlyList<IMethodSymbol> LinkedFamilyRootsOf(
         IMethodSymbol methodSymbol)
@@ -853,16 +802,12 @@ public static class ParameterReorder
                 root);
     }
 
-    // Every interface method any member of `method`'s override chain implements,
-    // resolved on the method's own declaring type (the most specific type whose
-    // interface mapping can involve the chain). Unlike the FirstOrDefault walk in
-    // InterfaceMemberOf, this collects ALL implemented members — a method
-    // implementing members of two interfaces links two family roots.
+    // Resolved on the method's own declaring type, the most specific type whose interface mapping
+    // can involve the chain; all implemented members, since a method implementing members of two
+    // interfaces links two roots.
     private static IEnumerable<IMethodSymbol> ImplementedInterfaceMembersOf(
         IMethodSymbol method)
     {
-        // Explicit targets are named on the declaration itself and cover the
-        // interface-container case too (a DIM explicit reimplementation).
         foreach (var explicitTarget in method
                 .ExplicitInterfaceImplementations)
         {
@@ -903,10 +848,8 @@ public static class ParameterReorder
         }
     }
 
-    // The method's override chain as original definitions, including BOTH halves
-    // of any partial member on the chain — FindImplementationForInterfaceMember
-    // returns the definition part, while the walk may start from the
-    // implementation part.
+    // Both halves of a partial member are included: FindImplementationForInterfaceMember returns
+    // the definition part while the walk may start from the implementation part.
     private static HashSet<ISymbol> OverrideChainOf(
         IMethodSymbol method)
     {
@@ -944,21 +887,16 @@ public static class ParameterReorder
         }
     }
 
-    // A partial method's canonical symbol: the definition part when `method` is an
-    // implementation part, otherwise the method itself.
     private static IMethodSymbol DefinitionPartOf(
         IMethodSymbol method)
         => method
             .PartialDefinitionPart
             ?? method;
 
-    // Every base-type method `method` HIDES: same name, same generic arity,
-    // identical positional parameter types, and not overridden by `method`. A
-    // hider and the member it hides must stay positionally aligned — when one
-    // reorders alone the hide relationship silently changes (CS0109 is only a
-    // warning, and base-typed call sites can silently rebind). A generic hider
-    // whose parameter types involve its own type parameters is not matched
-    // (conservative miss — its family may still reorder).
+    // A hider and the member it hides must stay positionally aligned: when one reorders alone the
+    // hide relationship silently changes (CS0109 is only a warning, and base-typed call sites can
+    // rebind). A generic hider whose parameter types involve its own type parameters is not
+    // matched, a conservative miss.
     private static IEnumerable<IMethodSymbol> HiddenBaseMethodsOf(
         IMethodSymbol method)
     {
@@ -1019,13 +957,9 @@ public static class ParameterReorder
     }
 
     /// <summary>
-    /// Computes the old-index → new-index permutation for <paramref name="rootMethod"/>'s
-    /// parameter list, applying the canonical-order rule (required group alphabetised,
-    /// optional group alphabetised, a <c>CancellationToken</c> last within its optionality
-    /// group; the <c>this</c> receiver and a <c>params</c> array are pinned).
-    /// <c>permutation[oldIndex]</c> is
-    /// the slot the parameter at <paramref name="oldIndex"/> moves to. The returned
-    /// permutation is the identity when nothing moves.
+    /// Computes the canonical-order permutation of <paramref name="rootMethod"/>'s parameters:
+    /// <c>permutation[oldIndex]</c> is the slot the parameter at <c>oldIndex</c> moves to, the
+    /// identity when nothing moves.
     /// </summary>
     public static int[] PermutationOf(
         IMethodSymbol rootMethod)
@@ -1086,9 +1020,6 @@ public static class ParameterReorder
         return permutation;
     }
 
-    // The reorderable block is every parameter after any leading this-extension
-    // receiver and before a trailing params array. Both endpoints are language
-    // requirements that pin those parameters in place; everything between is sorted.
     private static (int Start, int End) ReorderableBlock(
         IMethodSymbol method)
     {
@@ -1116,13 +1047,9 @@ public static class ParameterReorder
             end);
     }
 
-    // The canonical-order group of a parameter. A CancellationToken sorts last WITHIN its
-    // optionality group, never to the absolute end: a required CancellationToken (rank 1)
-    // closes the required group — placing it after an optional parameter would leave that
-    // optional ahead of a required parameter (CS1737) — while an optional CancellationToken
-    // (rank 3) closes the optional group. Required non-token params are rank 0, optional
-    // non-token params rank 2. A `params` array never reaches here (it is pinned outside
-    // the reorderable block).
+    // A CancellationToken closes its own optionality group rather than the whole list: after an
+    // optional parameter, a required token would leave that optional ahead of a required one
+    // (CS1737).
     private static int GroupRank(
         IParameterSymbol parameter)
     {
@@ -1144,9 +1071,7 @@ public static class ParameterReorder
             : 0;
     }
 
-    // The file-set compilation has no project references, so a type may fail to bind
-    // and arrive as an IErrorTypeSymbol. Match on the simple name only so an
-    // unresolved CancellationToken still sorts last.
+    // The simple name only, so a CancellationToken the compilation cannot bind still sorts last.
     private static bool IsCancellationToken(
         IParameterSymbol parameter)
         => parameter.Type.Name == "CancellationToken";

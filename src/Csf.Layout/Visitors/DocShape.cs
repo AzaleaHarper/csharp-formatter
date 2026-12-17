@@ -3,37 +3,24 @@
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Structural predicates over a built <see cref="Doc"/> tree. Lets a visitor decide
-/// layout based on what a child Doc will actually render as — without a width budget
-/// or a <c>DocRenderer</c> reference.
+/// Width-blind structural predicates over a built <see cref="Doc"/> tree, so a visitor
+/// can choose a layout from what a child will render as without a renderer or a width
+/// budget.
 /// </summary>
-/// <remarks>
-/// The <c>=</c>-newline rule for assignment statements wraps only
-/// when the right-hand side is multi-line; <see cref="IsMultiLine"/> answers that by
-/// scanning the RHS Doc for a hard line break (or a blank line). A chain, a wrapped
-/// binary, a chopped argument list, a ternary, a switch expression, and a braced
-/// initializer all emit a <see cref="DocLine"/> with <see cref="LineMode.Hard"/>; a
-/// simple identifier / literal / member access does not.
-/// </remarks>
 internal static class DocShape
 {
     /// <summary>
-    /// True when <paramref name="doc"/> renders on more than one line — i.e. it
-    /// contains a hard line break or a blank line anywhere in its tree.
+    /// Returns true when <paramref name="doc"/> contains a hard line break or a blank
+    /// line anywhere in its tree, so it renders on more than one line.
     /// </summary>
     /// <remarks>
-    /// A non-forced <see cref="DocGroup"/> is width-dependent: it renders flat whenever
-    /// it fits, which this width-blind probe cannot know. It reports the group's FLAT
-    /// projection (a <see cref="DocIfBreak"/> inside resolves to its
-    /// <see cref="DocIfBreak.WhenFlat"/> arm) — the common, fits case — so a short
-    /// may-break group (issue #297's lambda-argument list) keeps the same answer the
-    /// old always-flat rendering gave. A forced group reports its broken content. Like
-    /// <see cref="LastLineIndent"/>, it reads a <see cref="DocBreakBeforeTail"/> as its
-    /// one-line form and a <see cref="DocFirstLineChoice"/> as its first option, the layouts
-    /// they prefer; a <see cref="DocColumnZeroLine"/> is a line break as any other. Read as
-    /// nothing, a local whose <c>=</c> went with its name into a
-    /// <see cref="DocBreakBeforeTail"/> lost the blank line after it at the top level
-    /// (2026-12-13).
+    /// Whether a non-forced <see cref="DocGroup"/> breaks depends on the width, which
+    /// this probe cannot know, so it reads the group as its flat projection (a
+    /// <see cref="DocIfBreak"/> inside resolves to <see cref="DocIfBreak.WhenFlat"/>)
+    /// and a forced group as its broken content. A <see cref="DocBreakBeforeTail"/> is
+    /// read as its one-line form and a <see cref="DocFirstLineChoice"/> as its first
+    /// option, the layouts they prefer; reading either as nothing loses the line
+    /// breaks inside them.
     /// </remarks>
     public static bool IsMultiLine(
         Doc doc)
@@ -91,22 +78,16 @@ internal static class DocShape
         };
 
     /// <summary>
-    /// The indent, in levels relative to <paramref name="doc"/>'s own base, of the line
-    /// the doc ends on; <c>null</c> when it ends on the line it starts on. Something
-    /// written straight after the doc lands on that line, so a continuation of it can be
-    /// indented from there rather than from the doc's base: <c>node</c> /
-    /// <c>    .Kind is A</c> ends one level in, so the pattern after <c>is</c> starts on a
-    /// line one level in.
+    /// Returns the indent, in levels relative to <paramref name="doc"/>'s own base, of
+    /// the line the doc ends on, or <c>null</c> when it ends on the line it starts on;
+    /// a continuation written straight after the doc can then be indented from that
+    /// line rather than from the base.
     /// </summary>
     /// <remarks>
-    /// Width-blind like <see cref="IsMultiLine(Doc)"/>, with the same reading of a group:
-    /// a non-forced <see cref="DocGroup"/> as its flat projection, a forced one as its
-    /// broken content. A chopped chain link or a chain call's argument starts its line
-    /// with a literal <see cref="ChainChop.ChainDotIndent"/>-space prefix instead of a
-    /// <see cref="DocIndent"/> (<see cref="ChainChop"/>, <see cref="ConditionalAccessVisitor"/>,
-    /// <see cref="ArgumentListVisitor"/>), so the spaces a line starts with count too, a
-    /// level per prefix. A blank line or a column-zero line counts as a break at the
-    /// indent in effect; the hard line that follows it in practice sets the real one.
+    /// Width-blind, with the same reading of groups as <see cref="IsMultiLine(Doc)"/>.
+    /// A chopped chain link or a chain call's argument starts its line with a literal
+    /// <see cref="ChainChop.ChainDotIndent"/>-space prefix instead of a
+    /// <see cref="DocIndent"/>, so the spaces a line starts with count as levels too.
     /// </remarks>
     public static int? LastLineIndent(
         Doc doc)
@@ -169,8 +150,8 @@ internal static class DocShape
                 }
                 case DocText text when _atLineStart:
                 {
-                    // Spaces and tabs before the line's first visible character, across as
-                    // many text nodes as they span (an argument's prefix is its own node).
+                    // Accumulated across text nodes: an argument's indent prefix is a node
+                    // of its own.
                     var blank
                         = text
                             .Value

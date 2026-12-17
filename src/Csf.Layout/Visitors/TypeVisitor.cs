@@ -6,20 +6,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a type declaration. Empty types render inline as
-/// <c>[modifiers] class Name { }</c> (spec § 5). Members of every kind — methods,
-/// properties, fields, constructors / destructors / events / indexers / operators,
-/// nested types — dispatch to their visitors; positional records and bodyless
-/// records are covered too.
+/// Builds Doc IR for a type declaration: an empty type inline as <c>{ }</c> (spec § 5), one
+/// blank line between members (spec § 8), the base list on its own line (spec § 3) and a
+/// type-parameter list that fits or chops.
 /// </summary>
-/// <remarks>
-/// Inter-member blank lines: every pair of consecutive members is separated by
-/// exactly one blank line, in every type kind (class / struct / record /
-/// interface), so all members "breathe". No blank precedes the first member or
-/// follows the last. The inheritance list goes through
-/// <see cref="BaseListVisitor"/> so it chops onto its own line per spec § 6; the
-/// type parameter list fits or chops through <see cref="TypeParameterVisitor"/>.
-/// </remarks>
 internal static class TypeVisitor
 {
     public static Doc Build(
@@ -32,10 +22,9 @@ internal static class TypeVisitor
             ]);
 
     /// <summary>
-    /// Variant of <see cref="Build"/> that does NOT emit the trailing hard line, for use
-    /// when a type appears as a member of another type. The enclosing
-    /// <see cref="BuildMemberList"/> places hard lines BETWEEN members; appending one
-    /// here would produce a spurious blank line before the closing brace.
+    /// <see cref="Build"/> without the trailing hard line, for a type that is a member of
+    /// another: <see cref="BuildMemberList"/> places the lines between members, and one here
+    /// would leave a blank line before the closing brace.
     /// </summary>
     public static Doc BuildAsMember(
         TypeDeclarationSyntax type)
@@ -58,10 +47,8 @@ internal static class TypeVisitor
 
     private static bool IsBodylessType(
         TypeDeclarationSyntax type)
-        // Roslyn represents a missing brace pair via SyntaxKind.None (NOT IsMissing,
-        // which is reserved for the parse-recovery "I expected this token" case). A
-        // bodyless declaration has no braces and a semicolon terminator: positional
-        // record, bodyless record, or C# 12 `class C;` / `struct C;`.
+        // Roslyn marks an absent brace pair with SyntaxKind.None; IsMissing is the
+        // parse-recovery case.
         => type
             .OpenBraceToken
             .IsKind(
@@ -69,10 +56,6 @@ internal static class TypeVisitor
 
     private static DocConcat BuildBodylessType(
         TypeDeclarationSyntax type)
-        // A type with no braces and a trailing semicolon — positional bodyless record
-        // (`record Point(int X, int Y);`), bodyless record with no params
-        // (`record Foo;`), or C# 12 bodyless class/struct (`class C;`). Header + optional
-        // params + base list + constraints + semicolon, no Allman block.
         => new DocConcat(
             [
                 CommentVisitor
@@ -98,10 +81,9 @@ internal static class TypeVisitor
     private static DocConcat BuildEmptyType(
         TypeDeclarationSyntax type)
     {
-        // A member-less body that contains only comments parks them in the
-        // CloseBraceToken's leading trivia. Render the Allman `{ … }` form so the
-        // comments survive; a truly empty body keeps the inline `{ }` — unless the
-        // header ends with a line comment (`: IBase // note`), which would swallow it.
+        // Comments in a member-less body sit in the close brace's leading trivia and need the
+        // Allman form to survive; so does a header ending in a line comment, which would
+        // swallow an inline `{ }`.
         if (BodyHasComments(type)
             || CommentVisitor
                 .EndsWithLineComment(
@@ -187,11 +169,8 @@ internal static class TypeVisitor
 
     private static DocConcat BuildTypeWithMembers(
         TypeDeclarationSyntax type)
-        // Leading trivia of OpenBraceToken catches a pragma or comment stranded
-        // between the type header and the opening `{` (e.g.
-        // `class Foo : IBar\n#pragma warning restore CA1812\n{`).
-        // Leading trivia of CloseBraceToken catches the same between the last
-        // member and the closing `}` — e.g. `#endregion`.
+        // A pragma or comment between the header and `{`, or between the last member and `}`
+        // (an `#endregion`), sits in the brace's leading trivia.
         => new DocConcat(
             [
                 CommentVisitor
@@ -254,9 +233,7 @@ internal static class TypeVisitor
                 .Identifier
                 .IdentifierText();
 
-        // The type parameter list fits or chops (TypeParameterVisitor.Build). Base list is
-        // owned by BaseListVisitor so it can chop onto its own line(s). A C# 14
-        // extension block is nameless: `extension` hugs its `<T>(receiver)` like a call.
+        // An extension block is nameless: `extension` hugs its `<T>(receiver)`.
         var head
             = type is ExtensionBlockDeclarationSyntax
                 ? $"{modifiers}{keyword}"
@@ -295,9 +272,7 @@ internal static class TypeVisitor
 
     private static bool HasExplicitRecordCategoryKeyword(
         TypeDeclarationSyntax type)
-        // `record class Foo` / `record struct Foo` carry the second keyword on
-        // RecordDeclarationSyntax.ClassOrStructKeyword; plain `record Foo` leaves it
-        // as a None-kind token.
+        // Plain `record Foo` leaves ClassOrStructKeyword a None-kind token.
         => type is RecordDeclarationSyntax record
             && !record
                 .ClassOrStructKeyword
@@ -306,9 +281,6 @@ internal static class TypeVisitor
 
     private static Doc BuildPositionalParameters(
         TypeDeclarationSyntax type)
-        // Records carry a positional parameter list; C# 12 added the same shape to
-        // class / struct for primary constructors. `TypeDeclarationSyntax.ParameterList`
-        // covers all of them, and a C# 15 union's case types — null when absent.
         => type
             .ParameterList is null
             ? DocEmpty.Instance
@@ -349,10 +321,7 @@ internal static class TypeVisitor
         List<Doc> docList,
         MemberDeclarationSyntax? previous)
     {
-        // Hard line BEFORE each member places it on its own line at the indent level
-        // set by the enclosing DocIndent. Every pair of consecutive members is
-        // separated by exactly one blank line so all members "breathe"; no blank
-        // precedes the first member.
+        // One blank line between members (spec § 8).
         if (previous is not null)
         {
             docList
@@ -421,10 +390,9 @@ internal static class TypeVisitor
         };
 
     /// <summary>
-    /// The <c>;</c> after a body's <c>}</c> (<c>record R { … };</c>): legal, meaningless,
-    /// and dropped by the renderer until 2026-12-12, failing the round-trip check.
-    /// <see cref="Rewriters.RedundantEmptyStatementRewriter"/> removes it; one that carries
-    /// a comment or directive stays, and renders here. Also used for an enum's and a
+    /// The <c>;</c> after a body's <c>}</c> (<c>record R { … };</c>):
+    /// <see cref="Rewriters.RedundantEmptyStatementRewriter"/> removes it, and one that
+    /// carries a comment or directive stays and renders here. Also used for an enum's and a
     /// block namespace's <c>}</c>.
     /// </summary>
     internal static Doc StraySemicolon(
