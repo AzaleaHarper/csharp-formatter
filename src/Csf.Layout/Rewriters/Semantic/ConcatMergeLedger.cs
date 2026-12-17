@@ -62,7 +62,6 @@ public sealed class ConcatMergeLedger
         return excludedAny;
     }
 
-    // True when a line of `formatted` that holds `merged` is longer than `lineLimit`.
     private static bool AnyLinePastTheLimit(
         string formatted,
         int lineLimit,

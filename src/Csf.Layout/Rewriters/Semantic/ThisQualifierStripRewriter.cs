@@ -5,30 +5,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Strips a redundant <c>this.</c> member qualifier — <c>this.field</c> becomes
-/// <c>field</c> (spec § 12). The qualifier is dropped only when the bare name still
-/// binds to the <em>same</em> member symbol; it is kept when a parameter or local of
-/// the same name shadows the member.
+/// Strips a redundant <c>this.</c> member qualifier (spec § 12): <c>this.field</c> becomes
+/// <c>field</c> when the bare name still binds to the same member.
 /// </summary>
 /// <remarks>
-/// <para>
-/// CORRECTNESS GUARD: in a constructor <c>C(int x) { this.x = x; }</c> the parameter
-/// <c>x</c> shadows the field <c>x</c>, so stripping <c>this.</c> would turn the
-/// assignment into the no-op <c>x = x</c>. This rewriter consults the
-/// <see cref="SemanticModel"/>: it resolves the member-access symbol, then asks
-/// <see cref="SemanticModel.LookupSymbols(int, INamespaceOrTypeSymbol, string, bool)"/>
-/// which symbol the bare name binds to at that source position. <c>LookupSymbols</c>
-/// honours C# scoping — a shadowing parameter or local is returned ahead of the
-/// member — so the qualifier is removed only when the looked-up symbol is the same
-/// member the qualified access binds to.
-/// </para>
-/// <para>
-/// SCOPE: only the <c>this.member</c> member-access form is in scope. Bare <c>this</c>
-/// passed as an argument, the <c>this[...]</c> indexer-access form, and an
-/// extension-method invocation pattern are all left untouched — the visitor only
-/// rewrites a <see cref="MemberAccessExpressionSyntax"/> whose expression is a
-/// <see cref="ThisExpressionSyntax"/>. When in doubt the qualifier is kept.
-/// </para>
+/// In <c>C(int x) { this.x = x; }</c> the parameter shadows the field, so stripping the
+/// qualifier would turn the assignment into the no-op <c>x = x</c>. The bare name is
+/// therefore looked up through the <see cref="SemanticModel"/> at the access's position
+/// and the qualifier removed only when that lookup yields the member the qualified access
+/// binds to.
 /// </remarks>
 public sealed class ThisQualifierStripRewriter
     : CSharpSyntaxRewriter
@@ -87,13 +72,8 @@ public sealed class ThisQualifierStripRewriter
                 .IsKind(
                     SyntaxKind.ThisExpression);
 
-    /// <summary>
-    /// Reports whether the bare member name, looked up at the qualifier's source
-    /// position, resolves to the exact symbol the <c>this.</c>-qualified access binds
-    /// to. A shadowing parameter or local makes the bare name bind elsewhere, so the
-    /// qualifier is then required. The lookup is restricted to the member's name, so
-    /// at most one symbol — the most-local binding — comes back.
-    /// </summary>
+    // LookupSymbols honours C# scoping, so a shadowing parameter or local comes back ahead
+    // of the member; restricted to the member's name it yields at most the most-local binding.
     private bool BareNameResolvesToSameMember(
         MemberAccessExpressionSyntax memberAccessExpression)
     {

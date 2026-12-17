@@ -6,20 +6,16 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// The shared skeleton of the target-typing rewriters (<see cref="TargetTypedDefaultRewriter"/>,
-/// <see cref="TargetTypedNewRewriter"/>): in every <see cref="VariableDeclarationSyntax"/> with
-/// an explicit declared type, each declarator whose initializer value is a
-/// <typeparamref name="TValue"/> that <see cref="MatchesDeclaredType"/> proves equal to the
-/// declared type has that value replaced by its target-typed form
-/// (<see cref="FoldToTargetTyped"/>). A <c>var</c> declaration goes to
-/// <see cref="FoldVarDeclaration"/> instead, which keeps it unchanged unless a rewriter
-/// overrides it.
+/// Shared skeleton of the target-typing rewriters: in every explicitly typed
+/// <see cref="VariableDeclarationSyntax"/>, replaces each <typeparamref name="TValue"/>
+/// initializer that <see cref="MatchesDeclaredType"/> proves equal to the declared type with
+/// its target-typed form.
 /// </summary>
 /// <remarks>
-/// The <see cref="SemanticModel"/> is bound to the tree BEFORE this pass, so every type query
-/// reads the original node; the folded value is spliced into the visited copy so any inner
-/// rewrites survive. The proof each rewriter supplies must be POSITIVE: csf's per-file
-/// compilation can be incomplete, so an unresolved type is never taken as a match.
+/// The <see cref="SemanticModel"/> is bound to the tree before this pass, so type queries read
+/// the original node and the folded value is spliced into the visited copy to keep inner
+/// rewrites. Each rewriter's proof must be positive: csf's per-file compilation can be
+/// incomplete, so an unresolved type is never taken as a match.
 /// </remarks>
 public abstract class TargetTypedInitializerFolder<TValue>
     : CSharpSyntaxRewriter
@@ -38,22 +34,31 @@ public abstract class TargetTypedInitializerFolder<TValue>
 
     protected SemanticModel Model { get; }
 
-    // The target-typed form of `value`, carrying over its trivia so surrounding spacing and
-    // comments survive.
+    /// <summary>
+    /// Gets the target-typed form of <paramref name="value"/>, carrying over its trivia so
+    /// surrounding comments survive.
+    /// </summary>
     protected abstract ExpressionSyntax FoldToTargetTyped(
         TValue value);
 
-    // What becomes of a `var` declaration: unchanged by default. `node` is the original
-    // (bound to the SemanticModel), `visitedDeclaration` the copy with inner rewrites applied.
+    /// <summary>
+    /// Rewrites a <c>var</c> declaration; unchanged unless overridden.
+    /// </summary>
+    /// <param name="node">The original declaration, bound to <see cref="Model"/>.</param>
+    /// <param name="visitedDeclaration">The copy with inner rewrites applied.</param>
     protected virtual VariableDeclarationSyntax FoldVarDeclaration(
         VariableDeclarationSyntax node,
         VariableDeclarationSyntax visitedDeclaration)
         => visitedDeclaration;
 
-    // Whether `value` (the initializer of a declarator of `declaredType`) names exactly the
-    // declared type, so that its target-typed form means the same thing. Equality, not
-    // assignability: `object o = default(int)` and `IList<int> x = new List<int>()` must be
-    // kept.
+    /// <summary>
+    /// Returns true when <paramref name="value"/> names exactly <paramref name="declaredType"/>,
+    /// so that its target-typed form means the same thing.
+    /// </summary>
+    /// <remarks>
+    /// Equality, not assignability: <c>object o = default(int)</c> and
+    /// <c>IList&lt;int&gt; x = new List&lt;int&gt;()</c> must be kept.
+    /// </remarks>
     protected abstract bool MatchesDeclaredType(
         TypeSyntax declaredType,
         TValue value);
@@ -66,8 +71,6 @@ public abstract class TargetTypedInitializerFolder<TValue>
                 .VisitVariableDeclaration(
                     node)!;
 
-        // `var` is not a type to prove equality against; the rewriter decides what, if
-        // anything, happens to such a declaration.
         if (node.Type.IsVar)
         {
             return FoldVarDeclaration(
@@ -75,10 +78,6 @@ public abstract class TargetTypedInitializerFolder<TValue>
                 variableDeclarationSyntax);
         }
 
-        // Each declarator is checked independently against the shared declared type: only
-        // the initializers whose value matches the type are folded. The original `node` is
-        // read for type queries (the visited copy is detached from the SemanticModel); the
-        // folded value is spliced into the visited declarator so any inner rewrites survive.
         var variableDeclaratorSyntaxes
             = variableDeclarationSyntax
                 .Variables

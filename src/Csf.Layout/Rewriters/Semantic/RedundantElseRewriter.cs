@@ -6,69 +6,25 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Removes a redundant <c>else</c> (spec § 12): when an <c>if</c>'s
-/// then-branch <em>always</em> exits the current control flow — every path through it
-/// ends in <c>return</c> / <c>throw</c> / <c>break</c> / <c>continue</c> — the <c>else</c>
-/// can never be reached "around" the <c>if</c>, so its body is dedented to follow the
-/// <c>if</c> and the <c>else</c> keyword is dropped:
-/// <code>
-/// if (c) return x; else return y;        →  if (c) return x; return y;
-/// if (c) { Log(); return; } else { P(); } →  if (c) { Log(); return; } P();
-/// if (!ok) throw new E(); else DoWork();  →  if (!ok) throw new E(); DoWork();
-/// </code>
-/// The happy path then sits at minimal indentation instead of inside an <c>else</c>.
+/// Drops an <c>else</c> whose <c>if</c> branch always exits (every path ends in
+/// <c>return</c>, <c>throw</c>, <c>break</c> or <c>continue</c>) and dedents its body to follow
+/// the <c>if</c> (spec § 12).
 /// </summary>
 /// <remarks>
 /// <para>
-/// CORRECTNESS GUARD 1 — the then-branch must always exit. The rewrite is sound only when
-/// control can <em>never</em> fall off the end of the then-branch: otherwise, dropping the
-/// <c>else</c> would let the (formerly mutually-exclusive) else-body run after the
-/// then-body for a truthy condition. This is decided by Roslyn's
-/// <see cref="ControlFlowAnalysis"/>: the then-branch qualifies only when
-/// <see cref="ControlFlowAnalysis.Succeeded"/> is <c>true</c> and
-/// <see cref="ControlFlowAnalysis.EndPointIsReachable"/> is <c>false</c> — covering a bare
-/// <c>return</c>/<c>throw</c>/<c>break</c>/<c>continue</c>, a nested all-paths-exit
-/// (<c>if/else</c> where both arms exit), and so on. A then-branch that can fall through
-/// has a reachable end point and is KEPT; if the analysis does not succeed, the
-/// <c>if</c>/<c>else</c> is KEPT.
+/// The fold is sound only when control can never fall off the end of the then-branch, else the
+/// formerly exclusive else-body would run after it; Roslyn's <see cref="ControlFlowAnalysis"/>
+/// decides, and an analysis that does not succeed keeps the <c>else</c>. The lifted statements
+/// also enter the enclosing block's scope, so a local they declare must not clash with the
+/// block's other statements or with the surviving then-branch
+/// (<see cref="LiftedLocalScope"/>).
 /// </para>
 /// <para>
-/// CORRECTNESS GUARD 2 — lifting the else-body must not collide with the enclosing block's
-/// locals. The else-body's statements move into the block that contains the <c>if</c>, so
-/// any local they declare enters that block's scope; if such a name is already declared by
-/// another statement of the block, the lift is illegal (CS0128 / CS0136). This is checked
-/// precisely via <see cref="LiftedLocalScope.LiftingCollides"/> — the same shared helper
-/// <see cref="InvertIfRewriter"/> uses — so an else-body declaring a local whose name
-/// does <em>not</em> clash with any sibling still folds.
-/// </para>
-/// <para>
-/// V1 SCOPE.
-/// </para>
-/// <list type="bullet">
-///   <item><b>No <c>else if</c> chains.</b> When <c>else</c>'s statement is itself an
-///     <see cref="IfStatementSyntax"/> the clause is an <c>else if</c>; folding it would
-///     dedent the chain's trailing arm and is out of v1 scope, so it is KEPT.</item>
-///   <item><b>Direct block children only.</b> Only an <c>if</c> that is a direct statement
-///     of the visited <see cref="BlockSyntax"/> is folded. An <c>if</c>/<c>else</c> that is
-///     the unbraced body of another statement (<c>if (outer) if (c) return; else X();</c>)
-///     is not a block child, so it is naturally left alone — the lifted else-body has no
-///     statement list to be lifted into.</item>
-///   <item><b>No preprocessor directives.</b> An <c>if</c> whose span contains any
-///     <c>#if</c>/<c>#endif</c>/<c>#region</c> directive trivia is KEPT — moving statements
-///     across a directive boundary could unbalance the directives.</item>
-///   <item><b>No comment loss.</b> A comment on the <c>else</c> keyword's own line
-///     (<c>}</c><c>// before else</c><c>else</c>) is relocated to lead the first lifted
-///     statement so it survives. Any other comment attached to the dropped scaffolding
-///     (the <c>else</c> keyword's trailing trivia, or — for a block body — its braces)
-///     cannot be cleanly relocated, so such an <c>if</c>/<c>else</c> is KEPT.</item>
-/// </list>
-/// <para>
-/// As with the sibling semantic rewriters, every guard queries the
-/// <see cref="SemanticModel"/> and inspects shape on the ORIGINAL block's subtrees — the
-/// model is bound to the pre-pass tree and the visited copies are detached — while the
-/// emitted statements are taken from the VISITED copies so inner rewrites are preserved.
-/// The Doc renderer re-derives all indentation, so the lifted statements need no
-/// reindentation; the round-trip check guards token-stream fidelity.
+/// An <c>else if</c> chain is left alone (folding would dedent only its trailing arm), as is an
+/// <c>if</c> containing a preprocessor directive (moving statements across it could unbalance
+/// the directives) and one with a comment on scaffolding the fold drops that cannot be
+/// relocated. Guards inspect the original subtrees, which the model is bound to; emitted
+/// statements come from the visited copies so inner rewrites survive.
 /// </para>
 /// </remarks>
 public sealed class RedundantElseRewriter
@@ -95,9 +51,8 @@ public sealed class RedundantElseRewriter
                 .VisitBlock(
                     node)!;
 
-        // base.VisitBlock rewrites each statement 1:1, so the visited block has the same
-        // statement count as the original — index i pairs the visited statement with the
-        // ORIGINAL node.Statements[i] that the SemanticModel-bound guards must inspect.
+        // base.VisitBlock rewrites statements 1:1, so index i pairs the visited statement with
+        // the original the model-bound guards must inspect.
         var rewrittenStatements
             = node
                 .Statements
@@ -115,9 +70,6 @@ public sealed class RedundantElseRewriter
                     rewrittenStatements));
     }
 
-    // Emits the rewritten form of one statement: when the original is a foldable
-    // if/else, the visited if with its else stripped followed by the lifted (visited)
-    // else-body; otherwise the visited statement unchanged.
     private IEnumerable<StatementSyntax> FoldAt(
         int index,
         BlockSyntax originalBlock,
@@ -169,9 +121,6 @@ public sealed class RedundantElseRewriter
             originalIf);
     }
 
-    // The purely syntactic v1-scope gates: a non-null else that is not an `else if`, has a
-    // non-empty body, no preprocessor directives anywhere in the if, and no comment on the
-    // dropped scaffolding that cannot be relocated.
     private static bool IsFoldableShape(
         IfStatementSyntax ifStatement)
     {
@@ -200,20 +149,15 @@ public sealed class RedundantElseRewriter
             elseClause);
     }
 
-    // An `else { }` whose body is an empty block has nothing to lift — folding it would
-    // only delete the empty else and leave the if as the block's trailing statement.
-    // Beyond being pointless churn, that hands InvertIfRewriter (which runs EARLIER in the
-    // same pipeline, so it consumes the shape only on the NEXT format pass) a trailing
-    // return-guard if to invert — breaking format(format(x)) == format(x). Keeping an empty
-    // else closes that idempotency trap.
+    // Dropping an empty `else { }` would leave a trailing guard `if` for InvertIfRewriter, which
+    // runs earlier in the pipeline and so would only see it on the next format: the output would
+    // change between runs. Keeping the empty else closes that idempotency trap.
     private static bool ElseBodyIsEmpty(
         ElseClauseSyntax elseClause)
         => elseClause.Statement is BlockSyntax { Statements.Count: 0 };
 
-    // A comment on the else keyword's own line is relocatable (moved onto the first lifted
-    // statement). Any OTHER comment on the dropped scaffolding — the else keyword's
-    // trailing trivia, or, when the body is a block, either brace — would be lost by the
-    // fold, so its presence vetoes the rewrite.
+    // A comment on the else keyword's own line moves onto the first lifted statement; one in the
+    // keyword's trailing trivia or on either brace has nowhere to go and would be lost.
     private static bool ElseScaffoldingHasUnrelocatableComment(
         ElseClauseSyntax elseClause)
     {
@@ -262,16 +206,6 @@ public sealed class RedundantElseRewriter
         };
     }
 
-    // True only for the local-collision case (guard 2). The control-flow exit guard and
-    // the syntactic v1-scope guards are checked separately in IsFoldable.
-    //
-    // The lifted else-body joins the enclosing block's scope alongside TWO sets of locals:
-    // the block's OTHER statements (a name clash there is CS0128), AND the surviving
-    // then-branch, which stays nested inside the now-else-less `if` so a lifted else-local
-    // would enclose — and thus illegally shadow (CS0136) — a then-local of the same name.
-    // Both must be in the destination set: a mutually-exclusive
-    // `if (c) { int x; … } else { int x; … }` is legal today but would fold to an
-    // uncompilable shadow if the then-branch were not considered.
     private static bool ElseBodyLiftCollides(
         BlockSyntax enclosingBlock,
         IfStatementSyntax originalIf)
@@ -282,9 +216,8 @@ public sealed class RedundantElseRewriter
                     originalIf),
                 originalIf.Else!.Statement);
 
-    // The subtrees the lifted else-body comes to share scope with: every statement of the
-    // enclosing block other than the `if` itself, plus the surviving then-branch (which the
-    // lift now encloses).
+    // The surviving then-branch counts too: `if (c) { int x; } else { int x; }` is legal, but a
+    // lifted else-local would enclose and illegally shadow the then-local (CS0136).
     private static IEnumerable<SyntaxNode> LiftDestinations(
         BlockSyntax enclosingBlock,
         IfStatementSyntax originalIf)
@@ -294,9 +227,6 @@ public sealed class RedundantElseRewriter
             .Append(
                 originalIf.Statement);
 
-    // The else-body statements that move out to follow the if: a block else contributes
-    // its `.Statements`; an unbraced else contributes its single statement. The first of
-    // them inherits the else keyword's own-line comment so no comment is lost.
     private static SyntaxList<StatementSyntax> ElseBodyToLift(
         IfStatementSyntax visitedIf)
     {
@@ -319,12 +249,8 @@ public sealed class RedundantElseRewriter
             statements);
     }
 
-    // Prepends the else keyword's leading trivia (which carries any own-line comment such
-    // as `// before else`) to the first lifted statement's leading trivia. The renderer
-    // ignores the whitespace and re-emits only the comment, above the statement. With no
-    // statements to lift (an empty block else) there is nothing to carry it onto — but such
-    // a fold drops only an empty block, and IsFoldableShape already vetoes a brace comment,
-    // so no comment is lost.
+    // The renderer ignores the carried whitespace and re-emits only the comment above the
+    // statement.
     private static SyntaxList<StatementSyntax> RelocateElseKeywordComment(
         ElseClauseSyntax elseClause,
         SyntaxList<StatementSyntax> statements)

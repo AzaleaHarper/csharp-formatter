@@ -6,59 +6,22 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Rewrites a local-variable declaration between an explicit type and <c>var</c>
-/// (spec § 12). The rule: use <c>var</c> whenever Roslyn's inferred type
-/// <em>equals</em> the declared type; keep the explicit type when it intentionally
-/// widens to an interface, <c>object</c> or <c>dynamic</c> relative to the
-/// initializer's concrete type.
+/// Rewrites an explicitly typed local declaration to <c>var</c> when the initializer's type
+/// equals the declared type (spec § 12); a declaration that widens to an interface,
+/// <c>object</c> or <c>dynamic</c> keeps its explicit type.
 /// </summary>
 /// <remarks>
 /// <para>
-/// CORRECTNESS GUARD: converting <em>to</em> <c>var</c> is only sound when the
-/// initializer's type is inferable. The rewriter leaves a declaration unchanged
-/// whenever:
-/// </para>
-/// <list type="bullet">
-///   <item>there is no initializer (<c>int x;</c> — nothing to infer from);</item>
-///   <item>
-///     the statement declares multiple variables (<c>int a = 1, b = 2;</c> — a
-///     single <c>var</c> would have to cover both);
-///   </item>
-///   <item>
-///     the initializer's type cannot be resolved, is an error type, or is a type
-///     with no explicit spelling (an anonymous type — for which <c>var</c> must
-///     stay — never has an explicit-type form to widen to);
-///   </item>
-///   <item>
-///     the initializer is a <c>null</c> literal, a default/target-typed
-///     <c>new()</c>, a lambda or method group — Roslyn assigns these no standalone
-///     type, so <c>var</c> would not compile.
-///   </item>
-///   <item>
-///     the declaration is a <c>const</c> local — <c>const var</c> is invalid C#
-///     (CS0822: implicitly-typed locals cannot be constant), so its explicit type
-///     is always kept.
-///   </item>
-/// </list>
-/// <para>
-/// The rewriter only touches a <see cref="LocalDeclarationStatementSyntax"/>'s
-/// declaration. <c>foreach</c>, <c>using</c>-resource, fixed-statement and pattern
-/// declarations are out of scope — their <see cref="VariableDeclarationSyntax"/>
-/// has no parent local-declaration statement, so it is skipped.
+/// Only a single-variable declaration with an initializer whose type Roslyn resolves on its
+/// own can become <c>var</c>: a <c>null</c> literal, <c>default</c>, target-typed
+/// <c>new()</c>, lambda or method group has no standalone type, so <c>var</c> would not
+/// compile.
 /// </para>
 /// <para>
-/// PIPELINE-INTERACTION GUARD: a local declared directly inside a
-/// <see cref="SwitchSectionSyntax"/> is left explicit. The later
-/// <c>CaseBodyBraceRewriter</c> brace-and-hoist pass can only hoist a shared
-/// cross-section local when it has an <em>explicit</em> type — a <c>var</c>
-/// declaration cannot be split from its initializer. Converting such a local to
-/// <c>var</c> here would block that hoist and force the whole switch to stay
-/// unbraced, so switch-section declarations are not rewritten.
-/// </para>
-/// <para>
-/// When converting an explicit type to <c>var</c> the existing type node's trivia
-/// is carried onto the <c>var</c> identifier so spacing is preserved; the layout
-/// engine re-renders it afterwards.
+/// A local declared directly inside a <see cref="SwitchSectionSyntax"/> is left explicit:
+/// the later <c>CaseBodyBraceRewriter</c> can hoist a local shared across sections only when
+/// its type is explicit, since a <c>var</c> declaration cannot be split from its
+/// initializer, and a blocked hoist would keep the whole switch unbraced.
 /// </para>
 /// </remarks>
 public sealed class VarVsExplicitRewriter
@@ -130,11 +93,7 @@ public sealed class VarVsExplicitRewriter
             .Initializer is not null;
     }
 
-    /// <summary>
-    /// Reports whether the local declaration carries the <c>const</c> modifier.
-    /// A <c>const</c> local must keep its explicit type — <c>const var</c> is
-    /// invalid C# (CS0822: implicitly-typed variables cannot be constant).
-    /// </summary>
+    // `const var` is invalid C# (CS0822), so a const local always keeps its explicit type.
     private static bool IsConstDeclaration(
         LocalDeclarationStatementSyntax localDeclaration)
         => localDeclaration
@@ -148,15 +107,12 @@ public sealed class VarVsExplicitRewriter
     {
         if (originalDeclaration.Type.IsVar)
         {
-            // Already `var`; the declaration compiled, so the inference is sound.
             return visitedDeclaration;
         }
 
         if (!InitializerTypeEqualsDeclaredType(
             originalDeclaration))
         {
-            // Either the initializer's type is not inferable, or the declared type
-            // intentionally widens to an interface / object / dynamic — keep explicit.
             return visitedDeclaration;
         }
 
@@ -204,11 +160,9 @@ public sealed class VarVsExplicitRewriter
             return false;
         }
 
-        // IncludeNullability: a declared type whose nullable annotation differs
-        // from the initializer's (e.g. `IEnumerator<T>?[] xs = …` over a
-        // non-nullable initializer) must stay explicit — `var` infers the
-        // initializer's annotation and would drop the author's intent, so a later
-        // `xs[i] = null` no longer compiles (CS8625/CS8604).
+        // IncludeNullability: `var` infers the initializer's nullable annotation, so a
+        // declared type that differs only in annotation (`T?[] xs = nonNullable`) must stay
+        // explicit or a later `xs[i] = null` stops compiling.
         return SymbolEqualityComparer
             .IncludeNullability
             .Equals(
@@ -229,26 +183,13 @@ public sealed class VarVsExplicitRewriter
             return false;
         }
 
-        // An anonymous type has no explicit spelling and cannot be a `var` target
-        // mismatch — but it also is not a problem here: `var` is mandatory for it.
-        // A pointer type's spelling round-trips, so it stays inferable.
+        // An anonymous type needs no exclusion: `var` is already mandatory for it.
         return type.SpecialType != SpecialType.System_Void;
     }
 
-    /// <summary>
-    /// Reports whether the initializer has no standalone type and only acquires one
-    /// from the assignment target — so <c>var</c> would not compile. These are the
-    /// <c>null</c> literal, <c>default</c> / target-typed <c>new()</c>, lambdas,
-    /// method groups, collection expressions and <c>stackalloc</c> expressions.
-    /// </summary>
-    /// <remarks>
-    /// <c>stackalloc int[N]</c> and <c>stackalloc[] { ... }</c> are target-typed:
-    /// assigned to <c>Span&lt;T&gt;</c> they become a span, but without a target
-    /// they fall back to <c>T*</c> — a pointer requires an <c>unsafe</c> context
-    /// (CS0214). Roslyn does report <c>T*</c> as the standalone type, and the
-    /// <see cref="IsInferableType"/> guard treats pointers as inferable, so we
-    /// must reject these syntactic forms explicitly.
-    /// </remarks>
+    // `stackalloc` is listed although Roslyn reports a standalone type for it: that type is
+    // `T*`, which `var` would adopt and which needs an unsafe context (CS0214), whereas the
+    // explicit `Span<T>` target keeps it safe.
     private static bool IsTargetTypedInitializer(
         ExpressionSyntax initializer)
         => initializer

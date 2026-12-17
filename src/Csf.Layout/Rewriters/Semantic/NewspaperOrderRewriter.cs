@@ -5,46 +5,22 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Applies spec § 7 step 3 — the <em>newspaper rule</em> — to the methods
-/// section of each type. This is the semantic refinement of the syntactic
-/// <see cref="MemberReorderRewriter"/>: it runs <em>after</em> that kind-grouping
-/// pass and reorders only the methods group, leaving every other member-kind
-/// group exactly where the syntactic reorder placed it.
+/// Applies the newspaper rule (spec § 7 step 3) to the methods group of each type: methods that
+/// are not strictly <c>private</c> first, alphabetically, each followed depth-first in first-use
+/// order by the private helpers it is the last to reach; the helpers no method uses last,
+/// alphabetically, each with its own helpers.
 /// </summary>
 /// <remarks>
 /// <para>
-/// THE RULE. Non-<c>private</c> methods (public / protected / internal /
-/// protected internal) are the newspaper "entry points"; they are ordered
-/// <em>alphabetically</em>. Walking the entry points in that order, each is emitted,
-/// then — depth-first, in <em>first-use order</em> (the order uses appear in the
-/// body) — the <c>private</c> methods it transitively uses (calls, or passes as a
-/// method group). So each exposed method is followed by the private helpers it uses,
-/// caller before callee. A helper several entry points reach is emitted under the
-/// <em>last</em> of them, so every method that uses it sits above it (spec § 7:
-/// "after the lexically last exposed caller"; one that reaches it through other
-/// helpers counts as a caller). Below an entry point the same holds for the helpers
-/// themselves: one that several of them use waits for the last of them, so it follows
-/// every method that uses it, not only the first (spec § 7: "a helper's own private
-/// helpers follow it"). The private methods no entry point reaches and no
-/// other of them reaches are the orphans (with the first member of a cycle nothing
-/// outside it reaches): they close the methods group alphabetically, each followed by
-/// its own helpers in the same way.
+/// This is the semantic refinement of the syntactic <see cref="MemberReorderRewriter"/>: it runs
+/// after that kind-grouping pass and moves only methods, and it honours the same skip for a type
+/// whose initializer references a sibling member.
 /// </para>
 /// <para>
-/// FAMILIES DO NOT MATTER. A method that overrides or implements another (an
-/// <c>override</c> of <see cref="object.ToString"/>, an interface method) is ordered
-/// like any other method: moving a declaration within its type changes no call and no
-/// override. Such methods used to keep their slot whenever the compilation could
-/// resolve the member they override or implement, which made the order depend on the
-/// references at hand: the same class came out in one order on .NET 9 and in another on
-/// .NET 11, whose shared framework carries the Microsoft.Extensions abstractions, and
-/// the private helpers of a method kept in its slot lost their place after it. Only a
-/// method whose own symbol cannot be resolved keeps its original slot.
-/// </para>
-/// <para>
-/// INITIALIZER GUARD. The syntactic <see cref="MemberReorderRewriter"/> skips any
-/// type whose field/property initializer references a sibling member (reordering
-/// could change initializer evaluation order). This pass honours the same skip.
+/// A method that overrides or implements another is ordered like any other: moving a
+/// declaration within its type changes no call and no override, and pinning such methods would
+/// make the order depend on which references the compilation could resolve. Only a method whose
+/// own symbol cannot be resolved keeps its slot.
 /// </para>
 /// </remarks>
 public sealed class NewspaperOrderRewriter
@@ -104,9 +80,8 @@ public sealed class NewspaperOrderRewriter
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
     {
-        // An interface's members are all part of a family rooted in the interface
-        // itself; they have no private helpers and no entry-point split, so the
-        // newspaper rule never reorders them — recurse for nested types only.
+        // Interface members have no private helpers and no entry-point split; only nested types
+        // are visited.
         return base
             .VisitInterfaceDeclaration(
                 node);
@@ -169,14 +144,9 @@ public sealed class NewspaperOrderRewriter
                     permutation));
     }
 
-    /// <summary>
-    /// Computes the newspaper ordering as a permutation of method indices —
-    /// position <c>i</c> holds the original method index that should occupy the
-    /// <c>i</c>-th method slot. The permutation is derived from the <em>original</em>
-    /// members so all symbol queries hit the tree the model is bound to; it is
-    /// then applied to the post-<c>base.Visit</c> members, whose method count and
-    /// non-method slot positions are unchanged.
-    /// </summary>
+    // Position i holds the original method index that takes the i-th method slot. The permutation
+    // is computed from the original members, which the model is bound to, and applied to the
+    // visited members, whose method count and non-method slots are unchanged.
     private List<int> MethodPermutationFor(
         SyntaxList<MemberDeclarationSyntax> originalMembers)
     {
@@ -185,8 +155,6 @@ public sealed class NewspaperOrderRewriter
                 .OfType<MethodDeclarationSyntax>()
                 .ToList();
 
-        // No reorder when there is nothing to reorder, or when a sibling-
-        // referencing initializer makes any reorder unsafe (the § 7 guard).
         if (methods.Count < 2
             || HasCrossReferencingInitializer(originalMembers)
             || PreprocessorTrivia
@@ -218,10 +186,8 @@ public sealed class NewspaperOrderRewriter
             .ToList();
     }
 
-    /// <summary>
-    /// Mirrors <c>MemberReorderRewriter.HasCrossReferencingInitializer</c>: true
-    /// when any field/property initializer references a sibling member's name.
-    /// </summary>
+    // Must mirror MemberReorderRewriter.HasCrossReferencingInitializer: the two passes skip the
+    // same types.
     private static bool HasCrossReferencingInitializer(
         SyntaxList<MemberDeclarationSyntax> members)
     {
@@ -320,13 +286,8 @@ public sealed class NewspaperOrderRewriter
             _ => [],
         };
 
-    /// <summary>
-    /// Produces the newspaper-ordered method sequence. A method whose symbol cannot be
-    /// resolved stays at its original method-slot index; every other method is
-    /// newspaper-ordered — exposed methods alphabetically, each trailed by its private
-    /// helper sub-tree in first-use order — and they fill the remaining slots in that
-    /// order.
-    /// </summary>
+    // A method whose symbol cannot be resolved keeps its slot; the others fill the remaining
+    // slots in newspaper order.
     private List<MethodDeclarationSyntax> NewspaperOrder(
         List<MethodDeclarationSyntax> methods)
     {
@@ -359,7 +320,6 @@ public sealed class NewspaperOrderRewriter
             = NewspaperOrderOfFree(
                 free);
 
-        // Splice the free sequence around the pinned methods' fixed slots.
         List<MethodDeclarationSyntax> ordered
             = new(
                 methods.Count);
@@ -389,11 +349,6 @@ public sealed class NewspaperOrderRewriter
         return ordered;
     }
 
-    /// <summary>
-    /// The newspaper ordering of the freely-orderable methods: exposed methods
-    /// alphabetically, each trailed by the private-helper sub-tree it reaches,
-    /// then orphan privates alphabetically at the tail.
-    /// </summary>
     private List<MethodDeclarationSyntax> NewspaperOrderOfFree(
         List<MethodDeclarationSyntax> free)
     {
@@ -475,10 +430,6 @@ public sealed class NewspaperOrderRewriter
         return index;
     }
 
-    /// <summary>
-    /// Maps each method symbol to the private helper symbols it directly uses (calls
-    /// or passes as a method group), in the first-use order they appear in the method.
-    /// </summary>
     private Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> BuildCallGraph(
         List<MethodDeclarationSyntax> methods,
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
@@ -487,10 +438,8 @@ public sealed class NewspaperOrderRewriter
             = new(
                 SymbolEqualityComparer.Default);
 
-        // The simple names of the private sibling helpers. A name can only refer to
-        // one of them when it is in this set — checking that cheap string first skips
-        // the costly GetSymbolInfo (which binds the whole call around the name, doing
-        // overload resolution) for every other name.
+        // A cheap name check first: GetSymbolInfo binds the whole call around a name, overload
+        // resolution included, and only a name in this set can refer to a helper.
         HashSet<string> privateNames
             = new(
                 StringComparer.Ordinal);
@@ -521,16 +470,9 @@ public sealed class NewspaperOrderRewriter
         return calleesOf;
     }
 
-    /// <summary>
-    /// The private helpers <paramref name="method"/> uses, in the document order they
-    /// first appear in it: first-use order. A helper is used when the method names it,
-    /// whether it calls it (<c>Foo()</c>, <c>this.Foo()</c>, <c>x?.Foo()</c>) or passes it as
-    /// a method group (<c>items.Where(IsValid)</c>, <c>Changed += OnChanged</c>); a name
-    /// inside <c>nameof</c> is not a use. A name the compiler cannot bind to one method (a
-    /// call whose argument has a type that does not resolve, or a compilation without
-    /// references) counts for each private method it could be, so what the compilation
-    /// can resolve does not decide where a helper goes.
-    /// </summary>
+    // A method group (`items.Where(IsValid)`, `Changed += OnChanged`) is a use; a name inside
+    // `nameof` is not. A name the compiler cannot bind to one method counts for each private
+    // method it could be, so what the compilation can resolve does not decide where a helper goes.
     private List<IMethodSymbol> DirectPrivateCallees(
         MethodDeclarationSyntax method,
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
@@ -562,9 +504,8 @@ public sealed class NewspaperOrderRewriter
                         .GetSymbolInfo(
                             name)))
             {
-                // An extension method called as `s.Helper()` binds to its reduced form, a
-                // symbol of its own; the declaration is the method it was reduced from (audit
-                // L6, 2026-12-13: the helper lost its place under its caller).
+                // An extension method called as `s.Helper()` binds to its reduced form, a symbol
+                // of its own; the declaration is the method it was reduced from.
                 var iMethodSymbol
                     = (used.ReducedFrom ?? used)
                         .OriginalDefinition;
@@ -586,10 +527,6 @@ public sealed class NewspaperOrderRewriter
         return callees;
     }
 
-    /// <summary>
-    /// True when <paramref name="name"/> is inside a <c>nameof</c>, which names a method
-    /// without using it.
-    /// </summary>
     private static bool IsInsideNameOf(
         SimpleNameSyntax name)
         => name
@@ -598,10 +535,6 @@ public sealed class NewspaperOrderRewriter
             .Any(
                 ExpressionShapes.IsNameOf);
 
-    /// <summary>
-    /// The method a name binds to or, when the compiler cannot bind it to one, each
-    /// method it could be.
-    /// </summary>
     private static IEnumerable<IMethodSymbol> MethodsNamed(
         SymbolInfo symbolInfo)
         => symbolInfo
@@ -613,14 +546,10 @@ public sealed class NewspaperOrderRewriter
                 .CandidateSymbols
                 .OfType<IMethodSymbol>();
 
-    /// <summary>
-    /// Appends the private helpers no entry point reaches. An orphan (spec § 7:
-    /// "called by no one") is one that no other of them reaches, or the first of a
-    /// cycle that nothing outside the cycle reaches: the orphans come alphabetically,
-    /// each followed, as the entry points are, by the helpers it is the last of them
-    /// to reach, a cycle's other members among them. Every unreached helper is
-    /// reached from an orphan, so none is left; one that were would still be kept.
-    /// </summary>
+    // An orphan is a helper no entry point reaches that no other such helper reaches either, or
+    // the first member of a cycle nothing outside it reaches; the orphans come alphabetically, each
+    // followed by the helpers it is the last to reach, as the entry points are. Every unreached
+    // helper is reached from an orphan, so none is left behind.
     private void AppendOrphans(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         HashSet<IMethodSymbol> emitted,
@@ -713,8 +642,7 @@ public sealed class NewspaperOrderRewriter
                     ? found
                     : [];
 
-            // Reached only from inside its own cycle (each reacher it reaches back),
-            // or from nothing at all: an orphan.
+            // Reached from nothing, or only from inside its own cycle (every reacher reached back).
             if (!reachers
                 .All(reacher => reaches[symbol].Contains(reacher)))
             {
@@ -761,14 +689,10 @@ public sealed class NewspaperOrderRewriter
         }
     }
 
-    /// <summary>
-    /// Emits each of <paramref name="entryPoints"/> in turn, each followed by the
-    /// private helpers it is the last of them to reach, depth-first in first-use
-    /// order. Every helper on a path from an entry point to one it owns is owned by
-    /// it too, so the walk passes by none of its own. A helper that several of those
-    /// helpers use waits for the last of them: the walk reaches it again from each,
-    /// and emits it from the last, so no method that uses it sits below it.
-    /// </summary>
+    // Every helper on a path from an entry point to one it owns is owned by it too, so the walk
+    // passes by none of its own. A helper several of those helpers use waits for the last of
+    // them: the walk reaches it again from each and emits it from the last, so no method that
+    // uses it sits below it.
     private void EmitEachWithItsHelpers(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         HashSet<IMethodSymbol> emitted,
@@ -827,10 +751,6 @@ public sealed class NewspaperOrderRewriter
         }
     }
 
-    /// <summary>
-    /// Maps each private helper an entry point reaches, directly or through other
-    /// helpers, to the last of <paramref name="entryPoints"/> that reaches it.
-    /// </summary>
     private Dictionary<IMethodSymbol, MethodDeclarationSyntax> LastReacherOf(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         List<MethodDeclarationSyntax> entryPoints,
@@ -861,9 +781,6 @@ public sealed class NewspaperOrderRewriter
         return lastReacherOf;
     }
 
-    /// <summary>
-    /// Maps each method to the methods that use it.
-    /// </summary>
     private static Dictionary<IMethodSymbol, List<IMethodSymbol>> UsersOf(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf)
     {
@@ -896,11 +813,6 @@ public sealed class NewspaperOrderRewriter
         return usersOf;
     }
 
-    /// <summary>
-    /// Depth-first emits the not-yet-emitted private helpers <paramref name="caller"/>
-    /// reaches that <paramref name="belongsHere"/> accepts, in the first-use order they
-    /// appear in <paramref name="caller"/>'s body, so a helper's own helpers trail it.
-    /// </summary>
     private void EmitHelperSubtree(
         Func<IMethodSymbol, bool> belongsHere,
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
@@ -955,14 +867,9 @@ public sealed class NewspaperOrderRewriter
             .GetDeclaredSymbol(
                 method);
 
-    /// <summary>
-    /// Whether a method that uses <paramref name="helper"/> and that
-    /// <paramref name="ownedHere"/> accepts is not emitted yet: the helper then waits for
-    /// the last of them, which reaches it again. Only helpers are owned, so an exposed
-    /// caller is never waited for: it is the entry point that owns the helper or one
-    /// emitted before it. A user that <paramref name="helper"/> itself reaches (they
-    /// share a cycle) is not waited for either, so a cycle never waits on itself.
-    /// </summary>
+    // Only helpers are owned, so an exposed caller is never waited for: it is the entry point
+    // that owns the helper or one emitted before it. A user the helper itself reaches shares a
+    // cycle with it and is not waited for either, so a cycle never waits on itself.
     private static bool HasUserStillToCome(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         HashSet<IMethodSymbol> emitted,
@@ -1009,10 +916,7 @@ public sealed class NewspaperOrderRewriter
                             user));
     }
 
-    /// <summary>
-    /// The private helpers <paramref name="method"/> reaches, directly or through other
-    /// helpers; itself among them only when a call leads back to it.
-    /// </summary>
+    // The method is among its own reached set only when a call leads back to it.
     private static HashSet<IMethodSymbol> Reached(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         IMethodSymbol method,
@@ -1060,10 +964,6 @@ public sealed class NewspaperOrderRewriter
             ? callees
             : [];
 
-    /// <summary>
-    /// Reorders the methods of <paramref name="members"/> by
-    /// <paramref name="permutation"/>, leaving every non-method member in place.
-    /// </summary>
     private static SyntaxList<MemberDeclarationSyntax> ApplyPermutation(
         SyntaxList<MemberDeclarationSyntax> members,
         List<int> permutation)
@@ -1106,11 +1006,6 @@ public sealed class NewspaperOrderRewriter
         return true;
     }
 
-    /// <summary>
-    /// Replaces the methods in <paramref name="members"/> — in their original
-    /// slot positions — with <paramref name="ordered"/>, leaving non-method
-    /// members exactly where they were.
-    /// </summary>
     private static SyntaxList<MemberDeclarationSyntax> SpliceMethods(
         SyntaxList<MemberDeclarationSyntax> members,
         List<MethodDeclarationSyntax> ordered)

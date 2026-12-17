@@ -5,25 +5,18 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Whether moving a call's arguments can change what the call computes. C# evaluates the
-/// arguments in the order they are written, named or not, so a rewrite that moves them moves
-/// when each one runs: <c>Area(reader.Next(), reader.Next())</c> passes width 1 and height 2,
-/// and once the parameters swap to (height, width) the rewritten call passes width 2 and
-/// height 1. Two arguments may run in either order when one of them is inert, or when neither
-/// has a side effect. Inert means evaluating it reads no state and runs no code: a constant, a
-/// lambda or anonymous method (creating one runs none of its body), a <c>typeof</c>, a
-/// <c>default</c>, an <c>out var</c> declaration. Free of side effects means
-/// <see cref="UnusedMemberSafety.IsSideEffectFree"/> holds (reads of fields, locals and
-/// parameters, and operators over them) and no code runs on the way: no user-defined operator
-/// or conversion, no pattern that reads a property or calls <c>Deconstruct</c>, no string
-/// concatenation that calls <c>ToString</c> on an object. Anything else, an invocation, an
-/// object creation, an assignment, a property or indexer read (a getter is code), can see or
-/// change what another argument computes, so its order is kept.
+/// Decides whether moving a call's arguments (or an initializer's values) can change what the
+/// code computes, for <see cref="ParameterReorder"/> and <see cref="AlphabetizeCallSiteRewriter"/>.
 /// </summary>
 /// <remarks>
-/// The parameter reorder and the call-site sort (<see cref="AlphabetizeCallSiteRewriter"/>) both
-/// ask it, the sort also for the values of an object or <c>with</c> initializer, which run in
-/// the order they are written too.
+/// C# evaluates arguments in the order written, named or not, so
+/// <c>Area(reader.Next(), reader.Next())</c> reads differently once its parameters swap. Two
+/// arguments may change order only when one is inert (a constant, a lambda, <c>typeof</c>,
+/// <c>default</c>, an <c>out var</c>: evaluating it reads no state and runs no code) or when
+/// neither has a side effect and no user code runs on the way (no user-defined operator or
+/// conversion, no pattern that reads a property or calls <c>Deconstruct</c>, no concatenation
+/// that calls <c>ToString</c> on an object). A property or indexer read counts as code: a getter
+/// can see or change what another argument computes.
 /// </remarks>
 internal static class ArgumentEvaluationOrder
 {

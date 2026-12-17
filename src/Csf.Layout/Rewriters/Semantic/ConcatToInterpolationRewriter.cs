@@ -8,62 +8,29 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Rewrites a string-concatenation chain — <c>"a" + x + "b"</c> — into the
-/// equivalent interpolated string — <c>$"a{x}b"</c> (spec § 12). Interpolation
-/// reads better than a run of <c>+</c> operators and is the canonical modern form.
+/// Merges a string-concatenation chain, <c>"a" + x + "b"</c>, into one interpolated string,
+/// <c>$"a{x}b"</c>, when the merged line fits and every piece formats the same either way
+/// (spec § 12).
 /// </summary>
 /// <remarks>
 /// <para>
-/// CORRECTNESS GUARD: <c>+</c> is overloaded. <c>1 + 2</c> is integer addition;
-/// <c>'a' + 'b'</c> is <em>also</em> arithmetic (char promotes to int). Only a
-/// <c>+</c> whose operands make the chain <em>string</em>-typed is concatenation.
-/// This rewriter consults the <see cref="SemanticModel"/> and proceeds only when:
+/// <c>+</c> is overloaded (<c>'a' + 'b'</c> is arithmetic, char promoting to int), so the chain
+/// must bind to <c>string</c> and every <c>+</c> to the built-in concatenation, not a
+/// user-defined operator. A hole calls <c>ISpanFormattable.TryFormat</c> or
+/// <c>IFormattable.ToString(null, null)</c> where <c>+</c> calls <c>ToString()</c>, and a type of
+/// its own may answer those differently, so every hole's static type must be one that formats
+/// the same both ways (<see cref="FormatsTheSameInAHole(ITypeSymbol?)"/>). Only an identifier
+/// or member access becomes a hole; a call or indexer keeps the concatenation.
 /// </para>
-/// <list type="number">
-///   <item>
-///     The whole <c>+</c> chain resolves to a <see cref="ITypeSymbol"/> of
-///     <c>System.String</c> — so the result is a string, not a number.
-///   </item>
-///   <item>
-///     <em>Every</em> <c>+</c> in the chain resolves to a built-in string-concat
-///     operator. A user-defined <c>operator +</c> would not be plain concatenation.
-///   </item>
-///   <item>
-///     No operand is itself an interpolated string — interpolating an interpolated
-///     string is pointless churn, so such a chain is left alone (idempotence).
-///   </item>
-///   <item>
-///     Every non-literal operand is a <em>simple</em> expression — an identifier or
-///     a member access. A method call or indexer could carry a side effect; folding
-///     it into an interpolation hole is still order-preserving here, but keeping the
-///     conservative bar matches the plan and avoids surprising rewrites.
-///   </item>
-///   <item>
-///     No such operand holds a comment or directive between its tokens: its hole is
-///     written on one line, whatever line breaks the operand held.
-///   </item>
-///   <item>
-///     Every such operand's static type formats the same in a hole as through <c>+</c>
-///     (<see cref="FormatsTheSameInAHole(ITypeSymbol?)"/>). <c>+</c> calls the value's
-///     <c>ToString()</c>; a hole calls <c>ISpanFormattable.TryFormat</c> or
-///     <c>IFormattable.ToString(null, null)</c> when the value at run time has them, and a
-///     type of its own may answer those differently (a sealed <c>Money</c> whose
-///     <c>ToString()</c> said "plain" printed "formatted" once folded).
-///   </item>
-/// </list>
 /// <para>
-/// A string literal operand contributes its <em>value</em> as interpolation text,
-/// re-escaped for the interpolated-string grammar: <c>{</c> and <c>}</c> are doubled
-/// and <c>"</c>, <c>\</c> and the control characters keep their escapes. Every other
-/// operand becomes an <see cref="InterpolationSyntax"/> hole. When any guard fails,
-/// the concatenation is KEPT verbatim.
+/// A literal's value becomes interpolation text re-escaped for the interpolated-string grammar:
+/// braces doubled, <c>"</c>, <c>\</c> and the control characters keeping their escapes.
 /// </para>
 /// </remarks>
 public sealed class ConcatToInterpolationRewriter
     : CSharpSyntaxRewriter
 {
-    // The merges of this file made so far and those that must not be made (a merge whose
-    // line came out past the limit); null merges every rewritable chain.
+    // Null merges every rewritable chain.
     private readonly ConcatMergeLedger? _ledger;
 
     private readonly SemanticModel _model;
@@ -86,7 +53,6 @@ public sealed class ConcatToInterpolationRewriter
     public override SyntaxNode? VisitBinaryExpression(
         BinaryExpressionSyntax node)
     {
-        // A nested `+` is handled as part of its outermost chain, not on its own.
         if (IsInsideAnotherConcatChain(node))
         {
             return base
@@ -106,9 +72,8 @@ public sealed class ConcatToInterpolationRewriter
             = BuildInterpolatedString(
                 node);
 
-        // A merged string must fit on its line (spec § 12). FormatRunner excludes a merge
-        // whose line came out past the limit and formats the pass again, and the
-        // concatenation then stays as written.
+        // A merged string must fit on its line (spec § 12); the caller excludes a merge whose
+        // line came out past the limit and formats the pass again.
         var merged
             = interpolated
                 .WithoutTrivia()
@@ -164,19 +129,15 @@ public sealed class ConcatToInterpolationRewriter
             return false;
         }
 
-        // A literal holding `{` or `}` would have to double it in the interpolated string
-        // (`Count:{count}` becomes `{{count}}`), which reads worse than the concatenation,
-        // a structured-logging template above all: such a chain stays as written.
+        // A literal brace would have to be doubled (`{{count}}`), which reads worse than the
+        // concatenation, a structured-logging template above all.
         if (AnyLiteralHoldsABrace(chainRoot))
         {
             return false;
         }
 
-        // A chain of only string literals has no interpolation holes: converting it
-        // to $"..." gains nothing and produces a CONSTANT interpolated string (a C# 10
-        // feature) that fails in a constant context — attribute argument / const
-        // initializer — under an older language version (CS8370, Stateless's
-        // InternalsVisibleTo). Convert only a chain with a real hole.
+        // A chain of only literals would become a constant interpolated string, a C# 10 feature
+        // that fails in a constant context under an older language version (CS8370).
         return HasNonLiteralOperand(
             chainRoot);
     }
@@ -222,13 +183,8 @@ public sealed class ConcatToInterpolationRewriter
                 addExpression.Right);
     }
 
-    /// <summary>
-    /// An operand is safe to fold into an interpolation when it is a string literal
-    /// (becomes text) or a simple, side-effect-free reference (becomes a hole) with no
-    /// comment or directive between its tokens: a hole is written on one line (see
-    /// <see cref="AppendOperand"/>). An already-interpolated string, a method call, or
-    /// anything more complex KEEPS the concatenation.
-    /// </summary>
+    // A hole is written on one line, so an operand with a comment or directive between its
+    // tokens cannot be one.
     private static bool OperandIsSafe(
         ExpressionSyntax operand)
         => IsStringLiteral(
@@ -252,15 +208,9 @@ public sealed class ConcatToInterpolationRewriter
             _ => false,
         };
 
-    /// <summary>
-    /// Whether a value of static type <paramref name="type"/> comes out the same in a hole as
-    /// through <c>+</c>: a string, char, bool, built-in number, decimal, enum, <c>DateTime</c>,
-    /// <c>DateTimeOffset</c>, <c>TimeSpan</c>, <c>Guid</c>, <c>DateOnly</c> or
-    /// <c>TimeOnly</c>, a nullable one of those, or a struct or sealed class that implements
-    /// neither <c>IFormattable</c> nor <c>ISpanFormattable</c>, whose hole calls
-    /// <c>ToString()</c> as <c>+</c> does. Any other type (a class not sealed, an interface,
-    /// <c>object</c>, a type parameter) may hold a value at run time that formats otherwise.
-    /// </summary>
+    // A struct or sealed class implementing neither IFormattable nor ISpanFormattable has its
+    // ToString() called in a hole as through `+`; an unsealed class, an interface, object or a
+    // type parameter may hold a run-time value that formats otherwise.
     private static bool FormatsTheSameInAHole(
         ITypeSymbol? type)
         => type switch
@@ -343,8 +293,8 @@ public sealed class ConcatToInterpolationRewriter
                     addExpression)
                 .Symbol;
 
-        // No symbol: a string `+` with a non-string operand resolves to the implicit
-        // string-concat overload, which Roslyn does not surface as a method symbol.
+        // A string `+` with a non-string operand resolves to the implicit concatenation, which
+        // Roslyn surfaces as no method symbol.
         if (iSymbol is null)
         {
             return true;
@@ -420,10 +370,6 @@ public sealed class ConcatToInterpolationRewriter
                 chainRoot.GetTrailingTrivia());
     }
 
-    /// <summary>
-    /// Flattens the left-associative <c>+</c> chain in source order, appending each
-    /// operand as interpolation text (string literals) or a hole (everything else).
-    /// </summary>
     private static void AppendChain(
         List<InterpolatedStringContentSyntax> contents,
         ExpressionSyntax expression)
@@ -462,12 +408,10 @@ public sealed class ConcatToInterpolationRewriter
             return;
         }
 
-        // The hole holds the operand on one line. csf's own layout of the concatenation may
-        // have broken it in an earlier pass (a value's member chops below it: `row` then
-        // `.Name`), and a hole carrying that break would be laid out across lines, splitting
-        // the string; the merged text, which names the merge in the ledger, would then
-        // change with the layout, so a merge excluded for running past the line would be
-        // made in the next pass after all.
+        // The operand is flattened onto one line: an earlier pass may have chopped it (`row`
+        // then `.Name`), a hole carrying that break would split the string, and the merged text
+        // that names the merge in the ledger would change with the layout, so an excluded merge
+        // would be made in the next pass after all.
         contents
             .Add(
                 Interpolation(
@@ -483,17 +427,12 @@ public sealed class ConcatToInterpolationRewriter
             RawKind: (int)SyntaxKind.StringLiteralExpression
         };
 
-    /// <summary>
-    /// Appends a string literal's value as interpolation text. Consecutive literals
-    /// merge into one text token so <c>"a" + "b"</c> yields <c>$"ab"</c>.
-    /// </summary>
     private static void AppendText(
         List<InterpolatedStringContentSyntax> contents,
         LiteralExpressionSyntax stringLiteral)
     {
-        // An empty literal adds no text (`prefix + ""` is `$"{prefix}"`). Emitted, its empty
-        // text token was not in the output's reparse, so the round-trip check refused the
-        // file (2026-12-12).
+        // An emitted empty text token is absent from the output's reparse, and the round-trip
+        // check would refuse the file.
         if (stringLiteral.Token.ValueText.Length == 0)
         {
             return;
@@ -541,13 +480,6 @@ public sealed class ConcatToInterpolationRewriter
                             .ValueText)));
     }
 
-    /// <summary>
-    /// Re-escapes a raw string value for the interpolated-string text grammar:
-    /// <c>{</c>/<c>}</c> are doubled, <c>"</c> and <c>\</c> keep their backslash
-    /// escapes, the common control characters keep their escape sequences, and every other
-    /// control character or line separator is written as <c>\uXXXX</c> (it used to be
-    /// written raw, which put a U+001B byte in the source for <c>"\e[0m" + x</c>).
-    /// </summary>
     private static string EscapeForInterpolatedText(
         string value)
     {
@@ -585,11 +517,9 @@ public sealed class ConcatToInterpolationRewriter
                     .ToString(),
         };
 
-    // A character the string grammar cannot hold as itself: every control character
-    // (U+0000-U+001F, U+007F-U+009F; `\e`, `\u001b`, `\x1b` all decode to one of these)
-    // and the two Unicode line separators, which C# counts as new-line characters inside
-    // a regular string literal. Written back as `\uXXXX`, the spelling every C# version
-    // reads. The shorthands above cover the common ones first.
+    // The two Unicode line separators count as new-line characters inside a regular string
+    // literal, so they are as unwritable as a control character; `\uXXXX` is the spelling every
+    // C# version reads.
     private static bool IsUnwritable(
         char character)
         => char
@@ -608,14 +538,10 @@ public sealed class ConcatToInterpolationRewriter
             value,
             default);
 
-    // Drops parens made redundant BY the conversion (#284): `("a" + b)`
-    // becomes `($"a{b}")`, but an interpolated string is a primary
-    // expression, so the wrapper that was load-bearing for the concat is
-    // pure noise (IDE0047) in every context. Scoped to the conversion —
-    // the ORIGINAL inner expression must be the concat chain — so a
-    // `($"...")` already in the source is left alone (paren policing is
-    // not this rule's business, and idempotency needs no second-pass
-    // rewrite).
+    // An interpolated string is a primary expression, so parentheses that were load-bearing
+    // around the concatenation become noise (IDE0047) once it converts. Only parentheses whose
+    // original inner expression was the converted chain are dropped: paren policing is not this
+    // rule's business.
     public override SyntaxNode? VisitParenthesizedExpression(
         ParenthesizedExpressionSyntax node)
     {
