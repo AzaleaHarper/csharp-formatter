@@ -25,8 +25,7 @@ public class Arms
                 .c,
             4 => Factory.Create(
                 1),
-            5 => x
-                ?? y,
+            5 => x ?? y,
             8 => new Order
             {
                 Id = 1,

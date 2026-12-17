@@ -37,7 +37,10 @@ public class Positions
                 2);
 
         var sum
-            = Make(1, 2) + a;
+            = Make(
+                1,
+                2)
+            + a;
 
         Use(
             Make(

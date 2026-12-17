@@ -8,7 +8,8 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for every <see cref="PatternSyntax"/> kind: a property pattern with
 /// sub-patterns, a non-empty list pattern and a positional pattern of two or more items
-/// chop one item per line; every other form renders inline.
+/// chop one item per line; an <c>and</c>/<c>or</c> chain breaks as a binary chain does
+/// unless it is a pair; every other form renders inline.
 /// </summary>
 internal static class PatternVisitor
 {
@@ -59,14 +60,37 @@ internal static class PatternVisitor
                 pattern),
         };
 
+    // Two atom patterns joined by one combinator are a pair and stay whole (spec § 3).
     private static DocConcat BuildBinary(
+        BinaryPatternSyntax binary,
+        int continuationIndent)
+        => Pairs.IsPair(
+            binary)
+        ? new DocConcat(
+            [
+                Build(
+                    binary.Left),
+                new DocText(
+                    $" {binary
+                        .OperatorToken
+                        .Text} "),
+                Build(
+                    binary.Right),
+            ])
+        : BuildBrokenBinary(
+            binary,
+            continuationIndent);
+
+    private static DocConcat BuildBrokenBinary(
         BinaryPatternSyntax binary,
         int continuationIndent)
     {
         // The combinator line sits at the continuation indent, as a `&&`/`||` chain's
-        // operator lines do. A left operand that is itself a combinator is the same chain
-        // and shares the level; a combinator on the right binds tighter (`a or b and c`), so
-        // it is indented again from the continuation line and precedence shows.
+        // operator lines do. A left operand of the same combinator is the same chain and
+        // shares the level (a run of three never has a pair inside it); one of another
+        // combinator is a first operand, whole when a pair, flattened to the level when not;
+        // a combinator on the right binds tighter (`a or b and c`), so it is indented again
+        // from the continuation line and precedence shows.
         DocConcat continuation
             = new(
                 [
@@ -82,7 +106,11 @@ internal static class PatternVisitor
         return new DocConcat(
             [
                 binary.Left is BinaryPatternSyntax leftChain
-                    ? BuildBinary(
+                && leftChain
+                    .IsKind(
+                        binary
+                            .Kind())
+                    ? BuildBrokenBinary(
                         leftChain,
                         continuationIndent)
                     : Build(

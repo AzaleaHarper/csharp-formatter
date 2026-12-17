@@ -10,8 +10,7 @@ public class Bar
         bool required,
         bool has)
     {
-        while (!(required
-            && !has))
+        while (!(required && !has))
         {
             M(
                 this);
@@ -21,7 +20,6 @@ public class Bar
     private bool M(
         Bar x)
     {
-        return !x.IsProd
-            || x.IsAccepting;
+        return !x.IsProd || x.IsAccepting;
     }
 }

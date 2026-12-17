@@ -14,8 +14,7 @@ public class Choices
         {
         }
 
-        if (a
-            ?? c)
+        if (a ?? c)
         {
         }
 
@@ -26,8 +25,7 @@ public class Choices
         }
 
         var x
-            = name
-            ?? "none";
+            = name ?? "none";
 
         var y
             = name
@@ -45,13 +43,11 @@ public class Choices
                 && c);
 
         Use(
-            a
-                || b,
+            a || b,
             c);
 
         Use(
-            name
-                ?? "none");
+            name ?? "none");
 
         while (ok
             ? a

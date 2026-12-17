@@ -18,8 +18,7 @@ public class Kinds
                 || parent is null,
             3 => items.Count > 0
                 && items[0] is not null,
-            4 => flag
-                && other,
+            4 => flag && other,
             _ => false,
         };
 
@@ -36,8 +35,7 @@ public class Kinds
                 .FirstOrDefault()
                 ?.Trim()
                 ?? "",
-            System.Uri uri => uri.Host
-                ?? "",
+            System.Uri uri => uri.Host ?? "",
             _ => "",
         };
 }

@@ -322,7 +322,10 @@ public sealed class FullSample
                 3);
         }
         catch (InvalidOperationException ex)
-        when (ex.Message.Length > 0)
+        when (ex
+            .Message
+            .Length
+            > 0)
         {
             _count
                 = 2;
@@ -606,8 +609,7 @@ public sealed class FullSample
     public bool Patterns(
         object value)
     {
-        if (value is int
-            and > 0)
+        if (value is int and > 0)
         {
             return true;
         }

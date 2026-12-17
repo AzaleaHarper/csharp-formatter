@@ -33,15 +33,15 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
-    public void Do_While_Compound_Condition_Chops()
+    public void Do_While_Pair_Condition_Stays_Whole()
     {
-        // Spec § 3 chop_always applies to do…while compound conditions too — same
-        // machinery as if, shared via ConditionDoc.
+        // The pair rule (spec § 3) applies to a do…while condition as to an if's: same
+        // machinery, shared via ConditionDoc.
         var source
             = """public class C { public void M() { do { } while (a && b); } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        do\n        {\n        }\n        while (a\n            && b);\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        do\n        {\n        }\n        while (a && b);\n    }\n}\n",
             Render(
                 source));
     }
@@ -134,15 +134,13 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
-    public void While_Compound_And_Two_Operands_Chops()
+    public void While_Pair_Condition_Stays_Whole()
     {
-        // Spec § 3 chop_always applies to while compound conditions too — same
-        // machinery as if.
         var source
             = "public class C { public void M() { while (a && b) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        while (a\n            && b)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        while (a && b)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

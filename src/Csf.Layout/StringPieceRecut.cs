@@ -182,14 +182,49 @@ public static class StringPieceRecut
                         sourceText))
                 .ToList();
 
-        // Only csf's own chopped layout qualifies: anything but closing punctuation after a
-        // piece could be a comment or directive, which must not move.
+        // Two pieces are a pair (spec § 3) and share one line: each is judged as if it had
+        // the line a cut would give it, and a cut leaves three or more pieces, which the
+        // next pass breaks one per line; two pieces that each fit a line of their own stay
+        // together on theirs.
+        var sharesOneLine
+            = run.Count == 2
+            && endsChain
+            && LineNumber(
+                run[0],
+                sourceText)
+                == LineNumber(
+                    run[1],
+                    sourceText);
+
+        // Only csf's own layout qualifies: anything but closing punctuation after a piece,
+        // or anything but `+` between the pieces of a pair, could be a comment or directive,
+        // which must not move.
         for (
             var index = 0;
             index < run.Count;
             index++)
         {
+            if (sharesOneLine
+                && index == 0)
+            {
+                if (sourceText
+                    .ToString(
+                        TextSpan.FromBounds(
+                            run[0]
+                                .Span
+                                .End,
+                            run[1].SpanStart))
+                    .Trim()
+                    != "+")
+                {
+                    return null;
+                }
+
+                continue;
+            }
+
             if (index > 0
+                && !sharesOneLine
                 && !ContinuesOnTheNextLine(
                     line: lines[index],
                     piece: run[index],
@@ -214,20 +249,17 @@ public static class StringPieceRecut
             }
         }
 
-        // A new piece opens its line as the chain's second operand does.
-        var secondLine
-            = LineOf(
+        var newPrefix
+            = NewPiecePrefix(
+                lines[0].Prefix,
                 operands[1],
+                sharesOneLine,
                 sourceText);
 
-        if (!IsContinuationPrefix(
-            secondLine.Prefix))
+        if (newPrefix is null)
         {
             return null;
         }
-
-        var newPrefix
-            = secondLine.Prefix[..(secondLine.Prefix.IndexOf('+') + 1)] + " ";
 
         var suffixLength
             = endsChain
@@ -260,6 +292,16 @@ public static class StringPieceRecut
             ..original,
         ];
 
+        if (sharesOneLine)
+        {
+            pieces[1]
+                = pieces[1] with
+                {
+                    Prefix
+                        = newPrefix,
+                };
+        }
+
         var leadingLineBreaks
             = KeepsBreaksAtPieceStarts(
                 original);
@@ -288,9 +330,13 @@ public static class StringPieceRecut
                 ? pieces[index + 1]
                 : null;
 
+            // Handing the first piece's words to the second would leave a pair, which the
+            // next pass puts back on one line.
             var newPiece
                 = RestOpensANewPiece(
-                    next: next,
+                    next: sharesOneLine
+                        ? null
+                        : next,
                     piece: piece);
 
             // The suffix moves on with the rest, so the kept part has the line to itself.
@@ -348,6 +394,12 @@ public static class StringPieceRecut
             }
         }
 
+        if (sharesOneLine
+            && pieces.Count < 3)
+        {
+            return null;
+        }
+
         // Kept only when fewer lines run past the limit and none runs further past it than
         // before: a word too long for any line (a URL) handed on would only move the overrun.
         var before
@@ -383,6 +435,31 @@ public static class StringPieceRecut
                         (piece, index) => index == 0
                             ? piece.Literal
                             : $"\n{piece.Prefix}{piece.Literal}")));
+    }
+
+    // A new piece opens its line as the chain's second operand does. A pair's second piece
+    // has no line yet: its `+` line will sit one level past the line the pair starts on, or
+    // at that line's level after `=`, so the deeper guess only ever cuts a piece shorter.
+    private static string? NewPiecePrefix(
+        string firstLinePrefix,
+        ExpressionSyntax secondOperand,
+        bool sharesOneLine,
+        SourceText sourceText)
+    {
+        if (sharesOneLine)
+        {
+            return $"{firstLinePrefix[..(firstLinePrefix.Length - firstLinePrefix.TrimStart(' ', '\t').Length)]}    + ";
+        }
+
+        var secondLine
+            = LineOf(
+                secondOperand,
+                sourceText);
+
+        return IsContinuationPrefix(
+            secondLine.Prefix)
+            ? secondLine.Prefix[..(secondLine.Prefix.IndexOf('+') + 1)] + " "
+            : null;
     }
 
     private static List<ExpressionSyntax> Operands(

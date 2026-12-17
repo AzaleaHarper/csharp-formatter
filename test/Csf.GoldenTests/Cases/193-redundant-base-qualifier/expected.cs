@@ -22,6 +22,8 @@ public class Dog
 
     public string Speak()
     {
-        return Greet() + base.Describe();
+        return Greet()
+            + base
+                .Describe();
     }
 }

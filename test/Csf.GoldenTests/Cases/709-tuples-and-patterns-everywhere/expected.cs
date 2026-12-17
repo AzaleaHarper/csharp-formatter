@@ -49,8 +49,7 @@ public class Shapes
                 1,
                 ..,
             ] => "list",
-            int
-                or long => "number",
+            int or long => "number",
             (
                 1,
                 2) => "tuple",

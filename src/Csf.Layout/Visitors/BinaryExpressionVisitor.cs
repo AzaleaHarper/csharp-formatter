@@ -6,10 +6,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds the Doc IR for a binary expression: a broken chain puts the operator at the
-/// start of each continuation line, at the statement's continuation level (spec § 9); a
-/// <c>&amp;&amp;</c>, <c>||</c> or <c>??</c> chain breaks at any width, in every position
-/// (spec § 3).
+/// Builds the Doc IR for a binary expression (spec § 3, § 9): a pair, two atoms joined by one
+/// operator, whichever operator, is written whole; any other chain breaks, one operand per
+/// line with the operator first, at the statement's continuation level, in every position.
+/// A type test (<c>is T</c>, <c>as T</c>) follows its operand's last line instead.
 /// </summary>
 /// <remarks>
 /// A run of the same operator flattens to one operand list so every operator of the run
@@ -19,11 +19,6 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class BinaryExpressionVisitor
 {
-    /// <summary>
-    /// The chain as it is laid out in every position (spec § 3): broken, one operand per
-    /// line with the operator first, when <see cref="ExpressionWrapping.Breaks"/> says so;
-    /// otherwise whole, one line while it fits (spec § 9).
-    /// </summary>
     public static Doc Build(
         BinaryExpressionSyntax binary)
         => Build(
@@ -37,32 +32,9 @@ internal static class BinaryExpressionVisitor
     public static Doc Build(
         BinaryExpressionSyntax binary,
         int continuationIndent)
-        => ExpressionWrapping.Breaks(
-            binary)
-        ? BuildBroken(
-            binary,
-            continuationIndent)
-        : BuildWhole(
-            binary,
-            continuationIndent);
-
-    /// <summary>
-    /// Whole form: one line while it fits, else broken at its operators (spec § 9). The one
-    /// lambda body the chop-always rule leaves whole takes it directly
-    /// (<see cref="ExpressionWrapping.IsSmallLambdaBinary"/>). A typed list pattern is the
-    /// exception: Roslyn parses <c>value is int[] [1, 2, ..]</c> as an <c>is</c> with an
-    /// array-type right operand, and its elements chop.
-    /// </summary>
-    public static Doc BuildWhole(
-        BinaryExpressionSyntax binary)
-        => BuildWhole(
-            binary,
-            continuationIndent: 1);
-
-    private static Doc BuildWhole(
-        BinaryExpressionSyntax binary,
-        int continuationIndent)
     {
+        // Roslyn parses `value is int[] [1, 2, ..]` as an `is` with an array-type right
+        // operand; the list pattern's elements chop as any list's do.
         if (binary is
             {
                 RawKind: (int)SyntaxKind.IsExpression,
@@ -82,25 +54,105 @@ internal static class BinaryExpressionVisitor
                 ]);
         }
 
-        // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated
-        // string that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`). Only
-        // that shape is rendered structurally: the structural path recurses into holes
-        // through ExpressionVisitor, which would chop a chain or ternary hole, so a normal
-        // `$"..."` concat must keep the NormalizeWhitespace path.
-        if (ContainsCorruptingVerbatimInterpolatedString(
+        if (HoldsACommentOnlyTheBrokenFormPlaces(
             binary))
         {
-            return BuildInlineStructural(
-                binary);
+            return BuildBroken(
+                binary,
+                continuationIndent);
         }
 
-        return FitsOrWraps(
-            binary,
-            continuationIndent,
-            new DocText(
-                NormalizedText.FlatText(
-                    binary)));
+        if (IsTypeTest(
+            binary))
+        {
+            return BuildTypeTest(
+                binary,
+                continuationIndent);
+        }
+
+        return Pairs.IsPair(
+            binary)
+            ? BuildPair(
+                binary)
+            : BuildBroken(
+                binary,
+                continuationIndent);
     }
+
+    /// <summary>
+    /// True when the chain takes the broken form and so ends with its last operand on a
+    /// line of its own: a chain that is not a pair, or one holding a comment only that form
+    /// places. A type test ends with its type after the operand's last line instead.
+    /// </summary>
+    public static bool Breaks(
+        BinaryExpressionSyntax binary)
+        => HoldsACommentOnlyTheBrokenFormPlaces(
+            binary)
+        || !IsTypeTest(
+            binary)
+            && !Pairs.IsPair(
+                binary);
+
+    /// <summary>
+    /// True when the chain is written whole on one line: a pair (spec § 3) holding no comment
+    /// the one-line form cannot carry.
+    /// </summary>
+    public static bool StaysWhole(
+        BinaryExpressionSyntax binary)
+        => Pairs.IsPair(
+            binary)
+        && !HoldsACommentOnlyTheBrokenFormPlaces(
+            binary);
+
+    private static bool IsTypeTest(
+        BinaryExpressionSyntax binary)
+        => binary
+            .IsKind(
+                SyntaxKind.IsExpression)
+        || binary
+            .IsKind(
+                SyntaxKind.AsExpression);
+
+    // The left operand breaks as it would anywhere and ` is T` follows on its last line
+    // (spec § 3: a type test is a postfix on its operand). A comment or directive the laid
+    // out form has no place for keeps the text (exception 7).
+    private static Doc BuildTypeTest(
+        BinaryExpressionSyntax binary,
+        int continuationIndent)
+        => CanRebuild.FromParts(
+            binary)
+        ? new DocConcat(
+            [
+                ExpressionVisitor.Build(
+                    binary.Left,
+                    continuationIndent),
+                new DocText(
+                    $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}"),
+            ])
+        : new DocText(
+            NormalizedText.FlatText(
+                binary));
+
+    // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated string
+    // that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`), so a pair holding
+    // one is built operand by operand; every other pair is its normalized text, which keeps
+    // a ternary or a lambda inside an atom (an interpolation hole) on the line.
+    private static Doc BuildPair(
+        BinaryExpressionSyntax binary)
+        => ContainsCorruptingVerbatimInterpolatedString(
+            binary)
+        ? new DocConcat(
+            [
+                ExpressionVisitor.Build(
+                    binary.Left),
+                new DocText(
+                    $" {binary.OperatorToken.Text} "),
+                ExpressionVisitor.Build(
+                    binary.Right),
+            ])
+        : new DocText(
+            NormalizedText.FlatText(
+                binary));
 
     private static bool ContainsCorruptingVerbatimInterpolatedString(
         BinaryExpressionSyntax binary)
@@ -110,113 +162,48 @@ internal static class BinaryExpressionVisitor
             .Any(
                 NormalizedText.IsCorruptingVerbatimInterpolatedString);
 
-    // Each operand goes through its own visitor, so a verbatim interpolated string bypasses
-    // NormalizeWhitespace.
-    private static DocConcat BuildInlineStructural(
+    // The one-line form carries no comment that ends a line or sits before an operator; the
+    // broken form's per-operand splice places each of them.
+    private static bool HoldsACommentOnlyTheBrokenFormPlaces(
+        BinaryExpressionSyntax binary)
+        => AnyOperandCarriesSameLineTrailingComment(
+            binary)
+        || HasCommentBeforeAnOperator(
+            binary)
+        || HoldsALineCommentTheWrappedFormPlaces(
+            binary);
+
+    // A `//` comment after an operand would swallow the rest of a one-line chain.
+    private static bool AnyOperandCarriesSameLineTrailingComment(
         BinaryExpressionSyntax binary)
     {
-        var operands
-            = FlattenSameOperator(
-                binary);
+        var syntaxKind
+            = binary
+                .Kind();
 
-        List<Doc> docList
-            = new(
-                operands.Count * 2)
-            {
-                operands[0].Doc,
-            };
+        ExpressionSyntax expression
+            = binary;
 
-        for (
-            var index = 1;
-            index < operands.Count;
-            index++)
-        {
-            docList
-                .Add(
-                    new DocText(
-                        $" {operands[index].OperatorText} "));
-
-            docList
-                .Add(
-                    operands[index].Doc);
-        }
-
-        return new DocConcat(
-            docList);
-    }
-
-    // Flat while the line fits, otherwise the operators lead continuation lines (spec § 9).
-    // A type test (`is`, `as`) breaks inside its left operand instead, the type staying
-    // after the operator. Kept flat at any width: a chain holding a comment or directive
-    // the wrapped form cannot place, one whose text spans lines (a verbatim string's break
-    // passes no fit test), and one in an interpolation hole.
-    private static Doc FitsOrWraps(
-        BinaryExpressionSyntax binary,
-        int continuationIndent,
-        DocText flat)
-    {
-        if (HoldsALineCommentTheWrappedFormPlaces(
-            binary))
-        {
-            return BuildBroken(
-                binary,
-                continuationIndent);
-        }
-
-        if (!CanRebuild.FromParts(
-            binary))
-        {
-            return flat;
-        }
-
-        // The normalizer's own line breaks are `\r\n`, a token's (a verbatim string's) `\n`:
-        // the former mean an operand opens a block (`o == new Order { ... }`), which has no
-        // one-line form, so the chain breaks and the block lays out from its operator line.
-        if (flat
-            .Value
-            .Contains(
-                "\r\n",
-                StringComparison.Ordinal))
-        {
-            return BuildBroken(
-                binary,
-                continuationIndent);
-        }
-
-        if (flat
-            .Value
-            .Contains(
-                '\n'))
-        {
-            return flat;
-        }
-
-        if (binary
-            .IsKind(
-                SyntaxKind.IsExpression)
-            || binary
+        while (expression is BinaryExpressionSyntax inner
+            && inner
                 .IsKind(
-                    SyntaxKind.AsExpression))
+                    syntaxKind))
         {
-            return new DocGroup(
-                new DocIfBreak(
-                    WhenBroken: new DocConcat(
-                        [
-                            ExpressionVisitor.Build(
-                                binary.Left,
-                                continuationIndent),
-                            new DocText(
-                                $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}"),
-                        ]),
-                    WhenFlat: flat));
+            if (CommentVisitor.HasSameLineTrailingComment(
+                inner
+                    .Right
+                    .GetLastToken()))
+            {
+                return true;
+            }
+
+            expression
+                = inner.Left;
         }
 
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: BuildBroken(
-                    binary,
-                    continuationIndent),
-                WhenFlat: flat));
+        return CommentVisitor.HasSameLineTrailingComment(
+            expression
+                .GetLastToken());
     }
 
     // The first operand stays on the line the chain starts on; every later operator starts a
@@ -289,7 +276,7 @@ internal static class BinaryExpressionVisitor
     // operator line and steps from it as any expression starting a line does.
     private static List<Operand> FlattenSameOperator(
         BinaryExpressionSyntax binary,
-        int continuationIndent = 1)
+        int continuationIndent)
         => Joints(
             binary)
             .Select(

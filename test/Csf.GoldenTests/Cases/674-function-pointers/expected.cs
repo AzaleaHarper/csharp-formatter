@@ -25,12 +25,19 @@ internal static unsafe class Callbacks
             = &Twice;
 
         var result
-            = Apply(local, 21) + twice(1);
+            = Apply(
+                local,
+                21)
+            + twice(
+                1);
 
         var copy
             = native;
 
         Console.WriteLine(
-            result + (copy == native ? 1 : 0));
+            result
+                + (copy == native
+                    ? 1
+                    : 0));
     }
 }
