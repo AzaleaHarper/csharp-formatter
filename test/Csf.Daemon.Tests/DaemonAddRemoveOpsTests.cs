@@ -617,24 +617,24 @@ public class DaemonAddRemoveOpsTests
             = new DaemonServer(
                 globalSocketPath: _socketPath,
                 sessionAddEager: workspaceRoot =>
-                    {
-                        var workspaceSnapshot
-                            = workspaceSessionPool
-                                .AddEagerly(
-                                    workspaceRoot);
+                {
+                    var workspaceSnapshot
+                        = workspaceSessionPool
+                            .AddEagerly(
+                                workspaceRoot);
 
-                        return new WorkspaceSessionInfo(
-                            LastAcquiredAt: null,
-                            LeaseCount: 0,
-                            LoadedAt: workspaceSnapshot
-                                .LoadedAt
-                                .ToString(
-                                    "o"),
-                            MarkedForEviction: false,
-                            TrackedFileCount: workspaceSnapshot.TrackedFileCount,
-                            WorkspaceRoot: Path.GetFullPath(
-                                workspaceRoot));
-                    },
+                    return new WorkspaceSessionInfo(
+                        LastAcquiredAt: null,
+                        LeaseCount: 0,
+                        LoadedAt: workspaceSnapshot
+                            .LoadedAt
+                            .ToString(
+                                "o"),
+                        MarkedForEviction: false,
+                        TrackedFileCount: workspaceSnapshot.TrackedFileCount,
+                        WorkspaceRoot: Path.GetFullPath(
+                            workspaceRoot));
+                },
                 sessionInfo: () => workspaceSessionPool
                     .Snapshot(),
                 sessionInvalidate: workspaceSessionPool.InvalidateAll,

@@ -716,7 +716,9 @@ public sealed class MemberReorderRewriter
 
         if (slots
             .Where(
-                (slot, index) => GroupOf(
+                (
+                    slot,
+                    index) => GroupOf(
                     sorted[slot])
                     != GroupOf(
                         ordered[index]))

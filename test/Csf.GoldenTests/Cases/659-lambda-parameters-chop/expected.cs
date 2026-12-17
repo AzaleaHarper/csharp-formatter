@@ -30,12 +30,12 @@ public static class Endpoints
                 string trackingNumber,
                 string carrierCode,
                 CancellationToken cancellationToken) =>
-                {
-                    await Log(
-                        trackingNumber,
-                        carrierCode,
-                        cancellationToken);
-                };
+            {
+                await Log(
+                    trackingNumber,
+                    carrierCode,
+                    cancellationToken);
+            };
 
         app
             .MapGet(
@@ -69,24 +69,28 @@ public static class Endpoints
                 thirdOperandName) => firstOperandWithALongName;
 
         var add
-            = (int a, int b) => a + b;
+            = (
+                int a,
+                int b) => a + b;
 
         var withComment
             = (
                 string trackingNumber, // the tracking number
                 string carrierCode,
                 CancellationToken cancellationToken) =>
-                {
-                    return Track(
-                        trackingNumber,
-                        carrierCode,
-                        cancellationToken);
-                };
+            {
+                return Track(
+                    trackingNumber,
+                    carrierCode,
+                    cancellationToken);
+            };
 
         var labelled
-            = (/* first */ int a, int b) =>
-                {
-                    return a + b;
-                };
+            = (
+                /* first */ int a,
+                int b) =>
+            {
+                return a + b;
+            };
     }
 }

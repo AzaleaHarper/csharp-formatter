@@ -26,9 +26,10 @@ public class Headers
         {
         }
 
-        using (var r = Open(
-            s,
-            1))
+        using (var r
+            = Open(
+                s,
+                1))
         {
         }
 

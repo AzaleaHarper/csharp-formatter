@@ -612,8 +612,7 @@ public static class ParameterReorder
         }
 
         for (
-            INamedTypeSymbol? type
-                = methodSymbol.ContainingType;
+            INamedTypeSymbol? type = methodSymbol.ContainingType;
             type is not null;
             type = type.BaseType)
         {
@@ -698,8 +697,7 @@ public static class ParameterReorder
         INamedTypeSymbol type)
     {
         for (
-            INamedTypeSymbol? baseType
-                = type.BaseType;
+            INamedTypeSymbol? baseType = type.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {

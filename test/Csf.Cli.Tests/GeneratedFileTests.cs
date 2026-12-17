@@ -31,8 +31,7 @@ public sealed class GeneratedFileTests
         string fileName,
         string header)
     {
-        using TempDirectory directory
-            = new();
+        using TempDirectory directory = new();
 
         var file
             = directory
@@ -60,8 +59,7 @@ public sealed class GeneratedFileTests
     [Fact]
     public async Task The_EditorConfig_Key_Marks_A_File_Generated_Or_Not()
     {
-        using TempDirectory directory
-            = new();
+        using TempDirectory directory = new();
 
         directory
             .Write(
@@ -176,8 +174,7 @@ public sealed class GeneratedFileTests
     private static async Task<ParameterReorderPrePass.PrePassResult> RunPrePassAsync(
         bool generated)
     {
-        using TempDirectory directory
-            = new();
+        using TempDirectory directory = new();
 
         directory
             .Write(

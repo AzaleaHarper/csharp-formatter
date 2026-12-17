@@ -16,8 +16,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void EvaluateAll_GivesEvaluateResult_ForSingleAndMultiFrameworkProjects()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         // Three shapes in one batch: the ordinary single-framework project (with references
         // carrying PrivateAssets and ReferenceOutputAssembly), a two-framework project with a
@@ -155,8 +154,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void EvaluateAll_LeavesOutAProjectThatCannotBeEvaluated_AndKeepsTheOthers()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         projectFixture
             .WriteProject(
@@ -216,8 +214,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void EvaluateAll_LeavesOutAProjectThatTurnsOffUserImports_WhichEvaluateStillServes()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         // The batch reaches a project through the user-extensions ImportAfter of
         // Microsoft.Common.targets; a project that turns that import off never runs csf's target.
@@ -255,8 +252,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void EvaluateAll_LeavesOutAProjectWhoseDeclaredFrameworksTheEvaluationContradicts()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         // The shallow parse reads the first `<TargetFrameworks>` (two frameworks); MSBuild's last
         // assignment wins (one). The batch evaluated both and the evaluation names one: not the
@@ -304,8 +300,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void EvaluateAll_StartsOneProcessPerGlobalJsonGroup()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         projectFixture
             .WriteProject(
@@ -451,8 +446,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void Evaluate_BadSdkPin_ReturnsFailure_WithoutThrowing()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         // A global.json pinning a non-existent SDK makes `dotnet msbuild` exit non-zero and
         // print the installed-SDK list (not JSON) — both the exit guard and the parse guard
@@ -494,8 +488,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void Evaluate_MultiTargetFramework_DefineConstantsDifferPerTfm()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         // A net9.0-only DefineConstant guarded by a TFM condition: the #245/#246 capability
         // the shallow parser cannot reproduce. Both TFMs must come back, and MODERN_ONLY
@@ -568,8 +561,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void Evaluate_MultiTargetFramework_StartsOneProcessPerFrameworkAfterTheFirst()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         projectFixture
             .WriteProject(
@@ -616,8 +608,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void Evaluate_PhantomConditionTargetFrameworks_ResolvesWithoutDollarToken()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         // The #237 shape: a real list guarded by one condition and a `$(...)`-carrying
         // complement guarded by the other. The shallow parser yields a phantom
@@ -671,8 +662,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void Evaluate_SingleTargetFramework_ResolvesPropertiesAndCompileSet()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         projectFixture
             .WriteProject(
@@ -740,8 +730,7 @@ public sealed class MSBuildEvaluatorTests
     [Fact]
     public void Evaluate_SingleTargetFramework_StartsOneProcess()
     {
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         projectFixture
             .WriteProject(

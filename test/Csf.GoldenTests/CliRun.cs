@@ -45,28 +45,28 @@ internal static class CliRun
         string sourcePath)
         => FormatInOwnFolderAsync(
             tempDir =>
+            {
+                File.Copy(
+                    sourcePath,
+                    Path.Combine(
+                        tempDir,
+                        "Case.cs"));
+
+                var project
+                    = Path.Combine(
+                        caseDir,
+                        "Case.csproj");
+
+                if (File.Exists(
+                    project))
                 {
                     File.Copy(
-                        sourcePath,
+                        project,
                         Path.Combine(
                             tempDir,
-                            "Case.cs"));
-
-                    var project
-                        = Path.Combine(
-                            caseDir,
-                            "Case.csproj");
-
-                    if (File.Exists(
-                        project))
-                    {
-                        File.Copy(
-                            project,
-                            Path.Combine(
-                                tempDir,
-                                "Case.csproj"));
-                    }
-                });
+                            "Case.csproj"));
+                }
+            });
 
     /// <summary>
     /// Writes <paramref name="source"/> as a file in a folder of its own, with a project
@@ -78,22 +78,22 @@ internal static class CliRun
         string source)
         => FormatInOwnFolderAsync(
             tempDir =>
+            {
+                File.WriteAllText(
+                    Path.Combine(
+                        tempDir,
+                        "Case.cs"),
+                    source);
+
+                if (inProject)
                 {
                     File.WriteAllText(
                         Path.Combine(
                             tempDir,
-                            "Case.cs"),
-                        source);
-
-                    if (inProject)
-                    {
-                        File.WriteAllText(
-                            Path.Combine(
-                                tempDir,
-                                "Case.csproj"),
-                            ExampleProject);
-                    }
-                });
+                            "Case.csproj"),
+                        ExampleProject);
+                }
+            });
 
     // The shared run: populate fills the temp folder with Case.cs (and Case.csproj when the
     // run is a project's), csf formats Case.cs as the CLI would, and the folder is deleted.

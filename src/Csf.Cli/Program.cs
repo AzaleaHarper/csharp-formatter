@@ -284,18 +284,19 @@ internal static class Program
                                 keyOrRoot)),
                 transportFactory: DaemonTransport.Default);
 
-        using CancellationTokenSource cancellationTokenSource
-            = new();
+        using CancellationTokenSource cancellationTokenSource = new();
 
         Console.CancelKeyPress
-            += (_, e) =>
-                {
-                    e.Cancel
-                        = true;
+            += (
+                _,
+                e) =>
+            {
+                e.Cancel
+                    = true;
 
-                    cancellationTokenSource
-                        .Cancel();
-                };
+                cancellationTokenSource
+                    .Cancel();
+            };
 
         try
         {
@@ -591,8 +592,7 @@ internal static class Program
     {
         // What the run reads from disk is kept for the run alone: a daemon serves the next run
         // from the same process, and it must see the projects as they are then.
-        using var runScope
-            = Csf.Workspace.Loading.RunScope.Begin();
+        using var runScope = Csf.Workspace.Loading.RunScope.Begin();
 
         var csfConfigResolver
             = Csf.Workspace.CsfConfigResolver.ForScope(
@@ -700,75 +700,77 @@ internal static class Program
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
-            async (file, ct) =>
+            async (
+                file,
+                ct) =>
+            {
+                reorderedSources
+                    .TryGetValue(
+                        file,
+                        out string? reorderedSource);
+
+                var formatResult
+                    // A run over standard input formats bytes that are not the file's,
+                    // so the clean-file memo must neither answer for it nor learn from
+                    // it: it goes past the gate.
+                    = cleanFileGate is null || source is not null
+                    ? await formatRunner
+                        .FormatAsync(
+                            cancellationToken: ct,
+                            captureText: source is not null,
+                            checkOnly: commandLineOptions.CheckOnly,
+                            path: file,
+                            presuppliedSource: reorderedSource,
+                            sourceText: source,
+                            useWorkspace: commandLineOptions.UseWorkspace)
+                    : await cleanFileGate
+                        .FormatAsync(
+                            cancellationToken: ct,
+                            checkOnly: commandLineOptions.CheckOnly,
+                            formatRunner: formatRunner,
+                            path: file,
+                            presuppliedSource: reorderedSource,
+                            useWorkspace: commandLineOptions.UseWorkspace);
+
+                switch (formatResult.Status)
                 {
-                    reorderedSources
-                        .TryGetValue(
-                            file,
-                            out string? reorderedSource);
-
-                    var formatResult
-                        // A run over standard input formats bytes that are not the file's,
-                        // so the clean-file memo must neither answer for it nor learn from
-                        // it: it goes past the gate.
-                        = cleanFileGate is null || source is not null
-                        ? await formatRunner
-                            .FormatAsync(
-                                cancellationToken: ct,
-                                captureText: source is not null,
-                                checkOnly: commandLineOptions.CheckOnly,
-                                path: file,
-                                presuppliedSource: reorderedSource,
-                                sourceText: source,
-                                useWorkspace: commandLineOptions.UseWorkspace)
-                        : await cleanFileGate
-                            .FormatAsync(
-                                cancellationToken: ct,
-                                checkOnly: commandLineOptions.CheckOnly,
-                                formatRunner: formatRunner,
-                                path: file,
-                                presuppliedSource: reorderedSource,
-                                useWorkspace: commandLineOptions.UseWorkspace);
-
-                    switch (formatResult.Status)
+                    case FormatStatus.Changed:
                     {
-                        case FormatStatus.Changed:
-                        {
-                            Interlocked.Increment(
-                                ref changedCount);
+                        Interlocked.Increment(
+                            ref changedCount);
 
-                            await ReportChangedAsync(
-                                commandLineOptions.CheckOnly,
-                                formatResult,
-                                source);
+                        await ReportChangedAsync(
+                            commandLineOptions.CheckOnly,
+                            formatResult,
+                            source);
 
-                            break;
-                        }
-                        case FormatStatus.Errored:
-                        {
-                            Interlocked.Increment(
-                                ref erroredCount);
-
-                            await ReportErroredAsync(
-                                formatResult);
-
-                            break;
-                        }
-                        case FormatStatus.NoChange:
-                        {
-                            await ReportUnchangedAsync(
-                                commandLineOptions.CheckOnly,
-                                formatResult,
-                                source);
-
-                            break;
-                        }
+                        break;
                     }
+                    case FormatStatus.Errored:
+                    {
+                        Interlocked.Increment(
+                            ref erroredCount);
 
-                    // Warnings are said for every file that did not error, reformatted or not.
-                    await ReportWarningsAsync(
-                        formatResult);
-                });
+                        await ReportErroredAsync(
+                            formatResult);
+
+                        break;
+                    }
+                    case FormatStatus.NoChange:
+                    {
+                        await ReportUnchangedAsync(
+                            commandLineOptions.CheckOnly,
+                            formatResult,
+                            source);
+
+                        break;
+                    }
+                }
+
+                // Warnings are said for every file that did not error, reformatted or not.
+                await ReportWarningsAsync(
+                    formatResult);
+            });
 
         if (perFileStopwatch is not null)
         {

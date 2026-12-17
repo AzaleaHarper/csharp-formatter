@@ -60,20 +60,24 @@ public sealed class DaemonBusyProcessTests
                     "global.sock"),
                 identity: FormatBuildIdentity.Current
                     .ToString(),
-                runHandler: async (_, _, _, started, _) =>
-                    {
-                        started();
+                runHandler: async (
+                    _,
+                    _,
+                    _,
+                    started,
+                    _) =>
+                {
+                    started();
 
-                        entered
-                            .TrySetResult();
+                    entered
+                        .TrySetResult();
 
-                        await release.Task;
+                    await release.Task;
 
-                        return 0;
-                    });
+                    return 0;
+                });
 
-        using CancellationTokenSource stop
-            = new();
+        using CancellationTokenSource stop = new();
 
         var serving
             = daemonServer

@@ -207,17 +207,17 @@ public sealed class DaemonParityTests
                 ["A.cs"] = BlockNamespace,
             },
             folder =>
-                {
-                    Write(
-                        folder,
-                        "Directory.Build.props",
-                        Csharp73Props);
+            {
+                Write(
+                    folder,
+                    "Directory.Build.props",
+                    Csharp73Props);
 
-                    Write(
-                        folder,
-                        "A.cs",
-                        BlockNamespace);
-                },
+                Write(
+                    folder,
+                    "A.cs",
+                    BlockNamespace);
+            },
             [
                 "A.cs",
             ]);
@@ -282,17 +282,17 @@ public sealed class DaemonParityTests
                 ["A.cs"] = BlockNamespace,
             },
             folder =>
-                {
-                    Write(
-                        folder,
-                        "App.csproj",
-                        Project);
+            {
+                Write(
+                    folder,
+                    "App.csproj",
+                    Project);
 
-                    Write(
-                        folder,
-                        "A.cs",
-                        BlockNamespace);
-                },
+                Write(
+                    folder,
+                    "A.cs",
+                    BlockNamespace);
+            },
             [
                 "A.cs",
             ]);
@@ -307,17 +307,17 @@ public sealed class DaemonParityTests
                 ["A.cs"] = BlockNamespace,
             },
             folder =>
-                {
-                    Write(
-                        folder,
-                        "App.csproj",
-                        Project);
+            {
+                Write(
+                    folder,
+                    "App.csproj",
+                    Project);
 
-                    Write(
-                        folder,
-                        "A.cs",
-                        BlockNamespace);
-                },
+                Write(
+                    folder,
+                    "A.cs",
+                    BlockNamespace);
+            },
             [
                 "A.cs",
             ]);
@@ -362,22 +362,22 @@ public sealed class DaemonParityTests
                 ["App/Use.cs"] = "namespace App;\npublic static class Use\n{\n    public static int Run() => 1;\n}\n",
             },
             folder =>
-                {
-                    Write(
-                        folder,
-                        "App/App.csproj",
-                        ProjectReferencingLib);
+            {
+                Write(
+                    folder,
+                    "App/App.csproj",
+                    ProjectReferencingLib);
 
-                    Write(
-                        folder,
-                        "App/Use.cs",
-                        "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n");
+                Write(
+                    folder,
+                    "App/Use.cs",
+                    "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n");
 
-                    Write(
-                        folder,
-                        "Lib/Calc.cs",
-                        Calc);
-                },
+                Write(
+                    folder,
+                    "Lib/Calc.cs",
+                    Calc);
+            },
             [
                 "Lib",
             ]);
@@ -396,8 +396,8 @@ public sealed class DaemonParityTests
                 ["B.cs"] = Misindented,
             },
             _ =>
-                {
-                },
+            {
+            },
             [
                 "--check",
                 "Calc.cs",
@@ -432,8 +432,8 @@ public sealed class DaemonParityTests
                 ["B.cs"] = Misindented,
             },
             _ =>
-                {
-                },
+            {
+            },
             [
                 "Calc.cs",
                 "Use.cs",
@@ -474,17 +474,17 @@ public sealed class DaemonParityTests
                 ["Calc.cs"] = Calc,
             },
             folder =>
-                {
-                    Write(
-                        folder,
-                        "Calc.cs",
-                        Calc);
+            {
+                Write(
+                    folder,
+                    "Calc.cs",
+                    Calc);
 
-                    Write(
-                        folder,
-                        "Use.cs",
-                        Use);
-                },
+                Write(
+                    folder,
+                    "Use.cs",
+                    Use);
+            },
             [
                 "Calc.cs",
             ]);
@@ -518,17 +518,17 @@ public sealed class DaemonParityTests
                 ["Use.cs"] = Use,
             },
             folder =>
-                {
-                    File.Delete(
-                        Path.Combine(
-                            folder,
-                            "Use.cs"));
-
-                    Write(
+            {
+                File.Delete(
+                    Path.Combine(
                         folder,
-                        "Calc.cs",
-                        Calc);
-                },
+                        "Use.cs"));
+
+                Write(
+                    folder,
+                    "Calc.cs",
+                    Calc);
+            },
             [
                 "Calc.cs",
             ]);
@@ -566,17 +566,17 @@ public sealed class DaemonParityTests
                 ["sub/B.cs"] = Misindented,
             },
             folder =>
-                {
-                    Write(
-                        folder,
-                        "sub/.editorconfig",
-                        "[*.cs]\nindent_size = 4\n");
+            {
+                Write(
+                    folder,
+                    "sub/.editorconfig",
+                    "[*.cs]\nindent_size = 4\n");
 
-                    Write(
-                        folder,
-                        "sub/B.cs",
-                        Misindented);
-                },
+                Write(
+                    folder,
+                    "sub/B.cs",
+                    Misindented);
+            },
             [
                 "sub/B.cs",
             ]);
@@ -597,17 +597,17 @@ public sealed class DaemonParityTests
                 ["Holder.cs"] = Holder,
             },
             folder =>
-                {
-                    Write(
-                        folder,
-                        "Widget.cs",
-                        WidgetStruct);
+            {
+                Write(
+                    folder,
+                    "Widget.cs",
+                    WidgetStruct);
 
-                    Write(
-                        folder,
-                        "Holder.cs",
-                        Holder);
-                },
+                Write(
+                    folder,
+                    "Holder.cs",
+                    Holder);
+            },
             [
                 "Holder.cs",
             ]);
@@ -621,18 +621,18 @@ public sealed class DaemonParityTests
                 ["B.cs"] = Misindented,
             },
             folder =>
-                {
-                    Write(
-                        Path.GetDirectoryName(
-                            folder)!,
-                        ".editorconfig",
-                        "[*.cs]\nindent_size = 2\n");
+            {
+                Write(
+                    Path.GetDirectoryName(
+                        folder)!,
+                    ".editorconfig",
+                    "[*.cs]\nindent_size = 2\n");
 
-                    Write(
-                        folder,
-                        "B.cs",
-                        Misindented);
-                },
+                Write(
+                    folder,
+                    "B.cs",
+                    Misindented);
+            },
             [
                 "B.cs",
             ]);
@@ -647,17 +647,17 @@ public sealed class DaemonParityTests
                 ["B.cs"] = Misindented,
             },
             folder =>
-                {
-                    Write(
-                        folder,
-                        ".editorconfig",
-                        "root = true\n\n[*.cs]\nindent_size = 2\n");
+            {
+                Write(
+                    folder,
+                    ".editorconfig",
+                    "root = true\n\n[*.cs]\nindent_size = 2\n");
 
-                    Write(
-                        folder,
-                        "B.cs",
-                        Misindented);
-                },
+                Write(
+                    folder,
+                    "B.cs",
+                    Misindented);
+            },
             [
                 "B.cs",
             ]);
@@ -758,11 +758,15 @@ public sealed class DaemonParityTests
 
         // Drained as it comes: a daemon blocked on a full pipe would stop answering.
         _daemon.OutputDataReceived
-            += (_, line) => Append(
+            += (
+                _,
+                line) => Append(
                 line.Data);
 
         _daemon.ErrorDataReceived
-            += (_, line) => Append(
+            += (
+                _,
+                line) => Append(
                 line.Data);
 
         _daemon
@@ -859,8 +863,8 @@ public sealed class DaemonParityTests
                 ["App/Use.cs"] = "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n",
             },
             _ =>
-                {
-                },
+            {
+            },
             [
                 "Lib",
             ],

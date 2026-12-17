@@ -30,8 +30,9 @@ public sealed class NamedPipeTransportUnitTests
             = new(
                 pipeName);
 
-        using (NamedPipeDaemonListener namedPipeDaemonListener = new(
-            pipeName))
+        using (NamedPipeDaemonListener namedPipeDaemonListener
+            = new(
+                pipeName))
         {
             namedPipeDaemonListener
                 .Start();
@@ -46,8 +47,7 @@ public sealed class NamedPipeTransportUnitTests
                     .ConnectAsync(
                         CancellationToken.None);
 
-            await using var server
-                = await accept;
+            await using var server = await accept;
         }
 
         await Assert.ThrowsAsync<TimeoutException>(
@@ -225,8 +225,7 @@ public sealed class NamedPipeTransportUnitTests
 
         try
         {
-            using CancellationTokenSource cancellationTokenSource
-                = new();
+            using CancellationTokenSource cancellationTokenSource = new();
 
             using DaemonServer daemonServer
                 = new(

@@ -24,4 +24,17 @@ internal static class Pairs
             pattern.Left)
         && Atoms.IsAtomPattern(
             pattern.Right);
+
+    /// <summary>
+    /// True when <paramref name="expression"/> is written whole on one line wherever it
+    /// stands: an atom, or a pair whose comments its one-line form carries
+    /// (<see cref="BinaryExpressionVisitor.StaysWhole"/>).
+    /// </summary>
+    public static bool IsWrittenWhole(
+        ExpressionSyntax expression)
+        => Atoms.IsAtom(
+            expression)
+        || expression is BinaryExpressionSyntax binary
+            && BinaryExpressionVisitor.StaysWhole(
+                binary);
 }

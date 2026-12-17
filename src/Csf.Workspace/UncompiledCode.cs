@@ -594,8 +594,7 @@ internal sealed class UncompiledReferences
             = 0;
 
         for (
-            var next
-                = index + 2;
+            var next = index + 2;
             next < tokens.Length;
             next++)
         {
@@ -654,8 +653,7 @@ internal sealed class UncompiledReferences
             = 0;
 
         for (
-            var next
-                = index + 1;
+            var next = index + 1;
             next < tokens.Length;
             next++)
         {

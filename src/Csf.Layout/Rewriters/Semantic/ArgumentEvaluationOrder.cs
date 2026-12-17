@@ -54,8 +54,7 @@ internal static class ArgumentEvaluationOrder
             first++)
         {
             for (
-                var second
-                    = first + 1;
+                var second = first + 1;
                 second < slots.Count;
                 second++)
             {

@@ -1389,28 +1389,28 @@ public sealed class InactiveCodeReorderTests
                 ..targets
                     .Select(
                         target =>
-                            {
-                                var parseOptions
-                                    = CSharpParseOptions.Default
-                                        .WithPreprocessorSymbols(
-                                            target.Symbols);
+                        {
+                            var parseOptions
+                                = CSharpParseOptions.Default
+                                    .WithPreprocessorSymbols(
+                                        target.Symbols);
 
-                                return new ProjectCompilation(
-                                    FileSetCompilation.Create(
-                                        [
-                                            CSharpSyntaxTree.ParseText(
-                                                calc,
-                                                parseOptions,
-                                                CalcPath),
-                                            CSharpSyntaxTree.ParseText(
-                                                use,
-                                                parseOptions,
-                                                UsePath),
-                                        ]),
-                                    projectFile,
-                                    new TargetFramework(
-                                        target.Framework));
-                            }),
+                            return new ProjectCompilation(
+                                FileSetCompilation.Create(
+                                    [
+                                        CSharpSyntaxTree.ParseText(
+                                            calc,
+                                            parseOptions,
+                                            CalcPath),
+                                        CSharpSyntaxTree.ParseText(
+                                            use,
+                                            parseOptions,
+                                            UsePath),
+                                    ]),
+                                projectFile,
+                                new TargetFramework(
+                                    target.Framework));
+                        }),
             ],
             FormattingScope: [
                 CalcPath,

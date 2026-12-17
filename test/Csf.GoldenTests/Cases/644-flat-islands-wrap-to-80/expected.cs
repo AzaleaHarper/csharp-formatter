@@ -111,12 +111,13 @@ public sealed class Positions
             count++;
         }
 
-        using (var scope = CreateScope(
-            alphaValue,
-            betaValue,
-            gammaValue,
-            deltaValue,
-            epsilonValue))
+        using (var scope
+            = CreateScope(
+                alphaValue,
+                betaValue,
+                gammaValue,
+                deltaValue,
+                epsilonValue))
         {
             count++;
         }

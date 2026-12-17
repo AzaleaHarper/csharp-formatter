@@ -35,8 +35,7 @@ internal static class Executed
     internal static string Run(
         string source)
     {
-        using MemoryStream image
-            = new();
+        using MemoryStream image = new();
 
         Emit(
             image,

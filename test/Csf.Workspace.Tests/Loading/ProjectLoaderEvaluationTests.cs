@@ -21,8 +21,7 @@ public sealed class ProjectLoaderEvaluationTests
         // does not). The shallow parser sees one DefineConstants set and cannot distinguish
         // the two; full per-TFM evaluation can. Asserted through the loaded compilations: the
         // net9.0 compilation binds the gated type, the netstandard2.0 one does not.
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         projectFixture
             .WriteProject(
@@ -94,8 +93,7 @@ public sealed class ProjectLoaderEvaluationTests
         // the shallow ProjectFile parse and still builds a model from it (exactly today's
         // behavior). The fixture writes a non-stale assets file so the (best-effort) restore
         // is skipped and the failure is purely the evaluation's.
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         projectFixture
             .WriteFile(
@@ -160,8 +158,7 @@ public sealed class ProjectLoaderEvaluationTests
         // and the expansion. A consumer in active (non-#if) code references a type that only
         // exists when IMPORTED_FLAG is defined — so without evaluation the reference fails to
         // bind, with it the type is present.
-        using ProjectFixture projectFixture
-            = new();
+        using ProjectFixture projectFixture = new();
 
         projectFixture
             .WriteFile(

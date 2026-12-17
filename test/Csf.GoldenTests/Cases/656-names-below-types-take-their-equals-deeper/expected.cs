@@ -40,8 +40,7 @@ public sealed class GreenhouseClimate
             expectedOrchardHarvestPredictionComposite3;
 
         using GreenhouseClimateBenchmarkRunner<GerminationBenchmarkContext>
-            benchmarkRunner
-                = Create();
+            benchmarkRunner = Create();
 
         const OrchardHarvestPredictionCompositeKind
             expectedOrchardHarvestPredictionKind2

@@ -143,7 +143,10 @@ public sealed class SplitVariableDeclarationRewriter
         return SplitKeepingComments(
             static local => local.Declaration,
             local,
-            static (local, declaration, semicolon) => local
+            static (
+                local,
+                declaration,
+                semicolon) => local
                 .WithDeclaration(
                     declaration)
                 .WithSemicolonToken(
@@ -212,7 +215,10 @@ public sealed class SplitVariableDeclarationRewriter
                 => SplitKeepingComments(
                     static field => field.Declaration,
                     field,
-                    static (field, declaration, semicolon) => field
+                    static (
+                        field,
+                        declaration,
+                        semicolon) => field
                         .WithDeclaration(
                             declaration)
                         .WithSemicolonToken(
@@ -224,7 +230,10 @@ public sealed class SplitVariableDeclarationRewriter
                 => SplitKeepingComments(
                     static eventField => eventField.Declaration,
                     eventField,
-                    static (eventField, declaration, semicolon) => eventField
+                    static (
+                        eventField,
+                        declaration,
+                        semicolon) => eventField
                         .WithDeclaration(
                             declaration)
                         .WithSemicolonToken(
@@ -276,7 +285,9 @@ public sealed class SplitVariableDeclarationRewriter
                                 .Span
                                 .End
                                 <= prefixEnd),
-                    static (_, token) => SplitTrivia.WithoutComments(
+                    static (
+                        _,
+                        token) => SplitTrivia.WithoutComments(
                         token));
 
         for (

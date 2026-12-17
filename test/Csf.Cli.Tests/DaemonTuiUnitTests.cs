@@ -80,8 +80,8 @@ public class DaemonTuiUnitTests
                     "/nonexistent/csf-unit-test.sock"),
                 queuedKeyReader,
                 () =>
-                    {
-                    },
+                {
+                },
                 tuiState);
 
         var shouldContinue
@@ -147,8 +147,8 @@ public class DaemonTuiUnitTests
                     "/nonexistent/csf-unit-test.sock"),
                 queuedKeyReader,
                 () =>
-                    {
-                    },
+                {
+                },
                 tuiState);
 
         var shouldContinue
@@ -189,8 +189,8 @@ public class DaemonTuiUnitTests
                     "/nonexistent/csf-unit-test.sock"),
                 new QueuedKeyReader(),
                 () =>
-                    {
-                    },
+                {
+                },
                 new TuiState());
 
         var shouldContinue
@@ -241,8 +241,8 @@ public class DaemonTuiUnitTests
                     "/nonexistent/csf-unit-test.sock"),
                 queuedKeyReader,
                 () =>
-                    {
-                    },
+                {
+                },
                 tuiState);
 
         await tuiKeyHandler

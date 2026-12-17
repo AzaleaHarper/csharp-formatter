@@ -19,8 +19,9 @@ public sealed class EndpointLockTests
                 _tempDir,
                 "global.sock.spawn.lock");
 
-        using (var first = EndpointLock.TryAcquire(
-            lockPath))
+        using (var first
+            = EndpointLock.TryAcquire(
+                lockPath))
         {
             Assert.NotNull(
                 first);

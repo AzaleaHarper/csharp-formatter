@@ -7,8 +7,9 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a lambda (spec § 10): <c>=&gt;</c> and the start of the body stay on
 /// the parameter line and the body lays out as a <c>return</c> value does (spec § 3,
-/// exception 1); a block body goes on the next line one level in; a parameter list too long
-/// for its line chops as a method's does, <c>) =&gt;</c> ending the last.
+/// exception 1); a block body opens <c>{</c> on the next line at the indent of the line the
+/// lambda starts on; a parenthesized list of one or more parameters chops as a method's does,
+/// <c>) =&gt;</c> ending the last.
 /// </summary>
 internal static class LambdaVisitor
 {
@@ -109,54 +110,37 @@ internal static class LambdaVisitor
             parameterList);
 
     /// <summary>
-    /// The header, everything before <c>=&gt;</c>: its text while the line fits; a
-    /// parenthesized list too long for it chops as a method's does
-    /// (<see cref="ParameterListVisitor"/>), what precedes the list kept on the first line.
+    /// The header, everything before <c>=&gt;</c>: its text, or what precedes the list and
+    /// then the list chopped as a method's is (<see cref="ParameterListVisitor"/>), which
+    /// keeps each comment where it was and a list with a directive exactly as written.
     /// </summary>
     private static Doc HeaderDoc(
         LambdaHeader header)
-    {
-        if (header.LaidOutList is null)
-        {
-            return new DocText(
-                header.Text);
-        }
-
-        // A list whose text holds a line break (a line comment, a directive) cannot be one
-        // line: it takes the chopped form, which keeps each comment where it was and a list
-        // with a directive exactly as written.
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: new DocConcat(
-                    [
-                        new DocText(
-                            header.Text[..^header
-                                .LaidOutListText
-                                .Length]),
-                        ParameterListVisitor.Build(
-                            header.LaidOutList),
-                    ]),
-                WhenFlat: new DocText(
-                    header.Text)),
-            ShouldBreak: header.ListBreaks);
-    }
+        => header.LaidOutList is null
+        ? new DocText(
+            header.Text)
+        : new DocConcat(
+            [
+                new DocText(
+                    header.Text[..^header
+                        .LaidOutListText
+                        .Length]),
+                ParameterListVisitor.Build(
+                    header.LaidOutList),
+            ]);
 
     private static DocConcat BuildBlockBodied(
         BlockSyntax block,
         Doc header)
-        // The indent puts the block's braces under `=>`, so a lambda in a chopped argument
-        // list never opens `{` to the left of its own line.
         => new DocConcat(
             [
                 header,
                 new DocText(
                     " =>"),
-                new DocIndent(
-                    1,
-                    BodyDoc(
-                        block,
-                        static node => BlockVisitor.Build(
-                            (BlockSyntax)node))),
+                BodyDoc(
+                    block,
+                    static node => BlockVisitor.Build(
+                        (BlockSyntax)node)),
             ]);
 
     private static Doc BuildExpressionBodied(
@@ -225,15 +209,5 @@ internal static class LambdaVisitor
     private readonly record struct LambdaHeader(
         ParameterListSyntax? LaidOutList,
         string LaidOutListText,
-        string Text)
-    {
-        /// <summary>
-        /// True when the list cannot be one line (a line comment, a directive): its text
-        /// holds a line break.
-        /// </summary>
-        public bool ListBreaks
-            => LaidOutListText
-                .Contains(
-                    '\n');
-    }
+        string Text);
 }

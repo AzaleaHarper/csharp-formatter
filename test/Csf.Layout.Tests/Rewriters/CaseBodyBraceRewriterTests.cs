@@ -685,8 +685,7 @@ public sealed class CaseBodyBraceRewriterTests
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
-        using MemoryStream memoryStream
-            = new();
+        using MemoryStream memoryStream = new();
 
         var emitResult
             = cSharpCompilation
