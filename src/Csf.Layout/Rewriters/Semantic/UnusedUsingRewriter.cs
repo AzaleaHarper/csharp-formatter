@@ -136,7 +136,9 @@ public sealed class UnusedUsingRewriter
             = compilationUnitSyntax
                 .Usings
                 .Where(
-                    (_, index) => !ShouldRemove(
+                    (
+                        _,
+                        index) => !ShouldRemove(
                         unusedSpans,
                         node.Usings[index]))
                 .ToArray();

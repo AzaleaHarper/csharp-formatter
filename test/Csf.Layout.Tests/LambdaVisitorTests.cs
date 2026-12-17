@@ -27,6 +27,13 @@ public class LambdaVisitorTests
     }
 
     [Fact]
+    public void A_Block_Bodied_Lambdas_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
+        => Assert.Equal(
+            "(\n    /* first */ int a,\n    int b) =>\n{\n    return a + b;\n}",
+            Render(
+                "(/* first */ int a, int b) => { return a + b; }"));
+
+    [Fact]
     public void A_Block_Bodied_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Comment()
         => Assert.Equal(
             "(\n    string trackingNumber, // the tracking number\n    string carrierCodeWithALongName,\n    CancellationToken cancellationToken) =>\n{\n    return 1;\n}",
@@ -100,8 +107,7 @@ public class LambdaVisitorTests
     [Fact]
     public void A_Lambda_In_A_Flat_Interpolation_Hole_Keeps_Its_Header_On_One_Line()
     {
-        using var hole
-            = SemanticContext.EnterFlatInterpolationHole();
+        using var hole = SemanticContext.EnterFlatInterpolationHole();
 
         Assert.Equal(
             "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) =>",
@@ -128,6 +134,15 @@ public class LambdaVisitorTests
             "value => Compute(\n    value,\n    \"a literal that is long enough to run this lambda well past eighty\")",
             Render(
                 """value => Compute(value, "a literal that is long enough to run this lambda well past eighty")"""));
+    }
+
+    [Fact]
+    public void A_Long_Parameter_List_Chops_The_Same_Way()
+    {
+        Assert.Equal(
+            "async (\n    string trackingNumber,\n    [FromQuery(Name = \"carrier\")] string carrierCode,\n    CancellationToken cancellationToken) => await Track(\n    trackingNumber)",
+            Render(
+                """async (string trackingNumber, [FromQuery(Name = "carrier")] string carrierCode, CancellationToken cancellationToken) => await Track(trackingNumber)"""));
     }
 
     [Fact]
@@ -191,22 +206,6 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void A_Long_Parameter_List_Chops_The_Same_Way()
-    {
-        Assert.Equal(
-            "async (\n    string trackingNumber,\n    [FromQuery(Name = \"carrier\")] string carrierCode,\n    CancellationToken cancellationToken) => await Track(\n    trackingNumber)",
-            Render(
-                """async (string trackingNumber, [FromQuery(Name = "carrier")] string carrierCode, CancellationToken cancellationToken) => await Track(trackingNumber)"""));
-    }
-
-    [Fact]
-    public void A_Block_Bodied_Lambdas_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
-        => Assert.Equal(
-            "(\n    /* first */ int a,\n    int b) =>\n{\n    return a + b;\n}",
-            Render(
-                "(/* first */ int a, int b) => { return a + b; }"));
-
-    [Fact]
     public void A_Short_List_Holding_A_Line_Comment_Chops_Too()
         => Assert.Equal(
             "(\n    int a, // first\n    int b) =>\n{\n    return a + b;\n}",
@@ -218,8 +217,7 @@ public class LambdaVisitorTests
     [Fact]
     public void An_Inline_Lambda_In_A_Flat_Interpolation_Hole_Keeps_Its_Text()
     {
-        using var hole
-            = SemanticContext.EnterFlatInterpolationHole();
+        using var hole = SemanticContext.EnterFlatInterpolationHole();
 
         Assert.IsType<Csf.Domain.DocText>(
             LambdaVisitor.Build(
@@ -261,21 +259,6 @@ public class LambdaVisitorTests
                 .Render(
                     LambdaVisitor.Build(
                         simpleLambdaExpressionSyntax)));
-    }
-
-    [Fact]
-    public void Implicit_Parameters_Chop_And_A_Pair_Body_Stays_Whole()
-    {
-        var parenthesizedLambdaExpressionSyntax
-            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """(x, y) => x + y""");
-
-        Assert.Equal(
-            "(\n    x,\n    y) => x + y",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(
-                        parenthesizedLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -365,6 +348,21 @@ public class LambdaVisitorTests
                 .Render(
                     LambdaVisitor.Build(
                         simpleLambdaExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Implicit_Parameters_Chop_And_A_Pair_Body_Stays_Whole()
+    {
+        var parenthesizedLambdaExpressionSyntax
+            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
+                """(x, y) => x + y""");
+
+        Assert.Equal(
+            "(\n    x,\n    y) => x + y",
+            _renderer
+                .Render(
+                    LambdaVisitor.Build(
+                        parenthesizedLambdaExpressionSyntax)));
     }
 
     [Fact]

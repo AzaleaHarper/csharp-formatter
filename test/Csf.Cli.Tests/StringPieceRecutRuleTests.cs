@@ -36,8 +36,7 @@ public sealed class StringPieceRecutRuleTests
     [Fact]
     public async Task Pieces_Are_Recut_To_Fit_And_A_Second_Run_Changes_Nothing()
     {
-        using TempDirectory directory
-            = new();
+        using TempDirectory directory = new();
 
         var file
             = directory
@@ -79,8 +78,7 @@ public sealed class StringPieceRecutRuleTests
     [Fact]
     public async Task The_Rule_Switched_Off_Leaves_The_Pieces_As_Cut()
     {
-        using TempDirectory directory
-            = new();
+        using TempDirectory directory = new();
 
         directory
             .Write(

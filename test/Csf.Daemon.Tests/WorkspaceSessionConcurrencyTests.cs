@@ -57,15 +57,15 @@ public class WorkspaceSessionConcurrencyTests
 
         workspaceSession.OnBeforeLoadForTesting
             = () =>
-                {
-                    loadStarted
-                        .Set();
+            {
+                loadStarted
+                    .Set();
 
-                    loadGate
-                        .Wait(
-                            TimeSpan.FromSeconds(
-                                5));
-                };
+                loadGate
+                    .Wait(
+                        TimeSpan.FromSeconds(
+                            5));
+            };
 
         var snapshotTask
             = Task.Run(
@@ -125,15 +125,15 @@ public class WorkspaceSessionConcurrencyTests
 
         workspaceSession.OnBeforeLoadForTesting
             = () =>
-                {
-                    loadStarted
-                        .Set();
+            {
+                loadStarted
+                    .Set();
 
-                    loadGate
-                        .Wait(
-                            TimeSpan.FromSeconds(
-                                5));
-                };
+                loadGate
+                    .Wait(
+                        TimeSpan.FromSeconds(
+                            5));
+            };
 
         var snapshotTask
             = Task.Run(
@@ -210,37 +210,37 @@ public class WorkspaceSessionConcurrencyTests
         var task
             = Task.Run(
                 () =>
+                {
+                    while (!cancellationTokenSource
+                        .Token
+                        .IsCancellationRequested)
                     {
-                        while (!cancellationTokenSource
-                            .Token
-                            .IsCancellationRequested)
-                        {
-                            workspaceSession
-                                .Invalidate();
+                        workspaceSession
+                            .Invalidate();
 
-                            Thread.Sleep(
-                                10);
-                        }
-                    });
+                        Thread.Sleep(
+                            10);
+                    }
+                });
 
         Parallel.For(
             0,
             200,
             _ =>
-                {
-                    var workspaceSnapshot
-                        = workspaceSession
-                            .Snapshot();
+            {
+                var workspaceSnapshot
+                    = workspaceSession
+                        .Snapshot();
 
-                    // Stress + smoke: with immutable SessionState + local capture in
-                    // CaptureLocked, torn reads are structurally impossible — but this
-                    // also verifies invalidator churn never produces an observably
-                    // inconsistent snapshot, and that no exception escapes Snapshot
-                    // under heavy write-lock contention.
-                    Assert.NotEqual(
-                        default,
-                        workspaceSnapshot.LoadedAt);
-                });
+                // Stress + smoke: with immutable SessionState + local capture in
+                // CaptureLocked, torn reads are structurally impossible — but this
+                // also verifies invalidator churn never produces an observably
+                // inconsistent snapshot, and that no exception escapes Snapshot
+                // under heavy write-lock contention.
+                Assert.NotEqual(
+                    default,
+                    workspaceSnapshot.LoadedAt);
+            });
 
         cancellationTokenSource
             .Cancel();
@@ -257,12 +257,12 @@ public class WorkspaceSessionConcurrencyTests
 
         workspaceSession.OnAfterReadLockEnteredForTesting
             = () =>
-                {
-                    // Nested Snapshot() on the same thread tries to re-enter the read
-                    // lock — NoRecursion policy throws LockRecursionException.
-                    workspaceSession
-                        .Snapshot();
-                };
+            {
+                // Nested Snapshot() on the same thread tries to re-enter the read
+                // lock — NoRecursion policy throws LockRecursionException.
+                workspaceSession
+                    .Snapshot();
+            };
 
         Assert.Throws<LockRecursionException>(
             () => workspaceSession

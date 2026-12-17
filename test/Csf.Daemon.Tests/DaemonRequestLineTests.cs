@@ -89,8 +89,7 @@ public sealed class DaemonRequestLineTests
                     connection),
                 workspaceRoot: Path.GetTempPath());
 
-        using CancellationTokenSource stop
-            = new();
+        using CancellationTokenSource stop = new();
 
         var serving
             = daemonServer

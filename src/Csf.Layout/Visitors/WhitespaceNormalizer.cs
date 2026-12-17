@@ -99,7 +99,9 @@ internal static class WhitespaceNormalizer
                 : normalized
                     .ReplaceTokens(
                         respaced.Keys,
-                        (original, token) => token
+                        (
+                            original,
+                            token) => token
                             .WithTrailingTrivia(
                                 respaced[original])));
     }
@@ -534,26 +536,28 @@ internal static class WhitespaceNormalizer
                     .Concat(
                         unindented)
                     .Distinct(),
-                (original, token) =>
+                (
+                    original,
+                    token) =>
+                {
+                    if (unindented
+                        .Contains(
+                            original))
                     {
-                        if (unindented
-                            .Contains(
-                                original))
-                        {
-                            token
-                                = token
-                                    .WithLeadingTrivia();
-                        }
+                        token
+                            = token
+                                .WithLeadingTrivia();
+                    }
 
-                        return trailing
-                            .TryGetValue(
-                                original,
-                                out var replacement)
-                            ? token
-                                .WithTrailingTrivia(
-                                    replacement)
-                            : token;
-                    });
+                    return trailing
+                        .TryGetValue(
+                            original,
+                            out var replacement)
+                        ? token
+                            .WithTrailingTrivia(
+                                replacement)
+                        : token;
+                });
     }
 
     // Each token of normalized, outside a lambda's attribute lists, paired with the same token
@@ -574,7 +578,9 @@ internal static class WhitespaceNormalizer
                                 .AttributeLists
                                 .Count
                                 > 0),
-                    static (_, rewritten) => rewritten
+                    static (
+                        _,
+                        rewritten) => rewritten
                         .WithAttributeLists(
                             default))
                 .NormalizeWhitespace();

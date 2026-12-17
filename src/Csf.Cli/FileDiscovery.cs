@@ -353,12 +353,14 @@ public static class FileDiscovery
         string directory)
         => new FileSystemEnumerable<string>(
             directory,
-            static (ref FileSystemEntry entry) => entry
+            static (
+                ref FileSystemEntry entry) => entry
                 .ToFullPath(),
             WalkOptions)
         {
             ShouldIncludePredicate
-                = static (ref FileSystemEntry entry) => !entry.IsDirectory
+                = static (
+                    ref FileSystemEntry entry) => !entry.IsDirectory
                     && IsWalkedSourceName(
                         entry.FileName)
                     && !IsLink(

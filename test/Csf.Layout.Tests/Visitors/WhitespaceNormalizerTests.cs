@@ -33,7 +33,9 @@ public sealed class WhitespaceNormalizerTests
                     static path => File.ReadLines(
                         path)
                         .Select(
-                            (line, index) => (
+                            (
+                                line,
+                                index) => (
                                 Path: path,
                                 Line: index + 1,
                                 Text: line

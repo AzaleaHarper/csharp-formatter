@@ -119,15 +119,15 @@ public sealed class DaemonTuiAgainstServerTests
         Assert.All(
             snapshot.EventLog,
             entry =>
-                {
-                    Assert.Equal(
-                        DaemonStatus.Errored,
-                        entry.Status);
+            {
+                Assert.Equal(
+                    DaemonStatus.Errored,
+                    entry.Status);
 
-                    Assert.Contains(
-                        "no project here",
-                        entry.Summary);
-                });
+                Assert.Contains(
+                    "no project here",
+                    entry.Summary);
+            });
 
         Assert.Empty(
             snapshot.Sessions);
@@ -140,26 +140,26 @@ public sealed class DaemonTuiAgainstServerTests
             = new(
                 globalSocketPath: _socketPath,
                 sessionAddEager: workspaceRoot =>
+                {
+                    if (addFails)
                     {
-                        if (addFails)
-                        {
-                            throw new InvalidOperationException(
-                                $"no project here: {workspaceRoot}");
-                        }
+                        throw new InvalidOperationException(
+                            $"no project here: {workspaceRoot}");
+                    }
 
-                        _receivedRoots
-                            .Add(
-                                workspaceRoot);
+                    _receivedRoots
+                        .Add(
+                            workspaceRoot);
 
-                        return new WorkspaceSessionInfo(
-                            LastAcquiredAt: null,
-                            LeaseCount: 0,
-                            LoadedAt: DateTimeOffset.UtcNow.ToString(
-                                "o"),
-                            MarkedForEviction: false,
-                            TrackedFileCount: 0,
-                            WorkspaceRoot: workspaceRoot);
-                    },
+                    return new WorkspaceSessionInfo(
+                        LastAcquiredAt: null,
+                        LeaseCount: 0,
+                        LoadedAt: DateTimeOffset.UtcNow.ToString(
+                            "o"),
+                        MarkedForEviction: false,
+                        TrackedFileCount: 0,
+                        WorkspaceRoot: workspaceRoot);
+                },
                 sessionList: () => _receivedRoots
                     .Select(
                         root => new WorkspaceSessionInfo(
@@ -215,8 +215,8 @@ public sealed class DaemonTuiAgainstServerTests
             new TypedKeys(
                 path),
             () =>
-                {
-                },
+            {
+            },
             tuiState);
 
     private static ConsoleKeyInfo KeyA()

@@ -33,11 +33,11 @@ internal sealed class LambdaBodyDocs
             .GetOrAdd(
                 body,
                 node =>
-                    {
-                        Interlocked.Increment(
-                            ref _builds);
+                {
+                    Interlocked.Increment(
+                        ref _builds);
 
-                        return build(
-                            node);
-                    });
+                    return build(
+                        node);
+                });
 }

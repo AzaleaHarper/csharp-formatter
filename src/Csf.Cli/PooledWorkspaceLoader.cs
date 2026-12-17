@@ -159,20 +159,19 @@ internal sealed class PooledWorkspaceLoader(
                 .Use(
                     formattingScope,
                     scope =>
-                        {
-                            using var recording
-                                = RunConsole.RecordError();
+                    {
+                        using var recording = RunConsole.RecordError();
 
-                            var loadResult
-                                = ProjectLoader.Load(
-                                    scope,
-                                    solutionScope);
+                        var loadResult
+                            = ProjectLoader.Load(
+                                scope,
+                                solutionScope);
 
-                            saidByTheLoad
-                                = recording.Text;
+                        saidByTheLoad
+                            = recording.Text;
 
-                            return loadResult;
-                        },
+                        return loadResult;
+                    },
                     solutionScope);
 
         if (saidByTheLoad is not null)

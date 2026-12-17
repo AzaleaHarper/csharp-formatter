@@ -114,38 +114,38 @@ public class SemanticModelProviderAsyncLocalTests
         var taskA
             = Task.Run(
                 async () =>
-                    {
-                        SemanticModelProvider.SetActiveWorkspace(
-                            isFullySound: true,
-                            workspace: null);
+                {
+                    SemanticModelProvider.SetActiveWorkspace(
+                        isFullySound: true,
+                        workspace: null);
 
-                        aHasSet
-                            .Release();
+                    aHasSet
+                        .Release();
 
-                        await bHasSet
-                            .WaitAsync();
+                    await bHasSet
+                        .WaitAsync();
 
-                        soundReadByA
-                            = SemanticModelProvider.CurrentWorkspaceIsFullySound;
-                    });
+                    soundReadByA
+                        = SemanticModelProvider.CurrentWorkspaceIsFullySound;
+                });
 
         var taskB
             = Task.Run(
                 async () =>
-                    {
-                        await aHasSet
-                            .WaitAsync();
+                {
+                    await aHasSet
+                        .WaitAsync();
 
-                        SemanticModelProvider.SetActiveWorkspace(
-                            isFullySound: false,
-                            workspace: null);
+                    SemanticModelProvider.SetActiveWorkspace(
+                        isFullySound: false,
+                        workspace: null);
 
-                        bHasSet
-                            .Release();
+                    bHasSet
+                        .Release();
 
-                        soundReadByB
-                            = SemanticModelProvider.CurrentWorkspaceIsFullySound;
-                    });
+                    soundReadByB
+                        = SemanticModelProvider.CurrentWorkspaceIsFullySound;
+                });
 
         await Task.WhenAll(
             taskA,
@@ -182,42 +182,42 @@ public class SemanticModelProviderAsyncLocalTests
         var taskA
             = Task.Run(
                 async () =>
-                    {
-                        SemanticModelProvider.SetActiveWorkspace(
-                            deadCandidateFiles: Files(
-                                "AAAAA"),
-                            workspace: null);
+                {
+                    SemanticModelProvider.SetActiveWorkspace(
+                        deadCandidateFiles: Files(
+                            "AAAAA"),
+                        workspace: null);
 
-                        aHasSet
-                            .Release();
+                    aHasSet
+                        .Release();
 
-                        await bHasSet
-                            .WaitAsync();
+                    await bHasSet
+                        .WaitAsync();
 
-                        readByA
-                            = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
-                            ?? string.Empty;
-                    });
+                    readByA
+                        = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
+                        ?? string.Empty;
+                });
 
         var taskB
             = Task.Run(
                 async () =>
-                    {
-                        await aHasSet
-                            .WaitAsync();
+                {
+                    await aHasSet
+                        .WaitAsync();
 
-                        SemanticModelProvider.SetActiveWorkspace(
-                            deadCandidateFiles: Files(
-                                "BBBBB"),
-                            workspace: null);
+                    SemanticModelProvider.SetActiveWorkspace(
+                        deadCandidateFiles: Files(
+                            "BBBBB"),
+                        workspace: null);
 
-                        bHasSet
-                            .Release();
+                    bHasSet
+                        .Release();
 
-                        readByB
-                            = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
-                            ?? string.Empty;
-                    });
+                    readByB
+                        = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
+                        ?? string.Empty;
+                });
 
         await Task.WhenAll(
             taskA,

@@ -30,11 +30,11 @@ public sealed class RuleFactoryPrefilterTests
         RuleFactory ruleFactory
             = new(
                 Create: _ =>
-                    {
-                        createCount++;
+                {
+                    createCount++;
 
-                        return new NoopRewriter();
-                    },
+                    return new NoopRewriter();
+                },
                 Id: "switch_only",
                 PrefilterKind: SyntaxKind.SwitchStatement);
 
@@ -58,11 +58,11 @@ public sealed class RuleFactoryPrefilterTests
         RuleFactory ruleFactory
             = new(
                 Create: _ =>
-                    {
-                        createCount++;
+                {
+                    createCount++;
 
-                        return new NoopRewriter();
-                    },
+                    return new NoopRewriter();
+                },
                 Id: "switch_only",
                 PrefilterKind: SyntaxKind.SwitchStatement);
 
@@ -86,11 +86,11 @@ public sealed class RuleFactoryPrefilterTests
         RuleFactory ruleFactory
             = new(
                 Create: _ =>
-                    {
-                        createCount++;
+                {
+                    createCount++;
 
-                        return new NoopRewriter();
-                    },
+                    return new NoopRewriter();
+                },
                 Id: "always_runs");
 
         RunPipelineOver(

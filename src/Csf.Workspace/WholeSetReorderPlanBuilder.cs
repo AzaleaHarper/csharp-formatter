@@ -116,15 +116,15 @@ internal static class WholeSetReorderPlanBuilder
                 compilations.Count,
                 collectOptions,
                 index =>
+                {
+                    if (cached[index] is not null)
                     {
-                        if (cached[index] is not null)
-                        {
-                            planners[index]
-                                = CollectCandidatesFor(
-                                    compilations[index],
-                                    isGenerated);
-                        }
-                    });
+                        planners[index]
+                            = CollectCandidatesFor(
+                                compilations[index],
+                                isGenerated);
+                    }
+                });
 
             Array.Clear(
                 cached);

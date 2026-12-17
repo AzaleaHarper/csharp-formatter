@@ -81,7 +81,9 @@ public sealed class CaseBodyBraceRewriter
             : root
                 .ReplaceNodes(
                     provablyNotRefStruct,
-                    (_, rewritten) => rewritten
+                    (
+                        _,
+                        rewritten) => rewritten
                         .WithAdditionalAnnotations(
                             new SyntaxAnnotation(
                                 NotRefStructAnnotationKind)));
@@ -252,7 +254,9 @@ public sealed class CaseBodyBraceRewriter
                     || @switch
                         .Sections
                         .Where(
-                            (_, index) => index != declaringIndex)
+                            (
+                                _,
+                                index) => index != declaringIndex)
                         .Any(
                             section => Mentions(
                                 name,
@@ -604,7 +608,9 @@ public sealed class CaseBodyBraceRewriter
             = @switch
                 .ReplaceNodes(
                     hoistable,
-                    (original, _) => DemoteOrigin(
+                    (
+                        original,
+                        _) => DemoteOrigin(
                         original));
 
         foreach (LocalDeclarationStatementSyntax declaration in hoistable)

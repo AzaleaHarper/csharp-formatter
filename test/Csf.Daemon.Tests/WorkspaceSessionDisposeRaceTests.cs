@@ -46,27 +46,27 @@ public class WorkspaceSessionDisposeRaceTests
                 readers[i]
                     = new Thread(
                         () =>
+                        {
+                            everyoneRunning
+                                .SignalAndWait();
+
+                            while (!session.IsDisposedForTesting)
                             {
-                                everyoneRunning
-                                    .SignalAndWait();
-
-                                while (!session.IsDisposedForTesting)
+                                try
                                 {
-                                    try
-                                    {
-                                        session
-                                            .Invalidate();
+                                    session
+                                        .Invalidate();
 
-                                        _
-                                            = session.LastSnapshotOrNull;
-                                    }
-                                    catch (ObjectDisposedException)
-                                    {
-                                        // Invalidate after Dispose is the documented refusal.
-                                        return;
-                                    }
+                                    _
+                                        = session.LastSnapshotOrNull;
                                 }
-                            });
+                                catch (ObjectDisposedException)
+                                {
+                                    // Invalidate after Dispose is the documented refusal.
+                                    return;
+                                }
+                            }
+                        });
 
                 readers[i]
                     .Start();

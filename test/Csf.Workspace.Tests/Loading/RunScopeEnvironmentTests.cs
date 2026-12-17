@@ -138,8 +138,7 @@ public sealed class RunScopeEnvironmentTests
     [Fact]
     public void Each_Scope_Finds_The_Dotnet_Executable_For_Itself()
     {
-        using var first
-            = RunScope.Begin();
+        using var first = RunScope.Begin();
 
         Assert.False(
             first
@@ -158,8 +157,7 @@ public sealed class RunScopeEnvironmentTests
             executable,
             DotnetInstallation.Executable);
 
-        using var second
-            = RunScope.Begin();
+        using var second = RunScope.Begin();
 
         Assert.False(
             second

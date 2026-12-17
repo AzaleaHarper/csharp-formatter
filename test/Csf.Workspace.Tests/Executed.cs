@@ -37,8 +37,7 @@ internal static class Executed
         IReadOnlyList<string> sources,
         params string[] symbols)
     {
-        using MemoryStream image
-            = new();
+        using MemoryStream image = new();
 
         Emit(
             image,

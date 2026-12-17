@@ -54,14 +54,19 @@ public sealed class DaemonRequestCapOverSocketTests
             = new DaemonServer(
                 _socketPath,
                 _tempDir,
-                runHandler: (_, _, _, _, _) =>
-                    {
-                        Interlocked.Increment(
-                            ref _runs);
+                runHandler: (
+                    _,
+                    _,
+                    _,
+                    _,
+                    _) =>
+                {
+                    Interlocked.Increment(
+                        ref _runs);
 
-                        return Task.FromResult(
-                            0);
-                    });
+                    return Task.FromResult(
+                        0);
+                });
 
         _serving
             = _server

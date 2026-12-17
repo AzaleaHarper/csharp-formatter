@@ -172,8 +172,7 @@ public sealed class DaemonAutoSpawnTests
                 socketPath: socketPath,
                 workspaceRoot: _tempDir);
 
-        using CancellationTokenSource cancellationTokenSource
-            = new();
+        using CancellationTokenSource cancellationTokenSource = new();
 
         var task
             = daemonServer

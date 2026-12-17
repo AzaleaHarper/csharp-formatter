@@ -41,8 +41,7 @@ public class TupleTypeDocTests
     [Fact]
     public void A_Tuple_Type_In_A_Flat_Interpolation_Hole_Stays_On_Its_Line()
     {
-        using var hole
-            = SemanticContext.EnterFlatInterpolationHole();
+        using var hole = SemanticContext.EnterFlatInterpolationHole();
 
         Assert.Equal(
             "(ShipmentEventType EventTypeOfTheShipment, NotificationKind NotificationKindOfTheShipment) name;",
