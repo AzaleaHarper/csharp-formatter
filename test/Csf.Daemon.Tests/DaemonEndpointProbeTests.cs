@@ -164,26 +164,46 @@ public sealed class DaemonEndpointProbeTests
                 connection,
                 leaveOpen: true);
 
-        await using StreamWriter streamWriter
-            = new(
-                connection,
-                leaveOpen: true)
-            {
-                AutoFlush = true,
-                NewLine = "\n",
-            };
-
         var line
             = await streamReader
                 .ReadLineAsync();
 
-        await streamWriter
-            .WriteLineAsync(
-                DaemonSerializer.SerializeResponse(
-                    DaemonResponse.OfStatus(
-                        DaemonStatus.Ok)));
+        await AnswerOkAsync(
+            connection);
 
         return DaemonSerializer.DeserializeRequest(
             line);
+    }
+
+    // The probe gives the daemon DaemonEndpointProbe.AnswerWait for this answer and then
+    // closes; a cold test host on a starved runner has missed that. The answer only lets the
+    // probe end early, and the daemon itself drops a reply whose client has gone
+    // (DaemonServer.DeliverAsync), so one that finds the probe gone says nothing about the
+    // probe. A pipe that broke under the write throws again from the writer's closing flush,
+    // so the writer lives inside the guard.
+    private static async Task AnswerOkAsync(
+        Stream connection)
+    {
+        try
+        {
+            await using StreamWriter streamWriter
+                = new(
+                    connection,
+                    leaveOpen: true)
+                {
+                    AutoFlush = true,
+                    NewLine = "\n",
+                };
+
+            await streamWriter
+                .WriteLineAsync(
+                    DaemonSerializer.SerializeResponse(
+                        DaemonResponse.OfStatus(
+                            DaemonStatus.Ok)));
+        }
+        catch (Exception exception)
+        when (exception is IOException or ObjectDisposedException)
+        {
+        }
     }
 }
