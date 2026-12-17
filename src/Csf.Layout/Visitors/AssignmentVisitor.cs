@@ -14,6 +14,8 @@ internal static class AssignmentVisitor
         AssignmentExpressionSyntax assignment)
     {
         // An atom value stays beside the operator; a deeper value splits after it (spec § 3).
+        // So does any value after a target that breaks (an initializer's chopped index key),
+        // as a statement's assignment does.
         var target
             = ExpressionVisitor.Build(
                 assignment.Left);
@@ -24,7 +26,9 @@ internal static class AssignmentVisitor
 
         if (operatorComment is DocEmpty
             && Atoms.IsAtom(
-                assignment.Right))
+                assignment.Right)
+            && !DocShape.IsMultiLine(
+                target))
         {
             return EqualsClauseDoc.BuildInline(
                 OperatorText(
