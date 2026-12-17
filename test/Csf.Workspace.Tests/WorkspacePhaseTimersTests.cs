@@ -7,10 +7,10 @@ namespace Csf.Workspace.Tests;
 /// run (and the test process, which does not set <c>CSF_PHASE_TIMINGS</c>) is in. When off the
 /// timer must be a true no-op: <see cref="WorkspacePhaseTimers.Now"/> returns 0,
 /// <see cref="WorkspacePhaseTimers.Add"/> does nothing, and
-/// <see cref="WorkspacePhaseTimers.Report"/> emits no output. The ON path is exercised end to
-/// end by running csf with <c>CSF_PHASE_TIMINGS=1</c>; it cannot be toggled within a single
-/// test process because <see cref="WorkspacePhaseTimers.Enabled"/> is read once at type load.
+/// <see cref="WorkspacePhaseTimers.Report"/> emits no output. The ON path, and the switch
+/// being read again when a run begins, are covered by <c>Loading.RunScopeEnvironmentTests</c>.
 /// </summary>
+[Collection("RunScope")]
 public sealed class WorkspacePhaseTimersTests
 {
     [Fact]

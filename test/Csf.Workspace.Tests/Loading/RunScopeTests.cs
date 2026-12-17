@@ -7,6 +7,7 @@ namespace Csf.Workspace.Tests.Loading;
 /// A run keeps what it reads from disk for itself alone (<see cref="RunScope"/>): a daemon
 /// serves many runs from one process, and each must see the files as they are when it runs.
 /// </summary>
+[Collection("RunScope")]
 public sealed class RunScopeTests
     : IDisposable
 {

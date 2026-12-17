@@ -12,7 +12,9 @@ namespace Csf.Workspace.Loading;
 /// calls it makes were left passing their arguments in the old order. What a run reads from its
 /// environment is read when it begins, for the same reason: a daemon applies each client's
 /// environment to the run it serves, and a value read once per process would be the first
-/// client's for good.
+/// client's for good. What a run says once, and what it counts for its diagnostics, is the
+/// run's as well: a warning said once per process reaches the daemon's first client and nobody
+/// after, and a count that runs on across runs reports the whole boot, not the run.
 /// </summary>
 public sealed class RunScope
     : IDisposable
@@ -21,6 +23,11 @@ public sealed class RunScope
         = new();
 
     private readonly RunScope? _outer;
+
+    // The keys of what the run has already said on stderr, so a thing is said once.
+    private readonly ConcurrentDictionary<string, byte> _said
+        = new(
+            StringComparer.Ordinal);
 
     private RunScope(
         RunScope? outer)
@@ -31,11 +38,19 @@ public sealed class RunScope
         DotnetExecutable
             = new Lazy<string>(
                 DotnetInstallation.ResolveExecutable);
+
+        DebugReferences
+            = SwitchIsOn(
+                "CSF_DEBUG_REFS");
     }
 
     internal static RunScope? Active
         => Current
             .Value;
+
+    // CSF_DEBUG_REFS=1 as the run began: the loader then names each reference that fails to
+    // resolve (ProjectLoader.ReportUnresolvedReference).
+    internal bool DebugReferences { get; }
 
     // The dotnet to run MSBuild with, found on the run's PATH and DOTNET_ROOT the first time
     // the run asks (DotnetInstallation.Executable).
@@ -48,14 +63,11 @@ public sealed class RunScope
     internal ConcurrentDictionary<string, ProjectFile> ParsedProjects { get; }
         = new(StringComparer.Ordinal);
 
-    // The keys of what the run has already said on stderr, so a thing is said once.
-    internal ConcurrentDictionary<string, byte> Said { get; }
-        = new(StringComparer.Ordinal);
-
     /// <summary>
     /// Begins the scope of a run in this async flow; disposing it ends the scope. The run's
     /// diagnostics switches (<see cref="PerfTimers.Enabled"/>,
-    /// <see cref="WorkspacePhaseTimers.Enabled"/>) are read from the environment here.
+    /// <see cref="WorkspacePhaseTimers.Enabled"/>, <see cref="DebugReferences"/>) are read from
+    /// the environment here, and the counts those diagnostics report start from zero.
     /// </summary>
     public static RunScope Begin()
     {
@@ -67,13 +79,40 @@ public sealed class RunScope
             .Value
             = scope;
 
-        PerfTimers.ReadEnvironment();
+        PerfTimers.BeginRun();
 
-        WorkspacePhaseTimers.ReadEnvironment();
+        WorkspacePhaseTimers.BeginRun();
+
+        MSBuildEvaluator.BeginRun();
 
         return scope;
     }
 
     public void Dispose()
         => Current.Value = _outer;
+
+    /// <summary>
+    /// Whether the run has not yet said the thing <paramref name="key"/> stands for, marking it
+    /// said: the caller then says it, and a later call with the key in the same run gets false.
+    /// Outside a run nothing is remembered, so everything is said.
+    /// </summary>
+    internal static bool NotYetSaid(
+        string key)
+        => Active is not { } runScope
+            || runScope
+                ._said
+                .TryAdd(
+                    key,
+                    0);
+
+    /// <summary>Whether the environment variable <paramref name="name"/> is <c>1</c> now.</summary>
+    internal static bool SwitchIsOn(
+        string name)
+        => string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        name),
+                "1",
+                StringComparison.Ordinal);
 }
