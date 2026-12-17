@@ -540,8 +540,7 @@ public sealed class CsfConfigResolver
             {
                 keysSet
                     .Add(
-                        line[..separator]
-                            .Trim());
+                        line[..separator].Trim());
             }
         }
     }
@@ -607,7 +606,8 @@ public sealed class CsfConfigResolver
         }
 
         declaresRoot
-            = line[(equalsIndex + 1)..]
+            = line[
+                (equalsIndex + 1)..]
                 .Trim()
                 .Equals(
                     "true",

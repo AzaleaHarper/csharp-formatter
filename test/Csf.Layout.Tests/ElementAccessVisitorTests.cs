@@ -8,7 +8,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="ElementAccessVisitor"/>: the brackets stay with their receiver
-/// and take no inner spaces (spec § 3, § 9); an index with parts breaks inside them.
+/// and take no inner spaces (spec § 3, § 9); a list with an index that has parts chops as
+/// an argument list does.
 /// </summary>
 public class ElementAccessVisitorTests
 {
@@ -18,14 +19,14 @@ public class ElementAccessVisitorTests
     [Theory]
     [InlineData(
         "a[Compute(1)]",
-        "a[Compute(\n    1)]")]
+        "a[\n    Compute(\n        1)]")]
     [InlineData(
         "m[i, Compute(j)]",
-        "m[i, Compute(\n    j)]")]
+        "m[\n    i,\n    Compute(\n        j)]")]
     [InlineData(
         "a[o.Items.Count]",
-        "a[o\n    .Items\n    .Count]")]
-    public void An_Index_With_Parts_Breaks_Inside_The_Brackets(
+        "a[\n    o\n        .Items\n        .Count]")]
+    public void An_Index_With_Parts_Chops_The_List_As_An_Argument_List(
         string source,
         string expected)
         => Assert.Equal(

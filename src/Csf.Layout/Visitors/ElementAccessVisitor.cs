@@ -5,9 +5,8 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds the Doc IR for an element access <c>receiver[args]</c>: the receiver and its
-/// brackets are one unit (spec § 3), the bracketed list never chops and takes no inner
-/// spaces (spec § 9), and an index that is not an atom lays out inside the brackets as
-/// it would anywhere.
+/// brackets are one unit (spec § 3); atom indexes stay one text with no inner spaces
+/// (spec § 9), and a list with an index that has parts chops as an argument list does.
 /// </summary>
 internal static class ElementAccessVisitor
 {
@@ -22,8 +21,9 @@ internal static class ElementAccessVisitor
             ]);
 
     /// <summary>
-    /// The bracketed index list: one text when every index is an atom, else <c>[</c>, each
-    /// index laid out as the same expression is anywhere, <c>]</c>.
+    /// The bracketed index list: one text when every index is an atom, else laid out as
+    /// an argument list is, <c>[</c> ending the line, one index per line one level in and
+    /// <c>]</c> hugging the last (spec § 3, exception 3).
     /// </summary>
     public static Doc BuildBrackets(
         BracketedArgumentListSyntax argumentList)
@@ -36,47 +36,17 @@ internal static class ElementAccessVisitor
                     argumentList));
         }
 
-        List<Doc> docList
-            = new(
-                argumentList
-                    .Arguments
-                    .Count
-                    * 2
-                    + 1)
-            {
-                new DocText(
-                    "["),
-            };
-
-        for (
-            var index = 0;
-            index
-                < argumentList
-                    .Arguments
-                    .Count;
-            index++)
-        {
-            if (index > 0)
-            {
-                docList
-                    .Add(
-                        new DocText(
-                            ", "));
-            }
-
-            docList
-                .Add(
-                    ArgumentListVisitor.RenderArgument(
-                        argumentList.Arguments[index]));
-        }
-
-        docList
-            .Add(
-                new DocText(
-                    "]"));
-
-        return new DocConcat(
-            docList);
+        return ArgumentListVisitor.BuildChopped(
+            argumentDocs: ArgumentListVisitor.RenderArguments(
+                argumentList.Arguments,
+                argumentList.OpenBracketToken,
+                ArgumentListVisitor.RenderArgument),
+            brackets: ArgumentListVisitor.SquareBrackets,
+            comments: ArgumentListVisitor.ListComments.Of(
+                close: argumentList.CloseBracketToken,
+                items: argumentList.Arguments,
+                open: argumentList.OpenBracketToken),
+            linePrefix: "");
     }
 
     /// <summary>

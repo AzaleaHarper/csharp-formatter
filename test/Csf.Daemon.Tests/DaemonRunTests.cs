@@ -467,17 +467,19 @@ public sealed class DaemonRunTests
             Op: DaemonOp.Run,
             Workspace: null)
         {
-            Arguments =
-            [
-                "a.cs",
-                "b.cs",
-            ],
+            Arguments
+                =
+                [
+                    "a.cs",
+                    "b.cs",
+                ],
             EnvironmentVariables = new Dictionary<string, string>(),
-            Files =
-            [
-                "/a.cs",
-                "/b.cs",
-            ],
+            Files
+                =
+                [
+                    "/a.cs",
+                    "/b.cs",
+                ],
             WorkingDirectory = "/",
         };
 

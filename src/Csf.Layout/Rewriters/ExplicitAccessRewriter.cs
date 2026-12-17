@@ -15,13 +15,14 @@ namespace Csf.Layout.Rewriters;
 public sealed class ExplicitAccessRewriter
     : CSharpSyntaxRewriter
 {
-    private static readonly SyntaxKind[] AccessKinds =
-    [
-        SyntaxKind.PublicKeyword,
-        SyntaxKind.InternalKeyword,
-        SyntaxKind.ProtectedKeyword,
-        SyntaxKind.PrivateKeyword,
-    ];
+    private static readonly SyntaxKind[] AccessKinds
+        =
+        [
+            SyntaxKind.PublicKeyword,
+            SyntaxKind.InternalKeyword,
+            SyntaxKind.ProtectedKeyword,
+            SyntaxKind.PrivateKeyword,
+        ];
 
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)

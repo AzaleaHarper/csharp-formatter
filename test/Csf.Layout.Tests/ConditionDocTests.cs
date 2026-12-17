@@ -13,6 +13,21 @@ namespace Csf.Layout.Tests;
 /// </summary>
 public class ConditionDocTests
 {
+    [Theory]
+    [InlineData(
+        "if (o.Tags == [1, 2]) { }",
+        "(o.Tags ==\n    [\n        1,\n        2\n    ])")]
+    [InlineData(
+        "if (o is [1, ..]) { }",
+        "(o is\n    [\n        1,\n        ..\n    ])")]
+    public void A_Collection_Or_List_Pattern_Opens_Its_Bracket_One_Level_In(
+        string statement,
+        string expected)
+        => Assert.Equal(
+            expected,
+            RenderCondition(
+                statement));
+
     [Fact]
     public void A_Pair_Whose_Operand_Opens_A_Block_Puts_The_Block_One_Level_In()
         => Assert.Equal(

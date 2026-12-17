@@ -120,7 +120,8 @@ internal static class CsfProcess
         IReadOnlyList<string>? command = null)
     {
         var effectiveCommand
-            = command ?? [
+            = command ??
+            [
                 CsfBinaryPath.Resolve(),
             ];
 

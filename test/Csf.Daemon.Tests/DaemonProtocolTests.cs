@@ -16,15 +16,17 @@ public class DaemonProtocolTests
                 Op: DaemonOp.Run,
                 Workspace: null)
             {
-                Arguments =
-                [
-                    "--stdin",
-                    "a.cs",
-                ],
-                Files =
-                [
-                    "/w/a.cs",
-                ],
+                Arguments
+                    =
+                    [
+                        "--stdin",
+                        "a.cs",
+                    ],
+                Files
+                    =
+                    [
+                        "/w/a.cs",
+                    ],
                 Source = "class A\n{\n}\n",
                 WorkingDirectory = "/w",
             };

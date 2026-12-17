@@ -454,7 +454,8 @@ public sealed class ConcatToInterpolationRewriter
                     .Token
                     .ValueText);
 
-        if (contents is [
+        if (contents is
+            [
                 ..,
                 InterpolatedStringTextSyntax previousText,
             ])

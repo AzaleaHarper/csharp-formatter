@@ -7,16 +7,17 @@
 /// </summary>
 internal static class DiagnosticsVariables
 {
-    public static IReadOnlyList<string> Names { get; } =
-    [
-        "CSF_DEBUG_DUMP_BROKEN",
-        "CSF_DEBUG_REFS",
-        "CSF_FINE_TIMINGS",
-        "CSF_PHASE_TIMINGS",
-        "CSF_REORDER_DIAG",
-        "CSF_REORDER_SEQ",
-        "CSF_VERIFY_PLAN",
-    ];
+    public static IReadOnlyList<string> Names { get; }
+        =
+        [
+            "CSF_DEBUG_DUMP_BROKEN",
+            "CSF_DEBUG_REFS",
+            "CSF_FINE_TIMINGS",
+            "CSF_PHASE_TIMINGS",
+            "CSF_REORDER_DIAG",
+            "CSF_REORDER_SEQ",
+            "CSF_VERIFY_PLAN",
+        ];
 
     public static bool AnySet(
         IReadOnlyDictionary<string, string> environment)

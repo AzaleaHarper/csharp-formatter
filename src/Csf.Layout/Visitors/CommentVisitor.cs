@@ -896,22 +896,22 @@ internal static class CommentVisitor
     /// Renders <paramref name="operatorText"/>, the comments between the operator and its
     /// value, then <paramref name="valueDoc"/>, each comment where it was written: a block
     /// comment inline; after a <c>//</c> comment, or below a comment on its own line, the value
-    /// goes one level in on the next line. A value that opens its own line
-    /// (<paramref name="valueOpensItsOwnLine"/>) follows the comments as it follows the
-    /// operator.
+    /// goes one level in on the next line. A collection expression with elements opens
+    /// its own line (<see cref="CollectionExpressionVisitor.OpensBelow"/>), so its doc follows
+    /// the comments as it follows the operator.
     /// </summary>
     public static Doc OperatorThen(
         string operatorText,
         SyntaxToken operatorToken,
         SyntaxNode value,
-        Doc valueDoc,
-        bool valueOpensItsOwnLine = false)
+        Doc valueDoc)
     {
-        List<Doc> parts =
-        [
-            new DocText(
-                operatorText),
-        ];
+        List<Doc> parts
+            =
+            [
+                new DocText(
+                    operatorText),
+            ];
 
         foreach (var trivia in operatorToken.TrailingTrivia)
         {
@@ -954,7 +954,9 @@ internal static class CommentVisitor
                 value)
             : DocEmpty.Instance;
 
-        if (valueOpensItsOwnLine)
+        if (value is ExpressionSyntax expression
+            && CollectionExpressionVisitor.OpensBelow(
+                expression))
         {
             parts
                 .Add(
@@ -1160,11 +1162,12 @@ internal static class CommentVisitor
                 ]);
         }
 
-        List<Doc> parts =
-        [
-            new DocText(
-                tokenText),
-        ];
+        List<Doc> parts
+            =
+            [
+                new DocText(
+                    tokenText),
+            ];
 
         for (
             var index = 0;

@@ -135,9 +135,10 @@ public sealed class SplitVariableDeclarationRewriter
             || !IsMultiVariable(
                 local.Declaration))
         {
-            return [
-                statement,
-            ];
+            return
+                [
+                    statement,
+                ];
         }
 
         return SplitKeepingComments(
@@ -239,9 +240,11 @@ public sealed class SplitVariableDeclarationRewriter
                         .WithSemicolonToken(
                             semicolon),
                     static eventField => eventField.SemicolonToken),
-            _ => [
-                member,
-            ],
+            _
+                =>
+                [
+                    member,
+                ],
         };
 
     private static bool IsMultiVariable(

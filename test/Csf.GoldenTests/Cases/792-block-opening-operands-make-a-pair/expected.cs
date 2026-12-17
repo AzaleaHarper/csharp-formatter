@@ -51,7 +51,8 @@ public class Compare
             };
 
         var tagged
-            = o.Tags == [
+            = o.Tags ==
+            [
                 1,
                 2,
             ];

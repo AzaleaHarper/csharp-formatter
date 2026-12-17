@@ -11,7 +11,8 @@ public static class TypeNames
         = nameof(List<>);
 
     public static IReadOnlyList<string> All
-        => [
+        =>
+        [
             nameof(List<>),
             nameof(Dictionary<,>),
             nameof(KeyValuePair<,>),

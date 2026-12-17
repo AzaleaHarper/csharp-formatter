@@ -992,7 +992,8 @@ public sealed class DocRenderer
         }
 
         return newline > 0
-            && text[newline - 1]
+            && text[
+                newline - 1]
                 == '\r'
             ? newline - 1
             : newline;
@@ -1308,8 +1309,12 @@ public sealed class DocRenderer
             return lines[1].IsDirective;
         }
 
-        return lines[lineIndex - 1].IsDirective
-            || lines[lineIndex + 1].IsDirective;
+        return lines[
+            lineIndex - 1]
+            .IsDirective
+            || lines[
+                lineIndex + 1]
+                .IsDirective;
     }
 
     private static string CollapseExcessBlankLines(
@@ -1398,7 +1403,8 @@ public sealed class DocRenderer
                 = i;
 
             while (lineEnd > lineStart
-                && span[lineEnd - 1]
+                && span[
+                    lineEnd - 1]
                     == ' ')
             {
                 lineEnd--;

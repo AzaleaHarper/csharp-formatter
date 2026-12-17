@@ -160,13 +160,14 @@ public sealed class InvertIfRewriter
         var block
             = (BlockSyntax)ifStatement.Statement;
 
-        SyntaxToken[] rebuiltTokens =
-        [
-            ifStatement.OpenParenToken,
-            ifStatement.CloseParenToken,
-            block.OpenBraceToken,
-            block.CloseBraceToken,
-        ];
+        SyntaxToken[] rebuiltTokens
+            =
+            [
+                ifStatement.OpenParenToken,
+                ifStatement.CloseParenToken,
+                block.OpenBraceToken,
+                block.CloseBraceToken,
+            ];
 
         return ifStatement
             .IfKeyword

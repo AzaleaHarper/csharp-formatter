@@ -317,10 +317,11 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                 $"/proc/{pid}/stat");
 
         var afterName
-            = stat[(stat
-                .LastIndexOf(
-                    ')')
-                + 2)..]
+            = stat[
+                (stat
+                    .LastIndexOf(
+                        ')')
+                    + 2)..]
                 .Split(
                     ' ');
 

@@ -22,6 +22,8 @@ public enum LanguageFeature
     TargetTypedDefault,
     /// <summary>Target-typed <c>new()</c> (<c>T x = new()</c>) — C# 9, else CS8400.</summary>
     TargetTypedNew,
+    /// <summary>The type pattern outside an <c>is</c> (<c>case Point:</c>) — C# 9, else CS8400.</summary>
+    TypePattern,
 }
 
 /// <summary>
@@ -55,6 +57,7 @@ public readonly record struct CSharpVersion(
             // it would not compile.
             LanguageFeature.TargetTypedDefault => 8,
             LanguageFeature.TargetTypedNew => 9,
+            LanguageFeature.TypePattern => 9,
             _ => throw new ArgumentOutOfRangeException(
                 nameof(feature),
                 feature,

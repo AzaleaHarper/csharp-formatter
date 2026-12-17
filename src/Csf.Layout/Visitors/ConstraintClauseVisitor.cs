@@ -77,11 +77,12 @@ internal static class ConstraintClauseVisitor
                 clause);
         }
 
-        List<Doc> items =
-        [
-            new DocText(
-                $"where {clause.Name.Identifier.Text} : "),
-        ];
+        List<Doc> items
+            =
+            [
+                new DocText(
+                    $"where {clause.Name.Identifier.Text} : "),
+            ];
 
         for (
             var index = 0;

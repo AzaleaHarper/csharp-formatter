@@ -290,19 +290,23 @@ internal static class ReceiverClassifier
         SyntaxNode declaration)
         => declaration switch
         {
-            VariableDeclaratorSyntax declarator => [
-                declarator.Initializer,
-            ],
-            PropertyDeclarationSyntax property => [
-                property.Initializer,
-                property.ExpressionBody,
-                property.AccessorList
-                    ?.Accessors
-                    .FirstOrDefault(
-                        accessor => accessor
-                            .IsKind(
-                                SyntaxKind.GetAccessorDeclaration)),
-            ],
+            VariableDeclaratorSyntax declarator
+                =>
+                [
+                    declarator.Initializer,
+                ],
+            PropertyDeclarationSyntax property
+                =>
+                [
+                    property.Initializer,
+                    property.ExpressionBody,
+                    property.AccessorList
+                        ?.Accessors
+                        .FirstOrDefault(
+                            accessor => accessor
+                                .IsKind(
+                                    SyntaxKind.GetAccessorDeclaration)),
+                ],
             _ => [],
         };
 

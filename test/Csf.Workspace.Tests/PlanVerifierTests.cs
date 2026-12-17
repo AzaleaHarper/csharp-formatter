@@ -67,11 +67,12 @@ public sealed class PlanVerifierTests
                 new Dictionary<string, int[]>(
                     StringComparer.Ordinal)
                 {
-                    [familyKey] =
-                    [
-                        1,
-                        0,
-                    ],
+                    [familyKey]
+                        =
+                        [
+                            1,
+                            0,
+                        ],
                 });
 
         var projectCompilation
@@ -133,11 +134,12 @@ public sealed class PlanVerifierTests
                 new Dictionary<string, int[]>(
                     StringComparer.Ordinal)
                 {
-                    [familyKey] =
-                    [
-                        1,
-                        0,
-                    ],
+                    [familyKey]
+                        =
+                        [
+                            1,
+                            0,
+                        ],
                 });
 
         var blockedFamilyKeys
@@ -232,11 +234,12 @@ public sealed class PlanVerifierTests
                 new Dictionary<string, int[]>(
                     StringComparer.Ordinal)
                 {
-                    [familyKey] =
-                    [
-                        1,
-                        0,
-                    ],
+                    [familyKey]
+                        =
+                        [
+                            1,
+                            0,
+                        ],
                 });
 
         var blockedFamilyKeys
@@ -300,11 +303,12 @@ public sealed class PlanVerifierTests
                 new Dictionary<string, int[]>(
                     StringComparer.Ordinal)
                 {
-                    [familyKey] =
-                    [
-                        1,
-                        0,
-                    ],
+                    [familyKey]
+                        =
+                        [
+                            1,
+                            0,
+                        ],
                 });
 
         var blockedFamilyKeys

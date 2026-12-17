@@ -33,13 +33,14 @@ public static class FileDiscovery
     // people's code (some packages ship C#) and where an npm workspace links the repository's
     // own folders. .git is git's own store. The directory a walk starts from is not checked:
     // `csf ~/bin/project` finds its files.
-    private static readonly string[] ExcludedDirectoryNames =
-    [
-        ".git",
-        "bin",
-        "node_modules",
-        "obj",
-    ];
+    private static readonly string[] ExcludedDirectoryNames
+        =
+        [
+            ".git",
+            "bin",
+            "node_modules",
+            "obj",
+        ];
 
     // How the file system compares paths: case ignored on Windows and macOS.
     internal static readonly StringComparer PathComparer
@@ -57,10 +58,11 @@ public static class FileDiscovery
         ? StringComparison.OrdinalIgnoreCase
         : StringComparison.Ordinal;
 
-    private static readonly string[] SupportedExtensions =
-    [
-        ".cs",
-    ];
+    private static readonly string[] SupportedExtensions
+        =
+        [
+            ".cs",
+        ];
 
     // As the SearchOption overload walked: hidden entries included, an inaccessible directory
     // an error. The predicates in SupportedFilesUnder leave out links and excluded directories.
@@ -218,7 +220,8 @@ public static class FileDiscovery
                 normalized);
 
         var pattern
-            = normalized[(lastSeparatorBefore + 1)..];
+            = normalized[
+                (lastSeparatorBefore + 1)..];
 
         if (!Directory.Exists(
             root))
@@ -304,13 +307,15 @@ public static class FileDiscovery
             if (c == '*'
                 && index + 1
                     < pattern.Length
-                && pattern[index + 1]
+                && pattern[
+                    index + 1]
                     == '*')
             {
                 var crossesFolders
                     = index + 2
                     < pattern.Length
-                    && pattern[index + 2]
+                    && pattern[
+                        index + 2]
                         == '/';
 
                 regex

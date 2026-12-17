@@ -273,7 +273,7 @@ internal static class BinaryExpressionVisitor
                     binary.Left),
                 new DocText(
                     $" {binary.OperatorToken.Text} "),
-                ExpressionVisitor.Build(
+                BuildRightPairOperand(
                     binary.Right),
             ])
         : new DocText(
@@ -287,6 +287,19 @@ internal static class BinaryExpressionVisitor
             .OfType<InterpolatedStringExpressionSyntax>()
             .Any(
                 NormalizedText.IsCorruptingVerbatimInterpolatedString);
+
+    // A collection expression after the operator opens `[` below the pair's line, as it
+    // does after `=` (spec § 3); a block with a header (`new Order`) opens from its own doc.
+    private static Doc BuildRightPairOperand(
+        ExpressionSyntax right)
+        => right is CollectionExpressionSyntax
+        {
+            Elements.Count: > 0,
+        } collection
+        ? CollectionExpressionVisitor.BuildBlock(
+            collection)
+        : ExpressionVisitor.Build(
+            right);
 
     /// <summary>
     /// True when a comment sits before an operator of the chain, on the operator token or

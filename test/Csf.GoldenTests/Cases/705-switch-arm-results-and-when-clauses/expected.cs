@@ -30,10 +30,12 @@ public class Arms
             {
                 Id = 1,
             },
-            9 => [
-                1,
-                2,
-            ],
+            9
+                =>
+                [
+                    1,
+                    2,
+                ],
             _ => Guid.NewGuid(),
         };
     }

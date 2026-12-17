@@ -244,7 +244,8 @@ public static class CSharpDocBuilder
         bool sortSystemDirectivesFirst = true,
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
-        bool targetTypedNewAllowed = true)
+        bool targetTypedNewAllowed = true,
+        bool typePatternsAllowed = true)
         => Rewrite(
             collectionExpressionsAllowed: collectionExpressionsAllowed,
             compilationUnit: compilationUnit,
@@ -259,6 +260,7 @@ public static class CSharpDocBuilder
             switchExpressionAllowed: switchExpressionAllowed,
             targetTypedDefaultAllowed: targetTypedDefaultAllowed,
             targetTypedNewAllowed: targetTypedNewAllowed,
+            typePatternsAllowed: typePatternsAllowed,
             warnings: out _);
 
     /// <summary>
@@ -271,6 +273,7 @@ public static class CSharpDocBuilder
     /// <param name="warnings">Empty in file-only mode.</param>
     /// <param name="collectionExpressionsAllowed">False below C# 12.</param>
     /// <param name="fileScopedNamespacesAllowed">False below C# 10.</param>
+    /// <param name="typePatternsAllowed">False below C# 9.</param>
     /// <param name="memberReorderAllowed">A run-level flag, not the per-file option: it turns
     /// off both the syntactic member reorder and the semantic newspaper order together.</param>
     /// <param name="stringValuesOfTheRun">The string literal values of every compilation of
@@ -297,6 +300,7 @@ public static class CSharpDocBuilder
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true,
+        bool typePatternsAllowed = true,
         bool workspaceIsFullySound = false)
     {
         var rewriterPipeline
@@ -306,7 +310,8 @@ public static class CSharpDocBuilder
                 collectionExpressionsAllowed: collectionExpressionsAllowed,
                 disabledRuleIds: disabledRuleIds,
                 memberReorderAllowed: memberReorderAllowed,
-                sortSystemDirectivesFirst: sortSystemDirectivesFirst);
+                sortSystemDirectivesFirst: sortSystemDirectivesFirst,
+                typePatternsAllowed: typePatternsAllowed);
 
         if (model is null)
         {

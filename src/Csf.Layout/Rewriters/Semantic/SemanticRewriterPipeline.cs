@@ -137,103 +137,104 @@ public sealed class SemanticRewriterPipeline
             ]
             : [];
 
-        return [
-            new RuleFactory(
-                Create: semanticModel => new CompoundAssignmentRewriter(
-                    semanticModel),
-                Id: "compound_assignment"),
-            new RuleFactory(
-                Create: semanticModel => new ConcatToInterpolationRewriter(
-                    semanticModel,
-                    concatMergeLedger),
-                Id: "concat_to_interpolation",
-                PrefilterKind: SyntaxKind.AddExpression),
-            new RuleFactory(
-                Create: semanticModel => new InvertIfRewriter(
-                    semanticModel),
-                Id: "invert_if"),
-            new RuleFactory(
-                Create: semanticModel => new LinqQueryToMethodRewriter(
-                    semanticModel),
-                Id: "linq_query_to_method",
-                PrefilterKind: SyntaxKind.QueryExpression),
-            ..longStringToRaw,
-            new RuleFactory(
-                Create: semanticModel => new NullCheckToPatternRewriter(
-                    semanticModel,
-                    notPatternAllowed),
-                Id: "null_check_to_pattern"),
-            new RuleFactory(
-                Create: semanticModel => new RedundantBaseQualifierRewriter(
-                    semanticModel),
-                Id: "redundant_base_qualifier"),
-            new RuleFactory(
-                // A cast that is an identity under the newest framework may narrow or change
-                // nullability under an older one, so the rule folds over every framework's model;
-                // with approximate references the models carry the host framework's nullable
-                // annotations, so reference-type casts are kept outright.
-                Create: semanticModel => new RedundantCastRewriter(
-                    WithExtraTfmModels(
-                        extraTfmModels,
+        return
+            [
+                new RuleFactory(
+                    Create: semanticModel => new CompoundAssignmentRewriter(
                         semanticModel),
-                    projectHasApproximateTfmReferences),
-                Id: "redundant_cast"),
-            new RuleFactory(
-                Create: semanticModel => new RedundantElseRewriter(
-                    semanticModel),
-                Id: "redundant_else"),
-            new RuleFactory(
-                // A `!` redundant under the newest framework may be load-bearing under an older
-                // one, so the rule folds over every framework's model; with approximate references
-                // the annotations cannot be trusted and every `!` is kept.
-                Create: semanticModel => new RedundantNullForgivingRewriter(
-                    WithExtraTfmModels(
-                        extraTfmModels,
+                    Id: "compound_assignment"),
+                new RuleFactory(
+                    Create: semanticModel => new ConcatToInterpolationRewriter(
+                        semanticModel,
+                        concatMergeLedger),
+                    Id: "concat_to_interpolation",
+                    PrefilterKind: SyntaxKind.AddExpression),
+                new RuleFactory(
+                    Create: semanticModel => new InvertIfRewriter(
                         semanticModel),
-                    projectHasApproximateTfmReferences),
-                Id: "redundant_null_forgiving",
-                PrefilterKind: SyntaxKind.SuppressNullableWarningExpression),
-            new RuleFactory(
-                Create: semanticModel => new StripRedundantParensRewriter(
-                    semanticModel),
-                Id: "strip_redundant_parens"),
-            ..switchToExpression,
-            ..targetTypedDefault,
-            ..targetTypedNew,
-            new RuleFactory(
-                Create: semanticModel => new ThisQualifierStripRewriter(
-                    semanticModel),
-                Id: "this_qualifier_strip"),
-            new RuleFactory(
-                // The extra models are passed only so the rule can tell the project targets several
-                // frameworks, in which case it removes nothing (the rewriter remarks say why).
-                Create: semanticModel => new UnusedPrivateMemberRewriter(
-                    WithExtraTfmModels(
-                        extraTfmModels,
+                    Id: "invert_if"),
+                new RuleFactory(
+                    Create: semanticModel => new LinqQueryToMethodRewriter(
                         semanticModel),
-                    workspaceIsFullySound,
-                    fileHasDeadMemberCandidates,
-                    stringValuesOfTheRun),
-                Id: "unused_private_member"),
-            new RuleFactory(
-                // No approximate-references gate here: approximate references resolve more names,
-                // never fewer, so they can only keep a using.
-                Create: semanticModel => new UnusedUsingRewriter(
-                    WithExtraTfmModels(
-                        extraTfmModels,
-                        semanticModel)),
-                Id: "unused_using"),
-            new RuleFactory(
-                Create: semanticModel => new VarVsExplicitRewriter(
-                    semanticModel),
-                Id: VarVsExplicitRuleId),
-            new RuleFactory(
-                // Last: it reads the final arguments and values, after every rule that rewrites
-                // them (a cast dropped, a concatenation turned into an interpolation).
-                Create: semanticModel => new AlphabetizeCallSiteRewriter(
-                    semanticModel),
-                Id: "alphabetize_call_sites"),
-        ];
+                    Id: "linq_query_to_method",
+                    PrefilterKind: SyntaxKind.QueryExpression),
+                ..longStringToRaw,
+                new RuleFactory(
+                    Create: semanticModel => new NullCheckToPatternRewriter(
+                        semanticModel,
+                        notPatternAllowed),
+                    Id: "null_check_to_pattern"),
+                new RuleFactory(
+                    Create: semanticModel => new RedundantBaseQualifierRewriter(
+                        semanticModel),
+                    Id: "redundant_base_qualifier"),
+                new RuleFactory(
+                    // A cast that is an identity under the newest framework may narrow or change
+                    // nullability under an older one, so the rule folds over every framework's model;
+                    // with approximate references the models carry the host framework's nullable
+                    // annotations, so reference-type casts are kept outright.
+                    Create: semanticModel => new RedundantCastRewriter(
+                        WithExtraTfmModels(
+                            extraTfmModels,
+                            semanticModel),
+                        projectHasApproximateTfmReferences),
+                    Id: "redundant_cast"),
+                new RuleFactory(
+                    Create: semanticModel => new RedundantElseRewriter(
+                        semanticModel),
+                    Id: "redundant_else"),
+                new RuleFactory(
+                    // A `!` redundant under the newest framework may be load-bearing under an older
+                    // one, so the rule folds over every framework's model; with approximate references
+                    // the annotations cannot be trusted and every `!` is kept.
+                    Create: semanticModel => new RedundantNullForgivingRewriter(
+                        WithExtraTfmModels(
+                            extraTfmModels,
+                            semanticModel),
+                        projectHasApproximateTfmReferences),
+                    Id: "redundant_null_forgiving",
+                    PrefilterKind: SyntaxKind.SuppressNullableWarningExpression),
+                new RuleFactory(
+                    Create: semanticModel => new StripRedundantParensRewriter(
+                        semanticModel),
+                    Id: "strip_redundant_parens"),
+                ..switchToExpression,
+                ..targetTypedDefault,
+                ..targetTypedNew,
+                new RuleFactory(
+                    Create: semanticModel => new ThisQualifierStripRewriter(
+                        semanticModel),
+                    Id: "this_qualifier_strip"),
+                new RuleFactory(
+                    // The extra models are passed only so the rule can tell the project targets several
+                    // frameworks, in which case it removes nothing (the rewriter remarks say why).
+                    Create: semanticModel => new UnusedPrivateMemberRewriter(
+                        WithExtraTfmModels(
+                            extraTfmModels,
+                            semanticModel),
+                        workspaceIsFullySound,
+                        fileHasDeadMemberCandidates,
+                        stringValuesOfTheRun),
+                    Id: "unused_private_member"),
+                new RuleFactory(
+                    // No approximate-references gate here: approximate references resolve more names,
+                    // never fewer, so they can only keep a using.
+                    Create: semanticModel => new UnusedUsingRewriter(
+                        WithExtraTfmModels(
+                            extraTfmModels,
+                            semanticModel)),
+                    Id: "unused_using"),
+                new RuleFactory(
+                    Create: semanticModel => new VarVsExplicitRewriter(
+                        semanticModel),
+                    Id: VarVsExplicitRuleId),
+                new RuleFactory(
+                    // Last: it reads the final arguments and values, after every rule that rewrites
+                    // them (a cast dropped, a concatenation turned into an interpolation).
+                    Create: semanticModel => new AlphabetizeCallSiteRewriter(
+                        semanticModel),
+                    Id: "alphabetize_call_sites"),
+            ];
     }
 
     private static IReadOnlyList<SemanticModel> WithExtraTfmModels(

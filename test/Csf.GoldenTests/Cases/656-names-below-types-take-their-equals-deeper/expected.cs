@@ -53,11 +53,12 @@ public sealed class GreenhouseClimate
                     = Create();
 
         IReadOnlyList<OrchardHarvestPredictionComposite>
-            expectedOrchardHarvestPredictions =
-            [
-                one,
-                two,
-            ];
+            expectedOrchardHarvestPredictions
+                =
+                [
+                    one,
+                    two,
+                ];
 
         var someVeryLongLocalVariableNameThatGoesOnAndOnAndOnAndOnForeverAndEver
             = Create();

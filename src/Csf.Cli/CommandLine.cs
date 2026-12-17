@@ -565,7 +565,8 @@ public sealed record CommandLineOptions(
         int currentIndex)
         => currentIndex + 1
         < argList.Count
-        && !argList[currentIndex + 1]
+        && !argList[
+            currentIndex + 1]
             .StartsWith(
                 '-');
 

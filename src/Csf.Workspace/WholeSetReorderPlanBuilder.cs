@@ -198,11 +198,12 @@ internal static class WholeSetReorderPlanBuilder
             unboundReferences,
             variantPlanners);
 
-        IReadOnlyList<ReorderPlan> everyPlan =
-        [
-            ..perCompilationPlans,
-            ..variantPlans,
-        ];
+        IReadOnlyList<ReorderPlan> everyPlan
+            =
+            [
+                ..perCompilationPlans,
+                ..variantPlans,
+            ];
 
         AddUnreachedReferences(
             unboundReferences,
@@ -519,19 +520,20 @@ internal static class WholeSetReorderPlanBuilder
             variantPlanner.PrewarmCandidateSignatures();
         }
 
-        ReorderPlan[] perCompilationPlans =
-        [
-            planner
-                .CompletePlan(
-                    candidateNames,
-                    planner.HasCandidates),
-            ..variantPlanners
-                .Select(
-                    variantPlanner => variantPlanner
-                        .CompletePlan(
-                            candidateNames,
-                            planner.HasCandidates)),
-        ];
+        ReorderPlan[] perCompilationPlans
+            =
+            [
+                planner
+                    .CompletePlan(
+                        candidateNames,
+                        planner.HasCandidates),
+                ..variantPlanners
+                    .Select(
+                        variantPlanner => variantPlanner
+                            .CompletePlan(
+                                candidateNames,
+                                planner.HasCandidates)),
+            ];
 
         AddUnboundReferences(
             unboundReferences,

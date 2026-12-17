@@ -5,26 +5,29 @@ namespace Arrays;
 
 public class Primes
 {
-    public int[] Small =
-    [
-        2,
-        3,
-        5,
-    ];
+    public int[] Small
+        =
+        [
+            2,
+            3,
+            5,
+        ];
 
-    public int[] Single =
-    [
-        2,
-    ];
+    public int[] Single
+        =
+        [
+            2,
+        ];
 
     public int[] None
         = [];
 
-    public string[] Names { get; } =
-    [
-        "two",
-        "three",
-    ];
+    public string[] Names { get; }
+        =
+        [
+            "two",
+            "three",
+        ];
 
     public int[,] Grid
         =
@@ -39,38 +42,42 @@ public class Primes
             },
         };
 
-    public int[][] Jagged =
-    [
-        new[]
-        {
-            1,
-        },
-        new[]
-        {
-            2,
-            3,
-        },
-    ];
+    public int[][] Jagged
+        =
+        [
+            new[]
+            {
+                1,
+            },
+            new[]
+            {
+                2,
+                3,
+            },
+        ];
 
-    public int[] Commented =
-    [
-        // the first prime
-        2, // even
-        3,
-    ];
+    public int[] Commented
+        =
+        [
+            // the first prime
+            2, // even
+            3,
+        ];
 
     public int[] First()
     {
-        int[] first =
-        [
-            2,
-        ];
+        int[] first
+            =
+            [
+                2,
+            ];
 
-        int[] second =
-        [
-            3,
-            5,
-        ];
+        int[] second
+            =
+            [
+                3,
+                5,
+            ];
 
         Holder holder
             = new()

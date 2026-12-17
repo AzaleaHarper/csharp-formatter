@@ -421,11 +421,12 @@ public sealed class FormatRunner
             // the oscillation visible without failing the run.
             if (!reachedFixedPoint)
             {
-                warnings =
-                [
-                    ..warnings,
-                    $"{path}: formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format",
-                ];
+                warnings
+                    =
+                    [
+                        ..warnings,
+                        $"{path}: formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format",
+                    ];
             }
 
             // The line ending and final newline are applied only past the round-trip check,
@@ -745,7 +746,9 @@ public sealed class FormatRunner
             TargetTypedDefault: Allows(
                 LanguageFeature.TargetTypedDefault),
             TargetTypedNew: Allows(
-                LanguageFeature.TargetTypedNew));
+                LanguageFeature.TargetTypedNew),
+            TypePattern: Allows(
+                LanguageFeature.TypePattern));
     }
 
     /// <summary>
@@ -1106,6 +1109,9 @@ public sealed class FormatRunner
                 targetTypedNewAllowed: inputs
                     .LanguageGates
                     .TargetTypedNew,
+                typePatternsAllowed: inputs
+                    .LanguageGates
+                    .TypePattern,
                 warnings: out var passWarnings,
                 // unused_private_member removes code on proven non-usage, so it fires on a
                 // fully sound workspace only (false in single-file mode). Read here because
@@ -1445,7 +1451,8 @@ public sealed class FormatRunner
         bool RawStringLiterals,
         bool SwitchExpression,
         bool TargetTypedDefault,
-        bool TargetTypedNew);
+        bool TargetTypedNew,
+        bool TypePattern);
 
     /// <summary>
     /// What every pass of the per-file transform reads besides its text: the per-project and

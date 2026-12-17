@@ -29,31 +29,34 @@ public sealed class LocalFunctionPlacementRewriter
     private static SyntaxList<StatementSyntax> PlaceLocalFunctions(
         SyntaxList<StatementSyntax> statements)
     {
-        List<LocalFunctionStatementSyntax> localFunctions =
-        [
-            ..statements.OfType<LocalFunctionStatementSyntax>(),
-        ];
+        List<LocalFunctionStatementSyntax> localFunctions
+            =
+            [
+                ..statements.OfType<LocalFunctionStatementSyntax>(),
+            ];
 
         if (localFunctions.Count == 0)
         {
             return statements;
         }
 
-        List<StatementSyntax> otherStatements =
-        [
-            ..statements
-                .Where(
-                    statement => statement is not LocalFunctionStatementSyntax),
-        ];
+        List<StatementSyntax> otherStatements
+            =
+            [
+                ..statements
+                    .Where(
+                        statement => statement is not LocalFunctionStatementSyntax),
+            ];
 
-        HashSet<string> names =
-        [
-            ..localFunctions
-                .Select(
-                    localFunction => localFunction
-                        .Identifier
-                        .ValueText),
-        ];
+        HashSet<string> names
+            =
+            [
+                ..localFunctions
+                    .Select(
+                        localFunction => localFunction
+                            .Identifier
+                            .ValueText),
+            ];
 
         var byName
             = localFunctions
@@ -137,9 +140,10 @@ public sealed class LocalFunctionPlacementRewriter
             foreach (LocalFunctionStatementSyntax caller in localFunctions)
             {
                 var callerSlot
-                    = slot[caller
-                        .Identifier
-                        .ValueText];
+                    = slot[
+                        caller
+                            .Identifier
+                            .ValueText];
 
                 foreach (string callee in CalleesOf(
                     caller,
@@ -200,17 +204,18 @@ public sealed class LocalFunctionPlacementRewriter
         HashSet<string> localFunctionNames,
         Dictionary<string, int> slot)
     {
-        List<string> group =
-        [
-            ..slot
-                .Where(
-                    entry => entry.Value == anchorSlot)
-                .Select(
-                    entry => entry.Key)
-                .OrderBy(
-                    name => name,
-                    StringComparer.Ordinal),
-        ];
+        List<string> group
+            =
+            [
+                ..slot
+                    .Where(
+                        entry => entry.Value == anchorSlot)
+                    .Select(
+                        entry => entry.Key)
+                    .OrderBy(
+                        name => name,
+                        StringComparer.Ordinal),
+            ];
 
         // Emit a callee before its caller; alphabetical otherwise and for cycles.
         List<string> ordered

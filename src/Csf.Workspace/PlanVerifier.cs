@@ -502,10 +502,11 @@ internal static class PlanVerifier
     private static IEnumerable<string> PlanKeysMatching(
         ILookup<string, string> planKeysByInsensitiveKey,
         ISymbol symbol)
-        => planKeysByInsensitiveKey[PermutationInsensitive(
-            FamilyKey.Of(
-                FamilyRootOrSelf(
-                    symbol)))];
+        => planKeysByInsensitiveKey[
+            PermutationInsensitive(
+                FamilyKey.Of(
+                    FamilyRootOrSelf(
+                        symbol)))];
 
     // The key with its parameter types sorted. Overloads that are permutations of each
     // other collapse to one form and are blocked together, which is sound.
@@ -527,7 +528,8 @@ internal static class PlanVerifier
 
         var segments
             = SplitTopLevel(
-                familyKey[(open + 1)..^1]);
+                familyKey[
+                    (open + 1)..^1]);
 
         segments
             .Sort(

@@ -403,11 +403,12 @@ public static class SolutionLocator
             : scope with
             {
                 AddedByRepositoryScan = added,
-                ProjectPaths =
-                [
-                    ..scope.ProjectPaths,
-                    ..added,
-                ],
+                ProjectPaths
+                    =
+                    [
+                        ..scope.ProjectPaths,
+                        ..added,
+                    ],
             };
     }
 

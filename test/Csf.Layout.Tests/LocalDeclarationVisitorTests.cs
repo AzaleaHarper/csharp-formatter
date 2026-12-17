@@ -73,14 +73,14 @@ public class LocalDeclarationVisitorTests
     [Fact]
     public void Collection_Expression_Initializer_Renders_Block_Form()
     {
-        // A collection-expression initializer value renders block form: the `=`
-        // stays inline on the declaration line, `[` and `]` each take their own
-        // line aligned with the statement, elements one level deeper.
+        // A collection-expression value takes the Allman shape: `=` on its continuation
+        // line, `[` below it at the same column, elements one level deeper, `]` at the
+        // `[` column (spec § 3).
         var source
             = "public class C { public void M() { int[] x = [1, 2, 3]; } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3,\n        ];\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        int[] x\n            =\n            [\n                1,\n                2,\n                3,\n            ];\n    }\n}\n",
             Render(
                 source));
     }

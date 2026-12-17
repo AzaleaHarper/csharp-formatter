@@ -171,7 +171,7 @@ internal static class SwitchExpressionVisitor
         {
             return BuildArmResult(
                 arm,
-                " =>");
+                arrowStartsItsLine: false);
         }
 
         if (WhenClauseDoc.StaysOnThePatternLine(
@@ -183,7 +183,7 @@ internal static class SwitchExpressionVisitor
                         whenClause),
                     BuildArmResult(
                         arm,
-                        " =>"),
+                        arrowStartsItsLine: false),
                 ]);
         }
 
@@ -194,34 +194,84 @@ internal static class SwitchExpressionVisitor
                     DocLine.Hard,
                     BuildArmResult(
                         arm,
-                        "=>"),
+                        arrowStartsItsLine: true),
                 ]));
     }
 
     // The result lays out as a `return` value does (spec § 3). A comment around the arrow
     // puts the result below the comments: inline after an own-line comment it would join
     // the comment's line.
-    private static DocConcat BuildArmResult(
+    private static Doc BuildArmResult(
+        SwitchExpressionArmSyntax arm,
+        bool arrowStartsItsLine)
+    {
+        var expression
+            = arm.Expression;
+
+        var arrow
+            = arrowStartsItsLine
+            ? "=>"
+            : " =>";
+
+        if (HasCommentAroundArrow(
+            arm))
+        {
+            return BuildArmResultBelowComments(
+                arm,
+                arrow);
+        }
+
+        // A collection result opens `[` on the line below the arrow, which then takes a
+        // line of its own as `=` does (spec § 3).
+        if (expression is CollectionExpressionSyntax
+            {
+                Elements.Count: > 0,
+            } collection)
+        {
+            DocConcat arrowAndBlock
+                = new(
+                    [
+                        new DocText(
+                            "=>"),
+                        CollectionExpressionVisitor.BuildBlock(
+                            collection),
+                    ]);
+
+            return arrowStartsItsLine
+                ? arrowAndBlock
+                : new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            DocLine.Hard,
+                            arrowAndBlock,
+                        ]));
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    $"{arrow} "),
+                ExpressionVisitor.BuildReturnValue(
+                    expression),
+            ]);
+    }
+
+    private static bool HasCommentAroundArrow(
+        SwitchExpressionArmSyntax arm)
+        => CommentVisitor.HasLeadingCommentOrDirective(
+            arm.EqualsGreaterThanToken)
+        || CommentVisitor.HasTrailingComment(
+            arm.EqualsGreaterThanToken)
+        || CommentVisitor.HasLeadingCommentOrDirective(
+            arm.Expression);
+
+    private static DocConcat BuildArmResultBelowComments(
         SwitchExpressionArmSyntax arm,
         string arrow)
     {
         var expression
             = arm.Expression;
-
-        var resultDoc
-            = ExpressionVisitor.Build(
-                expression);
-
-        if (!HasCommentAroundArrow(
-            arm))
-        {
-            return new DocConcat(
-                [
-                    new DocText(
-                        $"{arrow} "),
-                    resultDoc,
-                ]);
-        }
 
         return new DocConcat(
             [
@@ -238,19 +288,11 @@ internal static class SwitchExpressionVisitor
                             CommentVisitor.BuildLeadingAsPreceding(
                                 expression.GetFirstToken()),
                             DocLine.Hard,
-                            resultDoc,
+                            ExpressionVisitor.Build(
+                                expression),
                         ])),
             ]);
     }
-
-    private static bool HasCommentAroundArrow(
-        SwitchExpressionArmSyntax arm)
-        => CommentVisitor.HasLeadingCommentOrDirective(
-            arm.EqualsGreaterThanToken)
-        || CommentVisitor.HasTrailingComment(
-            arm.EqualsGreaterThanToken)
-        || CommentVisitor.HasLeadingCommentOrDirective(
-            arm.Expression);
 
     private static Doc BuildArmTrailingComment(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,

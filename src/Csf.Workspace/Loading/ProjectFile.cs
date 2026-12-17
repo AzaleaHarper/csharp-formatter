@@ -840,7 +840,8 @@ public sealed partial record ProjectFile(
             {
                 if (index + 1
                     < rootedPattern.Length
-                    && rootedPattern[index + 1]
+                    && rootedPattern[
+                        index + 1]
                         == '*')
                 {
                     stringBuilder
