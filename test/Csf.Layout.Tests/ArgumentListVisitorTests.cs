@@ -155,7 +155,16 @@ public class ArgumentListVisitorTests
         "public class C\n{\n    private void M()\n    {\n        M(\n            1,\n            2\n            // note\n            );\n    }\n}\n")]
     [InlineData(
         "public class C { private void M() { M(1 /* one */, 2); } }",
-        "public class C\n{\n    private void M()\n    {\n        M(\n            1, /* one */\n            2);\n    }\n}\n")]
+        "public class C\n{\n    private void M()\n    {\n        M(\n            1 /* one */,\n            2);\n    }\n}\n")]
+    [InlineData(
+        "public class C { private void M() { M(1, 2 /* two */); } }",
+        "public class C\n{\n    private void M()\n    {\n        M(\n            1,\n            2 /* two */);\n    }\n}\n")]
+    [InlineData(
+        "public class C { private void M() { M(1 /* one */, /* b: */ 2); } }",
+        "public class C\n{\n    private void M()\n    {\n        M(\n            1 /* one */,\n            /* b: */ 2);\n    }\n}\n")]
+    [InlineData(
+        "public class C { private void M() { M(1 /* one */ // note\n, 2); } }",
+        "public class C\n{\n    private void M()\n    {\n        M(\n            1 /* one */, // note\n            2);\n    }\n}\n")]
     [InlineData(
         "public class C { private void M() { M(x => x // note\n); } }",
         "public class C\n{\n    private void M()\n    {\n        M(\n            x => x // note\n            );\n    }\n}\n")]
