@@ -4,9 +4,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.BlockVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman braces),
-/// § 8 (blank around control-transfer), § 9 (canonical spacing).
+/// Exercised end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman
+/// braces), § 8 (blank lines between statements), § 9 (spacing).
 /// </summary>
 public class BlockVisitorTests
 {
@@ -15,8 +14,8 @@ public class BlockVisitorTests
 
     [Fact]
     public void A_Comment_On_The_Open_Braces_Line_Stays_There()
-        // `{ // note` is the brace's trailing trivia; it was dropped and the round-trip check
-        // refused the file (found with audit L4, 2026-12-16).
+        // `{ // note` is the open brace's trailing trivia, not the first statement's, so it stays
+        // on the brace's line.
         => Assert.Equal(
             "public class C\n{\n    public void M(\n        int x)\n    { // note\n        x++;\n    }\n}\n",
             Render(
@@ -39,8 +38,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_After_Return_When_Statement_Follows()
     {
-        // Spec § 8: blank line AFTER a control-transfer when something else follows
-        // (in this case unreachable code, but the rule is mechanical).
+        // Spec § 8. The statement after the return is unreachable, but the rule is mechanical.
         var source
             = """public class C { public int M() { return 0; var x = 1; } }""";
 
@@ -53,9 +51,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Before_If_Following_Local_Declaration()
     {
-        // Spec § 8: blank line BEFORE block statements (if/while/for/...). The if
-        // is the second statement of the body; the local declaration above it must
-        // be separated by a single blank line.
+        // Spec § 8: a blank line before a block statement.
         var source
             = """public class C { public void M() { var x = 1; if (x > 0) { } } }""";
 
@@ -68,7 +64,6 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Before_Return()
     {
-        // Spec § 8: blank line BEFORE a control-transfer statement.
         var source
             = """public class C { public int M() { var x = 1; return x; } }""";
 
@@ -81,8 +76,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Before_Switch_Following_Local_Declaration()
     {
-        // Spec § 8: blank line BEFORE block statements — `switch` qualifies after
-        // the Task 13 IsBlockStatement extension.
+        // Spec § 8: `switch` is a block statement.
         var source
             = """public class C { public void M() { var x = 1; switch (x) { } } }""";
 
@@ -95,8 +89,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Before_While_Following_Local_Declaration()
     {
-        // Spec § 8: blank line BEFORE block statements — `while` qualifies after
-        // the Task 13 IsBlockStatement extension.
+        // Spec § 8: `while` is a block statement.
         var source
             = """public class C { public void M() { var x = 1; while (x > 0) { } } }""";
 
@@ -109,8 +102,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Between_Each_Of_Three_Consecutive_Statements()
     {
-        // Plan 4 Task 24i: a blank falls between every pair — never before the
-        // first statement, never after the last.
+        // Spec § 8: a blank between every pair, never before the first statement or after the last.
         var source
             = """public class C { public void M() { NoArgs(); OneArg(1); ManyArgs(1, 2, 3); } }""";
 
@@ -123,9 +115,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Between_Two_Consecutive_Expression_Statements()
     {
-        // Plan 4 Task 24i — "statements breathe": EVERY pair of consecutive
-        // statements is separated by a blank line, including two plain expression
-        // statements like A() and B().
+        // Spec § 8: two plain expression statements are separated too.
         var source
             = "public class C { public void M() { A(); B(); } }";
 
@@ -138,9 +128,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Between_Two_Consecutive_If_Statements()
     {
-        // Two block statements back-to-back: spec § 8 puts a blank before the
-        // SECOND one (and any subsequent ones), regardless of what kind of statement
-        // preceded it.
+        // Spec § 8: the blank goes before the second block statement whatever preceded it.
         var source
             = """public class C { public void M() { if (a) { } if (b) { } } }""";
 
@@ -153,7 +141,7 @@ public class BlockVisitorTests
     [Fact]
     public void Empty_Function_Body_Collapses_To_One_Line()
     {
-        // Plan 4 Task 24e rule 1: an empty method body collapses to ` { }`.
+        // Spec § 5: an empty function body collapses to ` { }`.
         var source
             = "public class C { public void M() { } }";
 
@@ -180,9 +168,8 @@ public class BlockVisitorTests
     [Fact]
     public void Local_Function_With_Empty_Body_Collapses()
     {
-        // A local function is a function-shaped statement; an EMPTY body collapses
-        // to ` { }` on the header line (Plan 4 Task 24e rule 1). LocalFunction
-        // PlacementRewriter has also moved the declaration ahead of its first use.
+        // A local function is function-shaped, so its empty body collapses to ` { }`. The local
+        // function placement rewriter moves the declaration ahead of its first use.
         var source
             = """public class C { public void M() { Helper(); void Helper() { } } }""";
 
@@ -195,8 +182,7 @@ public class BlockVisitorTests
     [Fact]
     public void Nested_Block_Renders_With_Increased_Indent()
     {
-        // A bare `{ }` inside a method body is itself a BlockSyntax — the visitor
-        // recurses, doubling the indent.
+        // A bare `{ }` in a method body is itself a BlockSyntax, so the visitor recurses.
         var source
             = "public class C { public void M() { { var x = 1; } } }";
 
@@ -221,7 +207,7 @@ public class BlockVisitorTests
     [Fact]
     public void Three_Statements_With_Middle_Throw_Have_Blanks_On_Both_Sides()
     {
-        // Throw is control-transfer too. The inserted blanks bracket it cleanly.
+        // `throw` is control-transfer too, so blanks bracket it.
         var source
             = """public class C { public void M() { A(); throw new System.Exception(); B(); } }""";
 
@@ -234,7 +220,6 @@ public class BlockVisitorTests
     [Fact]
     public void Trailing_Return_Has_No_Trailing_Blank_Line()
     {
-        // The `}` follows immediately — no spurious blank between return and the brace.
         var source
             = "public class C { public int M() { return 0; } }";
 
@@ -247,9 +232,8 @@ public class BlockVisitorTests
     [Fact]
     public void Uncommon_Statement_Kind_Renders_With_Allman_Body()
     {
-        // Plan 4 / Task 9: uncommon statement kinds (goto, labeled, checked/unchecked,
-        // empty) are routed through UncommonStatementVisitor. `checked { ... }` renders
-        // the keyword then an Allman-braced body.
+        // `checked { ... }` goes through UncommonStatementVisitor (goto, labeled, checked,
+        // unchecked, empty).
         var source
             = """public class C { public void M() { checked { var x = 1; } } }""";
 

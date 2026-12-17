@@ -113,8 +113,8 @@ public class LambdaVisitorTests
                 (LambdaExpressionSyntax)SyntaxFactory.ParseExpression(
                     lambda)));
 
-    // A reader that laid a lambda's body out a second time made a nest d deep cost 2^d body
-    // layouts (depth 12: 22 s); every body is built once, so a deep nest renders at once.
+    // Laying a lambda's body out twice per level costs 2^d body layouts for a nest d deep
+    // (depth 12: 22 s); every body must be built once.
     [Fact]
     public void A_Deep_Nest_Of_Lambdas_Renders_Each_Body_Once()
     {
@@ -421,7 +421,8 @@ public class LambdaVisitorTests
     }
 
     // The header ends at the lambda's own arrow, not at an `=>` before it in a default value
-    // or an attribute's string; the cut there broke the lambda and the file was refused.
+    // or an attribute's string; a cut there breaks the lambda and the round-trip check refuses
+    // the file.
     [Theory]
     [InlineData(
         "(string separator = \" => \", int count) => separator",

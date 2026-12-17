@@ -21,8 +21,6 @@ public sealed class AttributeListSplitterRewriterTests
     [Fact]
     public void Keeps_The_Doc_Comment_Above_The_Member()
     {
-        // Before 2026-12-12 the split lists were built fresh, so everything above the
-        // member's first `[` (its doc comment) was silently deleted.
         var output
             = Split(
                 "class C {\n    /// <summary>The value.</summary>\n    // and a note\n    [A, B]\n    int X;\n}");

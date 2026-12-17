@@ -5,12 +5,10 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.LoopStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (compound conditions in
-/// <c>while</c>/<c>do</c> chop_always — same machinery as <c>if</c>, shared via
-/// <c>ConditionDoc</c>), § 5 (Allman braces around all loop bodies; <c>do…while</c>
-/// puts the trailing <c>while (cond);</c> on its own line after the closing brace),
-/// § 8 (blank line before block statements — covered cross-cuttingly in
-/// <c>BlockVisitor</c> tests, not here).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>: loop conditions break as an <c>if</c>'s do
+/// (spec § 3, shared via <c>ConditionDoc</c>), Allman bodies and <c>do…while</c>'s trailing
+/// <c>while (cond);</c> below the brace (§ 5). The blank lines around a loop (§ 8) are
+/// <c>BlockVisitor</c>'s and are tested there.
 /// </summary>
 public class LoopStatementVisitorTests
 {
@@ -20,9 +18,8 @@ public class LoopStatementVisitorTests
     [Fact]
     public void Bare_Body_While_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
-        // the single-statement body in a block; LoopStatementVisitor then renders it
-        // identically to the explicitly-braced form.
+        // BareEmbeddedStatementBraceRewriter wraps the single-statement body in a block, so it
+        // renders as the explicitly braced form does (spec § 5).
         var source
             = "public class C { public void M() { while (x) DoIt(); } }";
 
@@ -63,11 +60,9 @@ public class LoopStatementVisitorTests
     [Fact]
     public void ForEach_Header_Preserves_Interpolated_String_In_Collection()
     {
-        // Regression: the header was built by NormalizeWhitespace-ing the whole
-        // statement and truncating at the first `{`. An interpolated string in the
-        // collection expression (`$"*{ext}"`) carries its own `{`, so the scan cut
-        // the header mid-string — dropping `{ext}`, the closing quote, and the rest
-        // of the argument list, producing uncompilable output.
+        // The interpolated string in the collection carries its own `{`: the header must not be
+        // cut at the first `{` it holds, or `{ext}`, the closing quote and the rest of the
+        // argument list are lost.
         var source
             = """public class C { public void M() { foreach (var f in Find($"*{ext}", opt)) { A(f); } } }""";
 
@@ -154,8 +149,8 @@ public class LoopStatementVisitorTests
     [Fact]
     public void For_Loop_With_Empty_Body_Chops_Header_And_Keeps_Allman_Body()
     {
-        // The for-header chops (rule 2); the empty loop body keeps the Allman
-        // `{\n}` shape — rule 1's collapse covers method/ctor/local-function only.
+        // The for-header chops; the empty loop body keeps the Allman `{\n}` shape, as only a
+        // method, constructor or local function body collapses to `{ }`.
         var source
             = """public class C { public void M() { for (int i = 0; i < 10; i++) { } } }""";
 
@@ -192,7 +187,6 @@ public class LoopStatementVisitorTests
     [Fact]
     public void Nested_While_Inside_While_Indents()
     {
-        // Two levels of while; each adds +1 indent for its body.
         var source
             = """public class C { public void M() { while (a) { while (b) { A(); } } } }""";
 
@@ -229,7 +223,6 @@ public class LoopStatementVisitorTests
     [Fact]
     public void While_Simple_Condition_Renders_Allman()
     {
-        // Simplest case: while with a single-statement block body.
         var source
             = "public class C { public void M() { while (x) { A(); } } }";
 

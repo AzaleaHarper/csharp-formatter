@@ -7,9 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="BaseListVisitor"/>. Spec § 6 — inheritance list always
-/// chops: <c>:</c> on its own line at +4, continuation items at +4 as well
-/// (aligned with the <c>:</c>). Plan 2 / Task 20.
+/// Spec § 6: an inheritance list always chops, <c>:</c> on its own line at +4 and each
+/// continuation item at the same +4.
 /// </summary>
 public class BaseListVisitorTests
 {
@@ -77,8 +76,7 @@ public class BaseListVisitorTests
     [Fact]
     public void Multi_Base_Continuations_Indent_At_Flat_Plus_Four()
     {
-        // The `:` line sits at +4; each continuation base sits at the same +4
-        // indent, aligned with the `:` — multiple inheritance needs no extra level.
+        // Each continuation base aligns with the `:` — multiple inheritance needs no extra level.
         var classDeclarationSyntax
             = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
                 """class C : IResult, IEquatable<C> { }""")!;
@@ -94,9 +92,8 @@ public class BaseListVisitorTests
     [Fact]
     public void Primary_Constructor_Base_Call_Always_Wraps()
     {
-        // A base-type call passing arguments chops its argument list (chop_always),
-        // like every other argument list — even for a single argument. The base line
-        // sits at +4 and the argument a further +4 (aligned with the open paren's indent).
+        // A base-type call chops its argument list like every other, even for one argument: the
+        // argument sits a further +4 from the base line.
         var classDeclarationSyntax
             = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
                 """class C(int a) : B(a) { }""")!;

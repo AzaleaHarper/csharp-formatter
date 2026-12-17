@@ -7,10 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="PatternVisitor"/>. Spec § 3 — recursive patterns with
-/// ≥ 1 sub-property chop_always; everything else (constants, types, relational,
-/// <c>and</c>/<c>or</c>/<c>not</c>, list, var, declaration, discard) renders inline.
-/// Plan 2 / Task 18.
+/// Spec § 3: a property pattern with subpatterns breaks as an initializer does, and
+/// <c>and</c>/<c>or</c> combinators break as a binary chain does.
 /// </summary>
 public class PatternVisitorTests
 {
@@ -134,9 +132,8 @@ public class PatternVisitorTests
     [Fact]
     public void A_Property_Pattern_Keeps_A_Line_Comment_After_A_Separator()
     {
-        // Audit L5 (2026-12-13): the comment was lost in the chopped form, so the file was
-        // refused; in an expression body the flat text put `Rank` on a nine-space
-        // continuation. The comment rides on its subpattern's line, after the comma.
+        // The comment rides on its subpattern's line, after the comma; dropping it in the chopped
+        // form makes the round-trip check refuse the file.
         var patternSyntax
             = ParsePattern(
                 "{ Length: 1, // one\n Rank: 2 }");
@@ -233,9 +230,8 @@ public class PatternVisitorTests
     [Fact]
     public void Discard_Pattern_Renders_Inline()
     {
-        // `_` parses as a pattern only inside a switch arm, not bare in `x is _`
-        // (Roslyn rejects `is _` at the syntax level). We pull it out of a switch
-        // expression to get a real DiscardPatternSyntax.
+        // `_` parses as a pattern only inside a switch arm (Roslyn rejects `x is _`), so it is
+        // pulled out of a switch expression to get a real DiscardPatternSyntax.
         var patternSyntax
             = ParseSwitchArmPattern(
                 "_");
@@ -355,8 +351,7 @@ public class PatternVisitorTests
     [Fact]
     public void Recursive_Pattern_Authored_Trailing_Comma_Is_Preserved()
     {
-        // When the author writes `{ X: 1, }` we keep the trailing comma — this
-        // is the shape Plan 3's "Add trailing comma" rewriter will produce.
+        // The authored trailing comma is kept: the shape the trailing-comma rewrite produces.
         var patternSyntax
             = ParsePattern(
                 "{ X: 1, }");
@@ -372,7 +367,7 @@ public class PatternVisitorTests
     [Fact]
     public void Recursive_Pattern_Empty_Properties_Renders_Inline()
     {
-        // `Type { }` with no properties: inline form via NormalizeWhitespace.
+        // `Type { }` with no properties stays inline.
         var patternSyntax
             = ParsePattern(
                 "Foo { }");
@@ -388,8 +383,8 @@ public class PatternVisitorTests
     [Fact]
     public void Recursive_Pattern_Single_Property_Chops_Without_Trailing_Comma()
     {
-        // Spec § 3: ≥ 1 sub-property → chop_always. Author wrote no trailing
-        // comma → Plan 2 preserves that choice.
+        // The visitor keeps the authored lack of a trailing comma; adding one is a rewrite
+        // (spec § 12).
         var patternSyntax
             = ParsePattern(
                 "{ X: 1 }");
@@ -485,10 +480,8 @@ public class PatternVisitorTests
     private static PatternSyntax ParseSwitchArmPattern(
         string source)
     {
-        // Bare type patterns (`string`) and the discard pattern (`_`) only parse
-        // in switch-arm position; in `x is <p>` Roslyn coerces them into
-        // DeclarationPattern / VarPattern. The first arm of a synthetic switch
-        // expression gives us the canonical pattern node.
+        // Bare type patterns (`string`) and the discard (`_`) only parse in switch-arm position;
+        // in `x is <p>` Roslyn makes them DeclarationPattern / VarPattern.
         var switchExpressionSyntax
             = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
                 $"x switch {{ {source} => 0 }}");
@@ -531,10 +524,8 @@ public class PatternVisitorTests
     private static PatternSyntax ParsePattern(
         string source)
     {
-        // `x is <pattern>` is the simplest way to coerce Roslyn into parsing a
-        // pattern in isolation; we extract the pattern from the resulting
-        // IsPatternExpressionSyntax. Some patterns (bare type, discard) only
-        // parse in switch-arm position — see ParseSwitchArmPattern.
+        // `x is <pattern>` makes Roslyn parse a pattern in isolation. A bare type or a discard
+        // only parses in switch-arm position: see ParseSwitchArmPattern.
         var isPatternExpressionSyntax
             = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
                 $"x is {source}");

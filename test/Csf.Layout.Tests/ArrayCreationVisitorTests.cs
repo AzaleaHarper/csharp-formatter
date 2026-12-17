@@ -10,7 +10,7 @@ namespace Csf.Layout.Tests;
 /// Tests for <see cref="ArrayCreationVisitor"/>. Array creation (<c>new int[] { … }</c>,
 /// <c>new[] { … }</c>) routes its brace initializer through <see cref="InitializerVisitor"/>
 /// so the <c>{</c> / <c>}</c> align with the enclosing statement (Allman braces) and
-/// the elements sit one level deeper. Plan 4 / Task 24a.
+/// the elements sit one level deeper.
 /// </summary>
 public class ArrayCreationVisitorTests
 {

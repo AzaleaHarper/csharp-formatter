@@ -257,7 +257,6 @@ public sealed class RedundantElseRewriterTests
     [Fact]
     public void Is_Idempotent()
     {
-        // Re-running the rewriter over its own output changes nothing — a fixed point.
         const string source
             = """
             class C
@@ -285,8 +284,8 @@ public sealed class RedundantElseRewriterTests
     [Fact]
     public void Keeps_Else_If_Chain()
     {
-        // `else if` is an else whose statement is itself an if — out of v1 scope. The
-        // chain must be left intact (folding it would dedent the trailing arm wrongly).
+        // `else if` is an else whose statement is itself an if; folding it would dedent the trailing
+        // arm wrongly, so the chain is left intact.
         const string source
             = """
             class C
@@ -378,7 +377,7 @@ public sealed class RedundantElseRewriterTests
     [Fact]
     public void Keeps_When_Else_Local_Collides_With_A_Then_Local()
     {
-        // Both branches declare `x`, each in its own mutually-exclusive scope — legal today.
+        // Both branches declare `x`, each in its own mutually-exclusive scope, which is legal.
         // The then-branch stays nested in the surviving `if`, so lifting the else-body's `x`
         // to block scope would make it ENCLOSE the then-branch's `x` (CS0136). The collision
         // guard must therefore consider the surviving then-branch, not only the block's other

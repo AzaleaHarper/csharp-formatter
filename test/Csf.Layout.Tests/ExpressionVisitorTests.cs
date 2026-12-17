@@ -6,9 +6,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for the <see cref="ExpressionVisitor"/> dispatcher. Verifies kind-specific
-/// arms route to the correct visitor and that the fallback arm renders unsupported
-/// expression kinds via NormalizeWhitespace. Plan 2 / Tasks 15 + 16.
+/// The <see cref="ExpressionVisitor"/> dispatcher: each kind reaches its visitor, and a kind with
+/// none still renders on one line.
 /// </summary>
 public class ExpressionVisitorTests
 {
@@ -16,9 +15,9 @@ public class ExpressionVisitorTests
         = new();
 
     [Theory]
-    [InlineData("default(int)")] // DefaultExpressionSyntax
-    [InlineData("typeof(List<int>)")] // TypeOfExpressionSyntax
-    [InlineData("sizeof(int)")] // SizeOfExpressionSyntax
+    [InlineData("default(int)")]
+    [InlineData("typeof(List<int>)")]
+    [InlineData("sizeof(int)")]
     public void Dispatcher_Fallback_Renders_A_Kind_Without_A_Visitor_As_One_Line(
         string source)
     {
@@ -65,18 +64,18 @@ public class ExpressionVisitorTests
     }
 
     [Theory]
-    [InlineData("42")] // LiteralExpressionSyntax
-    [InlineData("foo")] // IdentifierNameSyntax
-    [InlineData("this")] // ThisExpressionSyntax
-    [InlineData("base")] // BaseExpressionSyntax
-    [InlineData("(x)")] // ParenthesizedExpressionSyntax
-    [InlineData("a[0]")] // ElementAccessExpressionSyntax
-    [InlineData("S.Length")] // MemberAccessExpressionSyntax (type receiver — stays inline)
-    [InlineData("a + b")] // BinaryExpressionSyntax  (Task 16)
-    [InlineData("-x")] // PrefixUnaryExpressionSyntax (Task 16)
-    [InlineData("i++")] // PostfixUnaryExpressionSyntax (Task 16)
-    [InlineData("x = 1")] // AssignmentExpressionSyntax (Task 16)
-    [InlineData("(int)o")] // CastExpressionSyntax (Task 16)
+    [InlineData("42")]
+    [InlineData("foo")]
+    [InlineData("this")]
+    [InlineData("base")]
+    [InlineData("(x)")]
+    [InlineData("a[0]")]
+    [InlineData("S.Length")] // a type receiver: an atom, so it stays inline
+    [InlineData("a + b")]
+    [InlineData("-x")]
+    [InlineData("i++")]
+    [InlineData("x = 1")]
+    [InlineData("(int)o")]
     public void Dispatcher_Routes_Each_Supported_Kind(
         string source)
     {
@@ -95,8 +94,7 @@ public class ExpressionVisitorTests
     [Fact]
     public void Dispatcher_Routes_Ternary_To_Always_Chop()
     {
-        // Task 16 ternary arm: spec § 3 forces the three-line shape regardless of
-        // input length.
+        // Spec § 3: a ternary takes the three-line shape whatever its length.
         var expressionSyntax
             = SyntaxFactory.ParseExpression(
                 "a ? b : c");

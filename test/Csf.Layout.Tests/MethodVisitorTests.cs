@@ -4,11 +4,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.MethodVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman braces) and
-/// § 6 (block-bodied methods only — no expression-bodied <c>=&gt;</c> in Plan 2).
-/// Bodies with statements are rejected until Phase C lands <c>BlockVisitor</c>
-/// (Task 11); this visitor throws for that case.
+/// Exercised end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman
+/// braces) and § 6 (members).
 /// </summary>
 public class MethodVisitorTests
 {
@@ -18,8 +15,7 @@ public class MethodVisitorTests
     [Fact]
     public void Empty_Method_In_Top_Level_Class_Collapses_To_One_Line()
     {
-        // Plan 4 Task 24e rule 1: an empty method body renders ` { }` on the
-        // header line; a populated body keeps Allman.
+        // Spec § 5: an empty method body stays inline as ` { }`; a populated one keeps Allman.
         var source
             = "public class C { public void M() { } }";
 
@@ -32,9 +28,7 @@ public class MethodVisitorTests
     [Fact]
     public void Expression_Bodied_Method_Renders_Verbatim()
     {
-        // Spec § 6 eventually rewrites `=> expr;` to `{ return expr; }` (Plan 3
-        // scope). Until then, Plan 2 preserves the author's expression-body form
-        // verbatim with `=>` at +1 indent on the next line.
+        // Spec § 6: a method keeps the body form it was written in; `=>` starts a line one level in.
         var source
             = "public class C { public int M() => 0; }";
 
@@ -49,8 +43,7 @@ public class MethodVisitorTests
     [Fact]
     public void Expression_Bodied_Method_With_Object_Creation_Chops_Argument_List()
     {
-        // Plan 4 Task 24g gap 1: `=> new X(args)` chops its argument list one
-        // argument per line, like a regular invocation.
+        // The body lays out as a `return` value does, so `new C(1, 2)` chops its arguments.
         var source
             = "public class C { public C M() => new C(1, 2); }";
 
@@ -65,8 +58,8 @@ public class MethodVisitorTests
     [Fact]
     public void Expression_Bodied_Method_With_Ternary_Chops()
     {
-        // Plan 4 Task 24g gap 2: `=> cond ? a : b` chops to three lines — condition
-        // on the `=>` line, `?` and `:` each leading a continuation line.
+        // A ternary body breaks in every position: condition on the `=>` line, `?` and `:` each
+        // leading a continuation line.
         var source
             = "public class C { public int M(int n) => n > 0 ? n : -n; }";
 
@@ -129,8 +122,6 @@ public class MethodVisitorTests
     [Fact]
     public void Method_With_Statements_In_Body_Renders_Through_BlockVisitor()
     {
-        // Phase C / Task 11 lands BlockVisitor. A method with a single local
-        // declaration body renders as Allman with the statement at +1 indent.
         var source
             = "public class C { public void M() { var x = 1; } }";
 
@@ -143,9 +134,8 @@ public class MethodVisitorTests
     [Fact]
     public void Method_With_Uncommon_Statement_Kind_Renders()
     {
-        // Plan 4 / Task 9: uncommon statement kinds (goto, labeled, checked/unchecked,
-        // empty) are routed through UncommonStatementVisitor instead of throwing.
-        // `checked { ... }` is the simplest representative.
+        // `checked { ... }` stands for the uncommon statement kinds (goto, labeled, checked,
+        // unchecked, empty) that go through UncommonStatementVisitor.
         var source
             = """public class C { public void M() { checked { var x = 1; } } }""";
 
@@ -160,7 +150,6 @@ public class MethodVisitorTests
     [Fact]
     public void Populated_Method_Body_Stays_Allman()
     {
-        // Rule 1 collapses EMPTY bodies only — a body with statements keeps Allman.
         var source
             = "public class C { public void M() { var x = 1; } }";
 
@@ -173,7 +162,7 @@ public class MethodVisitorTests
     [Fact]
     public void Static_Async_Modifiers_Are_Preserved_In_Author_Order()
     {
-        // Plan 3 will normalize modifier order; Plan 2 preserves what the author wrote.
+        // `static async` is already in modifier order (spec § 12), so it stays as written.
         var source
             = "public class C { public static async Task M() { } }";
 
@@ -186,9 +175,7 @@ public class MethodVisitorTests
     [Fact]
     public void Two_Methods_Are_Separated_By_A_Blank_Line()
     {
-        // Plan 4 Task 24f gap 2: a function-shaped member with a body — even an
-        // empty `{ }` — earns a blank line on each side, so two methods are always
-        // separated by a blank.
+        // Two methods are always separated by a blank, even with empty `{ }` bodies.
         var source
             = """public class C { public void A() { } public void B() { } }""";
 

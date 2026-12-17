@@ -7,9 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="InvocationVisitor"/>. Spec § 3 (chop_always argument
-/// list) + § 4 (chain-chop with outdented dots when ≥ 2 chained calls).
-/// Plan 2 / Task 17.
+/// Spec § 3 (argument lists chop) and § 4 (chained calls).
 /// </summary>
 public class InvocationVisitorTests
 {
@@ -19,10 +17,8 @@ public class InvocationVisitorTests
     [Fact]
     public void Chain_With_Argument_Lists_Chops_Each_Argument_List_Independently()
     {
-        // Each segment's argument list chops via ArgumentListVisitor — the
-        // chain-chop layer just stacks the segments. Plan 4 Task 24i: a wrapped
-        // argument sits a full +1 indent (4 spaces) past its segment's `.Method(`.
-        // The dot is 4 spaces in, so the argument lands at column 8.
+        // Each segment's argument list chops via ArgumentListVisitor; the chain layer only stacks
+        // the segments, so an argument sits one level (column 8) past its segment's `.Method(`.
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """a.B(x).C(y)""");
@@ -57,9 +53,8 @@ public class InvocationVisitorTests
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """repository.Find(userId, cancellationToken)""");
 
-        // Per-link rule: `repository` is a value (lower-case identifier), so the
-        // `.Find` link chops onto its own +4 continuation line; the argument list
-        // then chops a further +4 past the segment's `.Find(`.
+        // `repository` is a value (lower-case identifier), so the `.Find` link chops onto its own
+        // +4 line and the argument list a further +4 past `.Find(`.
         Assert.Equal(
             "repository\n    .Find(\n        userId,\n        cancellationToken)",
             _renderer
@@ -103,8 +98,7 @@ public class InvocationVisitorTests
     [Fact]
     public void Single_Method_Call_On_Instance_Receiver_Chops_The_Link()
     {
-        // `obj.Method(arg)` — one invocation link, instance receiver `obj`. Under the
-        // per-link rule a single instance link chops onto its own +4 line.
+        // A single link on an instance receiver chops onto its own +4 line.
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """obj.Method(arg)""");
@@ -120,8 +114,7 @@ public class InvocationVisitorTests
     [Fact]
     public void Single_Method_Call_On_Type_Receiver_Keeps_The_Type_Head()
     {
-        // `Type.Method(arg)` — one invocation link, type receiver `Type`. A static
-        // link stays inline; only the argument list chops.
+        // A link on a type receiver stays inline; only the argument list chops.
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """Type.Method(arg)""");
@@ -152,9 +145,8 @@ public class InvocationVisitorTests
     [Fact]
     public void Two_Call_Chain_Chops_With_Dots_At_Flat_Plus_Four()
     {
-        // Spec § 4: 2+ chained calls trigger chain-chop. The receiver sits on
-        // its own line; each `.Method(...)` segment goes on a new line with the
-        // dot at a flat one-level (+4) indent — every column a multiple of 4.
+        // Spec § 4: the receiver keeps its line; each `.Method(...)` link starts a line at a flat
+        // +4, every column a multiple of 4.
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """users.Where().ToList()""");

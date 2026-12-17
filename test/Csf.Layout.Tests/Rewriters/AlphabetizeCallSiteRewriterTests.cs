@@ -16,7 +16,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
         // `M(beta: 1, alpha: 2, gamma, delta: 4)` — the positional `gamma` is legal
         // only because every named argument before it sits in its natural position.
         // Sorting the named args would strand `gamma` after an out-of-position named
-        // argument (CS8323, NSubstitute CastleDynamicProxyFactory). Leave it untouched.
+        // argument (CS8323). Leave it untouched.
         var source
             = "class C { void F(int gamma) { M(beta: 1, alpha: 2, gamma, delta: 4); } void M(int beta, int alpha, int gamma, int delta) { } }";
 
@@ -387,8 +387,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
     {
         // An initializer entry inside a #if block must not be hoisted out of its
         // guard by the alphabetical sort, or it compiles unconditionally and breaks
-        // under the configuration that excludes it (Spectre.Console
-        // TypeConverterHelper's `#if !NETSTANDARD2_0` map entries, CS0246).
+        // under the configuration that excludes it (CS0246).
         const string source
             = """
             class Foo { public int A { get; set; } public int B { get; set; } public int C { get; set; } }

@@ -6,7 +6,7 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="Visitors.PropertyVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 6 (property
-/// <c>=&gt;</c> at line start) and § 10 (accessor block uses Allman).
+/// <c>=&gt;</c> at line start) and § 5 (accessor block uses Allman).
 /// </summary>
 public class PropertyVisitorTests
 {
@@ -52,9 +52,8 @@ public class PropertyVisitorTests
     [Fact]
     public void Expression_Bodied_Property_With_Initializer_Is_Not_Realistic_But_Tolerated()
     {
-        // C# does not allow a property to have BOTH `=> expr` AND `= initializer`,
-        // so this case is unreachable in practice; this test pins the more common
-        // expression-bodied wrap shape against any future regression.
+        // C# does not allow a property both `=> expr` and `= initializer`, so this case is
+        // unreachable in practice; it pins the expression-bodied wrap shape.
         var source
             = "public class C { private Guid Id => Guid.Empty; }";
 
@@ -104,7 +103,7 @@ public class PropertyVisitorTests
     [Fact]
     public void Property_With_Empty_Block_Accessor_Renders_Allman()
     {
-        // Spec § 10: accessor block uses Allman.
+        // Spec § 5: accessor block uses Allman.
         var source
             = "public class C { public int Foo { get { } } }";
 
@@ -117,7 +116,7 @@ public class PropertyVisitorTests
     [Fact]
     public void Property_With_Expression_Bodied_Accessors_Wraps_Each_Arrow()
     {
-        // Spec § 6: accessor `=>` always wraps before `=>`.
+        // Spec § 6: an accessor's `=>` starts a new line.
         var source
             = """public class C { public int Foo { get => 0; set => _ = value; } }""";
 
@@ -130,9 +129,7 @@ public class PropertyVisitorTests
     [Fact]
     public void Property_With_Non_Empty_Accessor_Body_Renders_Return()
     {
-        // Phase C / Task 11: getter with a return statement renders through
-        // BlockVisitor; the return is not surrounded by blank lines because it is the
-        // sole statement in the block.
+        // The return is the block's sole statement, so no blank lines surround it.
         var source
             = "public class C { public int Foo { get { return 0; } } }";
 

@@ -40,9 +40,7 @@ public class CSharpDocBuilderTests
     [Fact]
     public void Block_Namespace_Is_Rewritten_To_File_Scoped()
     {
-        // Plan 2 / Task 22 added block-scoped namespace support; Plan 3 Task 5's
-        // FileScopedNamespaceRewriter rewrites a sole block-scoped namespace to
-        // file-scoped form per spec § 6.
+        // A sole block-scoped namespace becomes file-scoped (spec § 6).
         var source
             = "namespace Foo { public class Bar { } }";
 
@@ -168,11 +166,8 @@ public class CSharpDocBuilderTests
             output);
     }
 
-    // A non-verbatim interpolation hole that is wide enough to overflow the line
-    // budget would normally chop its chain across lines. Under a project below
-    // C# 11 that is CS8967 — newlines inside a non-verbatim interpolated string
-    // are a C# 11 feature. When newlinesInInterpolationsAllowed is false the hole
-    // must stay on one physical line regardless of width.
+    // Below C# 11 a newline inside a non-verbatim interpolation hole is CS8967, so with
+    // newlinesInInterpolationsAllowed false the hole stays on one line whatever its width.
     [Fact]
     public void Long_Interpolation_Hole_Stays_Flat_When_Newlines_Disallowed()
     {

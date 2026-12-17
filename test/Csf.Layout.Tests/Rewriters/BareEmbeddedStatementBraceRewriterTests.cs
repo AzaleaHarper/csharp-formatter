@@ -11,10 +11,9 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
     [Fact]
     public void Leaves_Body_Spanning_Conditional_Directive_Unbraced()
     {
-        // A bare embedded statement whose active branch is split across #if/#else/#endif
-        // must NOT be braced: the synthetic close-brace would land inside the disabled
-        // region, so a build under the *other* symbol set would be brace-unbalanced
-        // (Serilog JsonValueFormatter, CS1513).
+        // A bare embedded statement whose active branch is split across #if/#else/#endif must NOT
+        // be braced: the synthetic close brace would land inside the disabled region, so a build
+        // under the other symbol set would be brace-unbalanced (CS1513).
         const string source
             = """
             class C

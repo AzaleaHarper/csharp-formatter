@@ -3,23 +3,12 @@
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Serializes every <see cref="Csf.Layout.Tests"/> test class annotated
-/// <c>[Collection("ActiveWorkspace")]</c> so no two such tests run in parallel.
-/// Required because <see cref="Csf.Workspace.SemanticModelProvider.SetActiveWorkspace"/>
-/// writes PROCESS-GLOBAL static state — a test that publishes a workspace must not
-/// overlap with any other test that reads the global state (otherwise it may
-/// receive the wrong semantic model or fingerprint).
-/// <para>
-/// Mirrors <c>Csf.Cli.Tests.ActiveWorkspaceCollection</c> /
-/// <c>Csf.Workspace.Tests.Loading.ActiveWorkspaceCollection</c>. The collection name is
-/// shared by convention across assemblies — xUnit's <c>[CollectionDefinition]</c>
-/// serializes within an assembly, not across assemblies, so each test project needs its
-/// own definition.
-/// </para>
+/// Serializes the <c>[Collection("ActiveWorkspace")]</c> test classes:
+/// <see cref="Csf.Workspace.SemanticModelProvider.SetActiveWorkspace"/> writes process-global state, so a
+/// test that publishes a workspace must not overlap one that reads it. xUnit serializes a collection within
+/// one assembly only, so each test project needs its own definition.
 /// </summary>
-// CA1711 flags the "Collection" suffix, but xUnit's [CollectionDefinition]
-// convention requires exactly that suffix — the class name IS the collection
-// name token.
+// CA1711 flags the "Collection" suffix, which xUnit's naming convention requires.
 #pragma warning disable CA1711
 [CollectionDefinition(
     "ActiveWorkspace",

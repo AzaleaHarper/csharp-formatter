@@ -16,9 +16,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void All_Assignments_In_Declaring_File_Is_False_For_A_Generated_Tree_Assignment()
     {
-        // The "generated" partial is just a second tree with a different FilePath (csf's #150
-        // generated trees are exactly this — distinct-path trees in the compilation). An
-        // assignment there is unrewritable, so the field is KEPT.
+        // The "generated" partial is a second tree with a different FilePath, which is what a generated
+        // tree is in the compilation. An assignment there is unrewritable, so the field is KEPT.
         AssertAllAssignmentsInDeclaringFile(
             declaringSource: "partial class C { private int _x; }",
             expected: false,
@@ -53,7 +52,6 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void All_Assignments_In_Declaring_File_Is_True_When_All_Assignments_Are_In_The_Declaring_File()
     {
-        // Both the initializer and the in-method assignment live in the declaring file → true.
         AssertAllAssignmentsInDeclaringFile(
             declaringSource: "partial class C { private int _x = 1; void M(){ _x = 2; } }",
             expected: true,
@@ -258,12 +256,12 @@ public sealed class UnusedMemberSafetyTests
 
     [Theory]
     [InlineData("F()")] // invocation — may have side effects
-    [InlineData("new object()")] // object creation
+    [InlineData("new object()")]
     [InlineData("P")] // property access — the getter may have side effects
-    [InlineData("this.P")] // qualified property access
+    [InlineData("this.P")]
     [InlineData("P + 1")] // pure op over an impure operand → impure
     [InlineData("F() + 1")] // pure op over an impure operand → impure
-    [InlineData("Items[0]")] // element access / indexer
+    [InlineData("Items[0]")]
     [InlineData("default(int) is 0 ? F() : 0")] // conditional with an impure arm
     public void Is_Side_Effect_Free_Is_False_For_Impure_Rhs(
         string rhs)

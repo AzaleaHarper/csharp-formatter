@@ -45,9 +45,9 @@ public class BinaryExpressionVisitorTests
         string expression,
         string expected)
     {
-        // Audit RF3c (2026-12-16): the flat text of such a binary carries the comment's line
-        // break and whatever indentation the source had after it; the broken form puts the
-        // comment where it belongs and the operator one level in.
+        // The flat text of such a binary carries the comment's line break and whatever indentation
+        // the source had after it; the broken form puts the comment where it belongs and the
+        // operator one level in.
         Assert.Equal(
             expected,
             Render(
@@ -57,10 +57,9 @@ public class BinaryExpressionVisitorTests
     [Fact]
     public void A_Pair_Preserves_Verbatim_Interpolated_String_With_Leading_Escaped_Quote()
     {
-        // Issue #238: NormalizeWhitespace() injects a space inside a verbatim interpolated
-        // string whose first content is an escaped quote — `@$"""{x}"` -> `@$" ""{x}"`.
-        // A pair holding one is built operand by operand so the string stays exact.
-        // expression == x" + @$"""{key}"":{val},"  (escaped-quote literals around it).
+        // NormalizeWhitespace() injects a space inside a verbatim interpolated string whose first
+        // content is an escaped quote — `@$"""{x}"` -> `@$" ""{x}"`. A pair holding one is built
+        // operand by operand so the string stays exact.
         var expression
             = "\"x\" + @$\"\"\"{key}\"\":{val},\"";
 
@@ -199,8 +198,6 @@ public class BinaryExpressionVisitorTests
     [Fact]
     public void Build_Wraps_Continuations_At_Flat_Plus_Four()
     {
-        // The first operand stays on its line; each later operator wraps onto its own line at
-        // a flat one-level (+4) indent.
         var binaryExpressionSyntax
             = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
                 """a + b + c""");

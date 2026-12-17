@@ -9,7 +9,7 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="IsPatternExpressionVisitor"/>. Spec § 3 — pattern-bearing
 /// <c>is</c> form chops_always when the pattern is a recursive pattern with ≥ 1
-/// sub-property; everything else renders inline. Plan 2 / Task 18.
+/// sub-property; everything else renders inline.
 /// </summary>
 public class IsPatternExpressionVisitorTests
 {
@@ -81,8 +81,7 @@ public class IsPatternExpressionVisitorTests
     [Fact]
     public void Is_Recursive_Pattern_With_Property_Chops()
     {
-        // Author wrote no trailing comma → Plan 2 preserves that choice (Plan 3
-        // rewriter is responsible for adding trailing commas).
+        // The visitor keeps the author's lack of a trailing comma; adding one is a rewriter's job.
         var isPatternExpressionSyntax
             = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
                 """x is { Y: 1 }""");

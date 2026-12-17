@@ -7,10 +7,6 @@ using Xunit;
 
 namespace Csf.Layout.Tests;
 
-/// <summary>
-/// Tests for <see cref="ConditionalAccessVisitor"/>. Plan 2 / Task 15. Chain-chop
-/// (spec § 4) for <c>?.</c>-chains is deferred to Task 17.
-/// </summary>
 public class ConditionalAccessVisitorTests
 {
     private readonly DocRenderer _renderer
@@ -19,8 +15,8 @@ public class ConditionalAccessVisitorTests
     [Fact]
     public void A_Chopped_Link_Is_Indented_In_The_Files_Unit()
     {
-        // Audit L2 (2026-12-13): under tabs a link got a tab plus four spaces. The link's
-        // indent is text in the unit SemanticContext carries for the file.
+        // Under tabs a link's indent is the unit SemanticContext carries for the file, never a
+        // tab plus four spaces.
         using var scope
             = SemanticContext.Enter(
                 indentUnit: "\t",
@@ -42,9 +38,8 @@ public class ConditionalAccessVisitorTests
     [Fact]
     public void A_Chopped_Links_Call_Arguments_Chop_As_A_Dot_Chains_Do()
     {
-        // Audit L1 (2026-12-13): the link was text, so its arguments could not chop and an
-        // 88-column line was kept. The argument list is built as a `.` chain link's is, one
-        // argument per line a level past the link.
+        // The link's argument list is built as a `.` chain link's is, so it chops one argument per
+        // line a level past the link however short.
         var conditionalAccessExpressionSyntax
             = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
                 """widget?.Configure(first, second)""");
@@ -60,7 +55,7 @@ public class ConditionalAccessVisitorTests
     [Fact]
     public void A_Comment_Between_Two_Links_Rides_On_The_First_Links_Line()
     {
-        // Audit RF3 (2026-12-13): the comment after `Inner` was lost and the file refused.
+        // The comment after `Inner` is trivia the round-trip check needs kept.
         var conditionalAccessExpressionSyntax
             = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
                 """w?.Inner /* mid */ ?.Inner""");

@@ -5,8 +5,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.DestructorVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman braces),
-/// § 6 (block-bodied only — expression bodies throw).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>: Allman braces (spec § 5), and an expression
+/// body keeps its form (§ 6).
 /// </summary>
 public class DestructorVisitorTests
 {
@@ -16,8 +16,6 @@ public class DestructorVisitorTests
     [Fact]
     public void Destructor_With_Statements_In_Body_Renders_Through_BlockVisitor()
     {
-        // Phase C / Task 11: destructor body with a single local declaration renders
-        // through BlockVisitor at +1 indent.
         var source
             = "public class Foo { ~Foo() { var x = 1; } }";
 
@@ -42,8 +40,7 @@ public class DestructorVisitorTests
     [Fact]
     public void Expression_Bodied_Destructor_Renders_Verbatim()
     {
-        // Spec § 6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
-        // Until then, Plan 2 preserves the author's expression-body form verbatim.
+        // A destructor keeps the body form it was written in (spec § 6).
         var source
             = "public class Foo { ~Foo() => Console.WriteLine(); }";
 

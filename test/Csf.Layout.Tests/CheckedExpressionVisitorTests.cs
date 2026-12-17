@@ -7,8 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="CheckedExpressionVisitor"/>. Spec § 9 — no space inside
-/// the parentheses; keyword sits directly against the opening paren. Plan 2 / Task 19.
+/// Spec § 9: no space inside the parentheses; the keyword sits against the opening one.
 /// </summary>
 public class CheckedExpressionVisitorTests
 {
