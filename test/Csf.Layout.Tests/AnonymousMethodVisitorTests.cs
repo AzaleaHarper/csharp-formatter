@@ -8,9 +8,9 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="AnonymousMethodVisitor"/>: an anonymous method's empty body
-/// collapses to <c>delegate { }</c> as a function body's does, and a populated body keeps
-/// the Allman shape with its statements laid out (audit L4, 2026-12-13: the normalized-text
-/// fallback split <c>=&gt; delegate { };</c> over three lines).
+/// collapses to <c>delegate { }</c> as a function body's does, a populated body keeps the
+/// Allman shape with its statements laid out, and a list of one or more parameters chops as
+/// a lambda's does (spec § 10).
 /// </summary>
 public class AnonymousMethodVisitorTests
 {
@@ -35,7 +35,7 @@ public class AnonymousMethodVisitorTests
     [Fact]
     public void A_Populated_Body_Keeps_The_Allman_Shape()
         => Assert.Equal(
-            "delegate (int x)\n{\n    x++;\n}",
+            "delegate (\n    int x)\n{\n    x++;\n}",
             Render(
                 "delegate (int x) { x++; }"));
 
@@ -49,7 +49,7 @@ public class AnonymousMethodVisitorTests
     [Fact]
     public void An_Empty_Body_With_A_Parameter_List_Collapses_Too()
         => Assert.Equal(
-            "delegate (int x) { }",
+            "delegate (\n    int x) { }",
             Render(
                 "delegate (int x) { }"));
 
@@ -69,6 +69,13 @@ public class AnonymousMethodVisitorTests
                     CSharpDocBuilder.BuildFromSource(
                         source)));
     }
+
+    [Fact]
+    public void Several_Parameters_Chop_One_Per_Line()
+        => Assert.Equal(
+            "delegate (\n    int x,\n    int y)\n{\n    return x + y;\n}",
+            Render(
+                "delegate (int x, int y) { return x + y; }"));
 
     [Fact]
     public void The_Modifiers_Lead_The_Keyword()

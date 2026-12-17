@@ -8,7 +8,10 @@ public static class Arrows
         IEndpointRouteBuilder app)
     {
         var join
-            = (string first, string second, string separator = " => ") => Join(
+            = (
+                string first,
+                string second,
+                string separator = " => ") => Join(
                 first,
                 separator,
                 second);
