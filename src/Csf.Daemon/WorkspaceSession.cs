@@ -83,8 +83,10 @@ public sealed class WorkspaceSession
             "SHLVL",
         };
 
-    // What the pre-pass keeps between runs over this session's models; its entries are keyed
-    // by the model and compilation instances, which a load or a refresh replaces.
+    // What runs keep between uses of this session: the pre-pass entries, keyed by the model
+    // and compilation instances, which a load or a refresh replaces; and the files found
+    // clean, keyed by their inputs, which a load clears (a refresh keeps the instances
+    // outside the cone of the edit, and their files' entries with them).
     private readonly WorkspaceAnalysisCache _analyses
         = new();
 
@@ -639,6 +641,11 @@ public sealed class WorkspaceSession
         RestampRestoreOutputs(
             projectInputs,
             solutionScope);
+
+        // Every compilation is new, so no clean file would be found again; the memo starts over.
+        _analyses
+            .CleanFiles
+            .Clear();
 
         LoadCountForTesting++;
 
@@ -1405,7 +1412,7 @@ public enum WorkspaceUse
 /// loader would have made it, how it was got (<see cref="Use"/>, the <see cref="Reason"/> of
 /// a load, the <see cref="RefreshedFileCount"/> of a refresh), the session's snapshot, and the
 /// session's <see cref="Analyses"/>, where the pre-pass keeps what it can reuse over the
-/// model's instances.
+/// model's instances and the run keeps the files it found clean.
 /// </summary>
 public sealed record WarmWorkspace(
     WorkspaceAnalysisCache Analyses,
