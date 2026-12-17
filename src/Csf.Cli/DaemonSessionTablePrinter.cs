@@ -9,7 +9,7 @@ namespace Csf.Cli;
 public static class DaemonSessionTablePrinter
 {
     // Built with the row's own widths and gaps so a label always starts where its column
-    // does; a hand-spaced literal had IDLE and MARKED two columns left of their fields.
+    // does.
     public static readonly string Header
         = $"{"WORKSPACE", -38} {"LOADED", -28} {"FILES", -7}  {"LEASES", -7}   {"IDLE", -10}  MARKED";
 

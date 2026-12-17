@@ -61,8 +61,7 @@ public static class DaemonStopCommand
         }
 
         // The daemon releases its endpoint as it exits, so an endpoint that stops listening
-        // is the robust proof the stop landed. A stale endpoint (no listener) never goes
-        // away; treat that timeout as "there was no live daemon" rather than a hard error.
+        // is the proof the stop landed.
         if (await EndpointGone.WithinAsync(
             effectiveEndpoint,
             EndpointPollInterval,
