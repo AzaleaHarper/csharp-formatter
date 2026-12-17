@@ -246,12 +246,10 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Qualified_Type_Object_Creation_Splits_Type_Name_Dots_When_Chain_Wraps()
+    public void Qualified_Type_Object_Creation_Is_One_Name()
     {
-        // When a `new Qualified.Type()` chain wraps, the dots inside the qualified
-        // TYPE name `Text.StringBuilder` split with the chain: `new Text` is the
-        // receiver and `.StringBuilder()` outdents onto its own line beside
-        // `.ToString()`, so every dot of the wrapped chain is uniform.
+        // The dots inside the qualified TYPE name `Text.StringBuilder` are never links:
+        // the creation is the chain's receiver whole and `.ToString()` chops from it.
         const string source
             = """
             class C
@@ -270,12 +268,7 @@ public sealed class ExpressionWrappingTests
 
         Assert
             .Contains(
-                "new Text\n",
-                formatted);
-
-        Assert
-            .Contains(
-                ".StringBuilder()\n",
+                "= new Text.StringBuilder()\n",
                 formatted);
 
         Assert
@@ -285,7 +278,7 @@ public sealed class ExpressionWrappingTests
 
         Assert
             .DoesNotContain(
-                "new Text.StringBuilder()",
+                "new Text\n",
                 formatted);
     }
 
@@ -373,9 +366,9 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Single_Instance_Member_Access_Chops()
+    public void Single_Instance_Member_Access_Is_An_Atom()
     {
-        // Per-link rule: `d` is an instance receiver, so the single `.Value` link chops.
+        // One link with no argument list is an atom on a value receiver too (spec § 3).
         const string source
             = """
             class C
@@ -389,18 +382,8 @@ public sealed class ExpressionWrappingTests
                 source);
 
         Assert
-            .DoesNotContain(
+            .Contains(
                 "=> d.Value;",
-                formatted);
-
-        Assert
-            .Contains(
-                "=> d\n",
-                formatted);
-
-        Assert
-            .Contains(
-                ".Value;",
                 formatted);
     }
 

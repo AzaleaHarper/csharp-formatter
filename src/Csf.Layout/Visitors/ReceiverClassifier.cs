@@ -326,6 +326,18 @@ internal static class ReceiverClassifier
             PredefinedTypeSyntax => true,
             IdentifierNameSyntax identifierName => IdentifierLooksLikeType(
                 identifierName),
+            // A dotted name the model cannot resolve (`System.Console`) is a type when its
+            // own name reads as one and its left part is one: by the model where that part
+            // resolves (`Current.Count`, `Current` a property, is a value), by casing where
+            // it does not.
+            MemberAccessExpressionSyntax
+            {
+                Expression: var left,
+                Name: IdentifierNameSyntax name
+            } => IdentifierLooksLikeType(
+                name)
+                && ReceiverIsType(
+                    left),
             _ => false,
         };
 

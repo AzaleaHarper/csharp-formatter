@@ -49,13 +49,11 @@ internal readonly struct Money
 
     public static explicit operator int(
         Money m)
-        => (int)m
-            .Cents;
+        => (int)m.Cents;
 
     public static explicit operator checked int(
         Money m)
-        => checked((int)m
-            .Cents);
+        => checked((int)m.Cents);
 }
 
 internal interface IAdd<TSelf>

@@ -49,13 +49,9 @@ internal class Buffers
             = values[2..];
 
         return total
-            + bytes
-                .Length
-            + chars
-                .Length
-            + head
-                .Length
-            + tail
-                .Length;
+            + bytes.Length
+            + chars.Length
+            + head.Length
+            + tail.Length;
     }
 }

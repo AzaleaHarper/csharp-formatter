@@ -18,13 +18,11 @@ public static class Dispatch
         Shipment shipment,
         DateOnly today)
     {
-        switch (shipment
-            .State)
+        switch (shipment.State)
         {
             case ShipmentState.Ready
                 when count > 3
-                    && shipment
-                        .IsReady:
+                    && shipment.IsReady:
             {
                 Log(
                     count);
@@ -65,8 +63,7 @@ public static class Dispatch
         Item item,
         Shipment shipment,
         DateOnly today)
-        => shipment
-            .State switch
+        => shipment.State switch
         {
             ShipmentState.Ready when item.IsReady => 1,
             ShipmentState.Ready
@@ -78,8 +75,7 @@ public static class Dispatch
                 => 2,
             ShipmentState.Ready
                 when item.Count > 3
-                    && item
-                        .IsReady
+                    && item.IsReady
                 => 3,
             ShipmentState.Delayed
                 when shipment.EstimatedArrival < today.AddDays(-3)
@@ -107,8 +103,7 @@ public static class Dispatch
                 when shipment
                     .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(
                         today,
-                        shipment
-                            .Depot)
+                        shipment.Depot)
                 => 7,
             _ => 0,
         };

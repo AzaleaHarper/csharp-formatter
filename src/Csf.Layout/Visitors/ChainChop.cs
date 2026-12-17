@@ -1,22 +1,24 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Lays out a member-access chain (spec § 4): two or more links break one per line, one
-/// level in from the receiver; a single link breaks when its receiver is a value and
-/// stays on the line when it is a type, as <see cref="ReceiverClassifier"/> decides.
+/// Lays out a member-access chain (spec § 4): a link whose receiver is a value starts a
+/// line of its own, one level in from the receiver; a link whose receiver is a type or a
+/// namespace stays on its receiver's line, as <see cref="ReceiverClassifier"/> decides. A
+/// single link with no argument list is an atom (spec § 3) and never leaves its receiver.
 /// </summary>
 /// <remarks>
 /// <see cref="InvocationVisitor"/> and <see cref="MemberAccessVisitor"/> both route
 /// through <see cref="TryBuild"/>, so a property chain and a fluent-call chain take the
 /// same shape. A <c>?.</c> chain is a <see cref="ConditionalAccessExpressionSyntax"/> and
 /// belongs to <see cref="ConditionalAccessVisitor"/>. A qualified type name is a
-/// <see cref="NameSyntax"/>, never an expression, so its dots are links only where
-/// <see cref="SplitQualifiedObjectCreation"/> folds a <c>new Qualified.Type()</c> receiver
-/// into the chain.
+/// <see cref="NameSyntax"/>, never an expression, so its dots are never links. An index
+/// or a <c>!</c> after a link is glued to that link (spec § 4), so <c>o.Items[i].Id</c>
+/// is a chain of two.
 /// </remarks>
 internal static class ChainChop
 {
@@ -24,33 +26,6 @@ internal static class ChainChop
     // DocShape.LastLineIndent reads it as one level at the start of a line.
     private static string ChainDotIndentText
         => SemanticContext.IndentUnit;
-
-    /// <summary>
-    /// Counts the <c>.</c> links of the chain rooted at <paramref name="expression"/>,
-    /// whether or not they chop; 0 when it is not a chain.
-    /// </summary>
-    public static int LinkCount(
-        ExpressionSyntax expression)
-    {
-        var linkCount
-            = 0;
-
-        var expressionSyntax
-            = expression;
-
-        while (TryExtractSegment(
-            expressionSyntax,
-            out var inner,
-            out _))
-        {
-            linkCount++;
-
-            expressionSyntax
-                = inner;
-        }
-
-        return linkCount;
-    }
 
     /// <summary>
     /// Builds the chopped layout of the chain rooted at <paramref name="expression"/>, or
@@ -94,16 +69,10 @@ internal static class ChainChop
                 = inner;
         }
 
-        var receiver
-            = SplitQualifiedObjectCreation(
-                expressionSyntax,
-                segments)
-                ?? new Lazy<Doc>(
-                    () => ExpressionVisitor
-                        .Build(
-                            expressionSyntax));
-
-        if (segments.Count == 0)
+        // A single link with no argument list is an atom (spec § 3), whatever its receiver.
+        if (segments.Count == 0
+            || segments.Count == 1
+                && segments[0].ArgumentList is null)
         {
             return null;
         }
@@ -116,9 +85,6 @@ internal static class ChainChop
                 TrailingComment = DocEmpty.Instance,
             };
 
-        ApplyChainLengthGate(
-            segments);
-
         if (!AnySegmentChops(
             segments))
         {
@@ -128,9 +94,12 @@ internal static class ChainChop
         segments
             .Reverse();
 
+        // The receiver is built only once the chain is known to chop: the caller's inline
+        // form builds it itself otherwise.
         return new ChainLayout(
-            receiver
-                .Value,
+            ExpressionVisitor
+                .Build(
+                    expressionSyntax),
             segments);
     }
 
@@ -139,7 +108,11 @@ internal static class ChainChop
         out ExpressionSyntax inner,
         out ChainSegment segment)
     {
-        if (expression is InvocationExpressionSyntax
+        var core
+            = CoreOf(
+                expression);
+
+        if (core is InvocationExpressionSyntax
             {
                 Expression: MemberAccessExpressionSyntax invokedMember
             } invocation
@@ -154,13 +127,15 @@ internal static class ChainChop
                 = SegmentFrom(
                     invocation
                         .ArgumentList,
+                    core,
+                    expression,
                     invokedMember,
                     inner);
 
             return true;
         }
 
-        if (expression is MemberAccessExpressionSyntax memberAccess
+        if (core is MemberAccessExpressionSyntax memberAccess
             && !LineCommentAfterDot(
                 memberAccess))
         {
@@ -171,6 +146,8 @@ internal static class ChainChop
             segment
                 = SegmentFrom(
                     argumentList: null,
+                    core: core,
+                    expression: expression,
                     memberAccess: memberAccess,
                     receiver: inner);
 
@@ -186,6 +163,43 @@ internal static class ChainChop
         return false;
     }
 
+    // The link under the indexes and `!` that follow it: `o.Items[i]!` has the core
+    // `o.Items`. The postfixes are built only once the core proves to be a link, since an
+    // element access that is a receiver (`_arr[0].Length`) builds its own brackets.
+    private static ExpressionSyntax CoreOf(
+        ExpressionSyntax expression)
+    {
+        while (true)
+        {
+            switch (expression)
+            {
+                case ElementAccessExpressionSyntax elementAccess:
+                {
+                    expression
+                        = elementAccess
+                            .Expression;
+
+                    continue;
+                }
+                case PostfixUnaryExpressionSyntax
+                {
+                    RawKind: (int)SyntaxKind.SuppressNullableWarningExpression
+                } suppression:
+                {
+                    expression
+                        = suppression
+                            .Operand;
+
+                    continue;
+                }
+                default:
+                {
+                    return expression;
+                }
+            }
+        }
+    }
+
     // A `//` comment after a dot ends its line, which a text segment cannot do; such a link
     // is left to MemberAccessVisitor, which lays it out token by token.
     private static bool LineCommentAfterDot(
@@ -197,19 +211,19 @@ internal static class ChainChop
 
     private static ChainSegment SegmentFrom(
         ArgumentListSyntax? argumentList,
+        ExpressionSyntax core,
+        ExpressionSyntax expression,
         MemberAccessExpressionSyntax memberAccess,
         ExpressionSyntax receiver)
-        => new(
-            ArgumentList: argumentList,
-            // A static call with arguments breaks after the type as a chain does; an
-            // argument-free one is an atom and stays on the line (spec § 3).
-            Chops: ReceiverClassifier
+    {
+        var chops
+            = ReceiverClassifier
                 .ReceiverChops(
-                    receiver)
-                || argumentList is
-                {
-                    Arguments.Count: > 0
-                },
+                    receiver);
+
+        return new(
+            ArgumentList: argumentList,
+            Chops: chops,
             LeadingComment: CommentVisitor
                 .BuildLeading(
                     memberAccess
@@ -222,110 +236,81 @@ internal static class ChainChop
             OperatorText: DotText(
                 memberAccess
                     .OperatorToken),
+            Postfixes: PostfixesOf(
+                chops,
+                core,
+                expression),
             TrailingComment: CommentVisitor
                 .BuildTrailing(
-                    argumentList is null
-                        ? memberAccess
-                            .Name
-                            .GetLastToken()
-                        : argumentList
-                            .CloseParenToken));
+                    expression
+                        .GetLastToken()));
+    }
+
+    // The indexes and `!` between `core` and the segment's end, innermost first. The cast
+    // throws rather than loops should CoreOf and this walk ever disagree.
+    private static Doc PostfixesOf(
+        bool afterChoppedLink,
+        ExpressionSyntax core,
+        ExpressionSyntax expression)
+    {
+        if (expression == core)
+        {
+            return DocEmpty.Instance;
+        }
+
+        List<Doc> docList
+            = new();
+
+        while (expression != core)
+        {
+            if (expression is ElementAccessExpressionSyntax elementAccess)
+            {
+                docList
+                    .Add(
+                        afterChoppedLink
+                            ? ElementAccessVisitor
+                                .BuildBracketsAfterChoppedLink(
+                                    elementAccess
+                                        .ArgumentList)
+                            : ElementAccessVisitor
+                                .BuildBrackets(
+                                    elementAccess
+                                        .ArgumentList));
+
+                expression
+                    = elementAccess
+                        .Expression;
+            }
+            else
+            {
+                var suppression
+                    = (PostfixUnaryExpressionSyntax)expression;
+
+                docList
+                    .Add(
+                        new DocText(
+                            suppression
+                                .OperatorToken
+                                .Text));
+
+                expression
+                    = suppression
+                        .Operand;
+            }
+        }
+
+        docList
+            .Reverse();
+
+        return new DocConcat(
+            docList);
+    }
 
     // A segment is text, so the block comments after its dot (`./* why */ Name`) must be
     // carried in the text.
     private static string DotText(
         SyntaxToken dot)
         => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
-
-    // Returns a lazy receiver so the chain-length check runs before any recursion back
-    // through ExpressionVisitor.
-    private static Lazy<Doc>? SplitQualifiedObjectCreation(
-        ExpressionSyntax current,
-        List<ChainSegment> segments)
-    {
-        if (current is not ObjectCreationExpressionSyntax
-            {
-                Type: QualifiedNameSyntax qualifiedName
-            } creation)
-        {
-            return null;
-        }
-
-        segments
-            .Add(
-                QualifiedNameSegment(
-                    creation
-                        .ArgumentList,
-                    qualifiedName));
-
-        var nameSyntax
-            = qualifiedName
-                .Left;
-
-        while (nameSyntax is QualifiedNameSyntax innerQualified)
-        {
-            segments
-                .Add(
-                    QualifiedNameSegment(
-                        null,
-                        innerQualified));
-
-            nameSyntax
-                = innerQualified
-                    .Left;
-        }
-
-        var receiverText
-            = $"new {NormalizedText.FlatText(nameSyntax)}";
-
-        return new Lazy<Doc>(
-            () => new DocText(
-                receiverText));
-    }
-
-    // Chops is left false: a `new Qualified.Type()` chain always has two or more segments,
-    // so the chain-length gate promotes every one.
-    private static ChainSegment QualifiedNameSegment(
-        ArgumentListSyntax? argumentList,
-        QualifiedNameSyntax qualified)
-        => new(
-            ArgumentList: argumentList,
-            Chops: false,
-            LeadingComment: CommentVisitor
-                .BuildLeading(
-                    qualified
-                        .DotToken),
-            NameText: SimpleNameRendering
-                .TextWithoutTrivia(
-                    qualified
-                        .Right),
-            OperatorText: qualified
-                .DotToken
-                .Text,
-            TrailingComment: DocEmpty.Instance);
-
-    // Two or more links chop every link, the type-receiver exception surviving only for a
-    // single link (spec § 4).
-    private static void ApplyChainLengthGate(
-        List<ChainSegment> segments)
-    {
-        if (segments.Count < 2)
-        {
-            return;
-        }
-
-        for (
-            var index = 0;
-            index < segments.Count;
-            index++)
-        {
-            segments[index]
-                = segments[index] with
-                {
-                    Chops = true
-                };
-        }
-    }
 
     private static bool AnySegmentChops(
         List<ChainSegment> segments)
@@ -391,6 +376,8 @@ internal static class ChainChop
                     ChainDotIndentText,
                     chainSegment),
                 chainSegment
+                    .Postfixes,
+                chainSegment
                     .TrailingComment,
             ]);
 
@@ -407,6 +394,8 @@ internal static class ChainChop
                 LinkArguments(
                     "",
                     chainSegment),
+                chainSegment
+                    .Postfixes,
                 chainSegment
                     .TrailingComment,
             ]);
@@ -439,5 +428,6 @@ internal static class ChainChop
         Doc LeadingComment,
         string NameText,
         string OperatorText,
+        Doc Postfixes,
         Doc TrailingComment);
 }

@@ -40,8 +40,7 @@ internal static class Native
             raw text
             """u8;
 
-        Console
-            .WriteLine(
-                Add(pointerSized, unsigned) + raw.Length);
+        Console.WriteLine(
+            Add(pointerSized, unsigned) + raw.Length);
     }
 }

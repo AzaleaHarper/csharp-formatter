@@ -102,10 +102,9 @@ public class ConditionalAccessVisitorTests
     }
 
     [Fact]
-    public void Conditional_Element_Access_Chops_On_Value_Receiver()
+    public void Conditional_Element_Access_Is_One_Unit()
     {
-        // Spec 4.4: identical treatment to `.`-chains — a value receiver's
-        // single link chops (#303 ruling 2, 2026-08-27).
+        // An element access is one unit with its receiver (spec § 3), through `?` too.
         var conditionalAccessExpressionSyntax
             = (ConditionalAccessExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -113,7 +112,7 @@ public class ConditionalAccessVisitorTests
 
         Assert
             .Equal(
-                "a\n    ?[0]",
+                "a?[0]",
                 _renderer
                     .Render(
                         ConditionalAccessVisitor
@@ -122,10 +121,9 @@ public class ConditionalAccessVisitorTests
     }
 
     [Fact]
-    public void Single_Conditional_Member_Access_Chops_On_Value_Receiver()
+    public void Single_Conditional_Member_Access_Is_An_Atom()
     {
-        // Spec 4.4: identical treatment to `.`-chains — a value receiver's
-        // single link chops (#303 ruling 2, 2026-08-27).
+        // As with a `.` chain, one `?.` link with no argument list is an atom (spec § 3).
         var conditionalAccessExpressionSyntax
             = (ConditionalAccessExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -133,7 +131,7 @@ public class ConditionalAccessVisitorTests
 
         Assert
             .Equal(
-                "s\n    ?.Length",
+                "s?.Length",
                 _renderer
                     .Render(
                         ConditionalAccessVisitor

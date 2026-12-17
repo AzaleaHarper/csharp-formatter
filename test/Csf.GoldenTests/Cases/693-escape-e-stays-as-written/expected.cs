@@ -31,9 +31,8 @@ public static class Ansi
 
     public static string Red(
         string text)
-        => string
-            .Concat(
-                "\e[31m",
-                text,
-                Reset);
+        => string.Concat(
+            "\e[31m",
+            text,
+            Reset);
 }

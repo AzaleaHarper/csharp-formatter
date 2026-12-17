@@ -21,14 +21,14 @@ public class ArgumentListVisitorTests
     public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()
     {
         // A list of one argument chops whatever the argument is (spec § 3); the body's
-        // one-link access on a value receiver chops as a chain does (spec § 4).
+        // one-link access is an atom and stays on the lambda's line.
         var argumentListSyntax
             = ParseArgumentList(
                 "(x => x.IsActive)");
 
         Assert
             .Equal(
-                "(\n    x => x\n        .IsActive)",
+                "(\n    x => x.IsActive)",
                 _renderer
                     .Render(
                         ArgumentListVisitor

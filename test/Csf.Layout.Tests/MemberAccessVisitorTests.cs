@@ -45,16 +45,17 @@ public class MemberAccessVisitorTests
                         "        return CrewPositions.Pilot\n            | CrewPositions.Steward\n            | CrewPositions.Quartermaster;\n"),
                 because);
 
-    // A member access, not a call: a call with arguments breaks after any receiver.
+    // A chain of two, since a single link is an atom whatever its receiver: the first
+    // link's break shows the name read as a value.
     [Theory]
     [InlineData(
         "a resolved type: the model says the property's member, which chops",
-        "public class Holder { public int Count; } public class R { public Holder Holder { get; } public int Get() { return Holder.Count; } }",
-        "        return Holder\n            .Count;\n")]
+        "public class Holder { public int Count; } public class R { public Holder Holder { get; } public string Get() { return Holder.Count.ToString(); } }",
+        "        return Holder\n            .Count\n            .ToString();\n")]
     [InlineData(
         "an unresolved type of another name: the name is a value, which chops",
-        "public class R { public Holder Current { get; } public int Get() { return Current.Count; } }",
-        "        return Current\n            .Count;\n")]
+        "public class R { public Holder Current { get; } public string Get() { return Current.Count.ToString(); } }",
+        "        return Current\n            .Count\n            .ToString();\n")]
     public void A_Value_Receiver_Still_Chops(
         string because,
         string source,
@@ -117,11 +118,10 @@ public class MemberAccessVisitorTests
     }
 
     [Fact]
-    public void Single_Dot_Instance_Receiver_Chops()
+    public void Single_Dot_Instance_Receiver_Is_An_Atom()
     {
-        // Per-link rule: `s` is a lower-case identifier — the casing heuristic (no
-        // semantic model here) classifies it as a value, so the single `.Length`
-        // link chops onto its own +4 continuation line.
+        // A single link with no argument list is an atom on any receiver (spec § 3), so
+        // the value receiver `s` does not make `.Length` chop.
         var memberAccessExpressionSyntax
             = (MemberAccessExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -129,7 +129,7 @@ public class MemberAccessVisitorTests
 
         Assert
             .Equal(
-                "s\n    .Length",
+                "s.Length",
                 _renderer
                     .Render(
                         MemberAccessVisitor
@@ -158,9 +158,9 @@ public class MemberAccessVisitorTests
     }
 
     [Fact]
-    public void This_Member_Access_Chops()
+    public void This_Member_Access_Is_An_Atom()
     {
-        // `this` is a value, so `this.x` chops.
+        // `this` is a value, but one link with no arguments is an atom (spec § 3).
         var memberAccessExpressionSyntax
             = (MemberAccessExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -168,7 +168,7 @@ public class MemberAccessVisitorTests
 
         Assert
             .Equal(
-                "this\n    .x",
+                "this.x",
                 _renderer
                     .Render(
                         MemberAccessVisitor

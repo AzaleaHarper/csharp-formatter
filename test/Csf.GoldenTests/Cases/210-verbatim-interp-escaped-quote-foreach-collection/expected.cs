@@ -4,10 +4,8 @@ public class C
     {
         foreach (var ch in @$"""{nameof(M)}"":{nameof(C)},")
         {
-            System
-                .Console
-                .Write(
-                    ch);
+            System.Console.Write(
+                ch);
         }
     }
 }

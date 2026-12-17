@@ -13,10 +13,10 @@ public class CSharpDocBuilderTests
         = new();
 
     [Fact]
-    public void A_Single_Access_Argument_Chops_As_A_Value_Chain_Does()
+    public void A_Single_Access_Argument_Is_An_Atom()
     {
-        // An argument lays out as the same expression does anywhere (spec § 3): a link on a
-        // value receiver chops (spec § 4).
+        // An argument lays out as the same expression does anywhere (spec § 3): a single
+        // link with no argument list is an atom.
         var source
             = """public class C { int M(System.Collections.Generic.Dictionary<int, int> map, Holder holder) { return map.TryGetValue(holder.Id, out var v) ? v : 0; } }""";
 
@@ -37,7 +37,7 @@ public class CSharpDocBuilderTests
 
         Assert
             .Contains(
-                "                holder\n                    .Id,",
+                "                holder.Id,",
                 output);
     }
 

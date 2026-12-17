@@ -76,8 +76,7 @@ public class Shelter
                 pet);
 
         Slot slot
-            = _pets
-                .Count;
+            = _pets.Count;
 
         return slot is int
             ? pet
@@ -89,10 +88,8 @@ public class Shelter
         Pet pet)
         => pet switch
         {
-            Dog dog => dog
-                .Name,
-            Cat cat => cat
-                .Name,
+            Dog dog => dog.Name,
+            Cat cat => cat.Name,
         };
 
     public union Outcome(

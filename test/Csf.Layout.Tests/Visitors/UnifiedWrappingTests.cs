@@ -273,9 +273,9 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Single_Instance_Member_Access_Initializer_Chops()
+    public void Single_Instance_Member_Access_Initializer_Is_An_Atom()
     {
-        // Per-link rule: `sample` is an instance receiver, so the `._count` link chops.
+        // One link with no argument list is an atom on a value receiver too (spec § 3).
         const string source
             = """
             class C
@@ -294,25 +294,14 @@ public sealed class UnifiedWrappingTests
 
         Assert
             .Contains(
-                "sample\n",
-                formatted);
-
-        Assert
-            .Contains(
-                "._count;",
-                formatted);
-
-        Assert
-            .DoesNotContain(
-                "sample._count",
+                "= sample._count;",
                 formatted);
     }
 
     [Fact]
-    public void Single_Link_Object_Creation_Member_Access_Chops()
+    public void Single_Link_Object_Creation_Member_Access_Is_An_Atom()
     {
-        // `new Inner().Value` — the `.Value` link's receiver is the `new Inner()`
-        // value, so the link chops.
+        // `new Inner().Value` — one link with no argument list on an atom receiver.
         const string source
             = """
             class C
@@ -327,17 +316,7 @@ public sealed class UnifiedWrappingTests
 
         Assert
             .Contains(
-                "new Inner()\n",
-                formatted);
-
-        Assert
-            .Contains(
-                ".Value;",
-                formatted);
-
-        Assert
-            .DoesNotContain(
-                "new Inner().Value",
+                "=> new Inner().Value;",
                 formatted);
     }
 

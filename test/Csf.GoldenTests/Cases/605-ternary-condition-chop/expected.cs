@@ -8,8 +8,7 @@ public class Bar
         Bar? x)
     {
         return x is Bar b
-            && b
-                .Ready
+            && b.Ready
             ? 1
             : null;
     }

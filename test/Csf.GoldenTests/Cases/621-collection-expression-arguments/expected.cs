@@ -59,10 +59,9 @@ public class Bar
         [
             with(
                 3,
-                StringComparer
-                    .Create(
-                        CultureInfo.InvariantCulture,
-                        true))
+                StringComparer.Create(
+                    CultureInfo.InvariantCulture,
+                    true))
         ];
 
         HashSet<string> spread =
@@ -117,8 +116,7 @@ public class Bar
 
     private static int Count(
         HashSet<string> names)
-        => names
-            .Count;
+        => names.Count;
 
     public IEnumerable<HashSet<string>> Yielded()
     {

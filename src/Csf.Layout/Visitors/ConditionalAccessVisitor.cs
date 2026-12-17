@@ -7,7 +7,9 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds the Doc IR for a conditional-access chain, <c>receiver?.a.b()</c>, which breaks
-/// one link per line as a <c>.</c> chain does (spec § 4).
+/// one link per line as a <c>.</c> chain does (spec § 4); a single <c>?.</c> member or
+/// element access with no argument list is an atom and stays on its receiver's line
+/// (spec § 3).
 /// </summary>
 /// <remarks>
 /// Roslyn shapes a <c>?.</c> chain as a <see cref="ConditionalAccessExpressionSyntax"/>
@@ -26,9 +28,15 @@ internal static class ConditionalAccessVisitor
     public static Doc Build(
         ConditionalAccessExpressionSyntax conditionalAccess)
     {
+        var linksChop
+            = !IsSingleAccess(
+                conditionalAccess
+                    .WhenNotNull);
+
         var links
             = TryFlattenLinks(
                 conditionalAccess,
+                linksChop,
                 out var tailAssignment);
 
         // Flattening an interpolation hole would leave the links' literal indent behind
@@ -61,14 +69,17 @@ internal static class ConditionalAccessVisitor
 
         foreach (var link in links)
         {
-            docList
-                .Add(
-                    DocLine.Hard);
+            if (linksChop)
+            {
+                docList
+                    .Add(
+                        DocLine.Hard);
 
-            docList
-                .Add(
-                    new DocText(
-                        LinkIndentText));
+                docList
+                    .Add(
+                        new DocText(
+                            LinkIndentText));
+            }
 
             docList
                 .AddRange(
@@ -100,6 +111,50 @@ internal static class ConditionalAccessVisitor
 
         return new DocConcat(
             docList);
+    }
+
+    // One `?.` member or element access, an index or `!` after it included, with no
+    // argument list: an atom (spec § 3). An assignment's target is judged the same way,
+    // since `o?.Id = v` keeps `o?.Id` whole as `o.Id = v` does.
+    private static bool IsSingleAccess(
+        ExpressionSyntax whenNotNull)
+    {
+        var expression
+            = whenNotNull is AssignmentExpressionSyntax assignment
+                ? assignment
+                    .Left
+                : whenNotNull;
+
+        while (true)
+        {
+            switch (expression)
+            {
+                case ElementAccessExpressionSyntax elementAccess:
+                {
+                    expression
+                        = elementAccess
+                            .Expression;
+
+                    continue;
+                }
+                case PostfixUnaryExpressionSyntax
+                {
+                    RawKind: (int)SyntaxKind.SuppressNullableWarningExpression
+                } suppression:
+                {
+                    expression
+                        = suppression
+                            .Operand;
+
+                    continue;
+                }
+                default:
+                {
+                    return expression is MemberBindingExpressionSyntax
+                        or ElementBindingExpressionSyntax;
+                }
+            }
+        }
     }
 
     private static DocConcat BuildInline(
@@ -235,25 +290,12 @@ internal static class ConditionalAccessVisitor
                                 .GetLastToken()),
             ]);
 
-    /// <summary>
-    /// True when <see cref="Build"/> renders <paramref name="conditionalAccess"/> on more
-    /// than one line.
-    /// </summary>
-    public static bool WouldChop(
-        ConditionalAccessExpressionSyntax conditionalAccess)
-        => TryFlattenLinks(
-            conditionalAccess,
-            out _) is not null
-            && ReceiverClassifier
-                .ReceiverChops(
-                    conditionalAccess
-                        .Expression);
-
-    // One entry per chopped line: `a?.b!.c[i](x)` gives `["?.b!", ".c[i](x)"]`, an
-    // invocation's argument list built by ArgumentListVisitor so it chops as a `.` chain's
-    // does. Null when the shape holds a node kind the decomposition does not recognise.
+    // One entry per link: `a?.b!.c[i](x)` gives `["?.b!", ".c[i](x)"]`, an invocation's
+    // argument list built by ArgumentListVisitor so it chops as a `.` chain's does. Null
+    // when the shape holds a node kind the decomposition does not recognise.
     private static List<List<Doc>>? TryFlattenLinks(
         ConditionalAccessExpressionSyntax conditionalAccess,
+        bool linksChop,
         out AssignmentExpressionSyntax? tailAssignment)
     {
         List<List<Doc>> links
@@ -263,6 +305,7 @@ internal static class ConditionalAccessVisitor
             = new()
             {
                 LastToken = conditionalAccess.GetLastToken(),
+                LinksChop = linksChop,
             };
 
         var flattened
@@ -343,9 +386,13 @@ internal static class ConditionalAccessVisitor
                     .Add(
                         [
                             new DocText(
-                                $"{operatorText
+                                operatorText
                                     .TrimEnd(
-                                        '.')}{NormalizedText.SafeFlatText(elementBinding.ArgumentList)}"),
+                                        '.')),
+                            Brackets(
+                                elementBinding
+                                    .ArgumentList,
+                                state),
                         ]);
 
                 return true;
@@ -418,11 +465,10 @@ internal static class ConditionalAccessVisitor
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: false,
-                        part: new DocText(
-                            NormalizedText
-                                .SafeFlatText(
-                                    elementAccess
-                                        .ArgumentList)));
+                        part: Brackets(
+                            elementAccess
+                                .ArgumentList,
+                            state));
             }
             case PostfixUnaryExpressionSyntax postfixUnary
                 when postfixUnary
@@ -463,6 +509,17 @@ internal static class ConditionalAccessVisitor
         }
     }
 
+    private static Doc Brackets(
+        BracketedArgumentListSyntax argumentList,
+        FlattenState state)
+        => state.LinksChop
+            ? ElementAccessVisitor
+                .BuildBracketsAfterChoppedLink(
+                    argumentList)
+            : ElementAccessVisitor
+                .BuildBrackets(
+                    argumentList);
+
     // The comment after the chain's own last token belongs to the caller.
     private static Doc CommentAfter(
         SyntaxToken token,
@@ -501,11 +558,14 @@ internal static class ConditionalAccessVisitor
         return true;
     }
 
-    // Carries the one piece of the chain that is not a link: the assignment of a
-    // `receiver?.chain = rhs` statement, which Roslyn nests inside the conditional access.
+    // Carries what the link walk cannot see from one node: the chain's last token, whether
+    // its links take lines of their own, and the assignment of a `receiver?.chain = rhs`
+    // statement, which Roslyn nests inside the conditional access.
     private sealed class FlattenState
     {
         public SyntaxToken LastToken { get; init; }
+
+        public bool LinksChop { get; init; }
 
         public AssignmentExpressionSyntax? TailAssignment { get; set; }
     }

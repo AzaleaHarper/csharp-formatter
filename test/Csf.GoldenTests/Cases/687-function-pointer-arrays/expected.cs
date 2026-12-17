@@ -22,14 +22,10 @@ internal static unsafe class Table
         var size
             = sizeof(delegate*<int, int>);
 
-        return table
-            .Length
-            + typed
-                .Length
-            + unmanaged
-                .Length
-            + nested
-                .Length
+        return table.Length
+            + typed.Length
+            + unmanaged.Length
+            + nested.Length
             + size;
     }
 }
