@@ -49,27 +49,21 @@ public sealed class ConfigurabilityIntegrationTests
     private const string IndentFixtureSource
         = "namespace Demo;\n\npublic class Baz\n{\n    public int Twice(int n)\n    {\n        return n * 2;\n    }\n}\n";
 
-    // csf keeps each file's own line endings (ruling 2026-12-12, see LineEndings): a CRLF
-    // file stays CRLF and an LF file stays LF whatever end_of_line says, which decides only
-    // for a file with no line break yet; a file mixing the two is left alone. A Windows
-    // (CRLF) checkout must format exactly like a Linux (LF) one, multi-line doc comments
-    // and multi-line strings included (before, a CRLF file with a multi-line doc comment
-    // failed the round-trip check, and end_of_line = crlf on an LF file changed the
-    // newlines inside its verbatim strings).
+    // csf keeps each file's own line endings (see LineEndings): end_of_line decides only for a
+    // file with no line break yet, and a file mixing the two is left alone. A CRLF checkout must
+    // format exactly like an LF one, multi-line doc comments and the newlines inside strings
+    // included.
     private const string LineBreakSensitiveSource
         = "namespace Demo;\n\n/// <summary>\n/// Two lines\n/// of doc.\n/// </summary>\npublic class Docs\n{\n    public string Text = @\"line one\nline two\";\n\n    public string Raw = \"\"\"\n        raw one\n        raw two\n        \"\"\";\n}\n";
 
-    // A type whose members are in an order MemberReorderRewriter changes: a method
-    // (newspaper group 7) declared before an instance field (group 3). By default csf
-    // reorders the field ahead of the method; with csf_reorder_members = false both
-    // member-reorder passes are skipped and the source order survives.
+    // A method declared before an instance field: by default csf moves the field ahead of the
+    // method; with csf_reorder_members = false the source order survives.
     private const string MethodBeforeFieldSource
         = "namespace Demo;\n\npublic class Bar\n{\n    public int Method() => 0;\n\n    public int Field;\n}\n";
 
     // A file with a bare-if body (syntactic target) and an explicit null-equality check
     // (target for null_check_to_pattern). With all semantic rules disabled the null check
     // must survive unchanged; the syntactic brace rewriter must still add the missing braces.
-    // Used by All_Semantic_Rules_Disabled_Still_Formats_Syntactically.
     private const string NullCheckWithBareIfSource
         = "namespace Demo;\n\npublic class FastPath\n{\n"
         + "    private object _x;\n\n"
@@ -78,13 +72,9 @@ public sealed class ConfigurabilityIntegrationTests
         + "    private bool IsCondition() => true;\n\n"
         + "    private void DoWork() { }\n}\n";
 
-    // A field accessed twice through `this.` in an arithmetic expression.
-    // Self-contained (one tree), so a BCL-only model resolves the member.
-    // The arithmetic sub-expression prevents the chain-chop layer from splitting
-    // `this.value` across two lines (chain chop only acts on top-level chain roots,
-    // not embedded sub-expressions), so `this.value` survives as an inline token in
-    // the formatted output when this_qualifier_strip is disabled — and disappears
-    // entirely (becomes bare `value`) when the strip runs.
+    // Self-contained, so a BCL-only model resolves the field. The arithmetic keeps the chain
+    // layout from splitting `this.value` over two lines, so the formatted text holds `this.value`
+    // exactly when this_qualifier_strip is off.
     private const string ThisQualifierSource
         = "namespace Demo;\n\npublic class Qual\n{\n    private int value;\n\n    public int Double()\n    {\n        return this.value + this.value;\n    }\n}\n";
 
@@ -110,9 +100,8 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task All_Semantic_Rules_Disabled_Still_Formats_Syntactically()
     {
-        // Proof that the fast-path (null rewrite SemanticModel when no semantic work needed)
-        // is byte-identical to the slow path: syntactic formatting still runs, but the
-        // semantic null_check_to_pattern rewrite does NOT fire.
+        // With no semantic work the rewrite runs without a SemanticModel: syntactic formatting must
+        // still run, and null_check_to_pattern must not fire.
         WriteEditorConfig(
             AllSemanticRulesDisabledEditorConfig);
 
@@ -133,20 +122,16 @@ public sealed class ConfigurabilityIntegrationTests
             = await File.ReadAllTextAsync(
                 fastPath);
 
-        // (a) The bare-if body received syntactic brace formatting — the source had
-        // `if (IsCondition())\n            DoWork();` without braces; the syntactic
-        // BareEmbeddedStatementBraceRewriter must have added them, changing the file.
+        // The syntactic brace rewriter still ran: the bare `if` body gains braces.
         Assert.Equal(
             FormatStatus.Changed,
             formatResult.Status);
 
-        // Braces now wrap DoWork().
         Assert.Contains(
             "{\n            DoWork();\n        }",
             text);
 
-        // (b) The null-equality check was NOT transformed to a pattern — `_x == null`
-        // survives unchanged, proving the semantic pipeline was skipped entirely.
+        // The semantic pipeline was skipped: `_x == null` stays as written.
         Assert.Contains(
             "_x == null",
             text);
@@ -156,8 +141,6 @@ public sealed class ConfigurabilityIntegrationTests
             text);
     }
 
-    // Formats a file in workspace mode (useWorkspace: true) with a per-file CsfConfigResolver.
-    // Returns the result so a test can assert on status.
     private static async Task<FormatResult> FormatWithWorkspaceResolverForAsync(
         string filePath)
     {
@@ -195,12 +178,10 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Charset_Utf8_Bom_Added_To_Otherwise_Byte_Stable_File()
     {
-        // The BOM-only change: a file already byte-stable under csf (its text never changes)
-        // must STILL gain a BOM under charset = utf-8-bom. The BOM lives in the encoding, not
-        // the decoded text, so a text-only change check would report NoChange and skip the
-        // write — this is the regression guard for that. Canonicalize the text first (format
-        // with no override), then strip the BOM the default write added so only the BOM is
-        // outstanding, then assert the charset run re-adds it and reports Changed.
+        // A file whose text csf leaves alone must still gain a BOM under charset = utf-8-bom: the
+        // BOM lives in the encoding, not the decoded text, so a text-only change check would report
+        // NoChange and skip the write. The text is made canonical first and the default write's BOM
+        // stripped, so only the BOM is outstanding.
         var path
             = WriteWhitespaceFixture();
 
@@ -232,9 +213,8 @@ public sealed class ConfigurabilityIntegrationTests
                 path))[..3]);
     }
 
-    // Rewrites the file's decoded text as plain UTF-8 (no BOM), so a follow-up format has
-    // only the BOM outstanding. ReadAllText decodes-and-strips any existing BOM; WriteAllText
-    // with a BOM-less UTF-8 encoding writes the bytes back without one.
+    // Rewrites the file's decoded text as UTF-8 without a BOM, so a follow-up format has only the
+    // BOM outstanding.
     private static async Task StripBomAsync(
         string path)
         => await File.WriteAllTextAsync(
@@ -654,10 +634,7 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Nested_Editorconfig_Overrides_Parent_End_To_End()
     {
-        // Root .editorconfig sets indent_size = 4; a sub-directory .editorconfig overrides
-        // to indent_size = 2. A file inside the sub-directory must be formatted with 2-space
-        // indentation, proving the per-file resolver walks up to the nearest .editorconfig
-        // and the nested override wins over the root value.
+        // The nearest .editorconfig wins: the sub-directory's indent_size = 2 over the root's 4.
         WriteEditorConfig(
             "root = true\n[*.cs]\nindent_size = 4\n");
 
@@ -686,7 +663,6 @@ public sealed class ConfigurabilityIntegrationTests
         await FormatIndentFixtureWithResolverForAsync(
             subFooPath);
 
-        // The nested sub/.editorconfig (indent_size = 2) overrides the root (indent_size = 4).
         Assert.Equal(
             2,
             OneIndentLevelWidth(
@@ -776,12 +752,9 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Without_Editorconfig_Output_Is_Lf_With_One_Final_Newline_And_Canonical_Bom()
     {
-        // Baseline for the serialization keys: the unconfigured default writes LF and
-        // exactly one trailing newline — the byte-identical-to-today contract the CRLF /
-        // no-final-newline cases above diverge from only under an explicit key. The
-        // canonical encoding for `.cs` is utf-8-bom (SourceEncodingPolicy), so the default
-        // ALSO carries a BOM today — asserted here so the override path (which preserves it)
-        // is measured against the right baseline, not a phantom "no BOM" expectation.
+        // Baseline for the serialization keys: with no key csf writes LF, exactly one trailing
+        // newline and a BOM (utf-8-bom is the canonical encoding for `.cs`, see
+        // SourceEncodingPolicy). The override cases are measured against this.
         var path
             = WriteWhitespaceFixture();
 
@@ -835,9 +808,7 @@ public sealed class ConfigurabilityIntegrationTests
         return path;
     }
 
-    // Formats one already-written file in file-only mode (useWorkspace: false), the mode a
-    // --no-workspace run uses to resolve each file's whitespace and serialize it to disk.
-    // Returns the result so a test can assert NoChange (idempotency).
+    // Formats one already-written file in file-only mode, as a --no-workspace run does.
     private static async Task<FormatResult> FormatWhitespaceFixtureAsync(
         string path)
     {
@@ -868,9 +839,8 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Without_The_Disable_Members_Are_Reordered()
     {
-        // No .editorconfig: the resolver returns CsfOptions.Default, so member reorder runs
-        // and the field is hoisted ahead of the method. Baseline proving the disable above
-        // is what preserved the source order.
+        // No .editorconfig: the defaults reorder members and the field moves ahead of the method,
+        // so the disable above is what kept the source order.
         var barPath
             = WriteMethodBeforeField();
 
@@ -949,9 +919,8 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Without_The_Disable_The_Unused_Using_Is_Removed()
     {
-        // No .editorconfig at all: the resolver finds nothing and returns CsfOptions.Default,
-        // so the rule runs and the unused using is stripped. This is the baseline that proves
-        // the disable above is what preserved it.
+        // No .editorconfig: the defaults run the rule and the unused using goes, so the disable
+        // above is what kept it.
         var fooPath
             = WriteFoo();
 
@@ -981,9 +950,8 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Without_The_Editorconfig_Indentation_Is_Four_Spaces()
     {
-        // No .editorconfig: the resolver returns CsfOptions.Default, whose whitespace is
-        // Space/4, so the per-file DocRenderer indents four spaces per level — the baseline
-        // proving indent_size = 2 above is what produced two-space indentation.
+        // No .editorconfig: the default indent is four spaces, so indent_size = 2 above is what
+        // produced two.
         var bazPath
             = WriteIndentFixture();
 
@@ -1038,11 +1006,8 @@ public sealed class ConfigurabilityIntegrationTests
             formatResult.Status);
     }
 
-    // The leading-space count of the shallowest indented line — one indent level. The
-    // fixture's least-indented non-blank line (the class body) sits exactly one level in,
-    // so this is the configured indent width directly: 4 under csf's default, 2 under
-    // indent_size = 2. Reading the minimum keeps the assertion independent of how deep
-    // the deepest statement nests.
+    // The fixture's least-indented non-blank line sits exactly one level in, so the smallest
+    // leading-space count is the configured indent width, however deep the statements nest.
     private static int OneIndentLevelWidth(
         string formatted)
         => formatted
@@ -1061,8 +1026,7 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Without_The_Key_The_This_Qualifier_Is_Stripped()
     {
-        // Baseline: no .editorconfig ⇒ CsfOptions.Default ⇒ this_qualifier_strip runs and removes
-        // `this.`, proving the key above is what preserved it.
+        // No .editorconfig: the defaults strip `this.`, so the key above is what kept it.
         var qualPath
             = WriteQualFixture();
 
@@ -1101,7 +1065,7 @@ public sealed class ConfigurabilityIntegrationTests
         Assert.Contains(
             "using System;\nusing Zebra;",
             await File.ReadAllTextAsync(
-                path)); // contiguous, no blank
+                path));
     }
 
     private string WriteUsingsFixture()

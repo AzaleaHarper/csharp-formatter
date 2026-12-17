@@ -18,8 +18,8 @@ public sealed class DaemonAutoSpawnRecoveryTests(
     [Fact]
     public async Task AutoSpawn_OverAStaleSocketFile_ConnectsToTheNewDaemon_WhichHasASessionOfItsOwn()
     {
-        // What this machine owes an honest spawn right now: a loaded runner once took a
-        // fixed wall-clock bound over, with nothing in the daemon changed.
+        // What this machine owes an honest spawn right now: a fixed wall-clock bound fails on a
+        // loaded runner with nothing in the daemon changed.
         var cleanSpawn
             = await SpawnAndStopAsync(
                 overAStaleSocket: false,
@@ -36,10 +36,9 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             .WriteLine(
                 $"clean spawn {cleanSpawn.ConnectTime}, spawn over a stale socket {staleSpawn.ConnectTime}");
 
-        // A file-existence poll once took the stale file for a listening daemon at once, the
-        // follow-up ping failed, and the client recovered only when the whole endpoint wait
-        // had run: that bug costs at least the wait on top of a spawn, which a slow machine
-        // does not.
+        // A client that took the stale file for a listening daemon would fail its ping and recover
+        // only once the whole endpoint wait had run: that costs at least the wait on top of a spawn,
+        // which a slow machine alone does not.
         Assert.True(
             staleSpawn.ConnectTime
                 < cleanSpawn.ConnectTime

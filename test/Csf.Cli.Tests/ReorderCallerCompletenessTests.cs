@@ -5,12 +5,11 @@ namespace Csf.Cli.Tests;
 /// <summary>
 /// The path <c>Main</c> takes (discovery, then the in-process format with the reorder on),
 /// over small repositories where a caller of a reordered method sits outside the folder
-/// csf is given. Before 2026-12-14: one file csf could not parse made it exit before it
-/// wrote the callers outside that folder, so the declaration was reordered and the call was
-/// not; a caller it did write lost its CRLF line endings; a consuming project no solution
-/// lists was never seen, so its call kept the old order; and a caller that mixes line
-/// endings was left unchanged while its method was reordered. Each case printed 3 − 10
-/// where the program meant 10 − 3.
+/// csf is given. A file csf cannot parse must not stop it before it writes the callers outside
+/// that folder; a caller it writes keeps its CRLF line endings; a consuming project no solution
+/// lists is still found; and a caller that mixes line endings, which csf leaves alone, keeps
+/// its method as it is. A miss in any of them leaves the declaration reordered and the call
+/// not, so the program prints 3 − 10 where it meant 10 − 3.
 /// </summary>
 [Collection("CommandLineEnv")]
 public sealed class ReorderCallerCompletenessTests

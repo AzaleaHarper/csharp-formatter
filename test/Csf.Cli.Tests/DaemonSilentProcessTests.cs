@@ -4,10 +4,9 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// The commands against a daemon that accepts connections and never answers. Every one of
-/// them once hung for good; now a format run falls back to in-process after one clear
-/// line, and the daemon commands say what is wrong and exit non-zero. No client starts a
-/// second daemon over a silent one.
+/// The commands against a daemon that accepts connections and never answers: none may hang.
+/// A format run falls back to in-process after one clear line, and the daemon commands say
+/// what is wrong and exit non-zero. No client starts a second daemon over a silent one.
 /// </summary>
 [Collection("DaemonParity")]
 public sealed class DaemonSilentProcessTests

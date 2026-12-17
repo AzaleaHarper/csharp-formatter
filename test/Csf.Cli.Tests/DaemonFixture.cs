@@ -4,9 +4,8 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// xUnit fixture that starts a real <c>csf daemon</c> (no --tui) on a temp
-/// XDG_RUNTIME_DIR and exposes the socket path for tests that need a
-/// running daemon to connect to. Used by the PTY integration tests.
+/// Starts a real <c>csf daemon</c> on a temporary XDG_RUNTIME_DIR for the PTY tests that need a
+/// running daemon to connect to, and exposes its socket path.
 /// </summary>
 public sealed class DaemonFixture
     : IAsyncLifetime
@@ -140,11 +139,9 @@ public sealed class DaemonFixture
     }
 
     /// <summary>
-    /// Mid-test seam used by the "daemon dies → DISCONNECTED banner" PTY test.
-    /// Force-kills the daemon process and waits for the socket file to vanish
-    /// so the TUI's next poll observes a closed connection. <see cref="DisposeAsync"/>
-    /// is already idempotent (it checks <see cref="Process.HasExited"/>) so calling
-    /// this from a test then letting Dispose run is safe.
+    /// Force-kills the daemon and waits for its socket file to go, so the TUI's next poll sees a
+    /// closed connection. <see cref="DisposeAsync"/> checks <see cref="Process.HasExited"/>, so it
+    /// still runs safely afterwards.
     /// </summary>
     public void KillDaemon()
     {
@@ -168,8 +165,7 @@ public sealed class DaemonFixture
         }
         catch
         {
-            // best-effort — the test will fail on its own assertion if the
-            // daemon refuses to die.
+            // best-effort: the test fails on its own assertion if the daemon refuses to die.
         }
     }
 }

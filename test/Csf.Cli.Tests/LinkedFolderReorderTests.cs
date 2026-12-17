@@ -3,15 +3,14 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// 2026-12-13, on a larger codebase: folders linked back into the tree handed csf every
-/// file in them twice. The parameter reorder rewrote an interface, its implementation and
-/// the calls through their real paths; each copy reached through a link was then formatted
-/// from its original text and written over that, and the build broke (CS0535: the class no
-/// longer implemented the interface; CS1503: calls in the old order). This runs the path
-/// <c>Main</c> takes: discovery, then the in-process format with both reorders on. Whether
-/// a copy's write lands after the reorder's depends on timing (on that codebase it did for
-/// some files and not others), so the test asks for both: each file in the set once (the
-/// old walk returned six paths here) and the reorder holding in every file.
+/// Folders linked back into the tree would hand csf every file in them twice: the parameter
+/// reorder rewrites an interface, its implementation and the calls through their real paths,
+/// then each copy reached through a link is formatted from its original text and written over
+/// that, and the build breaks (CS0535: the class no longer implements the interface; CS1503:
+/// calls in the old order). This runs the path <c>Main</c> takes: discovery, then the
+/// in-process format with both reorders on. Whether a copy's write lands after the reorder's
+/// depends on timing, so the test asks for both: each file in the set once, and the reorder
+/// holding in every file.
 /// </summary>
 [Collection("CommandLineEnv")]
 public sealed class LinkedFolderReorderTests

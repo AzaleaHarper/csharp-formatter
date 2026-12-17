@@ -4,9 +4,9 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// <c>csf tui</c> run as a process without a terminal. It used to spawn a daemon and then
-/// abort (SIGABRT, exit 134) in Console.ReadKey; with stdout redirected it wrote the whole
-/// screen's escape codes into the pipe and exited 0.
+/// <c>csf tui</c> run as a process without a terminal exits 2 with a message and spawns no
+/// daemon: going on would abort in Console.ReadKey (SIGABRT, exit 134), or with stdout
+/// redirected write the whole screen's escape codes into the pipe.
 /// </summary>
 public sealed class DaemonTuiProcessTests
 {

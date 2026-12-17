@@ -7,7 +7,7 @@ namespace Csf.Cli.Tests;
 /// <summary>
 /// The daemon's version guard (<see cref="FormatBuildIdentity"/>) must change on a rebuild
 /// of ANY csf assembly: a daemon left alive across a rebuild that changed only Csf.Io (how
-/// files are read and written) or Csf.Daemon (the protocol the client speaks to it) served
+/// files are read and written) or Csf.Daemon (the protocol the client speaks to it) would serve
 /// old code to a new client, identity-matched. The guard hashes an explicit list, so this
 /// holds that list against the csf assemblies the CLI references, directly or through
 /// another: a project added later and left out of the list fails here.
@@ -38,7 +38,7 @@ public sealed class FormatBuildIdentityTests
             expectedNames,
             identityNames);
 
-        // Non-vacuous: the two assemblies the guard once left out are in the set.
+        // Non-vacuous: the two assemblies most easily left out are in the set.
         Assert.Contains(
             "Csf.Io",
             identityNames);

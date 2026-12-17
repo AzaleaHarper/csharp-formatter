@@ -7,15 +7,13 @@ public sealed class ParameterReorderPrePassTests
     [Fact]
     public async Task RunAsync_Publishes_The_Rewritten_Sibling_Tree_In_The_Workspace_Model()
     {
-        // #283 pre-pass -> publication seam: the reorder rewrites a DECLARATION in a sibling
-        // file (out of the formatting scope) and its call site in the scoped file. The
-        // WorkspaceModel the pre-pass returns for publication must serve the REWRITTEN sibling
-        // text — publishing the pre-reorder tree binds post-reorder call sites against a stale
-        // signature, the broken-bind compilation the redundant_null_forgiving strip-diff
-        // wrongly "proved" redundancy against (the corpus _state.Email! regression). Without this
-        // test, reverting the WithRewrittenFiles fold would pass every suite: the rewriter's
-        // error veto would silently disable the rule on reorder-touched files instead (the
-        // #269 "rule silently dead" shape).
+        // The reorder rewrites a DECLARATION in a sibling file (outside the formatting scope) and
+        // its call site in the scoped file. The WorkspaceModel the pre-pass returns for publication
+        // must serve the REWRITTEN sibling text: the pre-reorder tree binds the reordered call sites
+        // against a stale signature, and a rule can then prove redundancy against that broken bind
+        // (a needed `!` stripped). Without this test, dropping the WithRewrittenFiles fold would pass
+        // every suite: the rewriter's error veto would quietly turn the rule off on reorder-touched
+        // files instead.
         var directoryInfo
             = Directory.CreateTempSubdirectory(
                 prefix: "csf-283-prepass-fold-");
@@ -148,10 +146,9 @@ public sealed class ParameterReorderPrePassTests
     [Fact]
     public async Task RunAsync_Writes_An_Out_Of_Scope_Call_With_Each_Comment_On_Its_Own_Argument()
     {
-        // A caller file outside the formatting scope is written exactly as the reorder
-        // leaves it, with no layout pass after. Until 2026-12-12 the commas kept their
-        // comments while the arguments moved (`3, // width` on another argument) and the
-        // arguments took their indentation along.
+        // A caller file outside the formatting scope is written exactly as the reorder leaves it,
+        // with no layout pass after: a comment after an argument moves with it, and the arguments
+        // do not take their indentation along.
         var directoryInfo
             = Directory.CreateTempSubdirectory(
                 prefix: "csf-reorder-comments-");

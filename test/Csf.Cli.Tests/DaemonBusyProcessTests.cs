@@ -5,11 +5,9 @@ namespace Csf.Cli.Tests;
 
 /// <summary>
 /// A run that finds the daemon serving another run formats in its own process, and says so
-/// on stderr first. Before, it fell back without a word, and the slowest path was taken
-/// exactly when the machine was already busy, with nothing to say why. The busy daemon is a
+/// on stderr first, so the slow path is never taken in silence. The busy daemon is a
 /// <see cref="DaemonServer"/> in this process on the test's socket, advertising this build's
-/// identity, whose run handler holds its one run until released: how the daemon's own tests
-/// make it busy.
+/// identity, whose run handler holds its one run until released.
 /// </summary>
 [Collection("DaemonParity")]
 public sealed class DaemonBusyProcessTests

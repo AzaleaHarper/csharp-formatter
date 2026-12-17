@@ -93,7 +93,6 @@ public class FileDiscoveryTests
     [Fact]
     public void A_Glob_Matches_Files_Under_Its_Literal_Folders()
     {
-        // Audit DOC2 (2026-12-13): the help promised globs and csf answered "Path not found".
         var direct
             = WriteSource(
                 Path.Combine(
@@ -339,9 +338,9 @@ public class FileDiscoveryTests
                 .ToList());
     }
 
-    // 2026-12-13: an npm workspace linked project folders into node_modules; the walk
-    // followed the links and every file of those projects was formatted twice, the copy
-    // made from the original text written over the parameter reorder.
+    // An npm workspace links project folders into node_modules: a walk that followed the links
+    // would format every file of those projects twice, the copy made from the original text
+    // written over the parameter reorder.
     [Fact]
     public void A_Walk_Does_Not_Follow_A_Link_To_A_Directory_In_The_Tree()
     {
@@ -570,8 +569,8 @@ public class FileDiscoveryTests
                 .ToList());
     }
 
-    // What the walk took before links were left out, kept: hidden entries, and the extension
-    // in the platform's casing.
+    // Leaving links out must not lose what the walk takes otherwise: hidden entries, and the
+    // extension in the platform's casing.
     [Fact]
     public void A_Walk_Takes_Hidden_Files_And_Folders()
     {
@@ -605,10 +604,9 @@ public class FileDiscoveryTests
             result);
     }
 
-    // Feature #150 read-only guard: csf reads pre-emitted source-generated files
-    // (obj/<cfg>/<tfm>/generated/**/*.cs) into the compilation as semantic context, but
-    // they must never enter the format/write set. FileDiscovery excludes obj/ entirely,
-    // so a generated file is dropped from a recursive directory walk.
+    // csf reads pre-emitted source-generated files (obj/<cfg>/<tfm>/generated/**/*.cs) into the
+    // compilation as semantic context, but they must never be formatted or written:
+    // FileDiscovery leaves obj/ out of a directory walk entirely.
     [Fact]
     public void Directory_Walk_Excludes_Source_Generated_Files_Under_Obj_Generated()
     {
@@ -650,8 +648,6 @@ public class FileDiscoveryTests
                 ])
                 .ToList();
 
-        // Only the hand-written file is discovered; both obj/ and the generated/ file
-        // are excluded.
         Assert.Equal(
             [
                 Path.GetFullPath(

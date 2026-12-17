@@ -25,10 +25,10 @@ public sealed class DaemonSpawnProcessTests
             _root,
             "work");
 
-    // A daemon that died (kill -9) leaves its socket file behind. Before, the client saw
-    // the file, took the daemon for listening, and its one ping failed: "endpoint appeared
-    // but a follow-up ping failed", in-process. Now the connect is refused, the spawned
-    // daemon unlinks the dead file under the bind lock, and the run goes through it.
+    // A daemon that died (kill -9) leaves its socket file behind. A client that took the file for
+    // a listening daemon would fail its one ping and fall back in-process; the connect must be
+    // refused instead, the spawned daemon unlink the dead file under the bind lock, and the run
+    // go through it.
     [Fact]
     public async Task A_Socket_File_Nobody_Answers_On_Is_Replaced_By_A_Fresh_Daemon()
     {
@@ -125,10 +125,9 @@ public sealed class DaemonSpawnProcessTests
             recursive: true);
     }
 
-    // Eight clients at once, no daemon running: before the spawn lock each one started a
-    // daemon, each unlinking the socket of the one before it (seven daemons from eight
-    // clients, six of them outliving --stop). Now one daemon serves all eight, and --stop
-    // leaves none.
+    // Eight clients at once, no daemon running: without the spawn lock each would start a
+    // daemon, unlinking the socket of the one before it and leaving daemons --stop cannot reach.
+    // One daemon must serve all eight, and --stop leave none.
     [Fact]
     public async Task Eight_Concurrent_First_Uses_Start_One_Daemon_Which_Stop_Ends()
     {

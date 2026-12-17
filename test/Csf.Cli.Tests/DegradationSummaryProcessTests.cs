@@ -4,10 +4,9 @@ namespace Csf.Cli.Tests;
 
 /// <summary>
 /// A project that does not load soundly is reported, with its reason, whether or not the
-/// parameter reorder is on. Until this the summary was produced only for a reorder run: a
-/// repository with <c>csf_reorder_parameters = false</c> never learnt that a project had
-/// failed to load and that <c>unused_private_member</c> was therefore off for the run, and
-/// <c>--check</c> passed for the wrong reason.
+/// parameter reorder is on: a repository with <c>csf_reorder_parameters = false</c> must still
+/// learn that a project failed to load and that <c>unused_private_member</c> was therefore off
+/// for the run, or <c>--check</c> passes for the wrong reason.
 /// </summary>
 public sealed class DegradationSummaryProcessTests
     : IDisposable

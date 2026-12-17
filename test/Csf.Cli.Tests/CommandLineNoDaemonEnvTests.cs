@@ -72,8 +72,6 @@ public sealed class CommandLineNoDaemonEnvTests
                     .NoDaemon),
             null);
 
-    // The flag and the env compose: the flag alone still forces in-process even
-    // when the env is unset, so the env never has to be present to opt out.
     [Fact]
     public void Flag_Sets_No_Daemon_Even_When_Env_Unset()
         => WithEnv(
