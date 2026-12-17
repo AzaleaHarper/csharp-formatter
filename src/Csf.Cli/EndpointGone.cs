@@ -23,9 +23,10 @@ internal static class EndpointGone
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (await DaemonTransport.Default.IsListeningAsync(
-            endpoint,
-            cancellationToken))
+        while (await DaemonTransport.Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken))
         {
             if (stopwatch.Elapsed >= timeout)
             {

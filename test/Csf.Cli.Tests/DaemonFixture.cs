@@ -105,8 +105,9 @@ public sealed class DaemonFixture
     private async Task WaitForSocketAsync()
     {
         var deadline
-            = DateTime.UtcNow.AddSeconds(
-                10);
+            = DateTime.UtcNow
+                .AddSeconds(
+                    10);
 
         while (DateTime.UtcNow < deadline)
         {

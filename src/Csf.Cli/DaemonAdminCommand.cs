@@ -61,18 +61,20 @@ public static class DaemonAdminCommand
         if (DaemonReturnedError(
             daemonResponse))
         {
-            await Console.Error.WriteLineAsync(
-                $"csf: daemon error: {daemonResponse.Error ?? "(no error message)"}",
-                cancellationToken);
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf: daemon error: {daemonResponse.Error ?? "(no error message)"}",
+                    cancellationToken);
 
             return 1;
         }
 
         if (emitJson)
         {
-            Console.Out.WriteLine(
-                DaemonSerializer.SerializeResponse(
-                    daemonResponse));
+            Console.Out
+                .WriteLine(
+                    DaemonSerializer.SerializeResponse(
+                        daemonResponse));
 
             return 0;
         }
@@ -94,13 +96,15 @@ public static class DaemonAdminCommand
     {
         if (daemonResponse.Deferred is true)
         {
-            Console.Out.WriteLine(
-                $"{successTextLine} (marked for eviction; will dispose when in-flight requests release)");
+            Console.Out
+                .WriteLine(
+                    $"{successTextLine} (marked for eviction; will dispose when in-flight requests release)");
         }
         else
         {
-            Console.Out.WriteLine(
-                successTextLine);
+            Console.Out
+                .WriteLine(
+                    successTextLine);
         }
 
         var sessions
@@ -111,8 +115,9 @@ public static class DaemonAdminCommand
             return;
         }
 
-        Console.Out.WriteLine(
-            DaemonSessionTablePrinter.Header);
+        Console.Out
+            .WriteLine(
+                DaemonSessionTablePrinter.Header);
 
         foreach (var workspaceSessionInfo in sessions)
         {

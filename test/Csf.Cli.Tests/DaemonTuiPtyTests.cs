@@ -1490,8 +1490,9 @@ internal static class PtyTuiTestHelpers
             = deadlineMs ?? ReadDeadlineMs;
 
         var deadline
-            = DateTime.UtcNow.AddMilliseconds(
-                effectiveDeadlineMs);
+            = DateTime.UtcNow
+                .AddMilliseconds(
+                    effectiveDeadlineMs);
 
         var ptyOutput
             = OutputOf(

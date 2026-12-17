@@ -76,8 +76,9 @@ internal abstract class BenchmarkConfigBase
         // default per-column auto-scaling BenchmarkDotNet picks microseconds, printing
         // unreadable figures like `142,185.7 us`; a fixed ms unit yields `142.2 ms`.
         WithSummaryStyle(
-            SummaryStyle.Default.WithTimeUnit(
-                TimeUnit.Millisecond));
+            SummaryStyle.Default
+                .WithTimeUnit(
+                    TimeUnit.Millisecond));
     }
 }
 

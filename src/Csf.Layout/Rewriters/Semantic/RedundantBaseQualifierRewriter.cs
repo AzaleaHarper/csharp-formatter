@@ -91,9 +91,10 @@ public sealed class RedundantBaseQualifierRewriter
             return false;
         }
 
-        return SymbolEqualityComparer.Default.Equals(
-            unqualifiedSymbol,
-            baseMember);
+        return SymbolEqualityComparer.Default
+            .Equals(
+                unqualifiedSymbol,
+                baseMember);
     }
 
     // The speculative bind compares symbols at compile time, but `base.M()` is a non-virtual

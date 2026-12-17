@@ -82,10 +82,11 @@ internal static class ParameterReorderPrePass
 
         if (readStopwatch is not null)
         {
-            Console.Error.WriteLine(
-                $"[phase]   read originals: {readStopwatch
-                    .Elapsed
-                    .TotalSeconds:F2}s ({scope.Count} files)");
+            Console.Error
+                .WriteLine(
+                    $"[phase]   read originals: {readStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s ({scope.Count} files)");
         }
 
         var memberReorderStopwatch
@@ -103,10 +104,11 @@ internal static class ParameterReorderPrePass
 
         if (memberReorderStopwatch is not null)
         {
-            Console.Error.WriteLine(
-                $"[phase]   member-reorder scan: {memberReorderStopwatch
-                    .Elapsed
-                    .TotalSeconds:F2}s");
+            Console.Error
+                .WriteLine(
+                    $"[phase]   member-reorder scan: {memberReorderStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s");
         }
 
         var outOfScope
@@ -125,10 +127,11 @@ internal static class ParameterReorderPrePass
 
         if (deadCandidateStopwatch is not null)
         {
-            Console.Error.WriteLine(
-                $"[phase]   dead-candidate analysis: {deadCandidateStopwatch
-                    .Elapsed
-                    .TotalSeconds:F2}s ({deadCandidateFiles?.Count ?? 0} candidate files)");
+            Console.Error
+                .WriteLine(
+                    $"[phase]   dead-candidate analysis: {deadCandidateStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s ({deadCandidateFiles?.Count ?? 0} candidate files)");
         }
 
         // Sub-phase detail for the [phase] lines above (loader thread-time sums,
@@ -151,8 +154,9 @@ internal static class ParameterReorderPrePass
     {
         foreach (var warning in inactiveCodeWarnings ?? [])
         {
-            Console.Error.WriteLine(
-                $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
+            Console.Error
+                .WriteLine(
+                    $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
         }
     }
 
@@ -301,15 +305,17 @@ internal static class ParameterReorderPrePass
                 loadedModel,
                 parameterReorderEnabled) is { } keptAnalysis)
         {
-            RunConsole.DaemonError.WriteLine(
-                "csf daemon: pre-pass reused");
+            RunConsole.DaemonError
+                .WriteLine(
+                    "csf daemon: pre-pass reused");
 
             if (PhaseTimingsRequested())
             {
-                Console.Error.WriteLine(
-                    $"[phase]   parameter reorder: 0.00s ({keptAnalysis
-                        .Rewrites
-                        .Count} files rewritten; analysis reused)");
+                Console.Error
+                    .WriteLine(
+                        $"[phase]   parameter reorder: 0.00s ({keptAnalysis
+                            .Rewrites
+                            .Count} files rewritten; analysis reused)");
             }
 
             return (
@@ -338,12 +344,13 @@ internal static class ParameterReorderPrePass
 
             // The daemon's log says what each run planned: the whole workspace after a load,
             // the rebuilt cone after a refresh.
-            RunConsole.DaemonError.WriteLine(
-                parameterReorderEnabled
-                    ? $"csf daemon: pre-pass planned {analyses.LastPlannedCompilationCount} compilation(s), {analyses.LastReusedCompilationCount} reused, {analysisStopwatch
-                        .Elapsed
-                        .TotalSeconds:F1}s"
-                    : "csf daemon: pre-pass kept (reorder_parameters off)");
+            RunConsole.DaemonError
+                .WriteLine(
+                    parameterReorderEnabled
+                        ? $"csf daemon: pre-pass planned {analyses.LastPlannedCompilationCount} compilation(s), {analyses.LastReusedCompilationCount} reused, {analysisStopwatch
+                            .Elapsed
+                            .TotalSeconds:F1}s"
+                        : "csf daemon: pre-pass kept (reorder_parameters off)");
         }
 
         return (
@@ -383,10 +390,11 @@ internal static class ParameterReorderPrePass
 
             if (paramStopwatch is not null)
             {
-                Console.Error.WriteLine(
-                    $"[phase]   parameter reorder: {paramStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s ({paramRewrites.Count} files rewritten)");
+                Console.Error
+                    .WriteLine(
+                        $"[phase]   parameter reorder: {paramStopwatch
+                            .Elapsed
+                            .TotalSeconds:F2}s ({paramRewrites.Count} files rewritten)");
             }
 
             // csf never rewrites a file whose bytes do not decode (SourceFileReader), so a
@@ -517,10 +525,11 @@ internal static class ParameterReorderPrePass
 
         if (loadStopwatch is not null)
         {
-            Console.Error.WriteLine(
-                $"[phase]   project loader: {loadStopwatch
-                    .Elapsed
-                    .TotalSeconds:F2}s ({loadedWorkspace.LoadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
+            Console.Error
+                .WriteLine(
+                    $"[phase]   project loader: {loadStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s ({loadedWorkspace.LoadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
         }
 
         return loadedWorkspace;

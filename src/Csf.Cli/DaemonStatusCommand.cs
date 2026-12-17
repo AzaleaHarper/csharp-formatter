@@ -37,18 +37,20 @@ public static class DaemonStatusCommand
 
         if (contact.TimedOut)
         {
-            await Console.Error.WriteLineAsync(
-                $"csf: daemon unavailable: {DaemonUnresponsive.Describe(endpoint, contact.Response.Error)}",
-                cancellationToken);
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf: daemon unavailable: {DaemonUnresponsive.Describe(endpoint, contact.Response.Error)}",
+                    cancellationToken);
 
             return 1;
         }
 
         if (contact.Unreachable)
         {
-            await Console.Error.WriteLineAsync(
-                "csf daemon: no daemon running",
-                cancellationToken);
+            await Console.Error
+                .WriteLineAsync(
+                    "csf daemon: no daemon running",
+                    cancellationToken);
 
             if (emitJson)
             {
@@ -65,9 +67,10 @@ public static class DaemonStatusCommand
         if (DaemonReturnedError(
             daemonResponse))
         {
-            await Console.Error.WriteLineAsync(
-                $"csf: daemon error: {daemonResponse.Error ?? "(no error message)"}",
-                cancellationToken);
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf: daemon error: {daemonResponse.Error ?? "(no error message)"}",
+                    cancellationToken);
 
             return 1;
         }
@@ -86,14 +89,17 @@ public static class DaemonStatusCommand
             // A session holds a solution's compilations: the heap says what they cost.
             if (daemonResponse.MemoryBytes is { } memoryBytes)
             {
-                Console.Out.WriteLine(
-                    $"managed memory: {memoryBytes / (1024 * 1024)} MiB");
+                Console.Out
+                    .WriteLine(
+                        $"managed memory: {memoryBytes / (1024 * 1024)} MiB");
             }
 
-            Console.Out.WriteLine();
+            Console.Out
+                .WriteLine();
 
-            Console.Out.WriteLine(
-                $"log: {DaemonLogFile.PathFor(endpoint)}");
+            Console.Out
+                .WriteLine(
+                    $"log: {DaemonLogFile.PathFor(endpoint)}");
         }
 
         return 0;
@@ -101,9 +107,10 @@ public static class DaemonStatusCommand
 
     private static void WriteJsonResponse(
         DaemonResponse daemonResponse)
-        => Console.Out.WriteLine(
-            DaemonSerializer.SerializeResponse(
-                daemonResponse));
+        => Console.Out
+            .WriteLine(
+                DaemonSerializer.SerializeResponse(
+                    daemonResponse));
 
     // What a daemon with no sessions answers, for --json with no daemon at all.
     private static DaemonResponse NoSessionsResponse()

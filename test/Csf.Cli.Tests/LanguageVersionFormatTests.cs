@@ -1,5 +1,4 @@
-﻿using Csf.Workspace;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -46,7 +45,7 @@ public sealed class LanguageVersionFormatTests
         // build never compiles. Branch passes bind nothing, so they read the file at Roslyn's
         // newest version, and the block is formatted like the rest of the file.
         var formatResult
-            = await FormatResultInProjectAsync(
+            = await RestoredProjectFormat.FormatResultAsync(
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public static class Numbers\n    {\n        public static int Thrice(this int i) => i * 3;\n#if NET10_0_OR_GREATER\n        extension(int i) { public int Twice => i * 2; }\n#endif\n    }\n}\n",
                 targets: [
@@ -72,7 +71,7 @@ public sealed class LanguageVersionFormatTests
         // below C# 14, so csf parses this file at Roslyn's newest version, and its semantic rules
         // leave it alone.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public static class Numbers\n    {\n#if NET9_0\n        public static int Twice(this int i) => i * 2;\n#else\n        extension(int i)\n        {\n            public int Twice => i * 2;\n        }\n#endif\n    }\n}\n",
                 targets: [
@@ -90,7 +89,7 @@ public sealed class LanguageVersionFormatTests
         // concat_to_interpolation rewrites Greet before redundant_cast runs, so the cast rule binds
         // the rewritten tree, not the one csf parsed.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: """namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; public string Greet(string name) => "Hello " + name; }""",
                 targets: [
@@ -114,7 +113,7 @@ public sealed class LanguageVersionFormatTests
         // accessor is the property's int backing field and the cast looked redundant. The C# 13
         // build casts the class's long field and fails with CS0266 without it.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 otherSource: OtherFile,
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public class Holder\n    {\n        private long field = 7;\n        public int Narrow { get => (int)field; }\n        public long Raw() => field;\n    }\n\n    public static class Numbers\n    {\n#if NET9_0\n        public static int Twice(this int i) => i * 2;\n#else\n        extension(int i)\n        {\n            public int Twice => i * 2;\n        }\n#endif\n    }\n}\n",
@@ -134,7 +133,7 @@ public sealed class LanguageVersionFormatTests
         // net11.0 compiles at C# 15, where `field` is the property's int backing field and the cast
         // is redundant. Without it the net9.0 build fails with CS0266.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; }",
@@ -154,7 +153,7 @@ public sealed class LanguageVersionFormatTests
         // `count` is an int at C# 13 and at C# 15: each framework, reading the file at its own
         // version, finds the cast redundant.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "namespace N; public class Holder { private int count = 7; public int Twice() => (int)count * 2; }",
@@ -174,7 +173,7 @@ public sealed class LanguageVersionFormatTests
         // At C# 13 `field` is the class's long field; at C# 14 it is the property's int backing
         // field, and the cast looked redundant. Without it the C# 13 build fails with CS0266.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; }",
                 targets: [
@@ -192,7 +191,7 @@ public sealed class LanguageVersionFormatTests
         // At C# 14 the getter reads the backing field, so the class's field looked unused; without
         // it the C# 13 build fails with CS0103.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private int field = 42; public int P { get => field; } }",
                 targets: [
@@ -210,7 +209,7 @@ public sealed class LanguageVersionFormatTests
         // unused_private_member removes Unused, then binds the reduced file again to look for
         // members that only Unused used; that second look must read the file at C# 13 too.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private int field = 42; public int P { get => field; } private void Unused() { } }",
                 targets: [
@@ -234,7 +233,7 @@ public sealed class LanguageVersionFormatTests
         // (net11.0) `field` is the property's backing field, which the constructor sets through P,
         // and the `!` looked redundant.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "namespace N; public class Holder { private string? field; public Holder(string start) { P = start; } public string P { get => field!; set => field = value; } public string? Raw() => field; }",
@@ -253,7 +252,7 @@ public sealed class LanguageVersionFormatTests
     {
         // `text` is a string parameter that is never null, at C# 13 and at C# 15.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "namespace N; public class Holder { public int Length(string text) => text!.Length; }",
@@ -275,7 +274,7 @@ public sealed class LanguageVersionFormatTests
         // property's backing field, which the constructor sets through P, and the `!` looked
         // redundant.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private string? field; public Holder(string start) { P = start; } public string P { get => field!; set => field = value; } public string? Raw() => field; }",
                 targets: [
@@ -293,7 +292,7 @@ public sealed class LanguageVersionFormatTests
         // netstandard2.0 compiles at C# 7.3, so a file-scoped namespace (C# 10) fails that target's
         // build with CS8370, whatever net11.0 allows.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
@@ -322,7 +321,7 @@ public sealed class LanguageVersionFormatTests
     public async Task A_Using_Neither_Version_Needs_Is_Removed()
     {
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "using System.Text;\n\nnamespace N;\n\npublic class Holder\n{\n    public int Size() => 1;\n}\n",
@@ -343,7 +342,7 @@ public sealed class LanguageVersionFormatTests
         // and never needs the using; at C# 13 (net9.0) only the IEnumerable Has the using brings in
         // applies. Without the using the net9.0 build fails with CS1929.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 otherSource: "using System;\nusing System.Collections.Generic;\nnamespace N.Legacy\n{\n    public static class EnumerableHas\n    {\n        public static bool Has(this IEnumerable<int> items, int value) => true;\n    }\n}\nnamespace N\n{\n    public static class SpanHas\n    {\n        public static bool Has(this ReadOnlySpan<int> items, int value) => false;\n    }\n}\n",
                 projectXml: Net9AndNet11Project,
                 source: "using N.Legacy;\n\nnamespace N;\n\npublic static class Holder\n{\n    public static bool Run(int[] values) => values.Has(1);\n}\n",
@@ -363,7 +362,7 @@ public sealed class LanguageVersionFormatTests
         // At C# 14 the cast looked redundant, and `int copy` then became `var copy`, a long the int
         // getter cannot return (CS0266).
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private long field = 9; public int Value { get { int copy = (int)field; return copy; } } public long Raw() => field; }",
                 targets: [
@@ -383,7 +382,7 @@ public sealed class LanguageVersionFormatTests
         // Roslyn's newest the IEnumerable overload looked unused. Without it the C# 13 build fails
         // with CS1929.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: SpanOverloads(
                     ""),
@@ -402,7 +401,7 @@ public sealed class LanguageVersionFormatTests
         // concat_to_interpolation rewrites Greet before unused_private_member runs, so that rule
         // binds the rewritten file, which must still read at C# 13.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: SpanOverloads(
                     "    public static string Greet(string name) => \"Hello \" + name;\n"),
@@ -425,7 +424,7 @@ public sealed class LanguageVersionFormatTests
         // unused_private_member removes Unused, then binds the reduced file again; that second look
         // must read it at C# 13 too.
         var formatted
-            = await FormatInProjectAsync(
+            = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
                 source: SpanOverloads(
                     "    private static void Unused() { }\n"),
@@ -440,141 +439,6 @@ public sealed class LanguageVersionFormatTests
         Assert.Contains(
             "this IEnumerable<int> items",
             formatted);
-    }
-
-    // The formatted text of FormatResultInProjectAsync's file, which csf must not have refused.
-    private static async Task<string> FormatInProjectAsync(
-        string projectXml,
-        string source,
-        IReadOnlyList<string> targets,
-        string? otherSource = null)
-    {
-        var formatResult
-            = await FormatResultInProjectAsync(
-                projectXml,
-                source,
-                targets,
-                otherSource);
-
-        Assert.True(
-            formatResult.Status != FormatStatus.Errored,
-            formatResult.ErrorMessage);
-
-        Assert.NotNull(
-            formatResult.FormattedText);
-
-        return formatResult.FormattedText;
-    }
-
-    // Writes a restored project (a project.assets.json newer than the project file, one target per
-    // framework), loads it as the CLI does, publishes the workspace and formats Holder.cs, the
-    // file of source; otherSource, when given, is a second file of the project, Other.cs.
-    private static async Task<FormatResult> FormatResultInProjectAsync(
-        string projectXml,
-        string source,
-        IReadOnlyList<string> targets,
-        string? otherSource = null)
-    {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
-
-        var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-langversion-");
-
-        try
-        {
-            var projectPath
-                = Path.Combine(
-                    directoryInfo.FullName,
-                    "App.csproj");
-
-            File.WriteAllText(
-                projectPath,
-                projectXml);
-
-            var objDirectory
-                = Directory.CreateDirectory(
-                    Path.Combine(
-                        directoryInfo.FullName,
-                        "obj"));
-
-            var assetsPath
-                = Path.Combine(
-                    objDirectory.FullName,
-                    "project.assets.json");
-
-            File.WriteAllText(
-                assetsPath,
-                $$"""{ "targets": { {{string.Join(", ", targets.Select(target => $"\"{target}\": {{}}"))}} }, "libraries": {}, "packageFolders": {} }""");
-
-            File.SetLastWriteTimeUtc(
-                assetsPath,
-                File.GetLastWriteTimeUtc(
-                    projectPath)
-                    .AddMinutes(
-                        1));
-
-            var path
-                = Path.Combine(
-                    directoryInfo.FullName,
-                    "Holder.cs");
-
-            File.WriteAllText(
-                path,
-                source);
-
-            if (otherSource is not null)
-            {
-                File.WriteAllText(
-                    Path.Combine(
-                        directoryInfo.FullName,
-                        "Other.cs"),
-                    otherSource);
-            }
-
-            var prePassResult
-                = await ParameterReorderPrePass.RunAsync(
-                    [
-                        path,
-                    ],
-                    memberReorderEnabled: true,
-                    parameterReorderEnabled: true);
-
-            SemanticModelProvider.SetActiveWorkspace(
-                isFullySound: prePassResult.WorkspaceModel?.IsFullySound
-                    ?? false,
-                workspace: prePassResult.WorkspaceModel);
-
-            return await new FormatRunner(
-                resolver: CsfConfigResolver.ForScope(
-                    [
-                        path,
-                    ]))
-                .FormatAsync(
-                    captureText: true,
-                    checkOnly: false,
-                    path: path,
-                    useWorkspace: true);
-        }
-        finally
-        {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null);
-
-            foreach (var file in directoryInfo
-                .EnumerateFiles(
-                    "*",
-                    SearchOption.AllDirectories))
-            {
-                file.Attributes
-                    = FileAttributes.Normal;
-            }
-
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
     }
 
     // Two private overloads of an extension method: an int[] receiver calls the IEnumerable one

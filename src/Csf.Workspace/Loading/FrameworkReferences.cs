@@ -205,8 +205,9 @@ public static class FrameworkReferences
             && RunScope.NotYetSaid(
                 NoBclSaidKey))
         {
-            Console.Error.WriteLine(
-                $"csf: no .NET reference assemblies were found for {targetFramework.BaseMoniker} under any dotnet root (set DOTNET_ROOT, or put dotnet on PATH): the project's types do not bind, and the type-aware rules stay off");
+            Console.Error
+                .WriteLine(
+                    $"csf: no .NET reference assemblies were found for {targetFramework.BaseMoniker} under any dotnet root (set DOTNET_ROOT, or put dotnet on PATH): the project's types do not bind, and the type-aware rules stay off");
         }
 
         return references;
@@ -259,7 +260,8 @@ public static class FrameworkReferences
             = $"{DefaultRefPackName}{RefPackSuffix}";
 
         var runningMajor
-            = Environment.Version.Major;
+            = Environment.Version
+                .Major;
 
         string? newestAnywhere
             = null;
