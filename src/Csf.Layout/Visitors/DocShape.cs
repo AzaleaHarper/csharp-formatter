@@ -80,9 +80,9 @@ internal static class DocShape
     /// </summary>
     /// <remarks>
     /// Width-blind, with the same reading of groups as <see cref="IsMultiLine(Doc)"/>.
-    /// A chopped chain link or a chain call's argument starts its line with a literal
-    /// <see cref="ChainChop.ChainDotIndentText"/>-space prefix instead of a
-    /// <see cref="DocIndent"/>, so the spaces a line starts with count as levels too.
+    /// A chopped chain link or a chain call's argument starts its line with the literal
+    /// <see cref="ChainChop.ChainDotIndentText"/> prefix instead of a
+    /// <see cref="DocIndent"/>, so the tabs or spaces a line starts with count as levels too.
     /// </remarks>
     public static int? LastLineIndent(
         Doc doc)

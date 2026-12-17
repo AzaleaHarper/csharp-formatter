@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds the <c>=&gt; expr;</c> tail of an expression-bodied property, indexer or
-/// accessor: <c>=&gt;</c> starts a new line one level in even when the whole would fit
+/// Builds the <c>=&gt; expr;</c> tail of an expression-bodied member or accessor:
+/// <c>=&gt;</c> starts a new line one level in even when the whole would fit
 /// (spec § 6), and the body lays out as a <c>return</c> value does (spec § 3).
 /// </summary>
 internal static class ExpressionBodyDoc

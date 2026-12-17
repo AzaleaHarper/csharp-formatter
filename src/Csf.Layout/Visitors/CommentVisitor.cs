@@ -458,8 +458,8 @@ internal static class CommentVisitor
     {
         // Roslyn moves an inactive branch's code out of the tree into DisabledTextTrivia; it
         // goes out byte for byte as one DocText with bare `\n` breaks, which the renderer's
-        // text passes leave alone. Emitted line by line, those passes collapsed blank lines
-        // and stripped trailing spaces inside it, changing a string literal's value in the
+        // text passes leave alone. Emitted line by line, those passes would collapse blank
+        // lines and strip trailing spaces inside it, changing a string literal's value in the
         // build where the branch is active. The next directive writes the final line break.
         var lines
             = trivia
@@ -1099,11 +1099,11 @@ internal static class CommentVisitor
     /// <summary>
     /// True when the same-line comment after <paramref name="expression"/>'s last token is the
     /// expression's own to print. The comment has exactly one printer: a parent that lays the
-    /// expression out as one of its items (an argument, a tuple element, an initializer element, a switch arm's
-    /// result, a binary operand, a query clause's value) splices it after its own separator; an enclosing expression
-    /// that ends at the same token owns it instead, except an assignment, which hands it to
-    /// its right side as a declaration's <c>=</c> clause does; anywhere else the expression's
-    /// own layout carries it.
+    /// expression out as one of its items (an argument, a tuple element, an initializer
+    /// element, a switch arm's result, a binary operand, a query clause's value) splices it
+    /// after its own separator; an enclosing expression that ends at the same token owns it
+    /// instead, except an assignment, which hands it to its right side as a declaration's
+    /// <c>=</c> clause does; anywhere else the expression's own layout carries it.
     /// </summary>
     public static bool OwnsTrailingComment(
         ExpressionSyntax expression)
@@ -1324,7 +1324,7 @@ internal static class CommentVisitor
         }
     }
 
-    // A `//` comment's trivia ends with its line break.
+    // A `///` comment's trivia ends with its line break; a `//` comment's does not.
     private static string CommentText(
         SyntaxTrivia trivia)
         => trivia

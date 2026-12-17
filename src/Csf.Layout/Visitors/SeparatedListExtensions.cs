@@ -2,9 +2,6 @@
 
 namespace Csf.Layout.Visitors;
 
-/// <summary>
-/// Helpers for <see cref="SeparatedSyntaxList{TNode}"/>.
-/// </summary>
 internal static class SeparatedListExtensions
 {
     /// <summary>

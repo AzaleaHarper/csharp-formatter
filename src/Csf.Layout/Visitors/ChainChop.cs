@@ -80,7 +80,7 @@ internal static class ChainChop
         }
 
         // The trailing comment of the chain's own last token belongs to the caller, which
-        // splices it after its own separator; emitted here too it printed twice.
+        // splices it after its own separator; emitted here too it would print twice.
         segments[0]
             = segments[0] with
             {

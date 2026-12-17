@@ -154,8 +154,8 @@ internal static class LambdaVisitor
         // A comment or directive in the parameter list is placed by the list's own layout
         // (HeaderDoc) and one inside the body by the body's; a comment anywhere else
         // (`x /* note */ => body`, `=> // note`) has no place in the laid-out form, so the
-        // lambda keeps its one-line text (spec § 3, exception 8). So does a lambda in an
-        // interpolation hole kept on one line (exception 9).
+        // lambda keeps its one-line text (spec § 3, exception 7). So does a lambda in an
+        // interpolation hole kept on one line (exception 8).
         if (SemanticContext.InFlatInterpolationHole
             || !CommentVisitor.HasNothingButWhitespaceInside(
                 lambda,

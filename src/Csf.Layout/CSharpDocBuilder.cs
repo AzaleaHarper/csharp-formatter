@@ -225,10 +225,9 @@ public static class CSharpDocBuilder
     }
 
     /// <summary>
-    /// Runs the pre-format rewrites. A non-null <paramref name="model"/> selects workspace
-    /// mode: the <see cref="SemanticRewriterPipeline"/> runs first, then
-    /// <see cref="RewriterPipeline.Default"/>; a null model skips the semantic rewrites
-    /// (spec § 12), which degrade to warnings.
+    /// Runs the pre-format rewrites: with a <paramref name="model"/>, the
+    /// <see cref="SemanticRewriterPipeline"/> first and then the syntactic
+    /// <see cref="RewriterPipeline"/>; with none, only the syntactic ones.
     /// </summary>
     /// <remarks>
     /// A round-trip check must compare against the rewritten tree, not the original parse:
@@ -385,8 +384,6 @@ public static class CSharpDocBuilder
         warnings
             = semanticRewriterPipeline.Warnings;
 
-        // A pass that skips its rebind returns a null model, meaning the previous one is
-        // still the freshest.
         var semanticModel
             = semanticPipelineModel;
 
