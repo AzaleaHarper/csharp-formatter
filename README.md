@@ -13,11 +13,25 @@
 
 ## Quickstart
 
-```bash
-# Linux: install csf as one native binary at ~/.local/bin/csf; run it again to update
-scripts/install-local.sh
-# Windows: see docs/windows-setup.md
+Install the prebuilt binary of the latest
+[release](https://github.com/AzaleaHarper/csharp-formatter/releases); no .NET
+install is needed, and the same line again updates:
 
+```bash
+scripts/install.sh        # Linux x64 and macOS arm64: ~/.local/bin/csf
+```
+
+```powershell
+.\scripts\install.ps1     # Windows x64: %LOCALAPPDATA%\csf\bin\csf.exe (docs/windows-setup.md)
+```
+
+The scripts verify the download against the release's `SHA256SUMS`; `--version
+v1.2.3` (`-Version` on Windows) picks a tag instead of the latest release, and
+`CSF_RELEASE_URL` points them at a mirror (see [Releases](#releases)). To build
+from source instead, which needs the .NET SDK, run `scripts/install-local.sh` or
+`.\scripts\install-local.ps1`.
+
+```bash
 # Format files or folders in place
 csf path/to/file.cs src/
 
@@ -396,8 +410,8 @@ mode — it exits non-zero if a file would change and never writes. Pass
 
 This repository's CI runs the same check (the Format Check job) as a hard gate,
 so unformatted code fails the build. The `.githooks/pre-commit` hook above and
-`.github/workflows/` in this repository are working references for wiring `csf`
-into a project.
+the Format Check job in `.gitea/workflows/ci.yml` are working references for
+wiring `csf` into a project.
 
 ## Native binary
 
@@ -407,6 +421,21 @@ Build a single-binary native version:
 dotnet publish src/Csf.Cli -c Release -r linux-x64 -p:PublishAot=true -o publish/linux-x64
 ./publish/linux-x64/csf --version
 ```
+
+### Releases
+
+Pushing a tag `v<major>.<minor>.<patch>` (a `-suffix` marks a prerelease) to the
+GitHub repository runs `.github/workflows/release.yml`, which builds a NativeAOT
+binary on each platform's runner, smoke-tests it, checks the Linux binary
+against the JIT build on the golden inputs, and publishes a release named after
+the tag (with `csf --version` reporting that version) holding `csf-linux-x64`,
+`csf-win-x64.exe`, `csf-osx-arm64` and `SHA256SUMS`.
+
+`scripts/install.sh` and `scripts/install.ps1` download from
+`https://github.com/AzaleaHarper/csharp-formatter/releases/latest/download/`,
+or the tag named by `--version` / `-Version`. `CSF_RELEASE_URL` replaces that
+base URL for a mirror that serves the same file names, and `CSF_RELEASE_TOKEN`
+is sent as an `Authorization: token` header for a host that needs one.
 
 ## Diagnostics
 
