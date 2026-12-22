@@ -281,10 +281,9 @@ public sealed class DaemonTuiBehaviourPtyTests
     private static int ChildPidOf(
         int parentPid)
     {
-        for (
-            var attempt = 0;
-            attempt < 50;
-            attempt++)
+        for (var attempt = 0;
+             attempt < 50;
+             attempt++)
         {
             foreach (var procDir in Directory.EnumerateDirectories(
                 "/proc"))

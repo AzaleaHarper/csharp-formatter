@@ -52,12 +52,11 @@ public static class WorkspaceResolver
         string[] searchPatterns,
         string startDirectory)
     {
-        for (
-            string? directory = startDirectory;
-            directory is not null;
-            directory
-                = Path.GetDirectoryName(
-                    directory))
+        for (string? directory = startDirectory;
+             directory is not null;
+             directory
+                 = Path.GetDirectoryName(
+                     directory))
         {
             if (DirectoryHasAny(
                 directory,

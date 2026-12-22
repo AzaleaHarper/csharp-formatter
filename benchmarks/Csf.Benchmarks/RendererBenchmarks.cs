@@ -59,10 +59,9 @@ public class RendererBenchmarks
             = new(
                 200);
 
-        for (
-            int i = 0;
-            i < 50;
-            i++)
+        for (int i = 0;
+             i < 50;
+             i++)
         {
             AppendMethodDeclaration(
                 items,

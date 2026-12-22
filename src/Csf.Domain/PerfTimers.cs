@@ -108,10 +108,9 @@ public static class PerfTimers
         _enabled
             = EnvironmentSaysOn();
 
-        for (
-            var phase = 0;
-            phase < PhaseTicks.Length;
-            phase++)
+        for (var phase = 0;
+             phase < PhaseTicks.Length;
+             phase++)
         {
             Interlocked.Exchange(
                 ref PhaseTicks[phase],

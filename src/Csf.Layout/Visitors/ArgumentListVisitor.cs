@@ -95,10 +95,9 @@ internal static class ArgumentListVisitor
                     "("),
             };
 
-        for (
-            var index = 0;
-            index < arguments.Count;
-            index++)
+        for (var index = 0;
+             index < arguments.Count;
+             index++)
         {
             if (index > 0)
             {
@@ -393,10 +392,9 @@ internal static class ArgumentListVisitor
                 argumentDocs.Count * 5
                     + 1);
 
-        for (
-            var index = 0;
-            index < argumentDocs.Count;
-            index++)
+        for (var index = 0;
+             index < argumentDocs.Count;
+             index++)
         {
             var isLast
                 = index
@@ -656,10 +654,9 @@ internal static class ArgumentListVisitor
             = new(
                 arguments.Count);
 
-        for (
-            var index = 0;
-            index < arguments.Count;
-            index++)
+        for (var index = 0;
+             index < arguments.Count;
+             index++)
         {
             argumentDocs
                 .Add(
@@ -725,10 +722,9 @@ internal static class ArgumentListVisitor
         var comments
             = new Doc[nodes.Count];
 
-        for (
-            var index = 0;
-            index < nodes.Count;
-            index++)
+        for (var index = 0;
+             index < nodes.Count;
+             index++)
         {
             // The item's own `//` comment precedes the comma's so comments keep their source
             // order and the round-trip check holds; its block comments are already written

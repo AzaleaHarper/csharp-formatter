@@ -147,10 +147,9 @@ public sealed class CaseBodyBraceRewriter
             = new(
                 statements.Count);
 
-        for (
-            var index = 0;
-            index < statements.Count;
-            index++)
+        for (var index = 0;
+             index < statements.Count;
+             index++)
         {
             if (statements[index] is SwitchStatementSyntax @switch)
             {
@@ -223,13 +222,12 @@ public sealed class CaseBodyBraceRewriter
         List<string> shared
             = [];
 
-        for (
-            var declaringIndex = 0;
-            declaringIndex
-                < @switch
-                    .Sections
-                    .Count;
-            declaringIndex++)
+        for (var declaringIndex = 0;
+             declaringIndex
+                 < @switch
+                     .Sections
+                     .Count;
+             declaringIndex++)
         {
             var declaringSection
                 = @switch.Sections[declaringIndex];

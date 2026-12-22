@@ -96,21 +96,20 @@ public static class CompilationVersion
 
         // From the innermost node around the span outwards: a node and its parent can share a
         // span (an argument and its expression), so the kind decides; past the span, no node can.
-        for (
-            var candidate
-                = root
-                    .FindNode(
-                        node.Span,
-                        findInsideTrivia: true,
-                        getInnermostNodeForTie: true);
-            candidate is not null
-                && candidate
-                    .Span
-                    .Length
-                    <= node
-                        .Span
-                        .Length;
-            candidate = candidate.Parent)
+        for (var candidate
+                 = root
+                     .FindNode(
+                         node.Span,
+                         findInsideTrivia: true,
+                         getInnermostNodeForTie: true);
+             candidate is not null
+                 && candidate
+                     .Span
+                     .Length
+                     <= node
+                         .Span
+                         .Length;
+             candidate = candidate.Parent)
         {
             if (candidate.Span == node.Span
                 && candidate.RawKind == node.RawKind)

@@ -110,10 +110,9 @@ public sealed class NullCheckToPatternRewriter
     private bool IsInsideExpressionTree(
         SyntaxNode node)
     {
-        for (
-            SyntaxNode? syntaxNode = node;
-            syntaxNode is not null;
-            syntaxNode = syntaxNode.Parent)
+        for (SyntaxNode? syntaxNode = node;
+             syntaxNode is not null;
+             syntaxNode = syntaxNode.Parent)
         {
             if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
                 && IsConvertedToExpressionTree(
@@ -194,10 +193,9 @@ public sealed class NullCheckToPatternRewriter
     private static bool IsExpressionType(
         ITypeSymbol type)
     {
-        for (
-            ITypeSymbol? current = type;
-            current is not null;
-            current = current.BaseType)
+        for (ITypeSymbol? current = type;
+             current is not null;
+             current = current.BaseType)
         {
             if (current is INamedTypeSymbol
                 {
@@ -269,10 +267,9 @@ public sealed class NullCheckToPatternRewriter
                     SeesEveryEqualityOperatorOf);
         }
 
-        for (
-            ITypeSymbol? current = type;
-            current is not null;
-            current = current.BaseType)
+        for (ITypeSymbol? current = type;
+             current is not null;
+             current = current.BaseType)
         {
             if (current.TypeKind == TypeKind.Error
                 || IsPartialTypeOfAOneFileCompilation(

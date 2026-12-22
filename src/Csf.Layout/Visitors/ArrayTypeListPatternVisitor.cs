@@ -28,10 +28,9 @@ internal static class ArrayTypeListPatternVisitor
                 .Count
             - 1;
 
-        for (
-            var index = 0;
-            index < inlineRankCount;
-            index++)
+        for (var index = 0;
+             index < inlineRankCount;
+             index++)
         {
             headerText
                 += "[]";
@@ -67,13 +66,12 @@ internal static class ArrayTypeListPatternVisitor
                     .Count
                     * 3);
 
-        for (
-            var index = 0;
-            index
-                < listRank
-                    .Sizes
-                    .Count;
-            index++)
+        for (var index = 0;
+             index
+                 < listRank
+                     .Sizes
+                     .Count;
+             index++)
         {
             var isLast
                 = index

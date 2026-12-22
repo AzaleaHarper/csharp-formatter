@@ -103,10 +103,9 @@ internal static class BranchConfigurations
             var turnsOnNew
                 = false;
 
-            for (
-                var index = 0;
-                index < branches.Count;
-                index++)
+            for (var index = 0;
+                 index < branches.Count;
+                 index++)
             {
                 if (!covered[index]
                     && branches[index]
@@ -263,10 +262,9 @@ internal static class BranchConfigurations
             ? symbols.Count
             : LargeFileSetSize;
 
-        for (
-            var size = 1;
-            size <= largest;
-            size++)
+        for (var size = 1;
+             size <= largest;
+             size++)
         {
             foreach (var set in SetsOfSize(
                 0,
@@ -290,11 +288,10 @@ internal static class BranchConfigurations
             yield break;
         }
 
-        for (
-            var index = from;
-            index
-                <= symbols.Count - size;
-            index++)
+        for (var index = from;
+             index
+                 <= symbols.Count - size;
+             index++)
         {
             foreach (var rest in SetsOfSize(
                 index + 1,

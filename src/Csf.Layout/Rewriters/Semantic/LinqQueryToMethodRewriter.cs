@@ -327,18 +327,14 @@ public sealed class LinqQueryToMethodRewriter
         return (isFirstKey,
                 isDescending) switch
         {
-            (
-                true,
-                false) => "OrderBy",
-            (
-                true,
-                true) => "OrderByDescending",
-            (
-                false,
-                false) => "ThenBy",
-            (
-                false,
-                true) => "ThenByDescending",
+            (true,
+             false) => "OrderBy",
+            (true,
+             true) => "OrderByDescending",
+            (false,
+             false) => "ThenBy",
+            (false,
+             true) => "ThenByDescending",
         };
     }
 

@@ -51,10 +51,9 @@ internal static class BaseListVisitor
                     types[0]),
             };
 
-        for (
-            var typeIndex = 1;
-            typeIndex < types.Count;
-            typeIndex++)
+        for (var typeIndex = 1;
+             typeIndex < types.Count;
+             typeIndex++)
         {
             items
                 .Add(

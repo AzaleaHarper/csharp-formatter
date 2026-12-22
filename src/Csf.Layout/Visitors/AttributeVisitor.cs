@@ -34,10 +34,9 @@ internal static class AttributeVisitor
         List<Doc> docList
             = new();
 
-        for (
-            var index = 0;
-            index < attributeLists.Count;
-            index++)
+        for (var index = 0;
+             index < attributeLists.Count;
+             index++)
         {
             if (index > 0
                 || includeFirstListLeadingComment)
@@ -89,10 +88,9 @@ internal static class AttributeVisitor
         var attributes
             = attributeList.Attributes;
 
-        for (
-            var index = 0;
-            index < attributes.Count;
-            index++)
+        for (var index = 0;
+             index < attributes.Count;
+             index++)
         {
             docList
                 .Add(

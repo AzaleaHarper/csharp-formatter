@@ -38,10 +38,9 @@ internal static class CommentLineEditor
         var changed
             = false;
 
-        for (
-            var index = 0;
-            index < lines.Length;
-            index++)
+        for (var index = 0;
+             index < lines.Length;
+             index++)
         {
             var rewritten
                 = tryRewriteLine(

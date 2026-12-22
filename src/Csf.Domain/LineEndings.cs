@@ -34,10 +34,9 @@ public static class LineEndings
         var lfCount
             = 0;
 
-        for (
-            var index = 0;
-            index < text.Length;
-            index++)
+        for (var index = 0;
+             index < text.Length;
+             index++)
         {
             if (text[index] == '\n')
             {

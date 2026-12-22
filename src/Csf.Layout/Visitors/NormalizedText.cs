@@ -99,10 +99,9 @@ internal static class NormalizedText
             = new(
                 lines.Length * 2);
 
-        for (
-            var index = 0;
-            index < lines.Length;
-            index++)
+        for (var index = 0;
+             index < lines.Length;
+             index++)
         {
             if (index > 0)
             {

@@ -76,10 +76,9 @@ public sealed class LocalFunctionPlacementRewriter
             = new(
                 statements.Count);
 
-        for (
-            int index = 0;
-            index <= otherStatements.Count;
-            index++)
+        for (int index = 0;
+             index <= otherStatements.Count;
+             index++)
         {
             var anchorSlot
                 = index < otherStatements.Count
@@ -129,9 +128,8 @@ public sealed class LocalFunctionPlacementRewriter
 
         // A callee must appear no later than its caller's first use, so the caller's
         // earlier slot propagates down the call graph until nothing changes.
-        for (
-            bool changed = true;
-            changed;)
+        for (bool changed = true;
+             changed;)
         {
             changed
                 = false;
@@ -169,10 +167,9 @@ public sealed class LocalFunctionPlacementRewriter
         string name,
         List<StatementSyntax> otherStatements)
     {
-        for (
-            int index = 0;
-            index < otherStatements.Count;
-            index++)
+        for (int index = 0;
+             index < otherStatements.Count;
+             index++)
         {
             if (References(
                 name,

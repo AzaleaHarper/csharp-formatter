@@ -222,10 +222,9 @@ public sealed class NamedPipeTransportE2ETests
         const int Requests
             = 300;
 
-        for (
-            var i = 0;
-            i < Requests;
-            i++)
+        for (var i = 0;
+             i < Requests;
+             i++)
         {
             var daemonResponse
                 = await SendOverPipeAsync(

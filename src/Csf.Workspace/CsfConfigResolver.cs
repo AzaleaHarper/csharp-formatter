@@ -428,12 +428,11 @@ public sealed class CsfConfigResolver
         string? startingDirectory,
         HashSet<string> walkedDirectories)
     {
-        for (
-            var directory = startingDirectory;
-            directory is not null;
-            directory
-                = Path.GetDirectoryName(
-                    directory))
+        for (var directory = startingDirectory;
+             directory is not null;
+             directory
+                 = Path.GetDirectoryName(
+                     directory))
         {
             if (!walkedDirectories
                 .Add(

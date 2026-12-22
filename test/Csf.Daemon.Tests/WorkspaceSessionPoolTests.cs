@@ -538,10 +538,9 @@ public class WorkspaceSessionPoolTests
             = new(
                 maxSessions: 0);
 
-        for (
-            var i = 0;
-            i < 100;
-            i++)
+        for (var i = 0;
+             i < 100;
+             i++)
         {
             workspaceSessionPool
                 .Acquire(

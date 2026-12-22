@@ -13,11 +13,10 @@ public class DaemonTuiUnitTests
         TuiState tuiState
             = new();
 
-        for (
-            var i = 0;
-            i
-                < TuiEventLog.Capacity + 1;
-            i++)
+        for (var i = 0;
+             i
+                 < TuiEventLog.Capacity + 1;
+             i++)
         {
             tuiState
                 .AddEvent(
@@ -627,10 +626,9 @@ public class DaemonTuiUnitTests
         TuiState tuiState
             = new();
 
-        for (
-            var i = 0;
-            i < 12;
-            i++)
+        for (var i = 0;
+             i < 12;
+             i++)
         {
             tuiState
                 .AddEvent(

@@ -296,10 +296,9 @@ public static class FileDiscovery
             = new(
                 "^");
 
-        for (
-            var index = 0;
-            index < pattern.Length;
-            index++)
+        for (var index = 0;
+             index < pattern.Length;
+             index++)
         {
             var c
                 = pattern[index];

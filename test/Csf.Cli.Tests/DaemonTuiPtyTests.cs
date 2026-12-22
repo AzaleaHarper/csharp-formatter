@@ -66,10 +66,9 @@ public sealed class DaemonTuiPtyTests
                 "wrong",
                 process);
 
-            for (
-                var i = 0;
-                i < 5;
-                i++)
+            for (var i = 0;
+                 i < 5;
+                 i++)
             {
                 await PtyTuiTestHelpers.WriteKeyAsync(
                     0x7F, // DEL = backspace on most PTYs

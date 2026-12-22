@@ -29,10 +29,9 @@ internal static class InterpolatedStringVisitor
             = new DocText(
                 startTokenText);
 
-        for (
-            var contentIndex = 0;
-            contentIndex < contents.Count;
-            contentIndex++)
+        for (var contentIndex = 0;
+             contentIndex < contents.Count;
+             contentIndex++)
         {
             items[
                 contentIndex + 1]

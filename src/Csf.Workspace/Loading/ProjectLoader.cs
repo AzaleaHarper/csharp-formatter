@@ -885,10 +885,9 @@ public static class ProjectLoader
             = new(
                 StringComparer.Ordinal);
 
-        for (
-            var componentIndex = 0;
-            componentIndex < components.Count;
-            componentIndex++)
+        for (var componentIndex = 0;
+             componentIndex < components.Count;
+             componentIndex++)
         {
             foreach (var path in components[componentIndex])
             {

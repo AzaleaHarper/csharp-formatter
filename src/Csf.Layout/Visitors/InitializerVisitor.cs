@@ -129,10 +129,9 @@ internal static class InitializerVisitor
             = new(
                 expressions.Count * 5);
 
-        for (
-            var index = 0;
-            index < expressions.Count;
-            index++)
+        for (var index = 0;
+             index < expressions.Count;
+             index++)
         {
             var isLast
                 = index

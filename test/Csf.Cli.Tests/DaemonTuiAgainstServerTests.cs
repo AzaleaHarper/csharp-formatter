@@ -80,10 +80,9 @@ public sealed class DaemonTuiAgainstServerTests
         TuiState tuiState
             = new();
 
-        for (
-            var attempt = 0;
-            attempt < 2;
-            attempt++)
+        for (var attempt = 0;
+             attempt < 2;
+             attempt++)
         {
             await Handler(
                 daemonClient,
@@ -180,10 +179,9 @@ public sealed class DaemonTuiAgainstServerTests
             = DaemonClient.FromExplicitPath(
                 _socketPath);
 
-        for (
-            var i = 0;
-            i < 200;
-            i++)
+        for (var i = 0;
+             i < 200;
+             i++)
         {
             var pingResponse
                 = await daemonClient

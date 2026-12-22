@@ -120,10 +120,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                     = new(
                         constructorCount);
 
-        for (
-            int argIndex = 0;
-            argIndex < constructorCount;
-            argIndex++)
+        for (int argIndex = 0;
+             argIndex < constructorCount;
+             argIndex++)
         {
             var attributeArgumentSyntax
                 = arguments[argIndex];
@@ -170,10 +169,9 @@ internal sealed class CallSiteAndDeclarationRewriter
             var attributePermutation
                 = new int[arguments.Count];
 
-            for (
-                int index = 0;
-                index < arguments.Count;
-                index++)
+            for (int index = 0;
+                 index < arguments.Count;
+                 index++)
             {
                 attributePermutation[index]
                     = index < constructorCount
@@ -209,10 +207,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                             .Name));
         }
 
-        for (
-            int argIndex = constructorCount;
-            argIndex < arguments.Count;
-            argIndex++)
+        for (int argIndex = constructorCount;
+             argIndex < arguments.Count;
+             argIndex++)
         {
             rebuilt
                 .Add(
@@ -233,10 +230,9 @@ internal sealed class CallSiteAndDeclarationRewriter
         var slots
             = new int[entries.Count];
 
-        for (
-            int index = 0;
-            index < entries.Count;
-            index++)
+        for (int index = 0;
+             index < entries.Count;
+             index++)
         {
             slots[index]
                 = entries[index].NewIndex;
@@ -788,10 +784,9 @@ internal sealed class CallSiteAndDeclarationRewriter
         var slotted
             = new CrefParameterSyntax[parameters.Count];
 
-        for (
-            int oldIndex = 0;
-            oldIndex < parameters.Count;
-            oldIndex++)
+        for (int oldIndex = 0;
+             oldIndex < parameters.Count;
+             oldIndex++)
         {
             var slot
                 = permutation[oldIndex];
@@ -1083,10 +1078,9 @@ internal sealed class CallSiteAndDeclarationRewriter
         var rebuilt
             = new ArgumentSyntax[arguments.Count];
 
-        for (
-            int argIndex = 0;
-            argIndex < arguments.Count;
-            argIndex++)
+        for (int argIndex = 0;
+             argIndex < arguments.Count;
+             argIndex++)
         {
             rebuilt[slots[argIndex]]
                 = argIndex < paramsBoundary
@@ -1167,10 +1161,9 @@ internal sealed class CallSiteAndDeclarationRewriter
             = new(
                 syntaxNodeOrTokenList.Count);
 
-        for (
-            int slot = 0;
-            slot < syntaxNodeOrTokenList.Count;
-            slot++)
+        for (int slot = 0;
+             slot < syntaxNodeOrTokenList.Count;
+             slot++)
         {
             rebuilt
                 .Add(

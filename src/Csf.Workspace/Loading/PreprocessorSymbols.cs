@@ -58,10 +58,9 @@ public static class PreprocessorSymbols
             .Add(
                 "NETCOREAPP");
 
-        for (
-            int major = FirstNetMajor;
-            major <= version.Major;
-            major++)
+        for (int major = FirstNetMajor;
+             major <= version.Major;
+             major++)
         {
             symbols
                 .Add(

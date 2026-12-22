@@ -84,13 +84,12 @@ internal static class ConstraintClauseVisitor
                     $"where {clause.Name.Identifier.Text} : "),
             ];
 
-        for (
-            var index = 0;
-            index
-                < clause
-                    .Constraints
-                    .Count;
-            index++)
+        for (var index = 0;
+             index
+                 < clause
+                     .Constraints
+                     .Count;
+             index++)
         {
             if (index > 0)
             {
