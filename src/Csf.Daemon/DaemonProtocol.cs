@@ -64,6 +64,8 @@ public static class DaemonStatus
     /// <summary>
     /// The first answer to <c>op:"run"</c> once the daemon has taken the run on. Before it,
     /// nothing of the run has been done, and a client that gets no further can run csf itself.
+    /// Also the first answer to <c>op:"add-workspace"</c> once its load has begun: the answer
+    /// follows when the load ends, however long it takes.
     /// </summary>
     public const string Started
         = "started";

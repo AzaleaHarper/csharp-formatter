@@ -286,10 +286,15 @@ public sealed class DaemonServer
 
                 MarkActive();
 
+                // Handed on before it is read: a request read in one go runs its work on the
+                // thread that took it, and the loop would take no other connection until
+                // that work yielded.
                 var connection
-                    = HandleConnectionAsync(
-                        stream,
-                        linkedToken);
+                    = Task.Run(
+                        () => HandleConnectionAsync(
+                            stream,
+                            linkedToken),
+                        CancellationToken.None);
 
                 _connections
                     .TryAdd(
@@ -454,6 +459,20 @@ public sealed class DaemonServer
                     daemonRequest,
                     streamWriter,
                     cancellationToken);
+
+                return;
+            }
+
+            if (daemonRequest is
+                {
+                    Op: DaemonOp.AddWorkspace,
+                })
+            {
+                await WriteResponseAsync(
+                    await HandleAddWorkspaceAsync(
+                        daemonRequest,
+                        streamWriter),
+                    streamWriter);
 
                 return;
             }
@@ -708,46 +727,42 @@ public sealed class DaemonServer
         }
     }
 
-    private static async Task WriteResponseAsync(
-        DaemonResponse daemonResponse,
-        StreamWriter streamWriter)
-        => await streamWriter
-            .WriteLineAsync(
-                DaemonSerializer.SerializeResponse(
-                    daemonResponse));
-
     private void MarkActive()
         => System.Threading.Interlocked.Exchange(
             ref _lastActivityTicksUtc,
             DateTime.UtcNow
                 .Ticks);
 
-    private DaemonResponse HandleRequest(
-        DaemonRequest? daemonRequest)
+    // A load can outlast the client's wait for a first answer, so an add that will load says
+    // it has started first, and the client then waits for the answer as it waits out a run.
+    // The load runs on a thread of its own: it does not yield, and would hold a pool thread
+    // for as long as it takes.
+    private async Task<DaemonResponse> HandleAddWorkspaceAsync(
+        DaemonRequest daemonRequest,
+        StreamWriter streamWriter)
     {
-        if (daemonRequest is null)
+        if (AddWorkspaceRefusal(
+            daemonRequest) is { } refusal)
         {
-            return ErrorResponse(
-                "malformed request: could not deserialize JSON");
+            return refusal;
         }
 
-        return daemonRequest.Op switch
-        {
-            DaemonOp.AddWorkspace => HandleAddWorkspace(
-                daemonRequest),
-            DaemonOp.ListSessions => HandleListSessions(),
-            DaemonOp.Ping => HandlePing(),
-            DaemonOp.Reload => HandleReload(
-                daemonRequest),
-            DaemonOp.RemoveWorkspace => HandleRemoveWorkspace(
-                daemonRequest),
-            DaemonOp.Shutdown => HandleShutdown(),
-            _ => ErrorResponse(
-                $"unknown op: {daemonRequest.Op}"),
-        };
+        await WriteResponseAsync(
+            StatusResponse(
+                DaemonStatus.Started),
+            streamWriter);
+
+        return await Task.Factory
+            .StartNew(
+                () => AddWorkspace(
+                    _sessionAddEager!,
+                    daemonRequest.Workspace!),
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
     }
 
-    private DaemonResponse HandleAddWorkspace(
+    private DaemonResponse? AddWorkspaceRefusal(
         DaemonRequest daemonRequest)
     {
         if (string.IsNullOrEmpty(
@@ -763,17 +778,29 @@ public sealed class DaemonServer
             return relativePathError;
         }
 
-        if (_sessionAddEager is null)
-        {
-            return ErrorResponse(
-                "add-workspace not supported by this server (single-workspace test mode)");
-        }
+        return _sessionAddEager is null
+            ? ErrorResponse(
+                "add-workspace not supported by this server (single-workspace test mode)")
+            : null;
+    }
 
+    private static async Task WriteResponseAsync(
+        DaemonResponse daemonResponse,
+        StreamWriter streamWriter)
+        => await streamWriter
+            .WriteLineAsync(
+                DaemonSerializer.SerializeResponse(
+                    daemonResponse));
+
+    private static DaemonResponse AddWorkspace(
+        Func<string, WorkspaceSessionInfo> sessionAddEager,
+        string workspaceRoot)
+    {
         try
         {
             var workspaceSessionInfo
-                = _sessionAddEager(
-                    daemonRequest.Workspace);
+                = sessionAddEager(
+                    workspaceRoot);
 
             return DaemonResponse.OfStatus(
                 DaemonStatus.Ok) with
@@ -790,6 +817,29 @@ public sealed class DaemonServer
             return ErrorResponse(
                 exception.Message);
         }
+    }
+
+    private DaemonResponse HandleRequest(
+        DaemonRequest? daemonRequest)
+    {
+        if (daemonRequest is null)
+        {
+            return ErrorResponse(
+                "malformed request: could not deserialize JSON");
+        }
+
+        return daemonRequest.Op switch
+        {
+            DaemonOp.ListSessions => HandleListSessions(),
+            DaemonOp.Ping => HandlePing(),
+            DaemonOp.Reload => HandleReload(
+                daemonRequest),
+            DaemonOp.RemoveWorkspace => HandleRemoveWorkspace(
+                daemonRequest),
+            DaemonOp.Shutdown => HandleShutdown(),
+            _ => ErrorResponse(
+                $"unknown op: {daemonRequest.Op}"),
+        };
     }
 
     private DaemonResponse HandleListSessions()
