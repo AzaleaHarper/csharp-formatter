@@ -59,15 +59,28 @@ internal static class ArgumentListVisitor
                 argumentList.Arguments);
         }
 
-        return BuildChopped(
-            argumentDocs: RenderArguments(
-                argumentList),
-            brackets: RoundBrackets,
-            comments: ListComments.Of(
-                close: argumentList.CloseParenToken,
-                items: argumentList.Arguments,
-                open: argumentList.OpenParenToken),
-            linePrefix: linePrefix);
+        var chopped
+            = BuildChopped(
+                argumentDocs: RenderArguments(
+                    argumentList),
+                brackets: RoundBrackets,
+                comments: ListComments.Of(
+                    close: argumentList.CloseParenToken,
+                    items: argumentList.Arguments,
+                    open: argumentList.OpenParenToken),
+                linePrefix: linePrefix);
+
+        // A lone lambda with an atom body reads as one fact (`.Select(x => x.Name)`): it
+        // stays beside `(` while that line fits in the width, what follows `)` counted, and
+        // past it chops as any argument does (spec § 3, exception 9).
+        return IsSoleAtomLambda(
+            argumentList)
+            ? new DocGroup(
+                new DocIfBreak(
+                    WhenBroken: chopped,
+                    WhenFlat: BuildInlineArguments(
+                        argumentList.Arguments)))
+            : chopped;
     }
 
     private static DocConcat BuildInlineArguments(
@@ -116,6 +129,61 @@ internal static class ArgumentListVisitor
             argumentList.Arguments,
             argumentList.OpenParenToken,
             RenderArgument);
+
+    private static bool IsSoleAtomLambda(
+        ArgumentListSyntax argumentList)
+        => argumentList
+            .Arguments
+            .Count
+        == 1
+        && argumentList
+            .Arguments[0]
+            .Expression is LambdaExpressionSyntax lambda
+        && IsAtomLambda(
+            lambda)
+        && !argumentList
+            .DescendantTrivia()
+            .Any(
+                trivia => CommentTrivia.IsAny(
+                    trivia)
+                    || trivia.IsDirective);
+
+    // At most one parameter, as a list of two or more hugs its parentheses over lines of
+    // its own (§ 3), and nothing on the lambda or its parameter beyond a type and a
+    // modifier. A body token spanning lines (a verbatim or raw string) keeps its own line.
+    private static bool IsAtomLambda(
+        LambdaExpressionSyntax lambda)
+        => lambda is
+        {
+            AttributeLists.Count: 0,
+            ExpressionBody: { } body,
+        }
+        && lambda switch
+        {
+            SimpleLambdaExpressionSyntax => true,
+            ParenthesizedLambdaExpressionSyntax
+            {
+                ReturnType: null,
+                ParameterList.Parameters: var parameters,
+            } => parameters.Count <= 1
+                && parameters
+                    .All(
+                        parameter => parameter
+                            .AttributeLists
+                            .Count
+                            == 0
+                            && parameter.Default is null),
+            _ => false,
+        }
+        && Atoms.IsAtom(
+            body)
+        && !body
+            .DescendantTokens()
+            .Any(
+                token => token
+                    .Text
+                    .Contains(
+                        '\n'));
 
     public static Doc Build(
         AttributeArgumentListSyntax argumentList)

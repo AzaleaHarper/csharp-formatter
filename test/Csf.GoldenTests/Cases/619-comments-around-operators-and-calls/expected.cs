@@ -18,8 +18,7 @@ public class Limits
                         // the upper bound matters too
                         && item
                             .ToString()
-                            .Any(
-                                character => character is 'x'));
+                            .Any(character => character is 'x'));
     }
 
     // A ternary keeps the comments after its condition and its true branch, and the

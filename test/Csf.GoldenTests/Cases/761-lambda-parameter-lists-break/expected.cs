@@ -28,8 +28,7 @@ public class Lists
         var none
             = () => 1;
 
-        Register(
-            x => x.Id);
+        Register(x => x.Id);
 
         var total
             = items

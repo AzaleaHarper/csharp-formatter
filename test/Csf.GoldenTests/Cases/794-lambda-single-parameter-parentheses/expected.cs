@@ -56,11 +56,9 @@ public class Lists
         var commented
             = (/* why */ x) => x;
 
-        Register(
-            x => x.Id);
+        Register(x => x.Id);
 
-        Register(
-            (Order x) => x.Id);
+        Register((Order x) => x.Id);
     }
 
     private static void Use(

@@ -14,8 +14,7 @@ public class Queries
             = from o in orders
                 group o by o.Kind into g
                 where g
-                    .Any(
-                        x => x.Ok)
+                    .Any(x => x.Ok)
                 select g
                     .Key
                     .ToString();

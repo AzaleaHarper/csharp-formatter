@@ -7,13 +7,11 @@ public class Bar
     {
         foreach (var id in data
             .Scopes
-            .Select(
-                x => x.Id)
+            .Select(x => x.Id)
             .Union(
                 data
                     .Resources
-                    .Select(
-                        x => x.Id)))
+                    .Select(x => x.Id)))
         {
             N(
                 id);

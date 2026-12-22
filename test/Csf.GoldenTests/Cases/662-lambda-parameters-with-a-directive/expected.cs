@@ -28,8 +28,7 @@ public static class Directives
             bool ready) => shipments
                 .Where(
                     s => s.IsReady == ready)
-                .Select(
-                    s => s.Carrier)
+                .Select(s => s.Carrier)
                 .First();
     }
 }
