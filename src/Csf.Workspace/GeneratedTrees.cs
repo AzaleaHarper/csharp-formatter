@@ -37,8 +37,7 @@ internal static class GeneratedTrees
     {
         var paths
             = trees
-                .Select(
-                    tree => tree.FilePath)
+                .Select(tree => tree.FilePath)
                 .Where(
                     Path.IsPathRooted)
                 .Distinct(

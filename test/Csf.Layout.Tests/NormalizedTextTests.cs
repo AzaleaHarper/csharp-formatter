@@ -91,8 +91,7 @@ public class NormalizedTextTests
             = Enumerable.Range(
                 0,
                 11)
-                .Select(
-                    i => $"@$\"\"\"{{h{i}}}\"\":v{i},\"")
+                .Select(i => $"@$\"\"\"{{h{i}}}\"\":v{i},\"")
                 .ToList();
 
         var source

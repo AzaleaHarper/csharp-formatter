@@ -36,8 +36,7 @@ internal static class AccessorListVisitor
         var fragments
             = accessorList
                 .Accessors
-                .Select(
-                    a => $"{AccessorPrefix(a)};")
+                .Select(a => $"{AccessorPrefix(a)};")
                 .ToList();
 
         return new DocText(
@@ -152,8 +151,7 @@ internal static class AccessorListVisitor
                 " ",
                 accessor
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         return $"{modifiers}{accessor

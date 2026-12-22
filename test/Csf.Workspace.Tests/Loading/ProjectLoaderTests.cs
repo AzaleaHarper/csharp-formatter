@@ -416,8 +416,7 @@ public sealed class ProjectLoaderTests
                 ],
                 workspaceModel
                     .Compilations
-                    .Select(
-                        compilation => compilation.TargetFramework));
+                    .Select(compilation => compilation.TargetFramework));
 
             Assert.Equal(
                 [

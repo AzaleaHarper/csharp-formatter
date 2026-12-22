@@ -162,8 +162,7 @@ public sealed class DaemonSessionTablePrinterTests
         => Regex.Matches(
             line,
             "[^ ]+")
-            .Select(
-                match => match.Index)
+            .Select(match => match.Index)
             .ToArray();
 
     [Fact]

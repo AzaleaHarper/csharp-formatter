@@ -440,8 +440,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                     second),
             ],
             warnings)
-            .Select(
-                file => file.Source)
+            .Select(file => file.Source)
             .ToArray();
 
     private static string Marked(

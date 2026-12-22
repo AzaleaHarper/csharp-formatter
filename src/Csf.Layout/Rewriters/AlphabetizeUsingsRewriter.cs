@@ -86,8 +86,7 @@ public sealed class AlphabetizeUsingsRewriter(
             = usings
                 .GroupBy(
                     BlockKindOf)
-                .OrderBy(
-                    group => group.Key)
+                .OrderBy(group => group.Key)
                 .SelectMany(
                     SortBlock)
                 .ToArray();

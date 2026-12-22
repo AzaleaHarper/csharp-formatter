@@ -58,8 +58,7 @@ internal static class DelegateVisitor
                 " ",
                 @delegate
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         var returnType

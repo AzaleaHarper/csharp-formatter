@@ -625,8 +625,7 @@ public sealed class CaseBodyBraceRewriterTests
                 + string.Join(
                     "; ",
                     errors
-                        .Select(
-                            d => d.ToString())));
+                        .Select(d => d.ToString())));
     }
 
     /// <summary>

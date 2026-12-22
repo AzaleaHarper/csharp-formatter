@@ -103,8 +103,7 @@ internal static class InitializerProof
             BaseFieldDeclarationSyntax field => field
                 .Declaration
                 .Variables
-                .Select(
-                    variable => variable.Initializer)
+                .Select(variable => variable.Initializer)
                 .OfType<EqualsValueClauseSyntax>(),
             PropertyDeclarationSyntax
             {

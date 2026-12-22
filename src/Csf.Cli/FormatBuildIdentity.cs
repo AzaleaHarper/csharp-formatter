@@ -51,8 +51,7 @@ public static class FormatBuildIdentity
                 assembly => assembly
                     .ManifestModule
                     .ModuleVersionId)
-            .OrderBy(
-                guid => guid))
+            .OrderBy(guid => guid))
         {
             incrementalHash
                 .AppendData(

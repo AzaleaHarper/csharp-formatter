@@ -209,8 +209,7 @@ public sealed class LocalFunctionPlacementRewriter
                 ..slot
                     .Where(
                         entry => entry.Value == anchorSlot)
-                    .Select(
-                        entry => entry.Key)
+                    .Select(entry => entry.Key)
                     .OrderBy(
                         name => name,
                         StringComparer.Ordinal),

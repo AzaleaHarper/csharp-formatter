@@ -751,8 +751,7 @@ public static class ParameterReorder
         ISymbol symbol)
         => symbol
             .Locations
-            .Any(
-                location => location.IsInSource);
+            .Any(location => location.IsInSource);
 
     /// <summary>
     /// Every distinct family root <paramref name="methodSymbol"/> is linked to: its own root,

@@ -66,8 +66,7 @@ public class WorkspaceSessionConcurrencyTests
             };
 
         var snapshotTask
-            = Task.Run(
-                () => workspaceSession.Snapshot());
+            = Task.Run(() => workspaceSession.Snapshot());
 
         Assert.True(
             loadStarted
@@ -130,8 +129,7 @@ public class WorkspaceSessionConcurrencyTests
             };
 
         var snapshotTask
-            = Task.Run(
-                () => workspaceSession.Snapshot());
+            = Task.Run(() => workspaceSession.Snapshot());
 
         Assert.True(
             loadStarted

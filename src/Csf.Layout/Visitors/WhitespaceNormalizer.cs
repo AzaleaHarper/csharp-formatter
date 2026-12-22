@@ -341,16 +341,14 @@ internal static class WhitespaceNormalizer
                 trivia => trivia
                     .IsKind(
                         SyntaxKind.MultiLineCommentTrivia))
-            .Select(
-                trivia => trivia.ToFullString())
+            .Select(trivia => trivia.ToFullString())
             .SequenceEqual(
                 normalized
                     .Where(
                         trivia => !trivia
                             .IsKind(
                                 SyntaxKind.WhitespaceTrivia))
-                    .Select(
-                        trivia => trivia.ToFullString()));
+                    .Select(trivia => trivia.ToFullString()));
 
     private static SyntaxTriviaList AsWritten(
         bool closesAfter,

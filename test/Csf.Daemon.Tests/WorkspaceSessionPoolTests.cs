@@ -1166,8 +1166,7 @@ public class WorkspaceSessionPoolTests
                 firstRoot,
             },
             snapshots
-                .Select(
-                    s => s.WorkspaceRoot)
+                .Select(s => s.WorkspaceRoot)
                 .ToArray());
 
         workspaceSessionPool
@@ -1186,8 +1185,7 @@ public class WorkspaceSessionPoolTests
                 secondRoot,
             },
             afterTouch
-                .Select(
-                    s => s.WorkspaceRoot)
+                .Select(s => s.WorkspaceRoot)
                 .ToArray());
     }
 

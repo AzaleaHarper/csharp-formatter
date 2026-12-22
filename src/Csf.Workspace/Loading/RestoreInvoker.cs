@@ -71,8 +71,7 @@ public static partial class RestoreInvoker
         => text
             .Split(
                 '\n')
-            .Select(
-                line => line.Trim())
+            .Select(line => line.Trim())
             .Where(
                 line => line.Length > 0);
 

@@ -86,7 +86,6 @@ public sealed class UnboundReferenceReorderTests
                     "second.cs",
                     second),
             ])
-            .Select(
-                file => file.Source)
+            .Select(file => file.Source)
             .ToArray();
 }

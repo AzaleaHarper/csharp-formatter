@@ -190,8 +190,7 @@ public sealed class NewspaperOrderRewriter
 
         return NewspaperOrder(
             methods)
-            .Select(
-                method => indexOfMethod[method])
+            .Select(method => indexOfMethod[method])
             .ToList();
     }
 
@@ -285,8 +284,7 @@ public sealed class NewspaperOrderRewriter
             FieldDeclarationSyntax field => field
                 .Declaration
                 .Variables
-                .Where(
-                    variable => variable.Initializer is not null)
+                .Where(variable => variable.Initializer is not null)
                 .Select(
                     variable => variable
                         .Initializer!
@@ -588,8 +586,7 @@ public sealed class NewspaperOrderRewriter
         foreach (IMethodSymbol possible in callGraph
             .PossibleCalleesOf
             .Values
-            .SelectMany(
-                possibleCallees => possibleCallees))
+            .SelectMany(possibleCallees => possibleCallees))
         {
             if (beyondJudgement
                 .Add(
@@ -1195,8 +1192,7 @@ public sealed class NewspaperOrderRewriter
 
         var ordered
             = permutation
-                .Select(
-                    originalIndex => methods[originalIndex])
+                .Select(originalIndex => methods[originalIndex])
                 .ToList();
 
         return SpliceMethods(

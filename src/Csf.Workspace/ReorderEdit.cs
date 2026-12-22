@@ -256,10 +256,8 @@ internal static class ReorderEdits
 
             foreach (var span in _editsBySpan
                 .Keys
-                .OrderBy(
-                    span => span.Start)
-                .ThenByDescending(
-                    span => span.Length))
+                .OrderBy(span => span.Start)
+                .ThenByDescending(span => span.Length))
             {
                 while (holders
                     .TryPeek(

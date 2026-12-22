@@ -73,8 +73,7 @@ public sealed class WorkspaceModelTests
                     projectCompilation => projectCompilation
                         .TargetFramework
                         .Moniker)
-                .OrderBy(
-                    moniker => moniker));
+                .OrderBy(moniker => moniker));
 
         Assert.Equal(
             [

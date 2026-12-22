@@ -44,8 +44,7 @@ internal static class DestructorVisitor
                 " ",
                 destructor
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         var identifier

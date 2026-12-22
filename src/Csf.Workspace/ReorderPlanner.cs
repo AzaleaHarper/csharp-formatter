@@ -639,8 +639,7 @@ internal sealed class ReorderPlanner
 
         return otherHalf
             .DeclaringSyntaxReferences
-            .Select(
-                syntaxReference => syntaxReference.GetSyntax())
+            .Select(syntaxReference => syntaxReference.GetSyntax())
             .Any(
                 HasPositionalDataAttribute);
     }
@@ -649,8 +648,7 @@ internal sealed class ReorderPlanner
         SyntaxNode declaration)
         => AttributeListsOf(
             declaration)
-            .SelectMany(
-                attributeList => attributeList.Attributes)
+            .SelectMany(attributeList => attributeList.Attributes)
             .Any(
                 attribute => PositionalDataAttributeNames
                     .Contains(

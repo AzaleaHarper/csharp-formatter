@@ -225,8 +225,7 @@ public class CSharpDocBuilderTests
             rewritten
                 .DescendantNodes()
                 .OfType<SwitchExpressionArmSyntax>()
-                .Select(
-                    arm => arm.ToString()));
+                .Select(arm => arm.ToString()));
 
         Assert.Empty(
             SemanticModelProvider.ForSingleTree(

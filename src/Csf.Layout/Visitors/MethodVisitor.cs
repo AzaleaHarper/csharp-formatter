@@ -48,8 +48,7 @@ internal static class MethodVisitor
                 " ",
                 method
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         // The central renderers keep canonicalisation (`int[,]`, not `int[, ]`) consistent

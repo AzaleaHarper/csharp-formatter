@@ -64,8 +64,7 @@ internal static class BranchConfigurations
 
         var symbols
             = branches
-                .SelectMany(
-                    branch => branch.Symbols)
+                .SelectMany(branch => branch.Symbols)
                 .Distinct(
                     StringComparer.Ordinal)
                 .Order(
@@ -87,8 +86,7 @@ internal static class BranchConfigurations
             symbols))
         {
             if (covered
-                .All(
-                    isCovered => isCovered))
+                .All(isCovered => isCovered))
             {
                 break;
             }
@@ -158,8 +156,7 @@ internal static class BranchConfigurations
         foreach (var directive in root
             .DescendantTrivia(
                 descendIntoTrivia: true)
-            .Select(
-                trivia => trivia.GetStructure())
+            .Select(trivia => trivia.GetStructure())
             .OfType<DirectiveTriviaSyntax>())
         {
             switch (directive)
@@ -336,8 +333,7 @@ internal static class BranchConfigurations
         foreach (var directive in root
             .DescendantTrivia(
                 descendIntoTrivia: true)
-            .Select(
-                trivia => trivia.GetStructure())
+            .Select(trivia => trivia.GetStructure())
             .OfType<DirectiveTriviaSyntax>())
         {
             ExpressionSyntax? condition

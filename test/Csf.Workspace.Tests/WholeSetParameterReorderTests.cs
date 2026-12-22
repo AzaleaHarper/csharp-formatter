@@ -2616,7 +2616,6 @@ public sealed class WholeSetParameterReorderTests
                 + string.Join(
                     "; ",
                     errors
-                        .Select(
-                            diagnostic => diagnostic.ToString())));
+                        .Select(diagnostic => diagnostic.ToString())));
     }
 }

@@ -86,8 +86,7 @@ internal static class WholeSetReorderPlanBuilder
 
         var anyCandidate
             = planners
-                .Any(
-                    planner => planner.HasCandidates);
+                .Any(planner => planner.HasCandidates);
 
         // Workspace-wide, because a compilation's gate must recognise references to
         // candidates other compilations own.
@@ -600,8 +599,7 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         foreach (var unboundReference in variantPlanners
-            .SelectMany(
-                planner => planner.UnboundReferences))
+            .SelectMany(planner => planner.UnboundReferences))
         {
             unboundReferences
                 .Add(
@@ -625,10 +623,8 @@ internal static class WholeSetReorderPlanBuilder
 
         var members
             = plans
-                .SelectMany(
-                    plan => plan.MemberByFamilyKey)
-                .DistinctBy(
-                    entry => entry.Key)
+                .SelectMany(plan => plan.MemberByFamilyKey)
+                .DistinctBy(entry => entry.Key)
                 .ToList();
 
         var aliasTargets
@@ -699,8 +695,7 @@ internal static class WholeSetReorderPlanBuilder
                             .MemberByFamilyKey
                             .GetValueOrDefault(
                                 familyKey))
-                    .FirstOrDefault(
-                        member => member is not null);
+                    .FirstOrDefault(member => member is not null);
 
             if (representative is null
                 || references

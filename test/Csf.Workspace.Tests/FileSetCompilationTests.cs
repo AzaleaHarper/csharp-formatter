@@ -247,8 +247,7 @@ public sealed class FileSetCompilationTests
             = CSharpSyntaxTree.ParseText(
                 string.Concat(
                     ImplicitUsings.Namespaces
-                        .Select(
-                            ns => $"using {ns};\n")));
+                        .Select(ns => $"using {ns};\n")));
 
         Assert.Null(
             ImplicitUsings.TreeFor(

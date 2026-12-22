@@ -210,10 +210,8 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
         => switchStatement
             .Sections
-            .SelectMany(
-                section => section.Statements)
-            .SelectMany(
-                statement => statement.DescendantNodesAndSelf())
+            .SelectMany(section => section.Statements)
+            .SelectMany(statement => statement.DescendantNodesAndSelf())
             .Any(
                 IsGotoCaseOrDefault);
 
@@ -244,10 +242,8 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
         => switchStatement
             .Sections
-            .SelectMany(
-                section => section.Labels)
-            .Any(
-                label => label is DefaultSwitchLabelSyntax);
+            .SelectMany(section => section.Labels)
+            .Any(label => label is DefaultSwitchLabelSyntax);
 
     // Only unguarded constant labels count: a `when` guard does not unconditionally cover
     // its value.
@@ -299,8 +295,7 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
         => switchStatement
             .Sections
-            .SelectMany(
-                section => section.Labels)
+            .SelectMany(section => section.Labels)
             .OfType<CaseSwitchLabelSyntax>();
 
     private static AssignmentExpressionSyntax? AssignedValue(

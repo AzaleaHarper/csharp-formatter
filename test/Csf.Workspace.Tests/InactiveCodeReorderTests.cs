@@ -914,8 +914,7 @@ public sealed class InactiveCodeReorderTests
             ],
             inactiveCode
                 .Variants
-                .Select(
-                    variant => variant.Base));
+                .Select(variant => variant.Base));
     }
 
     [Fact]
@@ -1334,8 +1333,7 @@ public sealed class InactiveCodeReorderTests
                     second),
             ],
             warnings)
-            .Select(
-                file => file.Source)
+            .Select(file => file.Source)
             .ToArray();
 
     // One project, one target framework, the given symbols defined.

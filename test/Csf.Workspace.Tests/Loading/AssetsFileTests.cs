@@ -221,8 +221,7 @@ public sealed class AssetsFileTests
                         reference => reference.TargetFramework
                             == new TargetFramework(
                                 "net9.0"))
-                    .Select(
-                        reference => reference.DllPath)
+                    .Select(reference => reference.DllPath)
                     .ToList();
 
             var expectedSerilog

@@ -63,8 +63,7 @@ internal sealed class ReorderCandidateNames
         ? EmptyKeys
         : _familyKeysByConstructedTypeName
             .Values
-            .SelectMany(
-                keys => keys)
+            .SelectMany(keys => keys)
             .ToArray();
 
     /// <summary>

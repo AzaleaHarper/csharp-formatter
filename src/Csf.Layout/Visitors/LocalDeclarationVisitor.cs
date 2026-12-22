@@ -137,8 +137,7 @@ internal static class LocalDeclarationVisitor
                         keyword => !keyword
                             .IsKind(
                                 SyntaxKind.None))
-                    .Select(
-                        keyword => $"{keyword.ValueText} "))
+                    .Select(keyword => $"{keyword.ValueText} "))
                 + DeclarationHeadDoc.ModifiersText(
                     local.Modifiers),
             type: local

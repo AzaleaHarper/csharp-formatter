@@ -81,7 +81,6 @@ internal static class DeclarationHeadDoc
         : string.Join(
             " ",
             modifiers
-                .Select(
-                    modifier => modifier.ValueText))
+                .Select(modifier => modifier.ValueText))
             + " ";
 }

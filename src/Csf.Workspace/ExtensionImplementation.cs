@@ -24,10 +24,8 @@ internal static class ExtensionImplementation
 
         return containingType
             .GetTypeMembers()
-            .Where(
-                type => type.IsExtension)
-            .SelectMany(
-                extensionBlock => extensionBlock.GetMembers())
+            .Where(type => type.IsExtension)
+            .SelectMany(extensionBlock => extensionBlock.GetMembers())
             .SelectMany(
                 MethodsOf)
             .FirstOrDefault(

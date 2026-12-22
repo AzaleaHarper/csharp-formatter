@@ -604,7 +604,6 @@ public sealed class ArgumentEvaluationOrderReorderTests
                     "second.cs",
                     second),
             ])
-            .Select(
-                file => file.Source)
+            .Select(file => file.Source)
             .ToArray();
 }

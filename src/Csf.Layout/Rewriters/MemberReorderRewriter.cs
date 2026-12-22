@@ -129,8 +129,7 @@ public sealed class MemberReorderRewriter
             ArrayCreationExpressionSyntax array => array
                 .Type
                 .RankSpecifiers
-                .SelectMany(
-                    rank => rank.Sizes)
+                .SelectMany(rank => rank.Sizes)
                 .All(
                     size => size is OmittedArraySizeExpressionSyntax
                         || RunsNoCode(
@@ -298,8 +297,7 @@ public sealed class MemberReorderRewriter
     {
         var layoutKinds
             = attributeLists
-                .SelectMany(
-                    list => list.Attributes)
+                .SelectMany(list => list.Attributes)
                 .Where(
                     attribute => LastName(
                         attribute.Name) is "StructLayout" or "StructLayoutAttribute")
@@ -515,8 +513,7 @@ public sealed class MemberReorderRewriter
             FieldDeclarationSyntax field => field
                 .Declaration
                 .Variables
-                .Where(
-                    variable => variable.Initializer is not null)
+                .Where(variable => variable.Initializer is not null)
                 .Select(
                     variable => variable
                         .Initializer!
@@ -720,10 +717,8 @@ public sealed class MemberReorderRewriter
 
         var ordered
             = slots
-                .Select(
-                    index => sorted[index])
-                .OrderBy(
-                    member => segments[member])
+                .Select(index => sorted[index])
+                .OrderBy(member => segments[member])
                 .ToList();
 
         if (slots
@@ -768,8 +763,7 @@ public sealed class MemberReorderRewriter
                     && field
                         .Declaration
                         .Variables
-                        .Any(
-                            variable => variable.Initializer is not null),
+                        .Any(variable => variable.Initializer is not null),
             EventFieldDeclarationSyntax eventField => eventField
                 .Modifiers
                 .Any(
@@ -778,8 +772,7 @@ public sealed class MemberReorderRewriter
                 && eventField
                     .Declaration
                     .Variables
-                    .Any(
-                        variable => variable.Initializer is not null),
+                    .Any(variable => variable.Initializer is not null),
             PropertyDeclarationSyntax property => property.Initializer is not null
                 && property
                     .Modifiers

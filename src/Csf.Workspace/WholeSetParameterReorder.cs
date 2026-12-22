@@ -329,8 +329,7 @@ public static class WholeSetParameterReorder
                 .OrderBy(
                     warning => warning.Path,
                     StringComparer.Ordinal)
-                .ThenBy(
-                    warning => warning.Line);
+                .ThenBy(warning => warning.Line);
 
         foreach (var warning in found)
         {
