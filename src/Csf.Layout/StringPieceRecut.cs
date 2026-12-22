@@ -275,17 +275,17 @@ public static class StringPieceRecut
                     .Select(
                         (literal,
                          index) => new Piece(
-                            Prefix: lines[index].Prefix,
-                            Regular: IsRegular(
-                                literal),
-                            Text: IsRegular(
-                                literal)
-                                ? literal
-                                    .Token
-                                    .Text[1..^1]
-                                : literal
-                                    .Token
-                                    .Text)),
+                             Prefix: lines[index].Prefix,
+                             Regular: IsRegular(
+                                 literal),
+                             Text: IsRegular(
+                                 literal)
+                                 ? literal
+                                     .Token
+                                     .Text[1..^1]
+                                 : literal
+                                     .Token
+                                     .Text)),
             ];
 
         List<Piece> pieces
@@ -439,8 +439,8 @@ public static class StringPieceRecut
                         .Select(
                             (piece,
                              index) => index == 0
-                                ? piece.Literal
-                                : $"\n{piece.Prefix}{piece.Literal}")));
+                                 ? piece.Literal
+                                 : $"\n{piece.Prefix}{piece.Literal}")));
     }
 
     private static List<ExpressionSyntax> Operands(

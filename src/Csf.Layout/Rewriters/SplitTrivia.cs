@@ -120,7 +120,7 @@ internal static class SplitTrivia
                 node.DescendantTokens(),
                 static (_,
                         token) => WithoutComments(
-                    token));
+                            token));
 
     public static SyntaxToken WithoutComments(
         SyntaxToken token)

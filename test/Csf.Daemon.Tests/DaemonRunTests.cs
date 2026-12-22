@@ -367,7 +367,7 @@ public sealed class DaemonRunTests
                  _,
                  _,
                  _) => throw new DirectoryNotFoundException(
-                    "no such folder"));
+                     "no such folder"));
 
         var result
             = await daemon
@@ -438,7 +438,7 @@ public sealed class DaemonRunTests
                  _,
                  _,
                  _) => Task.FromResult(
-                    4));
+                     4));
 
         Assert.Equal(
             new DaemonRunResult(

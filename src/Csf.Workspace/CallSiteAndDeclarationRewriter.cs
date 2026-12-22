@@ -84,9 +84,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                             plannedReorder,
                             (arguments,
                              permutation) => RewriteAttributeArguments(
-                                arguments,
-                                constructor!,
-                                permutation))));
+                                 arguments,
+                                 constructor!,
+                                 permutation))));
     }
 
     // Property-initialiser arguments (`Name = value`) keep their place after the
@@ -190,9 +190,9 @@ internal sealed class CallSiteAndDeclarationRewriter
             .Sort(
                 (left,
                  right) => left
-                    .NewIndex
-                    .CompareTo(
-                        right.NewIndex));
+                     .NewIndex
+                     .CompareTo(
+                         right.NewIndex));
 
         List<AttributeArgumentSyntax> rebuilt
             = new(
@@ -605,11 +605,11 @@ internal sealed class CallSiteAndDeclarationRewriter
                             plannedReorder,
                             (arguments,
                              permutation) => RewriteArguments(
-                                arguments,
-                                implementation,
-                                0,
-                                ExtensionImplementation.ReceiverFirst(
-                                    permutation)))));
+                                 arguments,
+                                 implementation,
+                                 0,
+                                 ExtensionImplementation.ReceiverFirst(
+                                     permutation)))));
     }
 
     private PlannedReorder? ReorderForMethod(
@@ -923,10 +923,10 @@ internal sealed class CallSiteAndDeclarationRewriter
                     plannedReorder,
                     (arguments,
                      permutation) => RewriteArguments(
-                        arguments,
-                        callee,
-                        indexShift,
-                        permutation)));
+                         arguments,
+                         callee,
+                         indexShift,
+                         permutation)));
 
     // Reorders a list as visited, the calls inside it already rewritten, and records the edit:
     // the list as written reordered alone, which another parse of the file must agree with, so
@@ -978,16 +978,16 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .Select(
                     (element,
                      index) => element
-                        .ReplaceToken(
-                            element.GetFirstToken(),
-                            element
-                                .GetFirstToken()
-                                .WithAdditionalAnnotations(
-                                    new SyntaxAnnotation(
-                                        ElementAnchor,
-                                        index
-                                            .ToString(
-                                                CultureInfo.InvariantCulture))))),
+                         .ReplaceToken(
+                             element.GetFirstToken(),
+                             element
+                                 .GetFirstToken()
+                                 .WithAdditionalAnnotations(
+                                     new SyntaxAnnotation(
+                                         ElementAnchor,
+                                         index
+                                             .ToString(
+                                                 CultureInfo.InvariantCulture))))),
             written.GetSeparators());
 
     private static List<MovedElement> MovedElements<T>(

@@ -136,8 +136,8 @@ public sealed class UnusedUsingRewriter
                 .Where(
                     (_,
                      index) => !ShouldRemove(
-                        unusedSpans,
-                        node.Usings[index]))
+                         unusedSpans,
+                         node.Usings[index]))
                 .ToArray();
 
         if (survivors.Length

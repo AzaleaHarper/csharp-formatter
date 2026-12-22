@@ -37,15 +37,15 @@ public static class MetadataReferenceCache
                 dllPath,
                 static (path,
                         current) => Entry.Decode(
-                    path,
-                    current),
+                            path,
+                            current),
                 static (path,
                         existing,
                         current) => existing.Stamp == current
-                    ? existing
-                    : Entry.Decode(
-                        path,
-                        current),
+                            ? existing
+                            : Entry.Decode(
+                                path,
+                                current),
                 stamp)
             .Reference;
     }

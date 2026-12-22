@@ -159,8 +159,8 @@ internal static class InactiveCodeVariants
                     .Where(
                         (_,
                          position) => (mask
-                            & 1 << position)
-                            != 0)
+                             & 1 << position)
+                             != 0)
                     .ToList())
             .OrderBy(
                 combination => combination.Count);

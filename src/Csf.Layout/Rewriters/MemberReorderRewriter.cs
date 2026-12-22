@@ -730,9 +730,9 @@ public sealed class MemberReorderRewriter
             .Where(
                 (slot,
                  index) => GroupOf(
-                    sorted[slot])
-                    != GroupOf(
-                        ordered[index]))
+                     sorted[slot])
+                     != GroupOf(
+                         ordered[index]))
             .Any())
         {
             return false;

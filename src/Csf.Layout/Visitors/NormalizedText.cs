@@ -189,10 +189,10 @@ internal static class NormalizedText
                     corrupting,
                     (original,
                      _) => Placeholder(
-                        ref counter,
-                        original,
-                        placeholderBase,
-                        substitutions));
+                         ref counter,
+                         original,
+                         placeholderBase,
+                         substitutions));
 
         var text
             = PlainNormalizedText(

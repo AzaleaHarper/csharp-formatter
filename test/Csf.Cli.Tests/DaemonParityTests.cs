@@ -758,12 +758,12 @@ public sealed class DaemonParityTests
         _daemon.OutputDataReceived
             += (_,
                 line) => Append(
-                   line.Data);
+                    line.Data);
 
         _daemon.ErrorDataReceived
             += (_,
                 line) => Append(
-                   line.Data);
+                    line.Data);
 
         _daemon.BeginOutputReadLine();
 

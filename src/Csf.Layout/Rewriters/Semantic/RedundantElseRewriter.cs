@@ -58,10 +58,10 @@ public sealed class RedundantElseRewriter
                 .SelectMany(
                     (originalStatement,
                      index) => FoldAt(
-                        index,
-                        node,
-                        originalStatement,
-                        blockSyntax));
+                         index,
+                         node,
+                         originalStatement,
+                         blockSyntax));
 
         return blockSyntax
             .WithStatements(

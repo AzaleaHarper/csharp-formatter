@@ -83,9 +83,9 @@ public sealed class CaseBodyBraceRewriter
                     provablyNotRefStruct,
                     (_,
                      rewritten) => rewritten
-                        .WithAdditionalAnnotations(
-                            new SyntaxAnnotation(
-                                NotRefStructAnnotationKind)));
+                         .WithAdditionalAnnotations(
+                             new SyntaxAnnotation(
+                                 NotRefStructAnnotationKind)));
     }
 
     private static IEnumerable<LocalDeclarationStatementSyntax> LocalsToProve(
@@ -610,7 +610,7 @@ public sealed class CaseBodyBraceRewriter
                     hoistable,
                     (original,
                      _) => DemoteOrigin(
-                        original));
+                         original));
 
         foreach (LocalDeclarationStatementSyntax declaration in hoistable)
         {

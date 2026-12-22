@@ -710,8 +710,8 @@ public sealed class MemberReorderRewriterTests
                                         .ValueText)),
                     (_,
                      field) => field
-                        .WithAdditionalAnnotations(
-                            MemberReorderRewriter.ProvenToRunNoCode));
+                         .WithAdditionalAnnotations(
+                             MemberReorderRewriter.ProvenToRunNoCode));
 
         return new MemberReorderRewriter()
             .Visit(

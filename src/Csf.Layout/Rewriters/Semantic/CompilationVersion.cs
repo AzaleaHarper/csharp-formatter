@@ -148,11 +148,11 @@ public static class CompilationVersion
                 languageVersion,
                 static (version,
                         source) => CSharpSyntaxTree.ParseText(
-                    source.GetText(),
-                    ((CSharpParseOptions)source.Options)
-                        .WithLanguageVersion(
-                            version),
-                    source.FilePath),
+                            source.GetText(),
+                            ((CSharpParseOptions)source.Options)
+                                .WithLanguageVersion(
+                                    version),
+                            source.FilePath),
                 tree);
     }
 }

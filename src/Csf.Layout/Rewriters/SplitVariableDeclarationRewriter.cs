@@ -147,10 +147,10 @@ public sealed class SplitVariableDeclarationRewriter
             static (local,
                     declaration,
                     semicolon) => local
-                .WithDeclaration(
-                    declaration)
-                .WithSemicolonToken(
-                    semicolon),
+                        .WithDeclaration(
+                            declaration)
+                        .WithSemicolonToken(
+                            semicolon),
             static local => local.SemicolonToken);
     }
 
@@ -218,10 +218,10 @@ public sealed class SplitVariableDeclarationRewriter
                     static (field,
                             declaration,
                             semicolon) => field
-                        .WithDeclaration(
-                            declaration)
-                        .WithSemicolonToken(
-                            semicolon),
+                                .WithDeclaration(
+                                    declaration)
+                                .WithSemicolonToken(
+                                    semicolon),
                     static field => field.SemicolonToken),
             EventFieldDeclarationSyntax eventField
                 when IsMultiVariable(
@@ -232,10 +232,10 @@ public sealed class SplitVariableDeclarationRewriter
                     static (eventField,
                             declaration,
                             semicolon) => eventField
-                        .WithDeclaration(
-                            declaration)
-                        .WithSemicolonToken(
-                            semicolon),
+                                .WithDeclaration(
+                                    declaration)
+                                .WithSemicolonToken(
+                                    semicolon),
                     static eventField => eventField.SemicolonToken),
             _
                 =>
@@ -287,7 +287,7 @@ public sealed class SplitVariableDeclarationRewriter
                                 <= prefixEnd),
                     static (_,
                             token) => SplitTrivia.WithoutComments(
-                        token));
+                                token));
 
         for (
             var index = 0;

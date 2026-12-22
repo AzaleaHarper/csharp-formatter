@@ -209,8 +209,8 @@ public static class WholeSetMemberReorder
                 members,
                 (_,
                  member) => member
-                    .WithAdditionalAnnotations(
-                        MemberReorderRewriter.ProvenToRunNoCode));
+                     .WithAdditionalAnnotations(
+                         MemberReorderRewriter.ProvenToRunNoCode));
 
     private static FileText NewspaperRewriteFile(
         CSharpCompilation compilation,
