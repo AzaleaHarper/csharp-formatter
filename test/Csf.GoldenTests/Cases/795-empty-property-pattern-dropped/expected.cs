@@ -12,9 +12,8 @@ public class Shapes
     public int Classify(
         object o)
     {
-        if (o is Point(
-            0,
-            0))
+        if (o is Point(0,
+                       0))
         {
             return 0;
         }
@@ -25,9 +24,8 @@ public class Shapes
             return 1;
         }
 
-        if (o is Point(
-            1,
-            2) q)
+        if (o is Point(1,
+                       2) q)
         {
             return q.Y;
         }
@@ -58,9 +56,8 @@ public class Shapes
             {
                 return 6;
             }
-            case (
-                1,
-                2):
+            case (1,
+                  2):
             {
                 return 7;
             }

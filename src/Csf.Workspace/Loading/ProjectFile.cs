@@ -825,10 +825,9 @@ public sealed partial record ProjectFile(
             = new(
                 "^");
 
-        for (
-            int index = 0;
-            index < rootedPattern.Length;
-            index++)
+        for (int index = 0;
+             index < rootedPattern.Length;
+             index++)
         {
             var character
                 = rootedPattern[index];

@@ -116,10 +116,9 @@ internal static class CollectionExpressionVisitor
                 elements.Count * 5
                     + 1);
 
-        for (
-            var index = 0;
-            index < elements.Count;
-            index++)
+        for (var index = 0;
+             index < elements.Count;
+             index++)
         {
             var isLast
                 = index

@@ -23,10 +23,9 @@ public sealed class DirectoryWalkTests
             startDirectory,
             ancestors[0]);
 
-        for (
-            var i = 1;
-            i < ancestors.Count;
-            i++)
+        for (var i = 1;
+             i < ancestors.Count;
+             i++)
         {
             Assert.Equal(
                 Path.GetDirectoryName(

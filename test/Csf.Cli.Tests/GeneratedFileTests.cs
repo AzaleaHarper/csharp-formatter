@@ -130,10 +130,9 @@ public sealed class GeneratedFileTests
 
         foreach (var (_, text) in prePassResult.InScope)
         {
-            for (
-                var k = 1;
-                k <= 3;
-                k++)
+            for (var k = 1;
+                 k <= 3;
+                 k++)
             {
                 Assert.DoesNotContain(
                     $"int n{k}, string value{k}",
@@ -160,10 +159,9 @@ public sealed class GeneratedFileTests
                     .InScope
                     .Values);
 
-        for (
-            var k = 1;
-            k <= 3;
-            k++)
+        for (var k = 1;
+             k <= 3;
+             k++)
         {
             Assert.Contains(
                 $"int n{k}, string value{k}",

@@ -733,10 +733,9 @@ public sealed class MemberReorderRewriter
             return false;
         }
 
-        for (
-            var index = 0;
-            index < slots.Count;
-            index++)
+        for (var index = 0;
+             index < slots.Count;
+             index++)
         {
             sorted[slots[index]]
                 = ordered[index];

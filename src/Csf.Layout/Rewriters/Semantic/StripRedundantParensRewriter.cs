@@ -153,10 +153,9 @@ public sealed class StripRedundantParensRewriter
             return false;
         }
 
-        for (
-            var index = 0;
-            index < expectedChildren.Count;
-            index++)
+        for (var index = 0;
+             index < expectedChildren.Count;
+             index++)
         {
             if (!HaveTheSameShape(
                 expectedChildren[index],

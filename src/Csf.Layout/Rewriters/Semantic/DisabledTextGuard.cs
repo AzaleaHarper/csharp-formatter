@@ -225,10 +225,9 @@ internal sealed class DisabledTextGuard
         var start
             = -1;
 
-        for (
-            var index = 0;
-            index <= text.Length;
-            index++)
+        for (var index = 0;
+             index <= text.Length;
+             index++)
         {
             if (index < text.Length
                 && IsIdentifierChar(

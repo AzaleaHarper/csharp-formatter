@@ -100,10 +100,9 @@ public sealed class DocRenderer
             ref _indentCache,
             newCount);
 
-        for (
-            var i = oldCount;
-            i < newCount;
-            i++)
+        for (var i = oldCount;
+             i < newCount;
+             i++)
         {
             _indentCache[i]
                 = BuildIndentString(
@@ -214,10 +213,9 @@ public sealed class DocRenderer
                             isFlat,
                             items));
 
-                for (
-                    var index = 0;
-                    index < items.Count;
-                    index++)
+                for (var index = 0;
+                     index < items.Count;
+                     index++)
                 {
                     CollectionsMarshal.AsSpan(
                         renderState.Rest)[frame]
@@ -385,17 +383,16 @@ public sealed class DocRenderer
         string text,
         RenderState renderState)
     {
-        for (
-            var index
-                = text
-                    .IndexOf(
-                        '\n');
-            index >= 0;
-            index
-                = text
-                    .IndexOf(
-                        '\n',
-                        index + 1))
+        for (var index
+                 = text
+                     .IndexOf(
+                         '\n');
+             index >= 0;
+             index
+                 = text
+                     .IndexOf(
+                         '\n',
+                         index + 1))
         {
             renderState
                 .VerbatimNewlines
@@ -1018,21 +1015,19 @@ public sealed class DocRenderer
         var rest
             = renderState.Rest;
 
-        for (
-            var frame = rest.Count - 1;
-            frame >= 0;
-            frame--)
+        for (var frame = rest.Count - 1;
+             frame >= 0;
+             frame--)
         {
             var restFrame
                 = rest[frame];
 
-            for (
-                var index = restFrame.Next;
-                index
-                    < restFrame
-                        .Items
-                        .Count;
-                index++)
+            for (var index = restFrame.Next;
+                 index
+                     < restFrame
+                         .Items
+                         .Count;
+                 index++)
             {
                 switch (MeasureRest(
                     ref budget,
@@ -1398,13 +1393,12 @@ public sealed class DocRenderer
         RenderState renderState,
         int start)
     {
-        for (
-            var index = start;
-            index
-                < renderState
-                    .Output
-                    .Length;
-            index++)
+        for (var index = start;
+             index
+                 < renderState
+                     .Output
+                     .Length;
+             index++)
         {
             if (renderState.Output[index] == '\n')
             {
@@ -1489,10 +1483,9 @@ public sealed class DocRenderer
         var lineStart
             = 0;
 
-        for (
-            var i = 0;
-            i <= span.Length;
-            i++)
+        for (var i = 0;
+             i <= span.Length;
+             i++)
         {
             if (i < span.Length
                 && span[i] != '\n')
@@ -1521,10 +1514,9 @@ public sealed class DocRenderer
             = new(
                 source.Length);
 
-        for (
-            var k = 0;
-            k < lines.Count;
-            k++)
+        for (var k = 0;
+             k < lines.Count;
+             k++)
         {
             if (LineSuppressedAsBlankAroundDirective(
                 k,
@@ -1671,10 +1663,9 @@ public sealed class DocRenderer
         var lineStart
             = 0;
 
-        for (
-            var i = 0;
-            i <= span.Length;
-            i++)
+        for (var i = 0;
+             i <= span.Length;
+             i++)
         {
             if (i < span.Length
                 && span[i] != '\n')
@@ -1716,10 +1707,9 @@ public sealed class DocRenderer
         var indentCache
             = new string[InitialIndentCacheCount];
 
-        for (
-            var i = 0;
-            i < InitialIndentCacheCount;
-            i++)
+        for (var i = 0;
+             i < InitialIndentCacheCount;
+             i++)
         {
             indentCache[i]
                 = BuildIndentString(

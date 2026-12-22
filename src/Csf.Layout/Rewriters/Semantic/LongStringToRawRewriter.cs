@@ -120,11 +120,10 @@ public sealed class LongStringToRawRewriter
             = false;
 
         // The text includes the quotes; the loop steps over each escaped character.
-        for (
-            var index = 1;
-            index
-                < text.Length - 1;
-            index++)
+        for (var index = 1;
+             index
+                 < text.Length - 1;
+             index++)
         {
             if (text[index] != '\\')
             {

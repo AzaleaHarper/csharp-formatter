@@ -117,15 +117,14 @@ public class CorpusTests
                     .Elapsed
                     .TotalSeconds:F1} s");
 
-        for (
-            var failureIndex = 0;
-            failureIndex
-                < Math.Min(
-                    20,
-                    corpusResult
-                        .Failed
-                        .Count);
-            failureIndex++)
+        for (var failureIndex = 0;
+             failureIndex
+                 < Math.Min(
+                     20,
+                     corpusResult
+                         .Failed
+                         .Count);
+             failureIndex++)
         {
             var corpusFailure
                 = corpusResult.Failed[failureIndex];

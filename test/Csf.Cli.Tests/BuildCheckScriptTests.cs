@@ -625,12 +625,11 @@ public sealed class BuildCheckScriptTests
 
     private static string ScriptsDirectory()
     {
-        for (
-            DirectoryInfo? directory
-                = new(
-                    AppContext.BaseDirectory);
-            directory is not null;
-            directory = directory.Parent)
+        for (DirectoryInfo? directory
+                 = new(
+                     AppContext.BaseDirectory);
+             directory is not null;
+             directory = directory.Parent)
         {
             var scripts
                 = Path.Combine(

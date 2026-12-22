@@ -189,23 +189,23 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Pair_When_Clause_After_A_Chopped_Positional_Pattern_Takes_Its_Own_Line()
+    public void A_Pair_When_Clause_After_A_Broken_Positional_Pattern_Takes_Its_Own_Line()
     {
         Assert.Equal(
-            "x switch\n{\n    Point(\n        5,\n        6) r\n        when r.Ok\n        => \"ready\",\n    _ => \"other\"\n}",
+            "x switch\n{\n    Point(5,\n          6) r\n        when r.Ok\n        => \"ready\",\n    _ => \"other\"\n}",
             Render(
                 "x switch { Point(5, 6) r when r.Ok => \"ready\", _ => \"other\" }"));
     }
 
     [Fact]
-    public void A_Positional_Pattern_Chops_And_Keeps_The_Result_On_Its_Last_Line()
+    public void A_Positional_Pattern_Hugs_And_Keeps_The_Result_On_Its_Last_Line()
     {
-        // Two or more items chop however short the line (spec § 3); a result that breaks
-        // steps from the pattern's last line.
+        // Two or more items hug their parentheses however short the line (spec § 3); a result
+        // that breaks continues one level in from the pattern's last line.
         Assert.Equal(
-            "x switch\n{\n    (\n        1,\n        2) => Result.Declined,\n"
-                + "    Point(\n        3,\n        4) => Make(\n"
-                + "            5,\n            6)\n}",
+            "x switch\n{\n    (1,\n     2) => Result.Declined,\n"
+                + "    Point(3,\n          4) => Make(\n"
+                + "              5,\n              6)\n}",
             Render(
                 "x switch { (1, 2) => Result.Declined, Point(3, 4) => Make(5, 6) }"));
     }

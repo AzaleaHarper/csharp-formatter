@@ -289,10 +289,9 @@ public sealed class SplitVariableDeclarationRewriter
                             token) => SplitTrivia.WithoutComments(
                                 token));
 
-        for (
-            var index = 0;
-            index <= lastIndex;
-            index++)
+        for (var index = 0;
+             index <= lastIndex;
+             index++)
         {
             var semicolon
                 = index == lastIndex

@@ -39,10 +39,9 @@ public static class WholeSetParameterReorder
         var trees
             = new SyntaxTree[files.Count];
 
-        for (
-            int index = 0;
-            index < files.Count;
-            index++)
+        for (int index = 0;
+             index < files.Count;
+             index++)
         {
             trees[index]
                 = CSharpSyntaxTree.ParseText(
@@ -90,10 +89,9 @@ public static class WholeSetParameterReorder
             var rewritten
                 = new FileText[files.Count];
 
-            for (
-                int index = 0;
-                index < files.Count;
-                index++)
+            for (int index = 0;
+                 index < files.Count;
+                 index++)
             {
                 rewritten[index]
                     = WithSource(
@@ -165,10 +163,9 @@ public static class WholeSetParameterReorder
         Dictionary<SyntaxTree, string> paths
             = new();
 
-        for (
-            int index = 0;
-            index < files.Count;
-            index++)
+        for (int index = 0;
+             index < files.Count;
+             index++)
         {
             paths[trees[index]]
                 = files[index].Path;

@@ -31,10 +31,9 @@ internal sealed class ArgumentSlots
         var bindings
             = new ArgumentBinding[arguments.Count];
 
-        for (
-            int argIndex = 0;
-            argIndex < arguments.Count;
-            argIndex++)
+        for (int argIndex = 0;
+             argIndex < arguments.Count;
+             argIndex++)
         {
             var argumentSyntax
                 = arguments[argIndex];
@@ -129,10 +128,9 @@ internal sealed class ArgumentSlots
                 = slot++;
         }
 
-        for (
-            int argIndex = paramsBoundary;
-            argIndex < bindings.Length;
-            argIndex++)
+        for (int argIndex = paramsBoundary;
+             argIndex < bindings.Length;
+             argIndex++)
         {
             slots[argIndex]
                 = argIndex;
@@ -183,13 +181,12 @@ internal sealed class ArgumentSlots
                         .Length,
                     StringComparer.Ordinal);
 
-            for (
-                int index = 0;
-                index
-                    < callee
-                        .Parameters
-                        .Length;
-                index++)
+            for (int index = 0;
+                 index
+                     < callee
+                         .Parameters
+                         .Length;
+                 index++)
             {
                 byName[
                     callee
@@ -264,10 +261,9 @@ internal sealed class ArgumentSlots
         var argumentPermutation
             = new int[bindings.Length];
 
-        for (
-            int argIndex = 0;
-            argIndex < bindings.Length;
-            argIndex++)
+        for (int argIndex = 0;
+             argIndex < bindings.Length;
+             argIndex++)
         {
             if (bindings[argIndex]
                 .Argument

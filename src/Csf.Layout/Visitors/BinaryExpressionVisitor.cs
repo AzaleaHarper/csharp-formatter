@@ -109,10 +109,9 @@ internal static class BinaryExpressionVisitor
                 (operands.Count - 1)
                     * 4);
 
-        for (
-            var index = 1;
-            index < operands.Count;
-            index++)
+        for (var index = 1;
+             index < operands.Count;
+             index++)
         {
             continuationLines
                 .Add(

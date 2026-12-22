@@ -173,10 +173,9 @@ internal sealed class UnusedPrivateMemberRewriter
         var semanticModel
             = initialModel;
 
-        for (
-            var iteration = 0;
-            iteration < MaxFixpointIterations;
-            iteration++)
+        for (var iteration = 0;
+             iteration < MaxFixpointIterations;
+             iteration++)
         {
             var reducedUnit
                 = new UnusedPrivateMemberRewriter(

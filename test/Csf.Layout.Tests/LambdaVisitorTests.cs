@@ -210,10 +210,9 @@ public class LambdaVisitorTests
         var expression
             = "1";
 
-        for (
-            var level = depth;
-            level >= 1;
-            level--)
+        for (var level = depth;
+             level >= 1;
+             level--)
         {
             expression
                 = $"Run(v{level} => {expression})";

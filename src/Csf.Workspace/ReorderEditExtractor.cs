@@ -36,13 +36,12 @@ internal static class ReorderEditExtractor
             = new(
                 ReferenceEqualityComparer.Instance);
 
-        for (
-            var index = 0;
-            index
-                < workspaceModel
-                    .Compilations
-                    .Count;
-            index++)
+        for (var index = 0;
+             index
+                 < workspaceModel
+                     .Compilations
+                     .Count;
+             index++)
         {
             indexOf[workspaceModel.Compilations[index]]
                 = index;
@@ -292,15 +291,13 @@ internal static class ReorderEditExtractor
         var agree
             = true;
 
-        for (
-            var first = 0;
-            first < rewrites.Count;
-            first++)
+        for (var first = 0;
+             first < rewrites.Count;
+             first++)
         {
-            for (
-                var second = first + 1;
-                second < rewrites.Count;
-                second++)
+            for (var second = first + 1;
+                 second < rewrites.Count;
+                 second++)
             {
                 foreach (var familyKey in FamiliesReorderedApart(
                     rewrites[first],

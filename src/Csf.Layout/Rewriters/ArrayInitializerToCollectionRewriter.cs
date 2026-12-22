@@ -86,10 +86,9 @@ public sealed class ArrayInitializerToCollectionRewriter
         var elements
             = new SyntaxNodeOrToken[nodesAndSeparators.Count];
 
-        for (
-            var index = 0;
-            index < nodesAndSeparators.Count;
-            index++)
+        for (var index = 0;
+             index < nodesAndSeparators.Count;
+             index++)
         {
             var nodeOrToken
                 = nodesAndSeparators[index];

@@ -47,15 +47,13 @@ internal static class ArgumentEvaluationOrder
         SemanticModel model,
         IReadOnlyList<int> slots)
     {
-        for (
-            var first = 0;
-            first < slots.Count;
-            first++)
+        for (var first = 0;
+             first < slots.Count;
+             first++)
         {
-            for (
-                var second = first + 1;
-                second < slots.Count;
-                second++)
+            for (var second = first + 1;
+                 second < slots.Count;
+                 second++)
             {
                 if (slots[first] > slots[second]
                     && OrderMatters(

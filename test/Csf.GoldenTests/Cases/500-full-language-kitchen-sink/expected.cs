@@ -274,9 +274,8 @@ public sealed class FullSample
             {
                 Length: > 0,
             } s => s,
-            (
-                int x,
-                int y) => "pair",
+            (int x,
+             int y) => "pair",
             null => "null",
             _ => "other",
         };
@@ -503,10 +502,9 @@ public sealed class FullSample
     // All loops.
     public void Loops()
     {
-        for (
-            int i = 0;
-            i < 3;
-            i++)
+        for (int i = 0;
+             i < 3;
+             i++)
         {
             OneArg(
                 i);

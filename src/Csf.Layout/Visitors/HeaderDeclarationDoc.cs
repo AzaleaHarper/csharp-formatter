@@ -14,8 +14,10 @@ internal static class HeaderDeclarationDoc
 {
     /// <summary>
     /// The declaration after a <c>using (</c> or <c>fixed (</c>: one declarator stays on the
-    /// keyword's line; several chop after the parenthesis as a <c>for</c> clause does, each
-    /// on a line of its own one level in, the caller's <c>)</c> hugging the last (spec § 3).
+    /// keyword's line; several hug the parenthesis as a <c>for</c> header's clauses do, the
+    /// first beside it and each later one lined up with it, the caller's <c>)</c> hugging the
+    /// last. Past 80 columns, where it fits, and after a comment on the <c>(</c>, the
+    /// parenthesis ends its line and the declarators go one level in (spec § 3).
     /// </summary>
     public static Doc AfterOpenParenthesis(
         VariableDeclarationSyntax declaration)
@@ -31,14 +33,26 @@ internal static class HeaderDeclarationDoc
                 declaration);
         }
 
-        return new DocIndent(
-            1,
-            new DocConcat(
-                [
-                    DocLine.Hard,
+        DocIndent chopped
+            = new(
+                1,
+                new DocConcat(
+                    [
+                        DocLine.Hard,
+                        Build(
+                            declaration),
+                    ]));
+
+        return CommentVisitor.HasTrailingComment(
+            declaration
+                .GetFirstToken()
+                .GetPreviousToken())
+            ? chopped
+            : new DocFirstFit(
+                Preferred: new DocAlign(
                     Build(
-                        declaration),
-                ]));
+                        declaration)),
+                Fallback: chopped);
     }
 
     /// <summary>
@@ -148,10 +162,9 @@ internal static class HeaderDeclarationDoc
                 (variables.Count - 1)
                     * 3);
 
-        for (
-            var index = 1;
-            index < variables.Count;
-            index++)
+        for (var index = 1;
+             index < variables.Count;
+             index++)
         {
             docs
                 .Add(

@@ -304,10 +304,9 @@ public sealed class AlphabetizeCallSiteRewriter
                             StringComparer.Ordinal),
                 ];
 
-            for (
-                var index = 0;
-                index < slots.Length;
-                index++)
+            for (var index = 0;
+                 index < slots.Length;
+                 index++)
             {
                 order[slots[index]]
                     = sorted[index];
@@ -369,10 +368,9 @@ public sealed class AlphabetizeCallSiteRewriter
         var last
             = items[^1].GetLastToken();
 
-        for (
-            var token = first;
-            ;
-            token = token.GetNextToken())
+        for (var token = first;
+             ;
+             token = token.GetNextToken())
         {
             if (token
                 .LeadingTrivia
@@ -420,15 +418,14 @@ public sealed class AlphabetizeCallSiteRewriter
             return false;
         }
 
-        for (
-            var token = last.GetNextToken();
-            token.RawKind != 0
-                && lines
-                    .GetLineFromPosition(
-                        token.SpanStart)
-                    .LineNumber
-                    == lastLine;
-            token = token.GetNextToken())
+        for (var token = last.GetNextToken();
+             token.RawKind != 0
+                 && lines
+                     .GetLineFromPosition(
+                         token.SpanStart)
+                     .LineNumber
+                     == lastLine;
+             token = token.GetNextToken())
         {
             if (token
                 .LeadingTrivia
@@ -521,10 +518,9 @@ public sealed class AlphabetizeCallSiteRewriter
         var slots
             = new int[order.Length];
 
-        for (
-            var slot = 0;
-            slot < order.Length;
-            slot++)
+        for (var slot = 0;
+             slot < order.Length;
+             slot++)
         {
             slots[order[slot]]
                 = slot;
@@ -546,10 +542,9 @@ public sealed class AlphabetizeCallSiteRewriter
             = new(
                 syntaxNodeOrTokenList.Count);
 
-        for (
-            int slot = 0;
-            slot < syntaxNodeOrTokenList.Count;
-            slot++)
+        for (int slot = 0;
+             slot < syntaxNodeOrTokenList.Count;
+             slot++)
         {
             rebuilt
                 .Add(

@@ -180,13 +180,12 @@ internal static class PatternVisitor
                     .Count
                     * 3);
 
-        for (
-            var index = 0;
-            index
-                < list
-                    .Patterns
-                    .Count;
-            index++)
+        for (var index = 0;
+             index
+                 < list
+                     .Patterns
+                     .Count;
+             index++)
         {
             var isLast
                 = index
@@ -265,32 +264,18 @@ internal static class PatternVisitor
             && CanRebuild.FromParts(
                 recursive))
         {
-            var header
-                = BuildChoppedPositional(
-                    positional,
-                    recursive);
-
-            if (hasProperties)
-            {
-                return BuildRecursiveWithProperties(
+            return hasProperties
+                ? BuildRecursiveWithProperties(
                     recursive.Designation,
-                    header,
-                    propertyPatternClauseSyntax!);
-            }
-
-            var tail
-                = RecursiveTailText(
-                    "",
-                    recursive);
-
-            return tail.Length == 0
-                ? header
-                : new DocConcat(
-                    [
-                        header,
-                        new DocText(
-                            $" {tail}"),
-                    ]);
+                    BuildHuggedPositional(
+                        positional,
+                        recursive,
+                        after: DocEmpty.Instance),
+                    propertyPatternClauseSyntax!)
+                : BuildPositionalThenTail(
+                    after: DocEmpty.Instance,
+                    positional: positional,
+                    recursive: recursive);
         }
 
         var headerText
@@ -318,55 +303,6 @@ internal static class PatternVisitor
                 : new DocText(
                     headerText),
             propertyPatternClauseSyntax!);
-    }
-
-    /// <summary>
-    /// A positional pattern of two or more items chops as a tuple does: <c>Type(</c> ends
-    /// the line, one subpattern per line one level in, <c>)</c> hugging the last (spec § 3).
-    /// </summary>
-    private static DocConcat BuildChoppedPositional(
-        PositionalPatternClauseSyntax positional,
-        RecursivePatternSyntax recursive)
-    {
-        var subpatterns
-            = positional.Subpatterns;
-
-        List<Doc> items
-            = new(
-                subpatterns.Count * 3);
-
-        for (
-            var index = 0;
-            index < subpatterns.Count;
-            index++)
-        {
-            items
-                .Add(
-                    DocLine.Hard);
-
-            items
-                .Add(
-                    BuildSubpattern(
-                        subpatterns[index]));
-
-            items
-                .Add(
-                    new DocText(
-                        index
-                            == subpatterns.Count - 1
-                            ? ")"
-                            : ","));
-        }
-
-        return new DocConcat(
-            [
-                new DocText(
-                    $"{TypeText(recursive)}("),
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        items)),
-            ]);
     }
 
     private static DocConcat BuildRecursiveWithProperties(
@@ -422,6 +358,259 @@ internal static class PatternVisitor
                 header,
                 docConcat,
             ]);
+    }
+
+    private static DocConcat BuildSubpatternList(
+        bool hasTrailingComma,
+        Doc[] separatorComments,
+        List<Doc> subpatternDocs)
+    {
+        List<Doc> docList
+            = new(
+                subpatternDocs.Count * 3);
+
+        for (var index = 0;
+             index < subpatternDocs.Count;
+             index++)
+        {
+            var isLast
+                = index
+                == subpatternDocs.Count - 1;
+
+            docList
+                .Add(
+                    DocLine.Hard);
+
+            docList
+                .Add(
+                    subpatternDocs[index]);
+
+            if (!isLast || hasTrailingComma)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                            ","));
+            }
+
+            docList
+                .Add(
+                    separatorComments[index]);
+        }
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static string BuildRecursiveHeaderText(
+        RecursivePatternSyntax recursive)
+    {
+        var positionalText
+            = recursive.PositionalPatternClause is { } positionalPatternClause
+            ? NormalizedText.SafeFlatText(
+                positionalPatternClause)
+            : "";
+
+        return $"{TypeText(recursive)}{positionalText}";
+    }
+
+    private static DocText BuildInline(
+        SyntaxNode pattern)
+        => new DocText(
+            NormalizedText.SafeFlatText(
+                pattern));
+
+    private static DocConcat BuildUnary(
+        int continuationIndent,
+        UnaryPatternSyntax unary)
+        => new DocConcat(
+            [
+                new DocText(
+                    $"{unary
+                        .OperatorToken
+                        .Text} "),
+                Build(
+                    unary.Pattern,
+                    continuationIndent),
+            ]);
+
+    /// <summary>
+    /// <paramref name="pattern"/> when it is a positional pattern of two or more items with no
+    /// property pattern, <paramref name="after"/> (an arm's <c>=&gt; result</c>) written in
+    /// its frame, so a result that breaks continues one level in from the pattern's last line,
+    /// hugged or not (spec § 3); otherwise null.
+    /// </summary>
+    public static Doc? BuildPositionalThen(
+        PatternSyntax pattern,
+        Doc after)
+        => pattern is RecursivePatternSyntax
+        {
+            PositionalPatternClause:
+            {
+                Subpatterns.Count: >= 2,
+            } positional,
+            PropertyPatternClause: null
+                or
+                {
+                    Subpatterns.Count: 0,
+                },
+        } recursive
+        && CanRebuild.FromParts(
+            recursive)
+        ? BuildPositionalThenTail(
+            after,
+            positional,
+            recursive)
+        : null;
+
+    // The designation and any empty `{ }` follow `)` on the pattern's last line.
+    private static DocFirstFit BuildPositionalThenTail(
+        Doc after,
+        PositionalPatternClauseSyntax positional,
+        RecursivePatternSyntax recursive)
+    {
+        var tail
+            = RecursiveTailText(
+                "",
+                recursive);
+
+        return BuildHuggedPositional(
+            positional,
+            recursive,
+            tail.Length == 0
+                ? after
+                : new DocConcat(
+                    [
+                        new DocText(
+                            $" {tail}"),
+                        after,
+                    ]));
+    }
+
+    // The pattern's text after <paramref name="header"/> when its property clause is empty
+    // or absent: the `{ }` and the designation, space-separated, nothing leading when the
+    // header is empty (`{ } x`, not ` { } x`).
+    private static string RecursiveTailText(
+        string header,
+        RecursivePatternSyntax recursive)
+    {
+        var text
+            = header;
+
+        if (recursive.PropertyPatternClause is not null)
+        {
+            text
+                = Append(
+                    text,
+                    "{ }");
+        }
+
+        if (recursive.Designation is { } designation)
+        {
+            text
+                = Append(
+                    text,
+                    NormalizedText.SafeFlatText(
+                        designation));
+        }
+
+        return text;
+    }
+
+    private static string Append(
+        string text,
+        string part)
+        => text.Length == 0
+        ? part
+        : $"{text} {part}";
+
+    /// <summary>
+    /// A positional pattern of two or more items hugs its parentheses as a tuple does: the
+    /// first subpattern beside <c>Type(</c>, each later one lined up with it, <c>)</c>
+    /// hugging the last; where that passes 80 columns and the old form fits, <c>Type(</c>
+    /// ends the line and the subpatterns go one level in (spec § 3).
+    /// </summary>
+    private static DocFirstFit BuildHuggedPositional(
+        PositionalPatternClauseSyntax positional,
+        RecursivePatternSyntax recursive,
+        Doc after)
+        => new(
+            Preferred: new DocConcat(
+                [
+                    new DocText(
+                        $"{TypeText(recursive)}("),
+                    new DocAlign(
+                        new DocConcat(
+                            [
+                                PositionalItems(
+                                    firstOnOpenLine: true,
+                                    positional: positional),
+                                after,
+                            ])),
+                ]),
+            Fallback: new DocConcat(
+                [
+                    new DocText(
+                        $"{TypeText(recursive)}("),
+                    new DocIndent(
+                        1,
+                        new DocConcat(
+                            [
+                                PositionalItems(
+                                    firstOnOpenLine: false,
+                                    positional: positional),
+                                after,
+                            ])),
+                ]));
+
+    private static string TypeText(
+        RecursivePatternSyntax recursive)
+        => recursive.Type
+            ?.WithoutTrivia()
+            .NormalizeSpacing()
+            .ToFullString()
+            .Trim()
+        ?? "";
+
+    private static DocConcat PositionalItems(
+        bool firstOnOpenLine,
+        PositionalPatternClauseSyntax positional)
+    {
+        var subpatterns
+            = positional.Subpatterns;
+
+        List<Doc> items
+            = new(
+                subpatterns.Count * 3);
+
+        for (var index = 0;
+             index < subpatterns.Count;
+             index++)
+        {
+            if (index > 0
+                || !firstOnOpenLine)
+            {
+                items
+                    .Add(
+                        DocLine.Hard);
+            }
+
+            items
+                .Add(
+                    BuildSubpattern(
+                        subpatterns[index]));
+
+            items
+                .Add(
+                    new DocText(
+                        index
+                            == subpatterns.Count - 1
+                            ? ")"
+                            : ","));
+        }
+
+        return new DocConcat(
+            items);
     }
 
     private static Doc BuildSubpattern(
@@ -481,127 +670,6 @@ internal static class PatternVisitor
 
         return "";
     }
-
-    private static DocConcat BuildSubpatternList(
-        bool hasTrailingComma,
-        Doc[] separatorComments,
-        List<Doc> subpatternDocs)
-    {
-        List<Doc> docList
-            = new(
-                subpatternDocs.Count * 3);
-
-        for (
-            var index = 0;
-            index < subpatternDocs.Count;
-            index++)
-        {
-            var isLast
-                = index
-                == subpatternDocs.Count - 1;
-
-            docList
-                .Add(
-                    DocLine.Hard);
-
-            docList
-                .Add(
-                    subpatternDocs[index]);
-
-            if (!isLast || hasTrailingComma)
-            {
-                docList
-                    .Add(
-                        new DocText(
-                            ","));
-            }
-
-            docList
-                .Add(
-                    separatorComments[index]);
-        }
-
-        return new DocConcat(
-            docList);
-    }
-
-    // The pattern's text after <paramref name="header"/> when its property clause is empty
-    // or absent: the `{ }` and the designation, space-separated, nothing leading when the
-    // header is empty (`{ } x`, not ` { } x`).
-    private static string RecursiveTailText(
-        string header,
-        RecursivePatternSyntax recursive)
-    {
-        var text
-            = header;
-
-        if (recursive.PropertyPatternClause is not null)
-        {
-            text
-                = Append(
-                    text,
-                    "{ }");
-        }
-
-        if (recursive.Designation is { } designation)
-        {
-            text
-                = Append(
-                    text,
-                    NormalizedText.SafeFlatText(
-                        designation));
-        }
-
-        return text;
-    }
-
-    private static string Append(
-        string text,
-        string part)
-        => text.Length == 0
-        ? part
-        : $"{text} {part}";
-
-    private static string BuildRecursiveHeaderText(
-        RecursivePatternSyntax recursive)
-    {
-        var positionalText
-            = recursive.PositionalPatternClause is { } positionalPatternClause
-            ? NormalizedText.SafeFlatText(
-                positionalPatternClause)
-            : "";
-
-        return $"{TypeText(recursive)}{positionalText}";
-    }
-
-    private static string TypeText(
-        RecursivePatternSyntax recursive)
-        => recursive.Type
-            ?.WithoutTrivia()
-            .NormalizeSpacing()
-            .ToFullString()
-            .Trim()
-        ?? "";
-
-    private static DocText BuildInline(
-        SyntaxNode pattern)
-        => new DocText(
-            NormalizedText.SafeFlatText(
-                pattern));
-
-    private static DocConcat BuildUnary(
-        int continuationIndent,
-        UnaryPatternSyntax unary)
-        => new DocConcat(
-            [
-                new DocText(
-                    $"{unary
-                        .OperatorToken
-                        .Text} "),
-                Build(
-                    unary.Pattern,
-                    continuationIndent),
-            ]);
 
     /// <summary>
     /// True when <paramref name="pattern"/> opens a property pattern's brace block: a

@@ -51,10 +51,9 @@ internal static class CommentVisitor
             = LastEndOfLineIndex(
                 leadingTrivia);
 
-        for (
-            var index = 0;
-            index <= lastEndOfLineIndex;
-            index++)
+        for (var index = 0;
+             index <= lastEndOfLineIndex;
+             index++)
         {
             yield return leadingTrivia[index];
         }
@@ -372,10 +371,9 @@ internal static class CommentVisitor
                 .Split(
                     '\n');
 
-        for (
-            var lineIndex = 0;
-            lineIndex < lines.Length;
-            lineIndex++)
+        for (var lineIndex = 0;
+             lineIndex < lines.Length;
+             lineIndex++)
         {
             var line
                 = lines[lineIndex]
@@ -713,10 +711,9 @@ internal static class CommentVisitor
             = LastEndOfLineIndex(
                 leadingTrivia);
 
-        for (
-            var index = lastEndOfLineIndex + 1;
-            index < leadingTrivia.Count;
-            index++)
+        for (var index = lastEndOfLineIndex + 1;
+             index < leadingTrivia.Count;
+             index++)
         {
             yield return leadingTrivia[index];
         }
@@ -728,10 +725,9 @@ internal static class CommentVisitor
         var lastEndOfLineIndex
             = -1;
 
-        for (
-            var index = 0;
-            index < leadingTrivia.Count;
-            index++)
+        for (var index = 0;
+             index < leadingTrivia.Count;
+             index++)
         {
             if (leadingTrivia[index]
                 .IsKind(
@@ -1245,10 +1241,9 @@ internal static class CommentVisitor
                     tokenText),
             ];
 
-        for (
-            var index = 0;
-            index < comments.Count;
-            index++)
+        for (var index = 0;
+             index < comments.Count;
+             index++)
         {
             if (restOpensItsOwnLine
                 || index > 0)

@@ -174,10 +174,9 @@ public sealed record CommandLineOptions(
                     0);
         }
 
-        for (
-            var i = 0;
-            i < argList.Count;
-            i++)
+        for (var i = 0;
+             i < argList.Count;
+             i++)
         {
             var arg
                 = argList[i];

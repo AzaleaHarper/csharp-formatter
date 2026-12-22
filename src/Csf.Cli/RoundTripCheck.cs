@@ -127,10 +127,9 @@ public static partial class RoundTripCheck
             return false;
         }
 
-        for (
-            int index = 0;
-            index < originalTokens.Count;
-            index++)
+        for (int index = 0;
+             index < originalTokens.Count;
+             index++)
         {
             var originalToken
                 = originalTokens[index];
@@ -191,10 +190,9 @@ public static partial class RoundTripCheck
             return false;
         }
 
-        for (
-            int index = 0;
-            index < originalBodies.Count;
-            index++)
+        for (int index = 0;
+             index < originalBodies.Count;
+             index++)
         {
             if (originalBodies[index] != formattedBodies[index])
             {

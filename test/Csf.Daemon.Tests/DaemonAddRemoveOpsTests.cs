@@ -673,10 +673,9 @@ public class DaemonAddRemoveOpsTests
     {
         // The bind inside RunAsync is asynchronous: poll until the socket file exists,
         // for up to 10 s to tolerate slow CI.
-        for (
-            var i = 0;
-            i < 500;
-            i++)
+        for (var i = 0;
+             i < 500;
+             i++)
         {
             if (File.Exists(
                 _socketPath))

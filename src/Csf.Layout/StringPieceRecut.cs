@@ -197,10 +197,9 @@ public static class StringPieceRecut
         // Only csf's own layout qualifies: anything but closing punctuation after a piece,
         // or anything but `+` between the pieces of a pair, could be a comment or directive,
         // which must not move.
-        for (
-            var index = 0;
-            index < run.Count;
-            index++)
+        for (var index = 0;
+             index < run.Count;
+             index++)
         {
             if (sharesOneLine
                 && index == 0)
@@ -307,10 +306,9 @@ public static class StringPieceRecut
             = KeepsBreaksAtPieceStarts(
                 original);
 
-        for (
-            var index = 0;
-            index < pieces.Count;
-            index++)
+        for (var index = 0;
+             index < pieces.Count;
+             index++)
         {
             var piece
                 = pieces[index];
@@ -623,10 +621,9 @@ public static class StringPieceRecut
     private static bool AnyLaterPieceOpensWithLineBreak(
         List<Piece> original)
     {
-        for (
-            var index = 1;
-            index < original.Count;
-            index++)
+        for (var index = 1;
+             index < original.Count;
+             index++)
         {
             if (original[index].Regular
                 && StartsWithLineBreak(
@@ -642,11 +639,10 @@ public static class StringPieceRecut
     private static bool AnyEarlierPieceEndsWithLineBreak(
         List<Piece> original)
     {
-        for (
-            var index = 0;
-            index
-                < original.Count - 1;
-            index++)
+        for (var index = 0;
+             index
+                 < original.Count - 1;
+             index++)
         {
             if (original[index].Regular
                 && EndsWithLineBreak(
@@ -687,10 +683,9 @@ public static class StringPieceRecut
         var endsWithLineBreak
             = false;
 
-        for (
-            var index = 0;
-            index < text.Length;
-            index++)
+        for (var index = 0;
+             index < text.Length;
+             index++)
         {
             endsWithLineBreak
                 = false;
@@ -800,10 +795,9 @@ public static class StringPieceRecut
         var carriageReturnStart
             = -1;
 
-        for (
-            var index = 0;
-            index < text.Length;
-            index++)
+        for (var index = 0;
+             index < text.Length;
+             index++)
         {
             switch (text[index])
             {
@@ -904,10 +898,9 @@ public static class StringPieceRecut
     private static bool HasTextBesidesLineBreaks(
         string text)
     {
-        for (
-            var index = 0;
-            index < text.Length;
-            index++)
+        for (var index = 0;
+             index < text.Length;
+             index++)
         {
             if (text[index] != '\\'
                 || index + 1
@@ -980,10 +973,9 @@ public static class StringPieceRecut
         var longest
             = 0;
 
-        for (
-            var index = 0;
-            index < pieces.Count;
-            index++)
+        for (var index = 0;
+             index < pieces.Count;
+             index++)
         {
             var length
                 = LineLength(

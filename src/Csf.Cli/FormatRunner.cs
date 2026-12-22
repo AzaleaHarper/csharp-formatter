@@ -782,10 +782,9 @@ public sealed class FormatRunner
         List<string> skipped
             = new();
 
-        for (
-            var round = 1;
-            round <= MaxBranchRounds;
-            round++)
+        for (var round = 1;
+             round <= MaxBranchRounds;
+             round++)
         {
             var roundStart
                 = NormalizeNewlines(
@@ -906,10 +905,9 @@ public sealed class FormatRunner
                 RoundTripFailed: false,
                 Warnings: []);
 
-        for (
-            var pass = 1;
-            pass <= MaxFixpointPasses;
-            pass++)
+        for (var pass = 1;
+             pass <= MaxFixpointPasses;
+             pass++)
         {
             // Which concatenations the pass merged, and those it must not: exclusions
             // last one pass, so a pass is a function of its input text alone and a

@@ -74,10 +74,9 @@ public static class ParameterReorder
         var slotEnds
             = new List<SyntaxTrivia>[count];
 
-        for (
-            var index = 0;
-            index < count;
-            index++)
+        for (var index = 0;
+             index < count;
+             index++)
         {
             lineComments[index]
                 = [];
@@ -86,10 +85,9 @@ public static class ParameterReorder
                 = [];
         }
 
-        for (
-            var index = 0;
-            index < count;
-            index++)
+        for (var index = 0;
+             index < count;
+             index++)
         {
             var element
                 = elements[index];
@@ -188,10 +186,9 @@ public static class ParameterReorder
         var separatorEndsLine
             = new bool[separatorCount];
 
-        for (
-            var index = 0;
-            index < separatorCount;
-            index++)
+        for (var index = 0;
+             index < separatorCount;
+             index++)
         {
             var separator
                 = elements
@@ -266,10 +263,9 @@ public static class ParameterReorder
         var oldIndexAt
             = new int[count];
 
-        for (
-            var oldIndex = 0;
-            oldIndex < count;
-            oldIndex++)
+        for (var oldIndex = 0;
+             oldIndex < count;
+             oldIndex++)
         {
             oldIndexAt[permutation[oldIndex]]
                 = oldIndex;
@@ -279,10 +275,9 @@ public static class ParameterReorder
             = new(
                 count + separatorCount);
 
-        for (
-            var slot = 0;
-            slot < count;
-            slot++)
+        for (var slot = 0;
+             slot < count;
+             slot++)
         {
             var oldIndex
                 = oldIndexAt[slot];
@@ -456,10 +451,9 @@ public static class ParameterReorder
         List<SyntaxTrivia> kept
             = [];
 
-        for (
-            var index = 0;
-            index < trivia.Count;
-            index++)
+        for (var index = 0;
+             index < trivia.Count;
+             index++)
         {
             if (!CommentTrivia.IsPlain(
                 trivia[index]))
@@ -621,10 +615,9 @@ public static class ParameterReorder
             return methodSymbol;
         }
 
-        for (
-            INamedTypeSymbol? type = methodSymbol.ContainingType;
-            type is not null;
-            type = type.BaseType)
+        for (INamedTypeSymbol? type = methodSymbol.ContainingType;
+             type is not null;
+             type = type.BaseType)
         {
             var iMethodSymbol
                 = InterfaceMemberImplementedBy(
@@ -708,10 +701,9 @@ public static class ParameterReorder
     public static bool InheritanceIsResolved(
         INamedTypeSymbol type)
     {
-        for (
-            INamedTypeSymbol? baseType = type.BaseType;
-            baseType is not null;
-            baseType = baseType.BaseType)
+        for (INamedTypeSymbol? baseType = type.BaseType;
+             baseType is not null;
+             baseType = baseType.BaseType)
         {
             if (baseType.TypeKind == TypeKind.Error)
             {
@@ -729,10 +721,9 @@ public static class ParameterReorder
     public static bool IsIdentity(
         int[] permutation)
     {
-        for (
-            int index = 0;
-            index < permutation.Length;
-            index++)
+        for (int index = 0;
+             index < permutation.Length;
+             index++)
         {
             if (permutation[index] != index)
             {
@@ -908,11 +899,10 @@ public static class ParameterReorder
             yield break;
         }
 
-        for (
-            INamedTypeSymbol? baseType
-                = method.ContainingType?.BaseType;
-            baseType is not null;
-            baseType = baseType.BaseType)
+        for (INamedTypeSymbol? baseType
+                 = method.ContainingType?.BaseType;
+             baseType is not null;
+             baseType = baseType.BaseType)
         {
             foreach (var baseMethod in baseType
                 .GetMembers(
@@ -944,13 +934,12 @@ public static class ParameterReorder
             return false;
         }
 
-        for (
-            int index = 0;
-            index
-                < method
-                    .Parameters
-                    .Length;
-            index++)
+        for (int index = 0;
+             index
+                 < method
+                     .Parameters
+                     .Length;
+             index++)
         {
             if (!SymbolEqualityComparer.Default
                 .Equals(
@@ -984,10 +973,9 @@ public static class ParameterReorder
         var permutation
             = new int[count];
 
-        for (
-            int index = 0;
-            index < count;
-            index++)
+        for (int index = 0;
+             index < count;
+             index++)
         {
             permutation[index]
                 = index;
@@ -1023,10 +1011,9 @@ public static class ParameterReorder
                     StringComparer.Ordinal)
                 .ToArray();
 
-        for (
-            int offset = 0;
-            offset < orderedOldIndices.Length;
-            offset++)
+        for (int offset = 0;
+             offset < orderedOldIndices.Length;
+             offset++)
         {
             permutation[orderedOldIndices[offset]]
                 = start + offset;

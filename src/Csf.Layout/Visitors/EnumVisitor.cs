@@ -116,10 +116,9 @@ internal static class EnumVisitor
             = new(
                 members.Count * 3);
 
-        for (
-            var index = 0;
-            index < members.Count;
-            index++)
+        for (var index = 0;
+             index < members.Count;
+             index++)
         {
             docList
                 .Add(

@@ -166,10 +166,9 @@ public sealed class FormatSkipMarkerTests
 
         foreach (var (path, text) in prePassResult.InScope)
         {
-            for (
-                var k = 1;
-                k <= 14;
-                k++)
+            for (var k = 1;
+                 k <= 14;
+                 k++)
             {
                 Assert.DoesNotContain(
                     $"int n{k}, string value{k}",

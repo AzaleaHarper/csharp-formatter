@@ -120,10 +120,9 @@ public sealed class AttributeListSplitterRewriter
         var lastIndex
             = attributes.Count - 1;
 
-        for (
-            var index = 0;
-            index <= lastIndex;
-            index++)
+        for (var index = 0;
+             index <= lastIndex;
+             index++)
         {
             var attribute
                 = attributes[index];

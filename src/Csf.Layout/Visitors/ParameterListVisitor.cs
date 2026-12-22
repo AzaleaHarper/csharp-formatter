@@ -177,10 +177,9 @@ internal static class ParameterListVisitor
                             '\r')),
             };
 
-        for (
-            var index = 1;
-            index < lines.Length;
-            index++)
+        for (var index = 1;
+             index < lines.Length;
+             index++)
         {
             docList
                 .Add(

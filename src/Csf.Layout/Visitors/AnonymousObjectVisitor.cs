@@ -55,10 +55,9 @@ internal static class AnonymousObjectVisitor
             = new(
                 members.Count * 3);
 
-        for (
-            var index = 0;
-            index < members.Count;
-            index++)
+        for (var index = 0;
+             index < members.Count;
+             index++)
         {
             var isLast
                 = index

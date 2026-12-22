@@ -456,10 +456,9 @@ internal sealed class UncompiledReferences
                 text)
                 .ToArray();
 
-        for (
-            var index = 0;
-            index < tokens.Length;
-            index++)
+        for (var index = 0;
+             index < tokens.Length;
+             index++)
         {
             var previous
                 = index > 0
@@ -592,10 +591,9 @@ internal sealed class UncompiledReferences
         var angles
             = 0;
 
-        for (
-            var next = index + 2;
-            next < tokens.Length;
-            next++)
+        for (var next = index + 2;
+             next < tokens.Length;
+             next++)
         {
             switch (tokens[next].Kind())
             {
@@ -650,10 +648,9 @@ internal sealed class UncompiledReferences
         var parentheses
             = 0;
 
-        for (
-            var next = index + 1;
-            next < tokens.Length;
-            next++)
+        for (var next = index + 1;
+             next < tokens.Length;
+             next++)
         {
             switch (tokens[next].Kind())
             {

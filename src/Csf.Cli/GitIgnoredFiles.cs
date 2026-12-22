@@ -387,12 +387,11 @@ internal static class GitIgnoredFiles
             string? root
                 = null;
 
-            for (
-                string? current = directory;
-                current is not null;
-                current
-                    = Path.GetDirectoryName(
-                        current))
+            for (string? current = directory;
+                 current is not null;
+                 current
+                     = Path.GetDirectoryName(
+                         current))
             {
                 if (_roots
                     .TryGetValue(

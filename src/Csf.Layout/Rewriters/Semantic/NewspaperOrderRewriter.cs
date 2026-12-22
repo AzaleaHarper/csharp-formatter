@@ -179,10 +179,9 @@ public sealed class NewspaperOrderRewriter
         Dictionary<MethodDeclarationSyntax, int> indexOfMethod
             = new();
 
-        for (
-            int methodIndex = 0;
-            methodIndex < methods.Count;
-            methodIndex++)
+        for (int methodIndex = 0;
+             methodIndex < methods.Count;
+             methodIndex++)
         {
             indexOfMethod[methods[methodIndex]]
                 = methodIndex;
@@ -331,10 +330,9 @@ public sealed class NewspaperOrderRewriter
         List<MethodDeclarationSyntax> free
             = new();
 
-        for (
-            int index = 0;
-            index < methods.Count;
-            index++)
+        for (int index = 0;
+             index < methods.Count;
+             index++)
         {
             if (SymbolOf(
                 methods[index]) is not { } symbol
@@ -365,10 +363,9 @@ public sealed class NewspaperOrderRewriter
         var nextFree
             = 0;
 
-        for (
-            int slot = 0;
-            slot < methods.Count;
-            slot++)
+        for (int slot = 0;
+             slot < methods.Count;
+             slot++)
         {
             if (pinnedAt
                 .TryGetValue(
@@ -636,10 +633,9 @@ public sealed class NewspaperOrderRewriter
         HashSet<int> taken
             = new();
 
-        for (
-            int index = 0;
-            index < methods.Count;
-            index++)
+        for (int index = 0;
+             index < methods.Count;
+             index++)
         {
             if (methods[index]
                 .GetAnnotations(
@@ -1203,10 +1199,9 @@ public sealed class NewspaperOrderRewriter
     private static bool IsIdentity(
         List<int> permutation)
     {
-        for (
-            int position = 0;
-            position < permutation.Count;
-            position++)
+        for (int position = 0;
+             position < permutation.Count;
+             position++)
         {
             if (permutation[position] != position)
             {

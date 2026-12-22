@@ -19,10 +19,9 @@ public class WorkspaceSessionDisposeRaceTests
     [Fact]
     public void Dispose_Never_Throws_While_Writers_And_Readers_Race_It()
     {
-        for (
-            var round = 0;
-            round < Rounds;
-            round++)
+        for (var round = 0;
+             round < Rounds;
+             round++)
         {
             WorkspaceSession session
                 = new(
@@ -38,10 +37,9 @@ public class WorkspaceSessionDisposeRaceTests
             var readers
                 = new Thread[Readers];
 
-            for (
-                var i = 0;
-                i < Readers;
-                i++)
+            for (var i = 0;
+                 i < Readers;
+                 i++)
             {
                 readers[i]
                     = new Thread(

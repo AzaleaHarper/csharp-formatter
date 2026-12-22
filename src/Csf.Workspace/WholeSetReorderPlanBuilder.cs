@@ -281,10 +281,9 @@ internal static class WholeSetReorderPlanBuilder
             return cached;
         }
 
-        for (
-            int index = 0;
-            index < compilations.Count;
-            index++)
+        for (int index = 0;
+             index < compilations.Count;
+             index++)
         {
             cached[index]
                 = planCache
@@ -357,10 +356,9 @@ internal static class WholeSetReorderPlanBuilder
         var reusedCount
             = 0;
 
-        for (
-            int index = 0;
-            index < compilations.Count;
-            index++)
+        for (int index = 0;
+             index < compilations.Count;
+             index++)
         {
             if (cached[index] is not null)
             {

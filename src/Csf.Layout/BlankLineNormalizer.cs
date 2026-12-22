@@ -47,13 +47,12 @@ public static class BlankLineNormalizer
         var previousWasBlank
             = false;
 
-        for (
-            var index = 0;
-            index
-                < concat
-                    .Items
-                    .Count;
-            index++)
+        for (var index = 0;
+             index
+                 < concat
+                     .Items
+                     .Count;
+             index++)
         {
             var original
                 = concat.Items[index];
@@ -94,10 +93,9 @@ public static class BlankLineNormalizer
                             .Items
                             .Count);
 
-                for (
-                    var copied = 0;
-                    copied < index;
-                    copied++)
+                for (var copied = 0;
+                     copied < index;
+                     copied++)
                 {
                     items
                         .Add(

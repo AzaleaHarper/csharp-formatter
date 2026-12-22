@@ -796,13 +796,12 @@ internal sealed class ReorderPlanner
         var iTypeSymbols
             = new ITypeSymbol[method.Parameters.Length];
 
-        for (
-            int index = 0;
-            index
-                < method
-                    .Parameters
-                    .Length;
-            index++)
+        for (int index = 0;
+             index
+                 < method
+                     .Parameters
+                     .Length;
+             index++)
         {
             var newIndex
                 = index < permutation.Length
@@ -823,10 +822,9 @@ internal sealed class ReorderPlanner
     private static IEnumerable<INamedTypeSymbol> SelfAndInheritedScopes(
         INamedTypeSymbol type)
     {
-        for (
-            INamedTypeSymbol? current = type;
-            current is not null;
-            current = current.BaseType)
+        for (INamedTypeSymbol? current = type;
+             current is not null;
+             current = current.BaseType)
         {
             yield return current;
         }
@@ -854,10 +852,9 @@ internal sealed class ReorderPlanner
             return false;
         }
 
-        for (
-            int index = 0;
-            index < reorderedTypes.Length;
-            index++)
+        for (int index = 0;
+             index < reorderedTypes.Length;
+             index++)
         {
             if (!TypesIdenticalUnderTypeParameterPositions(
                 reorderedTypes[index],
@@ -912,10 +909,9 @@ internal sealed class ReorderPlanner
         var anySiblingStrictlyBetter
             = false;
 
-        for (
-            int index = 0;
-            index < reorderedTypes.Length;
-            index++)
+        for (int index = 0;
+             index < reorderedTypes.Length;
+             index++)
         {
             var iTypeSymbol
                 = SiblingParamTypeAt(
@@ -1042,10 +1038,9 @@ internal sealed class ReorderPlanner
         ITypeSymbol child,
         ITypeSymbol parent)
     {
-        for (
-            INamedTypeSymbol? baseType = child.BaseType;
-            baseType is not null;
-            baseType = baseType.BaseType)
+        for (INamedTypeSymbol? baseType = child.BaseType;
+             baseType is not null;
+             baseType = baseType.BaseType)
         {
             if (SymbolEqualityComparer.Default
                 .Equals(
@@ -1104,13 +1099,12 @@ internal sealed class ReorderPlanner
         var reordered
             = new IParameterSymbol[method.Parameters.Length];
 
-        for (
-            int index = 0;
-            index
-                < method
-                    .Parameters
-                    .Length;
-            index++)
+        for (int index = 0;
+             index
+                 < method
+                     .Parameters
+                     .Length;
+             index++)
         {
             var newIndex
                 = index < permutation.Length
@@ -1153,10 +1147,9 @@ internal sealed class ReorderPlanner
                 second.Count)
             - 1;
 
-        for (
-            int argCount = lowestAmbiguousArgCount;
-            argCount <= highestAmbiguousArgCount;
-            argCount++)
+        for (int argCount = lowestAmbiguousArgCount;
+             argCount <= highestAmbiguousArgCount;
+             argCount++)
         {
             if (FirstTypesIdentical(
                 argCount,
@@ -1199,10 +1192,9 @@ internal sealed class ReorderPlanner
         IReadOnlyList<IParameterSymbol> first,
         IReadOnlyList<IParameterSymbol> second)
     {
-        for (
-            int index = 0;
-            index < count;
-            index++)
+        for (int index = 0;
+             index < count;
+             index++)
         {
             if (!TypesIdenticalUnderTypeParameterPositions(
                 first[index].Type,
@@ -2120,14 +2112,13 @@ internal sealed class ReorderPlanner
                         expressionSyntax);
 
             // A resolved Add is what blocks here, so an empty answer is confirmed first.
-            for (
-                var retry = 0;
-                symbolInfo.Symbol is null
-                    && symbolInfo
-                        .CandidateSymbols
-                        .IsEmpty
-                    && retry < TransientBindRetryCount;
-                retry++)
+            for (var retry = 0;
+                 symbolInfo.Symbol is null
+                     && symbolInfo
+                         .CandidateSymbols
+                         .IsEmpty
+                     && retry < TransientBindRetryCount;
+                 retry++)
             {
                 model
                     = _compilation
@@ -2349,11 +2340,10 @@ internal sealed class ReorderPlanner
                           []),
                 };
 
-            for (
-                var index = 0;
-                index < typeParameters.Length
-                    && index < typeArguments.Length;
-                index++)
+            for (var index = 0;
+                 index < typeParameters.Length
+                     && index < typeArguments.Length;
+                 index++)
             {
                 if (DynamicallyAccessedMemberKinds(
                     typeParameters[index]) is not 0 and var kinds
@@ -2442,11 +2432,10 @@ internal sealed class ReorderPlanner
             = (kinds & ReflectedPropertyKinds)
             != 0;
 
-        for (
-            var current = type.OriginalDefinition;
-            current is not null;
-            current
-                = current.BaseType?.OriginalDefinition)
+        for (var current = type.OriginalDefinition;
+             current is not null;
+             current
+                 = current.BaseType?.OriginalDefinition)
         {
             foreach (var member in current.GetMembers())
             {
@@ -3088,11 +3077,10 @@ internal sealed class ReorderPlanner
                             .GetDeclaredSymbol(
                                 node);
 
-                    for (
-                        var retry = 0;
-                        declaredSymbol is null
-                            && retry < TransientBindRetryCount;
-                        retry++)
+                    for (var retry = 0;
+                         declaredSymbol is null
+                             && retry < TransientBindRetryCount;
+                         retry++)
                     {
                         declaredSymbol
                             = _compilation
@@ -3243,14 +3231,13 @@ internal sealed class ReorderPlanner
                 .GetSymbolInfo(
                     node);
 
-        for (
-            var retry = 0;
-            symbolInfo.Symbol is null
-                && symbolInfo
-                    .CandidateSymbols
-                    .IsEmpty
-                && retry < TransientBindRetryCount;
-            retry++)
+        for (var retry = 0;
+             symbolInfo.Symbol is null
+                 && symbolInfo
+                     .CandidateSymbols
+                     .IsEmpty
+                 && retry < TransientBindRetryCount;
+             retry++)
         {
             model
                 = _compilation
@@ -3592,10 +3579,9 @@ internal sealed class ReorderPlanner
         HashSet<string> names,
         INamedTypeSymbol type)
     {
-        for (
-            var baseType = type.BaseType;
-            baseType is not null;
-            baseType = baseType.BaseType)
+        for (var baseType = type.BaseType;
+             baseType is not null;
+             baseType = baseType.BaseType)
         {
             if (names
                 .Contains(

@@ -90,10 +90,9 @@ internal static class SpecExamples
             = Lines(
                 document);
 
-        for (
-            var index = 0;
-            index < lines.Count;
-            index++)
+        for (var index = 0;
+             index < lines.Count;
+             index++)
         {
             if (!TryParseFence(
                 out var id,

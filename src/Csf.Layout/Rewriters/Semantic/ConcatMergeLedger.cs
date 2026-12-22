@@ -71,19 +71,18 @@ public sealed class ConcatMergeLedger
         int lineLimit,
         string merged)
     {
-        for (
-            var at
-                = formatted
-                    .IndexOf(
-                        merged,
-                        StringComparison.Ordinal);
-            at >= 0;
-            at
-                = formatted
-                    .IndexOf(
-                        merged,
-                        at + merged.Length,
-                        StringComparison.Ordinal))
+        for (var at
+                 = formatted
+                     .IndexOf(
+                         merged,
+                         StringComparison.Ordinal);
+             at >= 0;
+             at
+                 = formatted
+                     .IndexOf(
+                         merged,
+                         at + merged.Length,
+                         StringComparison.Ordinal))
         {
             var lineStart
                 = formatted

@@ -67,10 +67,9 @@ public sealed class AlphabetizeSwitchCasesRewriter
             = new(
                 syntaxNodeOrTokenList.Count);
 
-        for (
-            int slot = 0;
-            slot < syntaxNodeOrTokenList.Count;
-            slot++)
+        for (int slot = 0;
+             slot < syntaxNodeOrTokenList.Count;
+             slot++)
         {
             rebuilt
                 .Add(

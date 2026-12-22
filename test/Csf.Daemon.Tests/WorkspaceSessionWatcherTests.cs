@@ -149,10 +149,9 @@ public sealed class WorkspaceSessionWatcherTests
 
     private void WriteSeveralCsFiles()
     {
-        for (
-            var i = 0;
-            i < 20;
-            i++)
+        for (var i = 0;
+             i < 20;
+             i++)
         {
             File.WriteAllText(
                 Path.Combine(

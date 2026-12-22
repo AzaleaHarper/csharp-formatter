@@ -202,10 +202,9 @@ internal static class InactiveCodeVariants
             = new(
                 ReferenceEqualityComparer.Instance);
 
-        for (
-            var index = 0;
-            index < compilations.Count;
-            index++)
+        for (var index = 0;
+             index < compilations.Count;
+             index++)
         {
             indexOf[compilations[index]]
                 = index;
@@ -249,10 +248,9 @@ internal static class InactiveCodeVariants
                 = node.Parent;
         }
 
-        for (
-            ;
-            node is not null;
-            node = node.Parent)
+        for (;
+             node is not null;
+             node = node.Parent)
         {
             switch (node)
             {
@@ -296,10 +294,9 @@ internal static class InactiveCodeVariants
         Dictionary<object, List<(int Index, SyntaxTree Tree)>> parsesByFile
             = new();
 
-        for (
-            var index = 0;
-            index < compilations.Count;
-            index++)
+        for (var index = 0;
+             index < compilations.Count;
+             index++)
         {
             foreach (var tree in compilations[index].SyntaxTrees)
             {
@@ -462,10 +459,9 @@ internal static class InactiveCodeVariants
                     parses);
             }
 
-            for (
-                var index = 0;
-                index < _compilations.Count;
-                index++)
+            for (var index = 0;
+                 index < _compilations.Count;
+                 index++)
             {
                 _named[index]
                     .ExceptWith(
@@ -475,10 +471,9 @@ internal static class InactiveCodeVariants
             var reachable
                 = new HashSet<string>?[_compilations.Count];
 
-            for (
-                var index = 0;
-                index < _compilations.Count;
-                index++)
+            for (var index = 0;
+                 index < _compilations.Count;
+                 index++)
             {
                 _declarationNamed[index]
                     = ReachableDeclarationSymbols(
@@ -489,10 +484,9 @@ internal static class InactiveCodeVariants
             List<UncombinedSymbols> uncombined
                 = new();
 
-            for (
-                var index = 0;
-                index < _compilations.Count;
-                index++)
+            for (var index = 0;
+                 index < _compilations.Count;
+                 index++)
             {
                 var symbols
                     = _named[index]

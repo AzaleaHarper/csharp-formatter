@@ -254,13 +254,12 @@ internal static class TuiRenderer
             return table;
         }
 
-        for (
-            var i = 0;
-            i
-                < snapshot
-                    .Sessions
-                    .Count;
-            i++)
+        for (var i = 0;
+             i
+                 < snapshot
+                     .Sessions
+                     .Count;
+             i++)
         {
             var workspaceSessionInfo
                 = snapshot.Sessions[i];

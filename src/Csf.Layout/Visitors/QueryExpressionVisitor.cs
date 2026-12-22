@@ -61,11 +61,10 @@ internal static class QueryExpressionVisitor
             return false;
         }
 
-        for (
-            var body = query.Body;
-            body is not null;
-            body
-                = body.Continuation?.Body)
+        for (var body = query.Body;
+             body is not null;
+             body
+                 = body.Continuation?.Body)
         {
             foreach (var clause in body.Clauses)
             {
@@ -394,10 +393,9 @@ internal static class QueryExpressionVisitor
                 new DocText(
                     "orderby "));
 
-        for (
-            var index = 0;
-            index < orderings.Count;
-            index++)
+        for (var index = 0;
+             index < orderings.Count;
+             index++)
         {
             if (index > 0)
             {

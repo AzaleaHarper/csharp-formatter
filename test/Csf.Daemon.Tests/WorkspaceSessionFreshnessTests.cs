@@ -353,12 +353,11 @@ public sealed class WorkspaceSessionFreshnessTests
         var ancestors
             = 0;
 
-        for (
-            var folder = _projectFolder;
-            folder is not null;
-            folder
-                = Path.GetDirectoryName(
-                    folder))
+        for (var folder = _projectFolder;
+             folder is not null;
+             folder
+                 = Path.GetDirectoryName(
+                     folder))
         {
             ancestors++;
         }

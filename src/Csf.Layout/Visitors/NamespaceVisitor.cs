@@ -66,13 +66,12 @@ internal static class NamespaceVisitor
 
             // Each member visitor emits its own trailing hard line, so a blank line before
             // each member after the first yields exactly one blank line between them.
-            for (
-                var index = 0;
-                index
-                    < fileScoped
-                        .Members
-                        .Count;
-                index++)
+            for (var index = 0;
+                 index
+                     < fileScoped
+                         .Members
+                         .Count;
+                 index++)
             {
                 if (index > 0)
                 {
@@ -193,13 +192,12 @@ internal static class NamespaceVisitor
                         ns.Usings));
         }
 
-        for (
-            var index = 0;
-            index
-                < ns
-                    .Members
-                    .Count;
-            index++)
+        for (var index = 0;
+             index
+                 < ns
+                     .Members
+                     .Count;
+             index++)
         {
             if (index > 0)
             {

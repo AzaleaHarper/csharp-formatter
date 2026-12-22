@@ -48,10 +48,9 @@ public class Channel
         var node
             = _root;
 
-        for (
-            var i = 0;
-            i < depth;
-            i++)
+        for (var i = 0;
+             i < depth;
+             i++)
         {
             node
                 = node!.Children[i]
