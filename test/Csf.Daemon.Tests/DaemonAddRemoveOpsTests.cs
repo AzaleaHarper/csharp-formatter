@@ -267,29 +267,35 @@ public class DaemonAddRemoveOpsTests
     {
         // A large workspace takes longer to load than a client waits for a first answer
         // (vctp: 10.6 s against 10 s). The daemon says it has started at once, and the
-        // client then waits for the load as it waits for a run.
+        // client then waits for the load as it waits for a run. The wait for that first
+        // answer has room for a loaded machine (400 ms ran out on a busy CI runner, the test
+        // over in 1 s with the load still held); the load outlasts it by a second.
         await StartPoolBackedServerAsync();
 
         var workspaceRoot
             = MakeWorkspace("ws-slow-load");
 
+        var responseTimeout
+            = TimeSpan.FromSeconds(2);
+
         BlockLoads(
             workspaceRoot,
-            TimeSpan.FromMilliseconds(1500),
+            responseTimeout
+                + TimeSpan.FromSeconds(1),
             loadStarted: null);
 
         var daemonResponse
             = await DaemonClient.FromExplicitPath(
                 _socketPath,
-                responseTimeout: TimeSpan.FromMilliseconds(400))
+                responseTimeout: responseTimeout)
                 .SendAsync(
                     new DaemonRequest(
                         Op: DaemonOp.AddWorkspace,
                         Workspace: workspaceRoot));
 
-        Assert.Equal(
-            DaemonStatus.Ok,
-            daemonResponse.Status);
+        Assert.True(
+            daemonResponse.Status == DaemonStatus.Ok,
+            $"{daemonResponse.Status}: {daemonResponse.Error}");
 
         Assert.NotNull(
             Assert.Single(daemonResponse.Sessions!)
