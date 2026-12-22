@@ -13,9 +13,8 @@ public class Arms
             1 => Make(
                 "poor",
                 1),
-            10 => (
-                1,
-                2),
+            10 => (1,
+                   2),
             11 => Log(
                 Make(
                     1),

@@ -82,6 +82,16 @@ public sealed record DocIndent(
     : Doc;
 
 /// <summary>
+/// Renders <paramref name="Inner"/> with its line breaks starting at the column where
+/// <paramref name="Inner"/> starts, its own indents counted from there: the items of a
+/// lambda's parameter list or a tuple, the first beside the <c>(</c>, line up one column
+/// inside it (spec § 2).
+/// </summary>
+public sealed record DocAlign(
+    Doc Inner)
+    : Doc;
+
+/// <summary>
 /// Decreases indent by <paramref name="Levels"/> while rendering <paramref name="Inner"/>:
 /// a label sits one level out from the statements around it.
 /// </summary>

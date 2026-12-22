@@ -15,9 +15,8 @@ public class Tokens
     public Dictionary<(string Name, Purpose Purpose), int> Limits()
         => new()
         {
-            [(
-                nameof(Tokens.Limits),
-                Purpose.Invitation)]
+            [(nameof(Tokens.Limits),
+              Purpose.Invitation)]
                 = 1,
             ["plain"] = 2,
             [
@@ -35,13 +34,11 @@ public class Tokens
     public int Lookup(
         Dictionary<(string, Purpose), int> limits)
     {
-        limits[(
-            nameof(Tokens.Limits),
-            Purpose.Invitation)]
+        limits[(nameof(Tokens.Limits),
+                Purpose.Invitation)]
             = 4;
 
-        return limits[(
-            nameof(Tokens.Limits),
-            Purpose.Invitation)];
+        return limits[(nameof(Tokens.Limits),
+                       Purpose.Invitation)];
     }
 }

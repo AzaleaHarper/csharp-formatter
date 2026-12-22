@@ -105,6 +105,39 @@ public class BlankLineNormalizerTests
     }
 
     [Fact]
+    public void Recurses_Into_Align()
+    {
+        DocConcat docConcat
+            = new(
+                [
+                    new DocText(
+                        "("),
+                    new DocAlign(
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    "a"),
+                                DocBlankLine.Instance,
+                                DocBlankLine.Instance,
+                                new DocLine(
+                                    LineMode.Hard),
+                                new DocText(
+                                    "b"),
+                            ])),
+                ]);
+
+        var doc
+            = BlankLineNormalizer.Normalize(
+                docConcat);
+
+        Assert.Equal(
+            "(a\n\n b",
+            _renderer
+                .Render(
+                    doc));
+    }
+
+    [Fact]
     public void Recurses_Into_Indent()
     {
         DocIndent docIndent

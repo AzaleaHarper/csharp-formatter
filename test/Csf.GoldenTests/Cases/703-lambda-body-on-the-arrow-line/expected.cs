@@ -52,9 +52,8 @@ public class Lambdas
                 x));
 
         Register(
-            x => (
-                x,
-                1));
+            x => (x,
+                  1));
 
         Register(
             x => new

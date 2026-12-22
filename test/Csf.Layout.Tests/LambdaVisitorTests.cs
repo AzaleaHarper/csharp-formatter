@@ -21,7 +21,7 @@ public class LambdaVisitorTests
     public void A_Block_Bodied_Lambda_Opens_Its_Brace_At_The_Lambdas_Indent()
     {
         Assert.Equal(
-            "async (\n    string trackingNumber,\n    string carrierCode,\n    CancellationToken cancellationToken) =>\n{\n    await Track(\n        trackingNumber);\n}",
+            "async (string trackingNumber,\n       string carrierCode,\n       CancellationToken cancellationToken) =>\n{\n    await Track(\n        trackingNumber);\n}",
             Render(
                 """async (string trackingNumber, string carrierCode, CancellationToken cancellationToken) => { await Track(trackingNumber); }"""));
     }
@@ -36,7 +36,7 @@ public class LambdaVisitorTests
     [Fact]
     public void A_Block_Bodied_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Comment()
         => Assert.Equal(
-            "(\n    string trackingNumber, // the tracking number\n    string carrierCodeWithALongName,\n    CancellationToken cancellationToken) =>\n{\n    return 1;\n}",
+            "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName,\n CancellationToken cancellationToken) =>\n{\n    return 1;\n}",
             Render(
                 "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
 
@@ -158,7 +158,7 @@ public class LambdaVisitorTests
     public void A_Lambdas_Attributes_Stay_On_Its_Line_And_Its_Parameters_Chop()
     {
         Assert.Equal(
-            "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) => await store\n    .Save(\n        upload)",
+            "[Authorize(Roles = \"Administrator\")] async (RateTableUpload upload,\n                                            IRateTableStore store) => await store\n    .Save(\n        upload)",
             Render(
                 """[Authorize(Roles = "Administrator")] async (RateTableUpload upload, IRateTableStore store) => await store.Save(upload)"""));
     }
@@ -177,7 +177,7 @@ public class LambdaVisitorTests
     public void A_Long_Parameter_List_Chops_The_Same_Way()
     {
         Assert.Equal(
-            "async (\n    string trackingNumber,\n    [FromQuery(Name = \"carrier\")] string carrierCode,\n    CancellationToken cancellationToken) => await Track(\n    trackingNumber)",
+            "async (string trackingNumber,\n       [FromQuery(Name = \"carrier\")] string carrierCode,\n       CancellationToken cancellationToken) => await Track(\n    trackingNumber)",
             Render(
                 """async (string trackingNumber, [FromQuery(Name = "carrier")] string carrierCode, CancellationToken cancellationToken) => await Track(trackingNumber)"""));
     }
@@ -256,7 +256,7 @@ public class LambdaVisitorTests
     {
         // The body continues one level in from the lambda's own line, the parameters' level.
         Assert.Equal(
-            "(\n    int first,\n    int second) => Compute(\n    first,\n    second,\n    \"a literal long enough to run past eighty\")",
+            "(int first,\n int second) => Compute(\n    first,\n    second,\n    \"a literal long enough to run past eighty\")",
             Render(
                 """(int first, int second) => Compute(first, second, "a literal long enough to run past eighty")"""));
     }
@@ -264,7 +264,7 @@ public class LambdaVisitorTests
     [Fact]
     public void A_Short_List_Holding_A_Line_Comment_Chops_Too()
         => Assert.Equal(
-            "(\n    int a, // first\n    int b) =>\n{\n    return a + b;\n}",
+            "(int a, // first\n int b) =>\n{\n    return a + b;\n}",
             Render(
                 "(int a, // first\n int b) => { return a + b; }"));
 
@@ -297,14 +297,14 @@ public class LambdaVisitorTests
     [Fact]
     public void An_Inline_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Body_On_The_Arrow_Line()
         => Assert.Equal(
-            "(\n    int a, // the first\n    int b) => a + b",
+            "(int a, // the first\n int b) => a + b",
             Render(
                 "(int a, // the first\n int b) => a + b"));
 
     [Fact]
     public void An_Inline_Lambdas_Long_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
         => Assert.Equal(
-            "(\n    string trackingNumber,\n    /* carrier */ string carrierCodeWithALongName,\n    CancellationToken token) => 1",
+            "(string trackingNumber,\n /* carrier */ string carrierCodeWithALongName,\n CancellationToken token) => 1",
             Render(
                 "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"));
 
@@ -387,7 +387,7 @@ public class LambdaVisitorTests
                 """(x, y) => x + y""");
 
         Assert.Equal(
-            "(\n    x,\n    y) => x + y",
+            "(x,\n y) => x + y",
             _renderer
                 .Render(
                     LambdaVisitor.Build(
@@ -398,7 +398,7 @@ public class LambdaVisitorTests
     public void Implicitly_Typed_Parameters_Chop_As_Typed_Ones_Do()
     {
         Assert.Equal(
-            "(\n    firstOperandWithALongName,\n    secondOperandWithALongName,\n    thirdOperandWithALongName) => firstOperandWithALongName",
+            "(firstOperandWithALongName,\n secondOperandWithALongName,\n thirdOperandWithALongName) => firstOperandWithALongName",
             Render(
                 """(firstOperandWithALongName, secondOperandWithALongName, thirdOperandWithALongName) => firstOperandWithALongName"""));
     }
@@ -426,10 +426,10 @@ public class LambdaVisitorTests
     [Theory]
     [InlineData(
         "(string separator = \" => \", int count) => separator",
-        "(\n    string separator = \" => \",\n    int count) => separator")]
+        "(string separator = \" => \",\n int count) => separator")]
     [InlineData(
         "[Description(\"a => b\")] (int x, int y) => x",
-        "[Description(\"a => b\")] (\n    int x,\n    int y) => x")]
+        "[Description(\"a => b\")] (int x,\n                         int y) => x")]
     public void The_Header_Ends_At_The_Lambdas_Own_Arrow(
         string lambda,
         string expected)

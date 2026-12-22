@@ -9,19 +9,16 @@ public class Pairs
         int y)
     {
         var first
-            = (
-                x /* one */,
-                y);
+            = (x /* one */,
+               y);
 
         var second
-            = (
-                x /* one */, // note
-                y);
+            = (x /* one */, // note
+               y);
 
         var third
-            = (
-                x,
-                /* label */ y);
+            = (x,
+               /* label */ y);
 
         var fourth
             = (
@@ -34,15 +31,12 @@ public class Pairs
                 x,
                 y);
 
-        (
-            int a /* a */,
-            int b)
-            = (
-                1,
-                2);
+        (int a /* a */,
+         int b)
+            = (1,
+               2);
 
-        return (
-            Name: x /* n */,
-            Other: y);
+        return (Name: x /* n */,
+                Other: y);
     }
 }

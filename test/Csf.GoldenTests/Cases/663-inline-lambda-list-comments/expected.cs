@@ -12,9 +12,8 @@ public static class InlineLambdas
         IEndpointRouteBuilder app)
     {
         var add
-            = (
-                int a, // the first
-                int b) => a + b;
+            = (int a, // the first
+               int b) => a + b;
 
         var labelled
             = (
@@ -22,10 +21,9 @@ public static class InlineLambdas
                 int b) => a + b;
 
         var track
-            = (
-                string trackingNumber,
-                /* carrier */ string carrierCodeWithALongName,
-                CancellationToken token) => 1;
+            = (string trackingNumber,
+               /* carrier */ string carrierCodeWithALongName,
+               CancellationToken token) => 1;
 
         var carriers
             = (IEnumerable<Shipment> shipments,
@@ -40,8 +38,7 @@ public static class InlineLambdas
         app
             .MapGet(
                 "/sum",
-                (
-                    int a, // the first
-                    int b) => a + b);
+                (int a, // the first
+                 int b) => a + b);
     }
 }

@@ -39,6 +39,38 @@ internal static class ParameterListVisitor
             ]);
     }
 
+    /// <summary>
+    /// A lambda's list of two or more parameters hugged to its parentheses
+    /// (<see cref="ArgumentListVisitor.BuildHugged"/>, spec § 10), the first parameter beside
+    /// <c>(</c> and each later one lined up with it; null when a comment at either end or a
+    /// directive among the parameters keeps the list in the form <see cref="Build"/> gives it.
+    /// </summary>
+    public static Doc? BuildHugged(
+        ParameterListSyntax parameterList)
+    {
+        var parameters
+            = parameterList.Parameters;
+
+        return parameterList.ContainsDirectives
+            ? null
+            : ArgumentListVisitor.BuildHugged(
+                argumentDocs: ArgumentListVisitor.RenderArguments(
+                    parameters,
+                    parameterList.OpenParenToken,
+                    RenderParameter),
+                brackets: ArgumentListVisitor.RoundBrackets,
+                closeLeading: ArgumentListVisitor.CloseLeading(
+                    parameterList.CloseParenToken),
+                commentAtOpen: CommentVisitor.HasTrailingComment(
+                    parameterList.OpenParenToken)
+                || CommentVisitor.HasLeadingCommentOrDirective(
+                    parameters[0]),
+                openParenTrailing: ArgumentListVisitor.OpenParenTrailing(
+                    parameterList.OpenParenToken),
+                separatorComments: ArgumentListVisitor.SeparatorComments(
+                    parameters));
+    }
+
     private static Doc BuildList(
         BaseParameterListSyntax parameterList)
     {

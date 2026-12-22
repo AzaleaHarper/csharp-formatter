@@ -7,7 +7,8 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds the Doc IR for a declaration expression (<c>var (a, b)</c> as a
 /// deconstruction target, or <c>out var x</c>). A parenthesized designation with two
-/// or more items chops one per line like a tuple (spec § 3); every other designation
+/// or more items chops one per line hugged to its parentheses like a tuple, the first
+/// beside <c>(</c> and each later one lined up with it (spec § 3); every other designation
 /// renders inline.
 /// </summary>
 internal static class DeclarationExpressionVisitor
@@ -55,8 +56,7 @@ internal static class DeclarationExpressionVisitor
             [
                 new DocText(
                     $"{typeText} ("),
-                new DocIndent(
-                    1,
+                new DocAlign(
                     BuildChoppedItems(
                         designatorDocs)),
             ]);
@@ -85,9 +85,12 @@ internal static class DeclarationExpressionVisitor
                 = index
                 == designatorDocs.Count - 1;
 
-            docList
-                .Add(
-                    DocLine.Hard);
+            if (index > 0)
+            {
+                docList
+                    .Add(
+                        DocLine.Hard);
+            }
 
             docList
                 .Add(

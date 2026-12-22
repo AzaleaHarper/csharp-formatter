@@ -26,11 +26,10 @@ public static class Lambdas
         Action<Reader> readers)
     {
         TryParser parse
-            = (
-                text,
-                out value) => int.TryParse(
-                text,
-                out value);
+            = (text,
+               out value) => int.TryParse(
+                  text,
+                  out value);
 
         Mutator doubleIt
             = (ref value) => value *= 2;
@@ -74,9 +73,8 @@ public static class Lambdas
             print);
 
         parsers(
-            (
-                text,
-                out value) => int.TryParse(
+            (text,
+             out value) => int.TryParse(
                 text
                     .Trim()
                     .Replace(

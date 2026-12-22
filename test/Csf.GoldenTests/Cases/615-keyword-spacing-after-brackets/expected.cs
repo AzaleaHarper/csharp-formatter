@@ -23,9 +23,8 @@ public class Shapes
         (int, int)[] pairs,
         object value)
     {
-        var (
-            x,
-            y)
+        var (x,
+             y)
             = pairs[0];
 
         foreach (var (left, right) in pairs)

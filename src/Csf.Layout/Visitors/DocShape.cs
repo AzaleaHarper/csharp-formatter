@@ -69,6 +69,9 @@ internal static class DocShape
             DocOutdent outdent => IsMultiLine(
                 assumeFlat,
                 outdent.Inner),
+            DocAlign align => IsMultiLine(
+                assumeFlat,
+                align.Inner),
             _ => false,
         };
 
@@ -249,6 +252,18 @@ internal static class DocShape
                         assumeFlat,
                         docOutdent.Inner,
                         indent - docOutdent.Levels);
+
+                    return;
+                }
+                case DocAlign docAlign:
+                {
+                    // An aligned line sits a column or more past its level's indent, short
+                    // of the next level for a list opened at the start of a line: it counts
+                    // at the level it is aligned from.
+                    Visit(
+                        assumeFlat,
+                        docAlign.Inner,
+                        indent);
 
                     return;
                 }

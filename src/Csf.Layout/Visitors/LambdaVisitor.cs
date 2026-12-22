@@ -8,9 +8,11 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a lambda (spec § 10): <c>=&gt;</c> and the start of the body stay on
 /// the parameter line and the body lays out as a <c>return</c> value does (spec § 3,
 /// exception 1); a block body opens <c>{</c> on the next line at the indent of the line the
-/// lambda starts on; a parenthesized list of two or more parameters chops as a method's does,
+/// lambda starts on; a parenthesized list of two or more parameters chops hugged to its
+/// parentheses, the first parameter beside <c>(</c>, each later one lined up with it and
 /// <c>) =&gt;</c> ending the last, where a single parameter, typed or not, is one part and
-/// stays on the line.
+/// stays on the line. The body's continuation lines are indented from the line the lambda
+/// starts on, never from the aligned parameters.
 /// </summary>
 internal static class LambdaVisitor
 {
@@ -21,7 +23,9 @@ internal static class LambdaVisitor
             = Header(
                 lambda);
 
-        var headerDoc
+        var (
+            headerDoc,
+            listHugs)
             = HeaderDoc(
                 header);
 
@@ -34,7 +38,8 @@ internal static class LambdaVisitor
                 expression,
                 header,
                 headerDoc,
-                lambda),
+                lambda,
+                listHugs),
             _ => throw UnsupportedBody(
                 lambda),
         };
@@ -114,24 +119,40 @@ internal static class LambdaVisitor
 
     /// <summary>
     /// The header, everything before <c>=&gt;</c>: its text, or what precedes the list and
-    /// then the list chopped as a method's is (<see cref="ParameterListVisitor"/>), which
-    /// keeps each comment where it was and a list with a directive exactly as written.
+    /// then the list hugged to its parentheses (<see cref="ParameterListVisitor.BuildHugged"/>),
+    /// or, with a comment at either end of it, chopped as a method's is
+    /// (<see cref="ParameterListVisitor.Build"/>); either keeps each comment where it was and a
+    /// list with a directive exactly as written. <c>ListHugs</c> tells which.
     /// </summary>
-    private static Doc HeaderDoc(
+    private static (Doc Doc, bool ListHugs) HeaderDoc(
         LambdaHeader header)
-        => header.LaidOutList is null
-        ? new DocText(
-            header.Text)
-        : new DocConcat(
-            [
+    {
+        if (header.LaidOutList is not { } list)
+        {
+            return (
                 new DocText(
-                    header.Text[
-                        ..^header
-                            .LaidOutListText
-                            .Length]),
-                ParameterListVisitor.Build(
-                    header.LaidOutList),
-            ]);
+                    header.Text),
+                false);
+        }
+
+        var hugged
+            = ParameterListVisitor.BuildHugged(
+                list);
+
+        return (
+            new DocConcat(
+                [
+                    new DocText(
+                        header.Text[
+                            ..^header
+                                .LaidOutListText
+                                .Length]),
+                    hugged
+                    ?? ParameterListVisitor.Build(
+                        list),
+                ]),
+            hugged is not null);
+    }
 
     private static DocConcat BuildBlockBodied(
         BlockSyntax block,
@@ -145,11 +166,20 @@ internal static class LambdaVisitor
                     block),
             ]);
 
+    /// <summary>
+    /// <c>=&gt;</c> and the body after the header, its continuation lines one level in from
+    /// the lambda's own line (spec § 10). A list hugged to its parentheses leaves the lambda's
+    /// last parameter line starting past the lambda; the body is then indented from the
+    /// lambda's first column, not from that line nor, where the lambda starts after other
+    /// code (<c>= (x,</c>), from the line's start, so the body stands apart from the lined-up
+    /// parameters.
+    /// </summary>
     private static Doc BuildExpressionBodied(
         ExpressionSyntax expression,
         LambdaHeader header,
         Doc headerDoc,
-        LambdaExpressionSyntax lambda)
+        LambdaExpressionSyntax lambda,
+        bool listHugs)
     {
         // A comment or directive in the parameter list is placed by the list's own layout
         // (HeaderDoc) and one inside the body by the body's; a comment anywhere else
@@ -173,14 +203,20 @@ internal static class LambdaVisitor
                     lambda));
         }
 
-        return new DocConcat(
-            [
-                headerDoc,
-                new DocText(
-                    " => "),
-                ExpressionVisitor.BuildReturnValue(
-                    expression),
-            ]);
+        DocConcat lambdaDoc
+            = new(
+                [
+                    headerDoc,
+                    new DocText(
+                        " => "),
+                    ExpressionVisitor.BuildReturnValue(
+                        expression),
+                ]);
+
+        return listHugs
+            ? new DocAlign(
+                lambdaDoc)
+            : lambdaDoc;
     }
 
     private static NotImplementedException UnsupportedBody(

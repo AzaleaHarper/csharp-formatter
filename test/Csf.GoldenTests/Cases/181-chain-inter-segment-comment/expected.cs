@@ -5,9 +5,8 @@ public class C
     {
         return xs
             .Select(
-                y => (
-                    y,
-                    y)) // See below
+                y => (y,
+                      y)) // See below
             .Min()
             .Item1;
     }

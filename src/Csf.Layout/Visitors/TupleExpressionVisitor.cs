@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a tuple literal or deconstruction target: two or more items chop one
-/// per line (spec § 3).
+/// per line hugged to the parentheses, the first beside <c>(</c> (spec § 3).
 /// </summary>
 internal static class TupleExpressionVisitor
 {
@@ -21,24 +21,47 @@ internal static class TupleExpressionVisitor
                 tuple);
         }
 
-        // A tuple chops as an argument list does, through the same builder, so an element's
+        // A tuple chops hugged to its parentheses, the first element beside `(` and each
+        // later one lined up with it, through the argument list's builder, so an element's
         // comments land where an argument's do: a block comment before its comma, a `//`
-        // comment after it, and `)` on a line of its own after a last element's `//`. One
-        // difference: a comment right after `(` stays on that line, as after any other
-        // opener, rather than becoming the first element's label.
-        return ArgumentListVisitor.BuildChopped(
-            argumentDocs: ArgumentListVisitor.RenderArguments(
+        // comment after it. A comment after `(` or above the first element, after the last
+        // element or before `)` keeps the tuple in the argument list's chopped form, `(`
+        // ending its line (`)` on a line of its own after a last element's `//`).
+        var argumentDocs
+            = ArgumentListVisitor.RenderArguments(
                 tuple.Arguments,
                 openParenToken: default,
-                ArgumentListVisitor.RenderArgument),
+                ArgumentListVisitor.RenderArgument);
+
+        var closeLeading
+            = ArgumentListVisitor.CloseLeading(
+                tuple.CloseParenToken);
+
+        var openParenTrailing
+            = CommentVisitor.BuildTrailing(
+                tuple.OpenParenToken);
+
+        var separatorComments
+            = ArgumentListVisitor.SeparatorComments(
+                tuple.Arguments);
+
+        return ArgumentListVisitor.BuildHugged(
+            argumentDocs: argumentDocs,
             brackets: ArgumentListVisitor.RoundBrackets,
-            closeLeading: ArgumentListVisitor.CloseLeading(
-                tuple.CloseParenToken),
-            linePrefix: "",
-            openParenTrailing: CommentVisitor.BuildTrailing(
-                tuple.OpenParenToken),
-            separatorComments: ArgumentListVisitor.SeparatorComments(
-                tuple.Arguments));
+            closeLeading: closeLeading,
+            commentAtOpen: CommentVisitor.HasTrailingComment(
+                tuple.OpenParenToken)
+            || CommentVisitor.HasLeadingCommentOrDirective(
+                tuple.Arguments[0]),
+            openParenTrailing: openParenTrailing,
+            separatorComments: separatorComments)
+            ?? ArgumentListVisitor.BuildChopped(
+                argumentDocs: argumentDocs,
+                brackets: ArgumentListVisitor.RoundBrackets,
+                closeLeading: closeLeading,
+                linePrefix: "",
+                openParenTrailing: openParenTrailing,
+                separatorComments: separatorComments);
     }
 
     private static DocText BuildInline(

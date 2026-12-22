@@ -22,7 +22,7 @@ public class TupleExpressionVisitorTests
                 """(X: 1, Y: 2)""");
 
         Assert.Equal(
-            "(\n    X: 1,\n    Y: 2)",
+            "(X: 1,\n Y: 2)",
             _renderer
                 .Render(
                     TupleExpressionVisitor.Build(
@@ -37,7 +37,7 @@ public class TupleExpressionVisitorTests
                 """(1, 2, 3)""");
 
         Assert.Equal(
-            "(\n    1,\n    2,\n    3)",
+            "(1,\n 2,\n 3)",
             _renderer
                 .Render(
                     TupleExpressionVisitor.Build(
@@ -52,7 +52,7 @@ public class TupleExpressionVisitorTests
                 """(1, 2)""");
 
         Assert.Equal(
-            "(\n    1,\n    2)",
+            "(1,\n 2)",
             _renderer
                 .Render(
                     TupleExpressionVisitor.Build(

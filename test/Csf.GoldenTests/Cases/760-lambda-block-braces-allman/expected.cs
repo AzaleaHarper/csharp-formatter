@@ -62,9 +62,8 @@ public class Blocks
             };
 
         Run(
-            async (
-                string trackingNumber,
-                CancellationToken cancellationToken) =>
+            async (string trackingNumber,
+                   CancellationToken cancellationToken) =>
             {
                 await Track(
                     trackingNumber,

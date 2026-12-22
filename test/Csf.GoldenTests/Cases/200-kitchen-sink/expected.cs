@@ -91,14 +91,12 @@ public sealed class KitchenSink<TValue, TError>
             = $"hello {x}, {y:N2}";
 
         var lambda
-            = (
-                int a,
-                int b) => a + b;
+            = (int a,
+               int b) => a + b;
 
         var tuple
-            = (
-                X: x,
-                Y: y);
+            = (X: x,
+               Y: y);
 
         var category
             = sum switch

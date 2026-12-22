@@ -40,8 +40,7 @@ public class C
         bool flag,
         Kind kind,
         Reason reason)
-        => (
-            kind,
+        => (kind,
             reason,
             flag) switch
         {

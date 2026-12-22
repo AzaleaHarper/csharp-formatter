@@ -253,12 +253,49 @@ internal static class ArgumentListVisitor
             docList);
     }
 
+    /// <summary>
+    /// Chops a list hugged to its brackets (spec § 3): the first item on the open bracket's
+    /// line, each later one on a line of its own lined up with it, one column inside the
+    /// bracket, the closing bracket hugging the last; a lambda's parameter list and a tuple
+    /// take this form. A comment at either end has no place beside a bracket that an item
+    /// shares: with a comment after the open bracket or above the first item, after the last
+    /// item or before the closing bracket this returns null and the caller chops the list as
+    /// an argument list (<see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc})"/>).
+    /// A comment between items keeps its place in either form.
+    /// </summary>
+    internal static DocConcat? BuildHugged(
+        List<Doc> argumentDocs,
+        (string Open, string Close) brackets,
+        Doc closeLeading,
+        bool commentAtOpen,
+        Doc openParenTrailing,
+        IReadOnlyList<Doc> separatorComments)
+        => commentAtOpen
+        || openParenTrailing is not DocEmpty
+        || closeLeading is not DocEmpty
+        || separatorComments[^1] is not DocEmpty
+        ? null
+        : new DocConcat(
+            [
+                new DocText(
+                    brackets.Open),
+                new DocAlign(
+                    BuildChoppedItems(
+                        argumentDocs,
+                        brackets.Close,
+                        DocEmpty.Instance,
+                        "",
+                        separatorComments,
+                        firstOnOpenLine: true)),
+            ]);
+
     private static DocConcat BuildChoppedItems(
         List<Doc> argumentDocs,
         string closeBracket,
         Doc closeLeading,
         string linePrefix,
-        IReadOnlyList<Doc> separatorComments)
+        IReadOnlyList<Doc> separatorComments,
+        bool firstOnOpenLine = false)
     {
         List<Doc> docList
             = new(
@@ -274,9 +311,13 @@ internal static class ArgumentListVisitor
                 = index
                 == argumentDocs.Count - 1;
 
-            docList
-                .Add(
-                    DocLine.Hard);
+            if (index > 0
+                || !firstOnOpenLine)
+            {
+                docList
+                    .Add(
+                        DocLine.Hard);
+            }
 
             if (linePrefix.Length > 0)
             {

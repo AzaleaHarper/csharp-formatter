@@ -229,6 +229,15 @@ public sealed class DocRenderer
 
                 return;
             }
+            case DocAlign docAlign:
+            {
+                WalkAligned(
+                    docAlign,
+                    isFlat,
+                    renderState);
+
+                return;
+            }
             case DocOutdent docOutdent:
             {
                 renderState.CurrentIndentLevel
@@ -279,6 +288,35 @@ public sealed class DocRenderer
                     doc);
             }
         }
+    }
+
+    /// <summary>
+    /// Walks a <see cref="DocAlign"/>: its line breaks start at the column it starts at, the
+    /// indent of the current level plus the spaces that reach that column.
+    /// </summary>
+    private void WalkAligned(
+        DocAlign docAlign,
+        bool isFlat,
+        RenderState renderState)
+    {
+        var outerAlignSpaces
+            = renderState.CurrentAlignSpaces;
+
+        renderState.CurrentAlignSpaces
+            = Math.Max(
+                0,
+                renderState.CurrentColumn
+                - IndentStringFor(
+                    renderState.CurrentIndentLevel)
+                    .Length);
+
+        Walk(
+            docAlign.Inner,
+            isFlat,
+            renderState);
+
+        renderState.CurrentAlignSpaces
+            = outerAlignSpaces;
     }
 
     private static void EmitNewlineAtColumnZero(
@@ -417,10 +455,13 @@ public sealed class DocRenderer
         renderState
             .Output
             .Append(
-                indentString);
+                indentString)
+            .Append(
+                ' ',
+                renderState.CurrentAlignSpaces);
 
         renderState.CurrentColumn
-            = indentString.Length;
+            = indentString.Length + renderState.CurrentAlignSpaces;
     }
 
     private void EmitGroup(
@@ -538,6 +579,12 @@ public sealed class DocRenderer
                     ref budget,
                     docIndent.Inner);
             }
+            case DocAlign docAlign:
+            {
+                return MeasureFlat(
+                    ref budget,
+                    docAlign.Inner);
+            }
             case DocOutdent docOutdent:
             {
                 return MeasureFlat(
@@ -630,7 +677,8 @@ public sealed class DocRenderer
         var tailColumn
             = IndentStringFor(
                 renderState.CurrentIndentLevel + docBreakBeforeTail.Levels)
-                .Length;
+                .Length
+            + renderState.CurrentAlignSpaces;
 
         if (FitsFirstLineFrom(
             tailColumn,
@@ -914,6 +962,14 @@ public sealed class DocRenderer
                 return MeasureRest(
                     ref budget,
                     docIndent.Inner,
+                    isFlat,
+                    ref pendingSpaces);
+            }
+            case DocAlign docAlign:
+            {
+                return MeasureRest(
+                    ref budget,
+                    docAlign.Inner,
                     isFlat,
                     ref pendingSpaces);
             }

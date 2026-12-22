@@ -249,7 +249,7 @@ public class CommentsAfterOpenersTests
     [InlineData(
         "a tuple",
         "var w = (a, o);",
-        "            = (\n                a,\n                o);\n")]
+        "            = (a,\n               o);\n")]
     public void Without_A_Comment_The_Layout_Is_Unchanged(
         string because,
         string statement,

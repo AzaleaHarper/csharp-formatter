@@ -55,7 +55,7 @@ public class DeclarationExpressionVisitorTests
                 """var (a, b, c) = T()""");
 
         Assert.Equal(
-            "var (\n    a,\n    b,\n    c)",
+            "var (a,\n     b,\n     c)",
             _renderer
                 .Render(
                     DeclarationExpressionVisitor.Build(
@@ -70,7 +70,7 @@ public class DeclarationExpressionVisitorTests
                 """var (a, b) = T()""");
 
         Assert.Equal(
-            "var (\n    a,\n    b)",
+            "var (a,\n     b)",
             _renderer
                 .Render(
                     DeclarationExpressionVisitor.Build(

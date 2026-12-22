@@ -30,6 +30,9 @@ public static class BlankLineNormalizer
             DocOutdent docOutdent => WithInner(
                 docOutdent,
                 docOutdent.Inner),
+            DocAlign docAlign => WithInner(
+                docAlign,
+                docAlign.Inner),
             _ => doc,
         };
 
@@ -190,6 +193,24 @@ public static class BlankLineNormalizer
             inner)
             ? docIndent
             : docIndent with
+            {
+                Inner = doc,
+            };
+    }
+
+    private static DocAlign WithInner(
+        DocAlign docAlign,
+        Doc inner)
+    {
+        var doc
+            = Normalize(
+                inner);
+
+        return ReferenceEquals(
+            doc,
+            inner)
+            ? docAlign
+            : docAlign with
             {
                 Inner = doc,
             };
