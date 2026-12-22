@@ -98,6 +98,11 @@ public sealed class WorkspaceSession
 
     private readonly string _key;
 
+    // The state as the peeks see it, set under the write lock whenever the state changes and
+    // read without any lock: a ping or a listing during a load answers at once with the state
+    // before it, where taking the read lock would wait out the load.
+    private volatile WorkspaceSnapshot? _published;
+
     private readonly IReadOnlyList<string> _seedScope;
 
     // Null until first use, or after an invalidation.
@@ -162,59 +167,24 @@ public sealed class WorkspaceSession
         => _key;
 
     /// <summary>
-    /// When the session last loaded, without forcing a load: null on an unloaded or disposed
-    /// session. For eviction telemetry and tests; runs use <see cref="Use"/>.
+    /// When the session last loaded, without forcing a load or waiting for one in progress:
+    /// null on an unloaded or disposed session. For eviction telemetry and tests; runs use
+    /// <see cref="Use"/>.
     /// </summary>
     public DateTimeOffset? LastLoadedAtOrNull
-    {
-        get
-        {
-            if (_isDisposed)
-            {
-                return null;
-            }
-
-            _stateLock.EnterReadLock();
-
-            try
-            {
-                return _state?.LoadedAt;
-            }
-            finally
-            {
-                _stateLock.ExitReadLock();
-            }
-        }
-    }
+        => LastSnapshotOrNull?.LoadedAt;
 
     /// <summary>
-    /// The loaded state as an immutable <see cref="WorkspaceSnapshot"/>, without forcing a load:
-    /// null on an unloaded or disposed session. For the pool's telemetry (<c>op:ping</c>,
-    /// <c>op:list-sessions</c>); runs use <see cref="Use"/>.
+    /// The loaded state as an immutable <see cref="WorkspaceSnapshot"/>, without forcing a load
+    /// or waiting for one in progress (a load under way shows the state before it): null on an
+    /// unloaded or disposed session. For the pool's telemetry (<c>op:ping</c>,
+    /// <c>op:list-sessions</c>), which the pool reads under its own lock, so a wait here
+    /// would hold every other workspace up; runs use <see cref="Use"/>.
     /// </summary>
     public WorkspaceSnapshot? LastSnapshotOrNull
-    {
-        get
-        {
-            if (_isDisposed)
-            {
-                return null;
-            }
-
-            _stateLock.EnterReadLock();
-
-            try
-            {
-                return _state is null
-                    ? null
-                    : CaptureLocked();
-            }
-            finally
-            {
-                _stateLock.ExitReadLock();
-            }
-        }
-    }
+        => _isDisposed
+        ? null
+        : _published;
 
     internal int LoadCountForTesting { get; private set; }
 
@@ -276,6 +246,8 @@ public sealed class WorkspaceSession
         {
             _state
                 = null;
+
+            Publish();
 
             _invalidationReason
                 = "reload requested";
@@ -483,23 +455,6 @@ public sealed class WorkspaceSession
             Use: use);
     }
 
-    private WorkspaceSnapshot CaptureLocked()
-    {
-        var sessionState
-            = _state!;
-
-        return new WorkspaceSnapshot(
-            LoadedAt: sessionState.LoadedAt,
-            TrackedFileCount: sessionState
-                .ProjectInputs
-                .Count
-                + sessionState
-                    .Sources
-                    .Count,
-            Version: _version,
-            WorkspaceModel: sessionState.WorkspaceModel);
-    }
-
     // Parses the changed sources again into the model. False when one cannot be read: the
     // caller loads instead.
     private bool Refresh(
@@ -560,6 +515,8 @@ public sealed class WorkspaceSession
         RefreshCountForTesting++;
 
         _version++;
+
+        Publish();
 
         return true;
     }
@@ -639,6 +596,8 @@ public sealed class WorkspaceSession
                     .ToHashSet(
                         StringComparer.Ordinal),
                 workspaceModel);
+
+        Publish();
     }
 
     private static Dictionary<string, string> CurrentEnvironment()
@@ -1122,6 +1081,8 @@ public sealed class WorkspaceSession
             _state
                 = null;
 
+            Publish();
+
             _invalidationReason
                 = reason;
         }
@@ -1129,6 +1090,30 @@ public sealed class WorkspaceSession
         {
             _stateLock.ExitWriteLock();
         }
+    }
+
+    // Under the write lock, after every change to the state or its version.
+    private void Publish()
+        => _published
+            = _state is null
+            ? null
+            : CaptureLocked();
+
+    private WorkspaceSnapshot CaptureLocked()
+    {
+        var sessionState
+            = _state!;
+
+        return new WorkspaceSnapshot(
+            LoadedAt: sessionState.LoadedAt,
+            TrackedFileCount: sessionState
+                .ProjectInputs
+                .Count
+                + sessionState
+                    .Sources
+                    .Count,
+            Version: _version,
+            WorkspaceModel: sessionState.WorkspaceModel);
     }
 
     private static bool SameEnvironment(

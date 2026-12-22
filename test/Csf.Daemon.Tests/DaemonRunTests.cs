@@ -453,6 +453,87 @@ public sealed class DaemonRunTests
                     TextWriter.Null));
     }
 
+    [Fact]
+    public async Task A_Run_Whose_Work_Does_Not_Yield_Leaves_The_Daemon_Answering()
+    {
+        // A cold load does not yield. Run on the thread that accepted the connection, it
+        // kept the daemon from taking any other: a second client's ping was not answered,
+        // so instead of the busy answer and its own run at once, it waited the response
+        // timeout out and was told the daemon did not answer.
+        using ManualResetEventSlim release
+            = new(
+                initialState: false);
+
+        using ManualResetEventSlim working
+            = new(
+                initialState: false);
+
+        await using var daemon
+            = TestDaemon.Start(
+                (_,
+                 _,
+                 _,
+                 _,
+                 _) =>
+                {
+                    working.Set();
+
+                    release
+                        .Wait(
+                            TimeSpan.FromSeconds(
+                                30),
+                            CancellationToken.None);
+
+                    return Task.FromResult(
+                        0);
+                });
+
+        // Several at once, so the one that takes the run is likely to have its request waiting
+        // already when the daemon accepts it, and to be read without a pause.
+        var runs
+            = Enumerable.Range(
+                0,
+                4)
+                .Select(
+                    _ => daemon
+                        .Client
+                        .RunAsync(
+                            RunRequest(),
+                            TextWriter.Null,
+                            TextWriter.Null))
+                .ToList();
+
+        Assert.True(
+            working
+                .Wait(
+                    TimeSpan.FromSeconds(
+                        30)),
+            "a run should have started");
+
+        var contact
+            = await DaemonClient.FromExplicitPath(
+                daemon.SocketPath,
+                responseTimeout: TimeSpan.FromSeconds(
+                    2))
+                .ContactAsync(
+                    new DaemonRequest(
+                        Op: DaemonOp.Ping,
+                        Workspace: null));
+
+        release.Set();
+
+        Assert.False(
+            contact.TimedOut,
+            contact
+                .Response
+                .Error);
+
+        Assert.Single(
+            await Task.WhenAll(
+                runs),
+            run => run.Outcome == DaemonRunOutcome.Completed);
+    }
+
     private static DaemonRequest RunRequest()
         => new(
             Op: DaemonOp.Run,
@@ -507,6 +588,7 @@ public sealed class DaemonRunTests
 
         private TestDaemon(
             string folder,
+            string socketPath,
             DaemonServer server,
             CancellationTokenSource stop,
             Task running,
@@ -514,6 +596,9 @@ public sealed class DaemonRunTests
         {
             _folder
                 = folder;
+
+            SocketPath
+                = socketPath;
 
             _server
                 = server;
@@ -531,6 +616,8 @@ public sealed class DaemonRunTests
         public DaemonClient Client { get; }
 
         public Task Server { get; }
+
+        public string SocketPath { get; }
 
         public CancellationTokenSource Stop { get; }
 
@@ -585,6 +672,7 @@ public sealed class DaemonRunTests
 
             return new TestDaemon(
                 folder,
+                socketPath,
                 server,
                 stop,
                 server

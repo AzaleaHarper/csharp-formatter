@@ -41,6 +41,162 @@ public class DaemonAddRemoveOpsTests
                 "daemon.sock");
     }
 
+    [Theory]
+    [InlineData(DaemonOp.Ping)]
+    [InlineData(DaemonOp.ListSessions)]
+    public async Task A_Ping_Or_A_Listing_During_A_Load_Answers_At_Once(
+        string op)
+    {
+        // Every run pings first. A ping that waited for another workspace's load held the
+        // pool's lock while it waited, so every client stood behind that load and, past
+        // the response timeout, was told the daemon did not answer.
+        await StartPoolBackedServerAsync();
+
+        var workspaceRoot
+            = MakeWorkspace(
+                "ws-loading");
+
+        using ManualResetEventSlim loadStarted
+            = new(
+                initialState: false);
+
+        var release
+            = BlockLoads(
+                workspaceRoot,
+                TimeSpan.FromSeconds(
+                    10),
+                loadStarted);
+
+        var add
+            = DaemonClient.FromExplicitPath(
+                _socketPath,
+                responseTimeout: TimeSpan.FromSeconds(
+                    30))
+                .SendAsync(
+                    new DaemonRequest(
+                        Op: DaemonOp.AddWorkspace,
+                        Workspace: workspaceRoot));
+
+        Assert.True(
+            loadStarted
+                .Wait(
+                    TimeSpan.FromSeconds(
+                        10)),
+            "the load should have started");
+
+        var contact
+            = await DaemonClient.FromExplicitPath(
+                _socketPath,
+                responseTimeout: TimeSpan.FromSeconds(
+                    2))
+                .ContactAsync(
+                    DaemonRequest.Control(
+                        op));
+
+        release.Set();
+
+        Assert.False(
+            contact.TimedOut,
+            contact
+                .Response
+                .Error);
+
+        Assert.Equal(
+            DaemonStatus.Ok,
+            contact
+                .Response
+                .Status);
+
+        Assert.Equal(
+            DaemonStatus.Ok,
+            (await add).Status);
+    }
+
+    [Fact]
+    public async Task A_Request_Whose_Work_Blocks_Leaves_The_Daemon_Answering_Others()
+    {
+        // The accept loop hands each connection on before reading it: a request read in
+        // one go, whose work then runs without yielding, cannot stop the next connection
+        // from being taken.
+        using ManualResetEventSlim release
+            = new(
+                initialState: false);
+
+        using ManualResetEventSlim working
+            = new(
+                initialState: false);
+
+        _daemonServer
+            = new DaemonServer(
+                globalSocketPath: _socketPath,
+                sessionAddEager: workspaceRoot =>
+                {
+                    working.Set();
+
+                    release
+                        .Wait(
+                            TimeSpan.FromSeconds(
+                                10));
+
+                    return new WorkspaceSessionInfo(
+                        LastAcquiredAt: null,
+                        LeaseCount: 0,
+                        LoadedAt: null,
+                        MarkedForEviction: false,
+                        TrackedFileCount: 0,
+                        WorkspaceRoot: workspaceRoot);
+                });
+
+        _serverTask
+            = _daemonServer
+                .RunAsync(
+                    _cancellationTokenSource.Token);
+
+        await WaitForSocketAsync();
+
+        var adds
+            = Enumerable.Range(
+                0,
+                4)
+                .Select(
+                    _ => DaemonClient.FromExplicitPath(
+                        _socketPath,
+                        responseTimeout: TimeSpan.FromSeconds(
+                            30))
+                        .SendAsync(
+                            new DaemonRequest(
+                                Op: DaemonOp.AddWorkspace,
+                                Workspace: _tempRoot)))
+                .ToList();
+
+        Assert.True(
+            working
+                .Wait(
+                    TimeSpan.FromSeconds(
+                        10)),
+            "an add should have started");
+
+        var contact
+            = await DaemonClient.FromExplicitPath(
+                _socketPath,
+                responseTimeout: TimeSpan.FromSeconds(
+                    2))
+                .ContactAsync(
+                    DaemonRequest.Control(
+                        DaemonOp.Ping));
+
+        release.Set();
+
+        await Task.WhenAll(
+            adds);
+
+        Assert.False(
+            contact.TimedOut,
+            contact
+                .Response
+                .Error);
+    }
+
     [Fact]
     public async Task AddWorkspaceOp_MissingWorkspaceField_ReturnsErrored()
     {
@@ -136,6 +292,76 @@ public class DaemonAddRemoveOpsTests
         Assert.Contains(
             "not supported",
             daemonResponse.Error ?? "");
+    }
+
+    [Fact]
+    public async Task AddWorkspaceOp_Whose_Load_Outlasts_The_Response_Timeout_Still_Answers()
+    {
+        // A large workspace takes longer to load than a client waits for a first answer
+        // (vctp: 10.6 s against 10 s). The daemon says it has started at once, and the
+        // client then waits for the load as it waits for a run.
+        await StartPoolBackedServerAsync();
+
+        var workspaceRoot
+            = MakeWorkspace(
+                "ws-slow-load");
+
+        BlockLoads(
+            workspaceRoot,
+            TimeSpan.FromMilliseconds(
+                1500),
+            loadStarted: null);
+
+        var daemonResponse
+            = await DaemonClient.FromExplicitPath(
+                _socketPath,
+                responseTimeout: TimeSpan.FromMilliseconds(
+                    400))
+                .SendAsync(
+                    new DaemonRequest(
+                        Op: DaemonOp.AddWorkspace,
+                        Workspace: workspaceRoot));
+
+        Assert.Equal(
+            DaemonStatus.Ok,
+            daemonResponse.Status);
+
+        Assert.NotNull(
+            Assert.Single(
+                daemonResponse.Sessions!)
+                .LoadedAt);
+    }
+
+    // Makes the pool's session for the root and holds each of its loads inside the load,
+    // write lock taken, until the returned event is set or the hold runs out.
+    private ManualResetEventSlim BlockLoads(
+        string workspaceRoot,
+        TimeSpan hold,
+        ManualResetEventSlim? loadStarted)
+    {
+        ManualResetEventSlim release
+            = new(
+                initialState: false);
+
+        _workspaceSessionPool!
+            .Acquire(
+                workspaceRoot)
+            .Dispose();
+
+        _workspaceSessionPool
+            .GetSessionForTesting(
+                workspaceRoot)!
+            .OnBeforeLoadForTesting
+            = () =>
+            {
+                loadStarted?.Set();
+
+                release
+                    .Wait(
+                        hold);
+            };
+
+        return release;
     }
 
     public async ValueTask DisposeAsync()

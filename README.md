@@ -241,8 +241,11 @@ one-line summary. Vim-style key bindings:
   reference them), unless the edit added or removed a reorder candidate, when
   everything is planned again. `.editorconfig` is still read by every run.
   `csf daemon --add-workspace <root>` loads the session a run over the folder
-  would use; `--status` shows the server's managed memory, which is mostly the
-  sessions' compilations.
+  would use, and answers when the load ends, however long it takes; `--status`
+  shows the server's managed memory, which is mostly the sessions'
+  compilations. A load in progress holds up no other request: `--status` and
+  every client's check that the server is up answer at once, a loading session
+  listed as it was before the load.
 
 `csf daemon --stop` stops the server, and `csf tui` shows it. The `daemon`
 subcommand's other verbs (`--status`, `--add-workspace`, `--remove-workspace`,

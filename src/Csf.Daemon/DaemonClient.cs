@@ -274,10 +274,32 @@ public sealed class DaemonClient
                 streamReader,
                 cancellationToken);
 
-        return DaemonSerializer.DeserializeResponse(
-            responseLine)
+        var daemonResponse
+            = DaemonSerializer.DeserializeResponse(
+                responseLine)
             ?? MalformedResponseError(
                 responseLine);
+
+        // A daemon that has started on a long request (an add-workspace's load) answers when it
+        // ends: the response timeout bounds the wait for a daemon to answer at all, not for its
+        // work, so the wait for the answer has no bound beyond the caller's own.
+        if (daemonResponse.Status != DaemonStatus.Started)
+        {
+            return daemonResponse;
+        }
+
+        var answerLine
+            = await streamReader
+                .ReadLineAsync(
+                    cancellationToken);
+
+        return answerLine is null
+            ? DaemonResponse.Errored(
+                $"the daemon at '{_socketPath}' stopped before it answered")
+            : DaemonSerializer.DeserializeResponse(
+                answerLine)
+                ?? MalformedResponseError(
+                    answerLine);
     }
 
     // The connect, bounded by the response timeout.
