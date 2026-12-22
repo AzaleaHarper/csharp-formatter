@@ -21,8 +21,7 @@ public class DestructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    ~Foo()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -33,8 +32,7 @@ public class DestructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    ~Foo() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -46,14 +44,12 @@ public class DestructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    ~Foo()\n        => Console.WriteLine();\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

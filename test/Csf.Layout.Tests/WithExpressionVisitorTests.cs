@@ -28,8 +28,7 @@ public class WithExpressionVisitorTests
             "source with\n{\n    X = 1,\n    Y = 2\n}",
             _renderer
                 .Render(
-                    WithExpressionVisitor.Build(
-                        withExpressionSyntax)));
+                    WithExpressionVisitor.Build(withExpressionSyntax)));
     }
 
     [Fact]
@@ -43,7 +42,6 @@ public class WithExpressionVisitorTests
             "source with { }",
             _renderer
                 .Render(
-                    WithExpressionVisitor.Build(
-                        withExpressionSyntax)));
+                    WithExpressionVisitor.Build(withExpressionSyntax)));
     }
 }

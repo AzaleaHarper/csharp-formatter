@@ -21,9 +21,7 @@ internal static class CheckedExpressionVisitor
                     CommentVisitor.TokenThen(
                         "(",
                         checkedExpression.OpenParenToken,
-                        ExpressionVisitor.Build(
-                            checkedExpression.Expression))),
-                new DocText(
-                    ")"),
+                        ExpressionVisitor.Build(checkedExpression.Expression))),
+                new DocText(")"),
             ]);
 }

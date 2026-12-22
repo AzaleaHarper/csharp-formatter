@@ -52,8 +52,7 @@ public static class CSharpDocBuilder
                 newlinesInInterpolationsAllowed,
                 separateImportDirectiveGroups);
 
-        return Build(
-            compilationUnit);
+        return Build(compilationUnit);
     }
 
     public static Doc Build(
@@ -63,14 +62,12 @@ public static class CSharpDocBuilder
             = new();
 
         var doc
-            = UsingsVisitor.Build(
-                compilationUnit.Usings);
+            = UsingsVisitor.Build(compilationUnit.Usings);
 
         if (doc is not DocEmpty)
         {
             sections
-                .Add(
-                    doc);
+                .Add(doc);
 
             if (compilationUnit
                 .AttributeLists
@@ -82,8 +79,7 @@ public static class CSharpDocBuilder
                     > 0)
             {
                 sections
-                    .Add(
-                        DocLine.Hard);
+                    .Add(DocLine.Hard);
             }
         }
 
@@ -104,8 +100,7 @@ public static class CSharpDocBuilder
                 > 0)
             {
                 sections
-                    .Add(
-                        DocLine.Hard);
+                    .Add(DocLine.Hard);
             }
         }
 
@@ -122,8 +117,7 @@ public static class CSharpDocBuilder
         {
             var statementDoc
                 = member is GlobalStatementSyntax globalStatement
-                ? BlockVisitor.BuildTopLevelStatement(
-                    globalStatement.Statement)
+                ? BlockVisitor.BuildTopLevelStatement(globalStatement.Statement)
                 : null;
 
             if (TopLevelBoundaryRequiresBlankLine(
@@ -132,17 +126,14 @@ public static class CSharpDocBuilder
                 previousStatementDoc))
             {
                 sections
-                    .Add(
-                        LayoutConstants.BlankLine());
+                    .Add(LayoutConstants.BlankLine());
             }
 
             sections
                 .Add(
                     statementDoc is null
-                        ? BuildTopLevelMember(
-                            member)
-                        : GlobalStatementVisitor.Build(
-                            statementDoc));
+                        ? BuildTopLevelMember(member)
+                        : GlobalStatementVisitor.Build(statementDoc));
 
             previousMember
                 = member;
@@ -155,12 +146,10 @@ public static class CSharpDocBuilder
         // EndOfFileToken, which the member loop never sees.
         sections
             .Add(
-                CommentVisitor.BuildLeading(
-                    compilationUnit.EndOfFileToken));
+                CommentVisitor.BuildLeading(compilationUnit.EndOfFileToken));
 
         return BlankLineNormalizer.Normalize(
-            new DocConcat(
-                sections));
+            new DocConcat(sections));
     }
 
     // Two top-level statements follow the block statement rule (spec § 8) lifted to
@@ -196,14 +185,11 @@ public static class CSharpDocBuilder
         MemberDeclarationSyntax member)
         => member switch
         {
-            BaseNamespaceDeclarationSyntax ns => NamespaceVisitor.Build(
-                ns),
+            BaseNamespaceDeclarationSyntax ns => NamespaceVisitor.Build(ns),
             DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(
                 @delegate),
-            EnumDeclarationSyntax @enum => EnumVisitor.Build(
-                @enum),
-            TypeDeclarationSyntax type => TypeVisitor.Build(
-                type),
+            EnumDeclarationSyntax @enum => EnumVisitor.Build(@enum),
+            TypeDeclarationSyntax type => TypeVisitor.Build(type),
             _ => throw new NotImplementedException(
                 $"Top-level member kind {member.GetType().Name} is not supported."),
         };
@@ -213,15 +199,13 @@ public static class CSharpDocBuilder
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var compilationUnitSyntax
             = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         return Build(
-            Rewrite(
-                compilationUnitSyntax));
+            Rewrite(compilationUnitSyntax));
     }
 
     /// <summary>
@@ -323,8 +307,7 @@ public static class CSharpDocBuilder
             return InTheInputsTree(
                 compilationUnit,
                 rewriterPipeline
-                    .Run(
-                        compilationUnit));
+                    .Run(compilationUnit));
         }
 
         // Idempotency: VarVsExplicitRewriter skips a multi-variable declaration, and the
@@ -338,8 +321,7 @@ public static class CSharpDocBuilder
 
         var normalizedForSemantics
             = (CompilationUnitSyntax)splitter
-                .Visit(
-                    compilationUnit);
+                .Visit(compilationUnit);
 
         CommentConservation.Verify(
             compilationUnit,
@@ -392,8 +374,7 @@ public static class CSharpDocBuilder
 
         var syntacticallyRewritten
             = rewriterPipeline
-                .Run(
-                    semanticallyRewritten);
+                .Run(semanticallyRewritten);
 
         PerfTimers.Add(
             PerfPhase.SyntacticPipeline,
@@ -406,8 +387,7 @@ public static class CSharpDocBuilder
             = PerfTimers.Now();
 
         var settledVarVsExplicit
-            = VarVsExplicitSettlePassEnabled(
-                disabledRuleIds)
+            = VarVsExplicitSettlePassEnabled(disabledRuleIds)
             ? SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
                 out var settleModel,
                 model,
@@ -482,8 +462,7 @@ public static class CSharpDocBuilder
     private static bool VarVsExplicitSettlePassEnabled(
         IReadOnlySet<string> disabledRuleIds)
         => !disabledRuleIds
-            .Contains(
-                SemanticRewriterPipeline.VarVsExplicitRuleId);
+            .Contains(SemanticRewriterPipeline.VarVsExplicitRuleId);
 
     private static CompilationUnitSyntax NoSettlePass(
         CompilationUnitSyntax compilationUnit,

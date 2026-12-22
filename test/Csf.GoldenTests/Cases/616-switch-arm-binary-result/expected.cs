@@ -30,8 +30,7 @@ public class Kinds
                 .Trim()
                 .Normalize()
                 .ToUpperInvariant()
-                .Split(
-                    ',')
+                .Split(',')
                 .FirstOrDefault()
                 ?.Trim()
                 ?? "",

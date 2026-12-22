@@ -11,8 +11,7 @@ internal sealed class TuiEventLog
         = 10;
 
     private readonly Queue<TuiEventEntry> _entries
-        = new(
-            Capacity);
+        = new(Capacity);
 
     public void Add(
         TuiEventEntry entry)
@@ -23,8 +22,7 @@ internal sealed class TuiEventLog
         }
 
         _entries
-            .Enqueue(
-                entry);
+            .Enqueue(entry);
     }
 
     public IReadOnlyList<TuiEventEntry> Snapshot()

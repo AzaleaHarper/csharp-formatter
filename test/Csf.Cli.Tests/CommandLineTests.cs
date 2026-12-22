@@ -16,8 +16,7 @@ public class CommandLineTests
                     flag,
                 ]);
 
-        Assert.True(
-            commandLineOptions.CheckOnly);
+        Assert.True(commandLineOptions.CheckOnly);
     }
 
     [Fact]
@@ -37,20 +36,15 @@ public class CommandLineTests
     public void Empty_Args_Is_Default_Options()
     {
         var commandLineOptions
-            = CommandLineOptions.Parse(
-                []);
+            = CommandLineOptions.Parse([]);
 
-        Assert.False(
-            commandLineOptions.CheckOnly);
+        Assert.False(commandLineOptions.CheckOnly);
 
-        Assert.False(
-            commandLineOptions.ShowHelp);
+        Assert.False(commandLineOptions.ShowHelp);
 
-        Assert.False(
-            commandLineOptions.ShowVersion);
+        Assert.False(commandLineOptions.ShowVersion);
 
-        Assert.Empty(
-            commandLineOptions.Paths);
+        Assert.Empty(commandLineOptions.Paths);
     }
 
     [Theory]
@@ -66,8 +60,7 @@ public class CommandLineTests
                     flag,
                 ]);
 
-        Assert.True(
-            commandLineOptions.ShowHelp);
+        Assert.True(commandLineOptions.ShowHelp);
     }
 
     [Fact]
@@ -81,8 +74,7 @@ public class CommandLineTests
                     "b.cs",
                 ]);
 
-        Assert.True(
-            commandLineOptions.CheckOnly);
+        Assert.True(commandLineOptions.CheckOnly);
 
         Assert.Equal(
             [
@@ -146,7 +138,6 @@ public class CommandLineTests
                     flag,
                 ]);
 
-        Assert.True(
-            commandLineOptions.ShowVersion);
+        Assert.True(commandLineOptions.ShowVersion);
     }
 }

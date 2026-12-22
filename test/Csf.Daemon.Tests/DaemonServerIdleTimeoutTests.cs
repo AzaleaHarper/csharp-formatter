@@ -33,8 +33,7 @@ public sealed class DaemonServerIdleTimeoutTests
                 Path.GetTempPath(),
                 $"csf-idle-timeout-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
 
         _socketPath
             = Path.Combine(
@@ -44,15 +43,13 @@ public sealed class DaemonServerIdleTimeoutTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
         _cts.Cancel();
 
         _cts.Dispose();
 
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             Directory.Delete(
                 _tempDir,
@@ -71,15 +68,13 @@ public sealed class DaemonServerIdleTimeoutTests
 
         var runTask
             = daemonServer
-                .RunAsync(
-                    _cts.Token);
+                .RunAsync(_cts.Token);
 
         // Wait long enough that an erroneously-active watchdog would have fired.
         await Assert.ThrowsAsync<TimeoutException>(
             () => runTask
                 .WaitAsync(
-                    TimeSpan.FromMilliseconds(
-                        500)));
+                    TimeSpan.FromMilliseconds(500)));
 
         // Tear it down explicitly via cancellation; runTask should then complete.
         _cts.Cancel();
@@ -101,25 +96,21 @@ public sealed class DaemonServerIdleTimeoutTests
             = new(
                 socketPath: _socketPath,
                 workspaceRoot: _tempDir,
-                idleTimeout: TimeSpan.FromMilliseconds(
-                    300));
+                idleTimeout: TimeSpan.FromMilliseconds(300));
 
         var stopwatch
             = Stopwatch.StartNew();
 
         var runTask
             = daemonServer
-                .RunAsync(
-                    _cts.Token);
+                .RunAsync(_cts.Token);
 
         await runTask
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    5));
+                TimeSpan.FromSeconds(5));
 
         // The server exited on its own; we never touched _cts.
-        Assert.False(
-            _cts.IsCancellationRequested);
+        Assert.False(_cts.IsCancellationRequested);
 
         Assert.Equal(
             DaemonStopReason.IdleTimeout,

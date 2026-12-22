@@ -47,8 +47,7 @@ internal static class TuiRenderer
     {
         if (height < MinimumHeight)
         {
-            return new SpectreLayout(
-                "Root")
+            return new SpectreLayout("Root")
                 .Update(
                     new Markup(
                         TuiTheme.Themed(
@@ -65,49 +64,35 @@ internal static class TuiRenderer
                 EventLogRows);
 
         var layout
-            = new SpectreLayout(
-                "Root")
+            = new SpectreLayout("Root")
                 .SplitRows(
-                    new SpectreLayout(
-                        "Header")
-                        .Size(
-                            1),
-                    new SpectreLayout(
-                        "Body")
+                    new SpectreLayout("Header")
+                        .Size(1),
+                    new SpectreLayout("Body")
                         .SplitRows(
-                            new SpectreLayout(
-                                "Sessions"),
-                            new SpectreLayout(
-                                "EventLog")
-                                .Size(
-                                    eventLogRows)),
-                    new SpectreLayout(
-                        "Keys")
-                        .Size(
-                            1));
+                            new SpectreLayout("Sessions"),
+                            new SpectreLayout("EventLog")
+                                .Size(eventLogRows)),
+                    new SpectreLayout("Keys")
+                        .Size(1));
 
         layout["Header"]
             .Update(
-                BuildHeader(
-                    snapshot));
+                BuildHeader(snapshot));
 
         layout["Sessions"]
             .Update(
                 snapshot.AddModalVisible
-                    ? (IRenderable)BuildAddModalPanel(
-                        snapshot)
-                    : (IRenderable)BuildSessionsTable(
-                        snapshot));
+                    ? (IRenderable)BuildAddModalPanel(snapshot)
+                    : (IRenderable)BuildSessionsTable(snapshot));
 
         layout["EventLog"]
             .Update(
-                BuildEventLogPanel(
-                    snapshot));
+                BuildEventLogPanel(snapshot));
 
         layout["Keys"]
             .Update(
-                BuildKeyHints(
-                    snapshot));
+                BuildKeyHints(snapshot));
 
         return layout;
     }
@@ -140,8 +125,7 @@ internal static class TuiRenderer
         if (snapshot.Evictions is { } evictions)
         {
             headerParts
-                .Add(
-                    $"{evictions} evictions");
+                .Add($"{evictions} evictions");
         }
 
         return new Markup(
@@ -163,8 +147,7 @@ internal static class TuiRenderer
         var inputLine
             = $"{TuiTheme.Themed(
                 TuiTheme.Highlight,
-                Markup.Escape(
-                    snapshot.AddModalInput))}{TuiTheme.Themed(
+                Markup.Escape(snapshot.AddModalInput))}{TuiTheme.Themed(
                 TuiTheme.Accent,
                 "█")}";
 
@@ -174,15 +157,11 @@ internal static class TuiRenderer
                 "[[Enter]] add  [[Esc]] cancel");
 
         Markup markup
-            = new(
-                $"{prompt}\n{inputLine}\n\n{hint}");
+            = new($"{prompt}\n{inputLine}\n\n{hint}");
 
-        return new Panel(
-            markup)
-            .Header(
-                "Add workspace")
-            .BorderColor(
-                TuiTheme.TableBorder);
+        return new Panel(markup)
+            .Header("Add workspace")
+            .BorderColor(TuiTheme.TableBorder);
     }
 
     private static Table BuildSessionsTable(
@@ -190,15 +169,12 @@ internal static class TuiRenderer
     {
         var table
             = new Table()
-                .Border(
-                    TableBorder.Minimal)
-                .BorderColor(
-                    TuiTheme.TableBorder)
+                .Border(TableBorder.Minimal)
+                .BorderColor(TuiTheme.TableBorder)
                 .Expand();
 
         table
-            .AddColumn(
-                " ");
+            .AddColumn(" ");
 
         table
             .AddColumn(
@@ -278,10 +254,8 @@ internal static class TuiRenderer
                 = isSelected
                 ? TuiTheme.Themed(
                     TuiTheme.Highlight,
-                    Markup.Escape(
-                        workspaceSessionInfo.WorkspaceRoot))
-                : Markup.Escape(
-                    workspaceSessionInfo.WorkspaceRoot);
+                    Markup.Escape(workspaceSessionInfo.WorkspaceRoot))
+                : Markup.Escape(workspaceSessionInfo.WorkspaceRoot);
 
             var markedCell
                 = workspaceSessionInfo.MarkedForEviction
@@ -302,8 +276,7 @@ internal static class TuiRenderer
                     workspaceSessionInfo
                         .LeaseCount
                         .ToString(),
-                    FormatIdle(
-                        workspaceSessionInfo.LastAcquiredAt),
+                    FormatIdle(workspaceSessionInfo.LastAcquiredAt),
                     markedCell);
         }
 
@@ -346,24 +319,21 @@ internal static class TuiRenderer
                     TuiTheme.Themed(
                         TuiTheme.Dim,
                         "(no events yet)")))
-                .Header(
-                    "Event log");
+                .Header("Event log");
         }
 
         var lines
             = snapshot
                 .EventLog
                 .Reverse()
-                .Select(
-                    BuildEventLogLine);
+                .Select(BuildEventLogLine);
 
         return new Panel(
             new Markup(
                 string.Join(
                     "\n",
                     lines)))
-            .Header(
-                "Event log");
+            .Header("Event log");
     }
 
     private static string BuildEventLogLine(
@@ -375,19 +345,16 @@ internal static class TuiRenderer
                 entry
                     .Timestamp
                     .ToLocalTime()
-                    .ToString(
-                        "HH:mm:ss"));
+                    .ToString("HH:mm:ss"));
 
         var op
             = Markup.Escape(
                 entry
                     .Op
-                    .PadRight(
-                        OpColumnWidth));
+                    .PadRight(OpColumnWidth));
 
         var color
-            = StatusColor(
-                entry.Status);
+            = StatusColor(entry.Status);
 
         var status
             = TuiTheme.Themed(
@@ -395,12 +362,10 @@ internal static class TuiRenderer
                 Markup.Escape(
                     entry
                         .Status
-                        .PadRight(
-                            StatusColumnWidth)));
+                        .PadRight(StatusColumnWidth)));
 
         var summary
-            = Markup.Escape(
-                entry.Summary);
+            = Markup.Escape(entry.Summary);
 
         return $"{timestamp}  {op} {status} {summary}";
     }

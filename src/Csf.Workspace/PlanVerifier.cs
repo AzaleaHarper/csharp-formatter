@@ -17,8 +17,7 @@ namespace Csf.Workspace;
 internal static class PlanVerifier
 {
     private static readonly HashSet<string> HidingWarningIds
-        = new(
-            StringComparer.Ordinal)
+        = new(StringComparer.Ordinal)
         {
             "CS0108",
             "CS0109",
@@ -56,8 +55,7 @@ internal static class PlanVerifier
                 shadowCompilations[index]));
 
         return blockedFamilyKeys
-            .ToHashSet(
-                StringComparer.Ordinal);
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     // An in-set project reference is a CompilationReference snapshotted at load time, so
@@ -82,8 +80,7 @@ internal static class PlanVerifier
                     compilations[index]));
 
         Dictionary<Compilation, int> indexByOriginal
-            = new(
-                ReferenceEqualityComparer.Instance);
+            = new(ReferenceEqualityComparer.Instance);
 
         for (int index = 0;
              index < compilations.Count;
@@ -123,8 +120,7 @@ internal static class PlanVerifier
                 }
 
                 var chainedPeer
-                    = Chained(
-                        peerIndex);
+                    = Chained(peerIndex);
 
                 if (ReferenceEquals(
                     chainedPeer,
@@ -157,8 +153,7 @@ internal static class PlanVerifier
              index < compilations.Count;
              index++)
         {
-            Chained(
-                index);
+            Chained(index);
         }
 
         return chained!;
@@ -177,8 +172,7 @@ internal static class PlanVerifier
             .Compilation
             .SyntaxTrees)
         {
-            if (SyntaxTreeErrors.HasError(
-                originalTree))
+            if (SyntaxTreeErrors.HasError(originalTree))
             {
                 continue;
             }
@@ -187,14 +181,12 @@ internal static class PlanVerifier
                 = new(
                     projectCompilation
                         .Compilation
-                        .GetSemanticModel(
-                            originalTree),
+                        .GetSemanticModel(originalTree),
                     plan);
 
             var syntaxNode
                 = callSiteAndDeclarationRewriter
-                    .Visit(
-                        originalTree.GetRoot());
+                    .Visit(originalTree.GetRoot());
 
             if (syntaxNode is null
                 || ReferenceEquals(
@@ -231,19 +223,16 @@ internal static class PlanVerifier
         }
 
         var baselineErrors
-            = ErrorFingerprints(
-                projectCompilation.Compilation);
+            = ErrorFingerprints(projectCompilation.Compilation);
 
         var introducedErrors
             = shadowCompilation
                 .GetDiagnostics()
-                .Where(
-                    IsError)
+                .Where(IsError)
                 .Where(
                     diagnostic => !baselineErrors
                         .Contains(
-                            Fingerprint(
-                                diagnostic)))
+                            Fingerprint(diagnostic)))
                 .ToList();
 
         if (introducedErrors.Count == 0)
@@ -252,8 +241,7 @@ internal static class PlanVerifier
         }
 
         var planKeysByInsensitiveKey
-            = PlanKeysByPermutationInsensitiveKey(
-                plan);
+            = PlanKeysByPermutationInsensitiveKey(plan);
 
         foreach (var diagnostic in introducedErrors)
         {
@@ -263,8 +251,7 @@ internal static class PlanVerifier
                 shadowCompilation))
             {
                 blockedFamilyKeys
-                    .Add(
-                        familyKey);
+                    .Add(familyKey);
             }
         }
     }
@@ -273,12 +260,9 @@ internal static class PlanVerifier
         Compilation compilation)
         => compilation
             .GetDiagnostics()
-            .Where(
-                IsError)
-            .Select(
-                Fingerprint)
-            .ToHashSet(
-                StringComparer.Ordinal);
+            .Where(IsError)
+            .Select(Fingerprint)
+            .ToHashSet(StringComparer.Ordinal);
 
     // The hiding warnings block too: they fire when a reorder changes a hiding relationship
     // between a base and a derived member, under which the build succeeds but existing
@@ -287,8 +271,7 @@ internal static class PlanVerifier
         Diagnostic diagnostic)
         => diagnostic.Severity == DiagnosticSeverity.Error
         || HidingWarningIds
-            .Contains(
-                diagnostic.Id);
+            .Contains(diagnostic.Id);
 
     // No line or column: the rewrites shift them, and a pre-existing error must match
     // itself across the original and the shadow.
@@ -331,8 +314,7 @@ internal static class PlanVerifier
         // A CS0121's span lands on the called identifier, but the candidate overloads are
         // on the invocation around it.
         var bindingNode
-            = OutermostBindable(
-                syntaxNode);
+            = OutermostBindable(syntaxNode);
 
         if (bindingNode is null)
         {
@@ -353,10 +335,8 @@ internal static class PlanVerifier
 
         var symbolInfo
             = shadowCompilation
-                .GetSemanticModel(
-                    tree)
-                .GetSymbolInfo(
-                    bindingNode);
+                .GetSemanticModel(tree)
+                .GetSymbolInfo(bindingNode);
 
         foreach (var familyKey in FamilyKeysIn(
             planKeysByInsensitiveKey,
@@ -376,8 +356,7 @@ internal static class PlanVerifier
              cursor is not null;
              cursor = cursor.Parent)
         {
-            if (IsBindable(
-                cursor))
+            if (IsBindable(cursor))
             {
                 syntaxNode
                     = cursor;
@@ -419,10 +398,8 @@ internal static class PlanVerifier
         }
 
         if (shadowCompilation
-            .GetSemanticModel(
-                tree)
-            .GetDeclaredSymbol(
-                memberDeclaration) is not { } declaredSymbol)
+            .GetSemanticModel(tree)
+            .GetDeclaredSymbol(memberDeclaration) is not { } declaredSymbol)
         {
             yield break;
         }
@@ -488,8 +465,7 @@ internal static class PlanVerifier
                 symbol);
         }
 
-        return DeclaredAndInheritedMembersOf(
-            namedType)
+        return DeclaredAndInheritedMembersOf(namedType)
             .SelectMany(
                 member => PlanKeysMatching(
                     planKeysByInsensitiveKey,
@@ -502,8 +478,7 @@ internal static class PlanVerifier
         => planKeysByInsensitiveKey[
             PermutationInsensitive(
                 FamilyKey.Of(
-                    FamilyRootOrSelf(
-                        symbol)))];
+                    FamilyRootOrSelf(symbol)))];
 
     // The key with its parameter types sorted. Overloads that are permutations of each
     // other collapse to one form and are blocked together, which is sound.
@@ -512,13 +487,11 @@ internal static class PlanVerifier
     {
         var open
             = familyKey
-                .IndexOf(
-                    '(');
+                .IndexOf('(');
 
         if (open < 0
             || !familyKey
-                .EndsWith(
-                    ')'))
+                .EndsWith(')'))
         {
             return familyKey;
         }
@@ -529,8 +502,7 @@ internal static class PlanVerifier
                     (open + 1)..^1]);
 
         segments
-            .Sort(
-                StringComparer.Ordinal);
+            .Sort(StringComparer.Ordinal);
 
         return $"{familyKey[..open]}({string.Join(
             ",",
@@ -574,8 +546,7 @@ internal static class PlanVerifier
                 && depth == 0)
             {
                 segments
-                    .Add(
-                        parameterList[start..index]);
+                    .Add(parameterList[start..index]);
 
                 start
                     = index + 1;
@@ -583,8 +554,7 @@ internal static class PlanVerifier
         }
 
         segments
-            .Add(
-                parameterList[start..]);
+            .Add(parameterList[start..]);
 
         return segments;
     }
@@ -592,8 +562,7 @@ internal static class PlanVerifier
     private static ISymbol FamilyRootOrSelf(
         ISymbol symbol)
         => symbol is IMethodSymbol method
-        ? Csf.Layout.Rewriters.Semantic.ParameterReorder.FamilyRootOf(
-            method)
+        ? Csf.Layout.Rewriters.Semantic.ParameterReorder.FamilyRootOf(method)
         : symbol;
 
     private static IEnumerable<ISymbol> DeclaredAndInheritedMembersOf(

@@ -244,8 +244,7 @@ public sealed class StringPieceRecutTests
         foreach (var statement in statements)
         {
             var source
-                = Body(
-                    statement);
+                = Body(statement);
 
             var output
                 = StringPieceRecut.Apply(
@@ -258,15 +257,12 @@ public sealed class StringPieceRecutTests
                 output);
 
             Assert.Equal(
-                LiteralValues(
-                    source),
-                LiteralValues(
-                    output));
+                LiteralValues(source),
+                LiteralValues(output));
 
             Assert.All(
                 output
-                    .Split(
-                        '\n'),
+                    .Split('\n'),
                 line => Assert.True(
                     line.Length <= Limit,
                     line));
@@ -344,22 +340,19 @@ public sealed class StringPieceRecutTests
                                 return "one two three four five six seven eight nine ten eleven twelve \x4"
                                     + "1 more";
                         """)),
-            LiteralValues(
-                output));
+            LiteralValues(output));
     }
 
     private static string LiteralValues(
         string source)
         => string.Concat(
-            CSharpSyntaxTree.ParseText(
-                source)
+            CSharpSyntaxTree.ParseText(source)
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<LiteralExpressionSyntax>()
                 .Where(
                     literal => literal
-                        .IsKind(
-                            SyntaxKind.StringLiteralExpression))
+                        .IsKind(SyntaxKind.StringLiteralExpression))
                 .Select(
                     literal => literal
                         .Token
@@ -547,8 +540,7 @@ public sealed class StringPieceRecutTests
         string statement)
     {
         var source
-            = Body(
-                statement);
+            = Body(statement);
 
         Assert.True(
             ReferenceEquals(
@@ -671,8 +663,7 @@ public sealed class StringPieceRecutTests
             = StringPieceRecut.Apply(
                 Limit,
                 CSharpParseOptions.Default
-                    .WithPreprocessorSymbols(
-                        "EXTRA"),
+                    .WithPreprocessorSymbols("EXTRA"),
                 source);
 
         Assert.Contains(
@@ -732,8 +723,7 @@ public sealed class StringPieceRecutTests
         => StringPieceRecut.Apply(
             lineLimit: Limit,
             parseOptions: null,
-            text: Body(
-                statement));
+            text: Body(statement));
 
     // Wraps a statement in a method two levels deep, as csf lays one out.
     private static string Body(

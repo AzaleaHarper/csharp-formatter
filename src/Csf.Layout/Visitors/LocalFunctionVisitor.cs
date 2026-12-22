@@ -13,15 +13,11 @@ internal static class LocalFunctionVisitor
         LocalFunctionStatementSyntax localFunction)
         => new DocConcat(
             [
-                AttributeVisitor.Build(
-                    localFunction.AttributeLists),
+                AttributeVisitor.Build(localFunction.AttributeLists),
                 new DocText(
-                    HeaderText(
-                        localFunction)),
-                ParameterListVisitor.Build(
-                    localFunction.ParameterList),
-                ConstraintClauseVisitor.Build(
-                    localFunction.ConstraintClauses),
+                    HeaderText(localFunction)),
+                ParameterListVisitor.Build(localFunction.ParameterList),
+                ConstraintClauseVisitor.Build(localFunction.ConstraintClauses),
                 MethodBodyDoc.BuildBody(
                     localFunction.Body,
                     localFunction.ExpressionBody,
@@ -46,12 +42,10 @@ internal static class LocalFunctionVisitor
                 + """ """;
 
         var returnType
-            = TypeReferenceVisitor.Render(
-                localFunction.ReturnType);
+            = TypeReferenceVisitor.Render(localFunction.ReturnType);
 
         var typeParameters
-            = TypeParameterVisitor.Render(
-                localFunction.TypeParameterList);
+            = TypeParameterVisitor.Render(localFunction.TypeParameterList);
 
         return $"{modifiers}{returnType} {localFunction
             .Identifier

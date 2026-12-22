@@ -85,22 +85,18 @@ public sealed class StripRedundantParensRewriterTests
         // conditional chain: `(name?.Length).Equals(null)` asks the nullable int, while
         // `name?.Length.Equals(null)` asks nothing when name is null.
         var source
-            = Probe(
-                body);
+            = Probe(body);
 
         var rewritten
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Equal(
             expected,
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             expected,
-            Executed.Run(
-                rewritten));
+            Executed.Run(rewritten));
 
         Assert.Contains(
             kept,
@@ -113,8 +109,7 @@ public sealed class StripRedundantParensRewriterTests
         // `x + (y = 1)` — the assignment must stay parenthesised.
         Assert.Contains(
             "(y = 1)",
-            Rewrite(
-                "class C { int F(int x, int y) { return x + (y = 1); } }"));
+            Rewrite("class C { int F(int x, int y) { return x + (y = 1); } }"));
     }
 
     [Fact]
@@ -176,18 +171,15 @@ public sealed class StripRedundantParensRewriterTests
         // `(/*twice*/twice)(21)` as a cast of `(21)` to a type `twice`. That member keeps its
         // parens; Other still loses its own.
         var rewritten
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Equal(
             expected,
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             expected,
-            Executed.Run(
-                rewritten));
+            Executed.Run(rewritten));
 
         Assert.Contains(
             kept,
@@ -203,8 +195,7 @@ public sealed class StripRedundantParensRewriterTests
     {
         Assert.Contains(
             "return a + b;",
-            Rewrite(
-                "class C { int F(int a, int b) { return ((a + b)); } }"));
+            Rewrite("class C { int F(int a, int b) { return ((a + b)); } }"));
     }
 
     [Fact]
@@ -221,8 +212,7 @@ public sealed class StripRedundantParensRewriterTests
     {
         Assert.Contains(
             "return x;",
-            Rewrite(
-                "class C { int F(int x) { return (x); } }"));
+            Rewrite("class C { int F(int x) { return (x); } }"));
     }
 
     [Fact]
@@ -230,8 +220,7 @@ public sealed class StripRedundantParensRewriterTests
     {
         Assert.Contains(
             "M();",
-            Rewrite(
-                "class C { void M() { (M()); } }"));
+            Rewrite("class C { void M() { (M()); } }"));
     }
 
     [Fact]
@@ -291,22 +280,18 @@ public sealed class StripRedundantParensRewriterTests
         string expected)
     {
         var source
-            = Probe(
-                body);
+            = Probe(body);
 
         var rewritten
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Equal(
             expected,
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             expected,
-            Executed.Run(
-                rewritten));
+            Executed.Run(rewritten));
 
         Assert.Contains(
             stripped,
@@ -347,25 +332,20 @@ public sealed class StripRedundantParensRewriterTests
     {
         Assert.Contains(
             "return a + b;",
-            Rewrite(
-                "class C { int F(int a, int b) { return (a + b); } }"));
+            Rewrite("class C { int F(int a, int b) { return (a + b); } }"));
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new StripRedundantParensRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new StripRedundantParensRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

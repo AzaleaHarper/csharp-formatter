@@ -16,8 +16,7 @@ public sealed class ChangedFilesProcessTests
         = new();
 
     private readonly string _runtimeDirectory
-        = Directory.CreateTempSubdirectory(
-            "csf-changed-rt-")
+        = Directory.CreateTempSubdirectory("csf-changed-rt-")
             .FullName;
 
     public ChangedFilesProcessTests()
@@ -28,12 +27,10 @@ public sealed class ChangedFilesProcessTests
                 "public class A\n{\n}\n");
 
         _repository
-            .Stage(
-                ".");
+            .Stage(".");
 
         _repository
-            .Commit(
-                "base");
+            .Commit("base");
     }
 
     [Fact]
@@ -77,8 +74,7 @@ public sealed class ChangedFilesProcessTests
         Assert.False(
             File.Exists(
                 _repository
-                    .Path(
-                        "written-by-git")));
+                    .Path("written-by-git")));
     }
 
     [Fact]
@@ -90,8 +86,7 @@ public sealed class ChangedFilesProcessTests
                 UnformattedSource);
 
         _repository
-            .Stage(
-                "B.cs");
+            .Stage("B.cs");
 
         var run
             = await RunAsync(
@@ -156,8 +151,7 @@ public sealed class ChangedFilesProcessTests
             UnformattedSource,
             await File.ReadAllTextAsync(
                 _repository
-                    .Path(
-                        "A.cs")));
+                    .Path("A.cs")));
     }
 
     [Fact]
@@ -167,13 +161,11 @@ public sealed class ChangedFilesProcessTests
         // a csf that read the real index instead would miss what the commit holds.
         var temporaryIndex
             = _repository
-                .Path(
-                    "temp-index");
+                .Path("temp-index");
 
         File.Copy(
             _repository
-                .Path(
-                    ".git/index"),
+                .Path(".git/index"),
             temporaryIndex);
 
         Dictionary<string, string> hookEnvironment

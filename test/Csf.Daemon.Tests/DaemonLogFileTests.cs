@@ -11,8 +11,7 @@ public sealed partial class DaemonLogFileTests
     : IDisposable
 {
     private readonly string _folder
-        = Directory.CreateTempSubdirectory(
-            "csf-log-")
+        = Directory.CreateTempSubdirectory("csf-log-")
             .FullName;
 
     public void Dispose()
@@ -33,25 +32,20 @@ public sealed partial class DaemonLogFileTests
             "from the daemon before this one\n");
 
         using (var log
-            = DaemonLogFile.Open(
-                path))
+            = DaemonLogFile.Open(path))
         {
             log
-                .WriteLine(
-                    "csf daemon: socket=/run/csf/global.sock");
+                .WriteLine("csf daemon: socket=/run/csf/global.sock");
 
             log
-                .Write(
-                    "csf daemon: a run failed: ");
+                .Write("csf daemon: a run failed: ");
 
             log
-                .WriteLine(
-                    "boom\n   at Program.Main()");
+                .WriteLine("boom\n   at Program.Main()");
         }
 
         var lines
-            = File.ReadAllLines(
-                path);
+            = File.ReadAllLines(path);
 
         Assert.Equal(
             3,
@@ -88,8 +82,7 @@ public sealed partial class DaemonLogFileTests
             Path.Combine(
                 Path.GetTempPath(),
                 "csf-csf-abc-global.log"),
-            DaemonLogFile.PathFor(
-                "csf-abc-global"));
+            DaemonLogFile.PathFor("csf-abc-global"));
 
     [Fact]
     public void PathFor_A_Socket_Path_Is_Beside_It()

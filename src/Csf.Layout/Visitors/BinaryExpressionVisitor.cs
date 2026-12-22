@@ -26,12 +26,9 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     public static bool Breaks(
         BinaryExpressionSyntax binary)
-        => HoldsACommentOnlyTheBrokenFormPlaces(
-            binary)
-        || !IsTypeTest(
-            binary)
-            && !Pairs.IsPair(
-                binary);
+        => HoldsACommentOnlyTheBrokenFormPlaces(binary)
+        || !IsTypeTest(binary)
+            && !Pairs.IsPair(binary);
 
     public static Doc Build(
         BinaryExpressionSyntax binary)
@@ -54,40 +51,32 @@ internal static class BinaryExpressionVisitor
                 RawKind: (int)SyntaxKind.IsExpression,
                 Right: ArrayTypeSyntax arrayType,
             }
-            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
-                arrayType))
+            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(arrayType))
         {
             return new DocConcat(
                 [
-                    ExpressionVisitor.Build(
-                        binary.Left),
-                    new DocText(
-                        " is "),
-                    ArrayTypeListPatternVisitor.Build(
-                        arrayType),
+                    ExpressionVisitor.Build(binary.Left),
+                    new DocText(" is "),
+                    ArrayTypeListPatternVisitor.Build(arrayType),
                 ]);
         }
 
-        if (HoldsACommentOnlyTheBrokenFormPlaces(
-            binary))
+        if (HoldsACommentOnlyTheBrokenFormPlaces(binary))
         {
             return BuildBroken(
                 binary,
                 continuationIndent);
         }
 
-        if (IsTypeTest(
-            binary))
+        if (IsTypeTest(binary))
         {
             return BuildTypeTest(
                 binary,
                 continuationIndent);
         }
 
-        return Pairs.IsPair(
-            binary)
-            ? BuildPair(
-                binary)
+        return Pairs.IsPair(binary)
+            ? BuildPair(binary)
             : BuildBroken(
                 binary,
                 continuationIndent);
@@ -115,15 +104,12 @@ internal static class BinaryExpressionVisitor
         {
             continuationLines
                 .Add(
-                    BuildOperatorLine(
-                        operands[index]));
+                    BuildOperatorLine(operands[index]));
         }
 
-        if (LastOperandEndsItsLine(
-            operands))
+        if (LastOperandEndsItsLine(operands))
         {
-            AppendTerminatorBreak(
-                continuationLines);
+            AppendTerminatorBreak(continuationLines);
         }
 
         return new DocConcat(
@@ -132,8 +118,7 @@ internal static class BinaryExpressionVisitor
                 operands[0].TrailingComment,
                 DocIndentation.Indented(
                     continuationIndent,
-                    new DocConcat(
-                        continuationLines)),
+                    new DocConcat(continuationLines)),
             ]);
     }
 
@@ -164,8 +149,7 @@ internal static class BinaryExpressionVisitor
     private static List<Operand> FlattenSameOperator(
         BinaryExpressionSyntax binary,
         int continuationIndent)
-        => Joints(
-            binary)
+        => Joints(binary)
             .Select(
                 joint => BuildOperand(
                     joint.Operator is null
@@ -190,10 +174,8 @@ internal static class BinaryExpressionVisitor
             LeadingComment: operatorToken is { } token
                 ? new DocConcat(
                     [
-                        CommentVisitor.BuildLeading(
-                            token),
-                        CommentVisitor.BuildLeading(
-                            expression.GetFirstToken()),
+                        CommentVisitor.BuildLeading(token),
+                        CommentVisitor.BuildLeading(expression.GetFirstToken()),
                     ])
                 : DocEmpty.Instance,
             OperatorText: operatorToken?.Text ?? "",
@@ -206,8 +188,7 @@ internal static class BinaryExpressionVisitor
             [
                 DocLine.Hard,
                 operand.LeadingComment,
-                new DocText(
-                    $"{operand.OperatorText} "),
+                new DocText($"{operand.OperatorText} "),
                 operand.Doc,
                 operand.TrailingComment,
             ]);
@@ -221,17 +202,14 @@ internal static class BinaryExpressionVisitor
     private static void AppendTerminatorBreak(
         List<Doc> docList)
         => docList
-            .Add(
-                DocLine.Hard);
+            .Add(DocLine.Hard);
 
     private static bool IsTypeTest(
         BinaryExpressionSyntax binary)
         => binary
-            .IsKind(
-                SyntaxKind.IsExpression)
+            .IsKind(SyntaxKind.IsExpression)
         || binary
-            .IsKind(
-                SyntaxKind.AsExpression);
+            .IsKind(SyntaxKind.AsExpression);
 
     // The left operand breaks as it would anywhere and ` is T` follows on its last line
     // (spec § 3: a type test is a postfix on its operand). A comment or directive the laid
@@ -239,8 +217,7 @@ internal static class BinaryExpressionVisitor
     private static Doc BuildTypeTest(
         BinaryExpressionSyntax binary,
         int continuationIndent)
-        => CanRebuild.FromParts(
-            binary)
+        => CanRebuild.FromParts(binary)
         ? new DocConcat(
             [
                 ExpressionVisitor.Build(
@@ -250,8 +227,7 @@ internal static class BinaryExpressionVisitor
                     $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}"),
             ])
         : new DocText(
-            NormalizedText.FlatText(
-                binary));
+            NormalizedText.FlatText(binary));
 
     // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated string
     // that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`), so a pair holding
@@ -260,32 +236,24 @@ internal static class BinaryExpressionVisitor
     // keeps a ternary or a lambda inside an atom (an interpolation hole) on the line.
     private static Doc BuildPair(
         BinaryExpressionSyntax binary)
-        => ContainsCorruptingVerbatimInterpolatedString(
-            binary)
-        || Pairs.OpensABlock(
-            binary.Left)
-        || Pairs.OpensABlock(
-            binary.Right)
+        => ContainsCorruptingVerbatimInterpolatedString(binary)
+        || Pairs.OpensABlock(binary.Left)
+        || Pairs.OpensABlock(binary.Right)
         ? new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    binary.Left),
-                new DocText(
-                    $" {binary.OperatorToken.Text} "),
-                BuildRightPairOperand(
-                    binary.Right),
+                ExpressionVisitor.Build(binary.Left),
+                new DocText($" {binary.OperatorToken.Text} "),
+                BuildRightPairOperand(binary.Right),
             ])
         : new DocText(
-            NormalizedText.FlatText(
-                binary));
+            NormalizedText.FlatText(binary));
 
     private static bool ContainsCorruptingVerbatimInterpolatedString(
         BinaryExpressionSyntax binary)
         => binary
             .DescendantNodesAndSelf()
             .OfType<InterpolatedStringExpressionSyntax>()
-            .Any(
-                NormalizedText.IsCorruptingVerbatimInterpolatedString);
+            .Any(NormalizedText.IsCorruptingVerbatimInterpolatedString);
 
     // A collection expression after the operator opens `[` below the pair's line, as it
     // does after `=` (spec § 3); a block with a header (`new Order`) opens from its own doc.
@@ -295,10 +263,8 @@ internal static class BinaryExpressionVisitor
         {
             Elements.Count: > 0,
         } collection
-        ? CollectionExpressionVisitor.BuildBlock(
-            collection)
-        : ExpressionVisitor.Build(
-            right);
+        ? CollectionExpressionVisitor.BuildBlock(collection)
+        : ExpressionVisitor.Build(right);
 
     /// <summary>
     /// True when a comment sits before an operator of the chain, on the operator token or
@@ -308,10 +274,8 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     public static bool HasCommentBeforeAnOperator(
         BinaryExpressionSyntax binary)
-        => Joints(
-            binary)
-            .Skip(
-                1)
+        => Joints(binary)
+            .Skip(1)
             .Any(
                 static joint => CarriesComment(
                     joint
@@ -333,28 +297,23 @@ internal static class BinaryExpressionVisitor
         HashSet<SyntaxToken> placed
             = new();
 
-        foreach (var (operatorToken, operand) in Joints(
-            binary)
-            .Skip(
-                1))
+        foreach (var (operatorToken, operand) in Joints(binary)
+            .Skip(1))
         {
             placed
                 .Add(
                     operatorToken!.Value);
 
             placed
-                .Add(
-                    operand.GetFirstToken());
+                .Add(operand.GetFirstToken());
         }
 
         return binary
             .DescendantTokens()
             .Any(
                 token => !placed
-                    .Contains(
-                        token)
-                    && CarriesComment(
-                        token));
+                    .Contains(token)
+                    && CarriesComment(token));
     }
 
     // The chain's operands in source order, each with the operator before it (null for the
@@ -370,8 +329,7 @@ internal static class BinaryExpressionVisitor
         List<(SyntaxToken? Operator, ExpressionSyntax Operand)> joints
             = new();
 
-        if (IsRightAssociative(
-            syntaxKind))
+        if (IsRightAssociative(syntaxKind))
         {
             joints
                 .Add(
@@ -383,8 +341,7 @@ internal static class BinaryExpressionVisitor
 
             while (current.Right is BinaryExpressionSyntax inner
                 && inner
-                    .IsKind(
-                        syntaxKind))
+                    .IsKind(syntaxKind))
             {
                 joints
                     .Add(
@@ -408,8 +365,7 @@ internal static class BinaryExpressionVisitor
 
         while (expressionSyntax is BinaryExpressionSyntax spine
             && spine
-                .IsKind(
-                    syntaxKind))
+                .IsKind(syntaxKind))
         {
             joints
                 .Add(
@@ -440,8 +396,7 @@ internal static class BinaryExpressionVisitor
         SyntaxToken token)
         => token
             .LeadingTrivia
-            .Any(
-                CommentTrivia.IsAny);
+            .Any(CommentTrivia.IsAny);
 
     /// <summary>
     /// True when a <c>//</c> comment sits where the wrapped form places it (before an
@@ -454,19 +409,16 @@ internal static class BinaryExpressionVisitor
     {
         var inside
             = binary
-                .DescendantTrivia(
-                    binary.Span)
+                .DescendantTrivia(binary.Span)
                 .ToList();
 
         return inside
             .Any(
                 static trivia => trivia
-                    .IsKind(
-                        SyntaxKind.SingleLineCommentTrivia))
+                    .IsKind(SyntaxKind.SingleLineCommentTrivia))
             && !inside
                 .Any(static trivia => trivia.IsDirective)
-            && !HasCommentTheWrappedFormCannotPlace(
-                binary);
+            && !HasCommentTheWrappedFormCannotPlace(binary);
     }
 
     /// <summary>
@@ -475,21 +427,16 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     public static bool StaysWhole(
         BinaryExpressionSyntax binary)
-        => Pairs.IsPair(
-            binary)
-        && !HoldsACommentOnlyTheBrokenFormPlaces(
-            binary);
+        => Pairs.IsPair(binary)
+        && !HoldsACommentOnlyTheBrokenFormPlaces(binary);
 
     // The one-line form carries no comment that ends a line or sits before an operator; the
     // broken form's per-operand splice places each of them.
     private static bool HoldsACommentOnlyTheBrokenFormPlaces(
         BinaryExpressionSyntax binary)
-        => AnyOperandCarriesSameLineTrailingComment(
-            binary)
-        || HasCommentBeforeAnOperator(
-            binary)
-        || HoldsALineCommentTheWrappedFormPlaces(
-            binary);
+        => AnyOperandCarriesSameLineTrailingComment(binary)
+        || HasCommentBeforeAnOperator(binary)
+        || HoldsALineCommentTheWrappedFormPlaces(binary);
 
     // A `//` comment after an operand would swallow the rest of a one-line chain. The last
     // operand's comment is not one of them: it follows the chain's own last token, and its
@@ -505,8 +452,7 @@ internal static class BinaryExpressionVisitor
 
         while (expression is BinaryExpressionSyntax inner
             && inner
-                .IsKind(
-                    syntaxKind))
+                .IsKind(syntaxKind))
         {
             if (inner != binary
                 && CommentVisitor.HasSameLineTrailingComment(

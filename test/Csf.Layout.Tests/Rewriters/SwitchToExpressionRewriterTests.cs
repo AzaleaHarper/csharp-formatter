@@ -28,8 +28,7 @@ public sealed class SwitchToExpressionRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "=>",
@@ -63,8 +62,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         Assert.DoesNotContain(
             "=>",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -92,8 +90,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -118,8 +115,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -148,8 +144,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -173,8 +168,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         Assert.DoesNotContain(
             "=>",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -199,8 +193,7 @@ public sealed class SwitchToExpressionRewriterTests
         // A multi-label section is not a 1:1 arm, so the rewriter skips the switch.
         Assert.DoesNotContain(
             "=>",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -224,8 +217,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         Assert.DoesNotContain(
             "=>",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -252,8 +244,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         Assert.DoesNotContain(
             "=>",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -279,8 +270,7 @@ public sealed class SwitchToExpressionRewriterTests
 
         Assert.Contains(
             "=>",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -303,8 +293,7 @@ public sealed class SwitchToExpressionRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "switch",
@@ -347,8 +336,7 @@ public sealed class SwitchToExpressionRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "switch",
@@ -376,17 +364,13 @@ public sealed class SwitchToExpressionRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new SwitchToExpressionRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new SwitchToExpressionRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -457,8 +441,7 @@ public sealed class SwitchToExpressionRewriterTests
         bool switchExpressionAllowed)
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         var semanticModel

@@ -56,8 +56,7 @@ public static class Endpoints
                 [Authorize(Roles = "Administrator")] async (
                     RateTableUpload upload,
                     IRateTableStore store) => await store
-                        .Save(
-                            upload));
+                        .Save(upload));
 
         Func<int, int, int, int> pick
             = (firstOperandWithALongName,

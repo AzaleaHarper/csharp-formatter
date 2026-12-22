@@ -17,8 +17,7 @@ internal static class DaemonProcesses
             try
             {
                 using var process
-                    = Process.GetProcessById(
-                        pid);
+                    = Process.GetProcessById(pid);
 
                 process.Kill();
             }
@@ -43,8 +42,7 @@ internal static class DaemonProcesses
         while (true)
         {
             var pids
-                = WithRuntimeDirectory(
-                    runtimeDirectory);
+                = WithRuntimeDirectory(runtimeDirectory);
 
             if (pids.Count == 0
                 || DateTime.UtcNow >= deadline)
@@ -52,8 +50,7 @@ internal static class DaemonProcesses
                 return pids;
             }
 
-            await Task.Delay(
-                100);
+            await Task.Delay(100);
         }
     }
 
@@ -67,8 +64,7 @@ internal static class DaemonProcesses
             "/proc"))
         {
             if (!int.TryParse(
-                Path.GetFileName(
-                    processDirectory),
+                Path.GetFileName(processDirectory),
                 out var pid))
             {
                 continue;
@@ -102,8 +98,7 @@ internal static class DaemonProcesses
                         Path.Combine(
                             processDirectory,
                             "environ"))
-                        .Split(
-                            '\0');
+                        .Split('\0');
 
                 if (environment
                     .Contains(
@@ -111,8 +106,7 @@ internal static class DaemonProcesses
                         StringComparer.Ordinal))
                 {
                     pids
-                        .Add(
-                            pid);
+                        .Add(pid);
                 }
             }
             catch (IOException)

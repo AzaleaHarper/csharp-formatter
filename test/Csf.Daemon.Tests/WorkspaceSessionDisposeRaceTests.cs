@@ -73,16 +73,14 @@ public class WorkspaceSessionDisposeRaceTests
                 round * 50);
 
             var disposing
-                = Record.Exception(
-                    session.Dispose);
+                = Record.Exception(session.Dispose);
 
             foreach (var reader in readers)
             {
                 reader.Join();
             }
 
-            Assert.Null(
-                disposing);
+            Assert.Null(disposing);
         }
     }
 }

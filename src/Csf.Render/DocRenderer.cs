@@ -67,8 +67,7 @@ public sealed class DocRenderer
                 0,
                 level);
 
-        EnsureIndentCacheCovers(
-            clampedLevel);
+        EnsureIndentCacheCovers(clampedLevel);
 
         return _indentCache[clampedLevel];
     }
@@ -105,8 +104,7 @@ public sealed class DocRenderer
              i++)
         {
             _indentCache[i]
-                = BuildIndentString(
-                    i);
+                = BuildIndentString(i);
         }
     }
 
@@ -151,15 +149,13 @@ public sealed class DocRenderer
             }
             case DocBlankLine:
             {
-                EmitNewlineAtColumnZero(
-                    renderState);
+                EmitNewlineAtColumnZero(renderState);
 
                 return;
             }
             case DocColumnZeroLine:
             {
-                EmitNewlineAtColumnZero(
-                    renderState);
+                EmitNewlineAtColumnZero(renderState);
 
                 return;
             }
@@ -217,8 +213,7 @@ public sealed class DocRenderer
                      index < items.Count;
                      index++)
                 {
-                    CollectionsMarshal.AsSpan(
-                        renderState.Rest)[frame]
+                    CollectionsMarshal.AsSpan(renderState.Rest)[frame]
                         .Next
                         = index + 1;
 
@@ -230,8 +225,7 @@ public sealed class DocRenderer
 
                 renderState
                     .Rest
-                    .RemoveAt(
-                        frame);
+                    .RemoveAt(frame);
 
                 return;
             }
@@ -314,8 +308,7 @@ public sealed class DocRenderer
             }
             default:
             {
-                throw UnknownDoc(
-                    doc);
+                throw UnknownDoc(doc);
             }
         }
     }
@@ -327,8 +320,7 @@ public sealed class DocRenderer
         // column 0 (spec § 14); after a blank line the next DocLine indents.
         renderState
             .Output
-            .Append(
-                '\n');
+            .Append('\n');
 
         renderState.CurrentColumn
             = 0;
@@ -385,8 +377,7 @@ public sealed class DocRenderer
     {
         for (var index
                  = text
-                     .IndexOf(
-                         '\n');
+                     .IndexOf('\n');
              index >= 0;
              index
                  = text
@@ -405,14 +396,12 @@ public sealed class DocRenderer
 
         renderState
             .Output
-            .Append(
-                text);
+            .Append(text);
 
         // A token's own line break (a verbatim string's) moves the cursor to that line.
         var lastNewline
             = text
-                .LastIndexOf(
-                    '\n');
+                .LastIndexOf('\n');
 
         renderState.CurrentColumn
             = lastNewline < 0
@@ -434,8 +423,7 @@ public sealed class DocRenderer
             {
                 renderState
                     .Output
-                    .Append(
-                        ' ');
+                    .Append(' ');
 
                 renderState.CurrentColumn++;
             }
@@ -445,17 +433,14 @@ public sealed class DocRenderer
 
         renderState
             .Output
-            .Append(
-                '\n');
+            .Append('\n');
 
         var indentString
-            = IndentStringFor(
-                renderState.CurrentIndentLevel);
+            = IndentStringFor(renderState.CurrentIndentLevel);
 
         renderState
             .Output
-            .Append(
-                indentString)
+            .Append(indentString)
             .Append(
                 ' ',
                 renderState.CurrentAlignSpaces);
@@ -480,9 +465,7 @@ public sealed class DocRenderer
             = Math.Max(
                 0,
                 renderState.CurrentColumn
-                    - IndentStringFor(
-                        renderState.CurrentIndentLevel)
-                        .Length);
+                    - IndentStringFor(renderState.CurrentIndentLevel).Length);
 
         Walk(
             docAlign.Inner,
@@ -517,8 +500,7 @@ public sealed class DocRenderer
         }
 
         var start
-            = RenderMark.Of(
-                renderState);
+            = RenderMark.Of(renderState);
 
         renderState.TrialDepth++;
 
@@ -546,12 +528,10 @@ public sealed class DocRenderer
             }
 
             start
-                .RollBack(
-                    renderState);
+                .RollBack(renderState);
 
             preferred
-                .PutBack(
-                    renderState);
+                .PutBack(renderState);
         }
         finally
         {
@@ -641,8 +621,7 @@ public sealed class DocRenderer
                     .AsSpan(
                         lineStart,
                         end - lineStart)
-                    .TrimEnd(
-                        ' ')
+                    .TrimEnd(' ')
                     .Length;
 
             if (lastLineWidth > _maxLineLength)
@@ -840,8 +819,7 @@ public sealed class DocRenderer
             }
             default:
             {
-                throw UnknownDoc(
-                    doc);
+                throw UnknownDoc(doc);
             }
         }
     }
@@ -1096,8 +1074,7 @@ public sealed class DocRenderer
 
                 var newline
                     = text
-                        .IndexOf(
-                            '\n');
+                        .IndexOf('\n');
 
                 var lineLength
                     = FirstLineLength(
@@ -1111,8 +1088,7 @@ public sealed class DocRenderer
                             lineLength);
 
                 if (lineText
-                    .TrimStart(
-                        ' ')
+                    .TrimStart(' ')
                     .IsEmpty)
                 {
                     pendingSpaces
@@ -1254,8 +1230,7 @@ public sealed class DocRenderer
             }
             default:
             {
-                throw UnknownDoc(
-                    doc);
+                throw UnknownDoc(doc);
             }
         }
     }
@@ -1287,8 +1262,7 @@ public sealed class DocRenderer
 
     private static InvalidOperationException UnknownDoc(
         Doc doc)
-        => new(
-            $"Unknown Doc node: {doc.GetType().Name}");
+        => new($"Unknown Doc node: {doc.GetType().Name}");
 
     /// <summary>
     /// The head, its groups seeing the line end after it, then a space and the tail on the
@@ -1424,11 +1398,9 @@ public sealed class DocRenderer
     {
         if (verbatimNewlines.Count == 0
             || source
-                .Contains(
-                    VerbatimNewlineMask))
+                .Contains(VerbatimNewlineMask))
         {
-            return PostProcess(
-                source);
+            return PostProcess(source);
         }
 
         var characters
@@ -1441,8 +1413,7 @@ public sealed class DocRenderer
         }
 
         return PostProcess(
-            new string(
-                characters))
+            new string(characters))
             .Replace(
                 VerbatimNewlineMask,
                 '\n');
@@ -1452,8 +1423,7 @@ public sealed class DocRenderer
         string source)
         => CollapseBlanksAroundDirectives(
             CollapseExcessBlankLines(
-                StripTrailingSpacesPerLine(
-                    source)));
+                StripTrailingSpacesPerLine(source)));
 
     private static string CollapseBlanksAroundDirectives(
         string source)
@@ -1465,11 +1435,9 @@ public sealed class DocRenderer
         // that starts with a directive has no previous line: the column-zero line's newline
         // is then the whole first line, so an empty line 0 before a directive is stray too.
         if (!source
-            .Contains(
-                "\n\n")
+            .Contains("\n\n")
             && !source
-                .StartsWith(
-                    '\n'))
+                .StartsWith('\n'))
         {
             return source;
         }
@@ -1511,8 +1479,7 @@ public sealed class DocRenderer
         }
 
         System.Text.StringBuilder stringBuilder
-            = new(
-                source.Length);
+            = new(source.Length);
 
         for (var k = 0;
              k < lines.Count;
@@ -1539,8 +1506,7 @@ public sealed class DocRenderer
                 < lines.Count - 1)
             {
                 stringBuilder
-                    .Append(
-                        '\n');
+                    .Append('\n');
             }
         }
 
@@ -1600,15 +1566,13 @@ public sealed class DocRenderer
         // DocBlankLine abutting a hard line across a group whose break it does not know), so
         // the rendered text is checked too.
         if (!source
-            .Contains(
-                "\n\n\n"))
+            .Contains("\n\n\n"))
         {
             return source;
         }
 
         System.Text.StringBuilder stringBuilder
-            = new(
-                source.Length);
+            = new(source.Length);
 
         var consecutiveNewlines
             = 0;
@@ -1622,8 +1586,7 @@ public sealed class DocRenderer
                 if (consecutiveNewlines <= 2)
                 {
                     stringBuilder
-                        .Append(
-                            character);
+                        .Append(character);
                 }
 
                 continue;
@@ -1633,8 +1596,7 @@ public sealed class DocRenderer
                 = 0;
 
             stringBuilder
-                .Append(
-                    character);
+                .Append(character);
         }
 
         return stringBuilder.ToString();
@@ -1646,8 +1608,7 @@ public sealed class DocRenderer
         // Spec § 1: no trailing whitespace. EmitLine indents the next line as soon as it
         // breaks, which leaves indent on a line that turns out blank.
         if (source
-            .IndexOf(
-                ' ')
+            .IndexOf(' ')
             < 0)
         {
             return source;
@@ -1657,8 +1618,7 @@ public sealed class DocRenderer
             = source.AsSpan();
 
         System.Text.StringBuilder stringBuilder
-            = new(
-                source.Length);
+            = new(source.Length);
 
         var lineStart
             = 0;
@@ -1685,14 +1645,12 @@ public sealed class DocRenderer
             }
 
             stringBuilder
-                .Append(
-                    span[lineStart..lineEnd]);
+                .Append(span[lineStart..lineEnd]);
 
             if (i < span.Length)
             {
                 stringBuilder
-                    .Append(
-                        '\n');
+                    .Append('\n');
             }
 
             lineStart
@@ -1712,8 +1670,7 @@ public sealed class DocRenderer
              i++)
         {
             indentCache[i]
-                = BuildIndentString(
-                    i);
+                = BuildIndentString(i);
         }
 
         return indentCache;

@@ -20,8 +20,7 @@
                             i + 1));
             }
 
-            return Inner(
-                start);
+            return Inner(start);
         }
 
         static int Twice(
@@ -31,13 +30,10 @@
                 int m)
                 => m * 2;
 
-            return Helper(
-                n);
+            return Helper(n);
         }
 
-        return Outer(
-            0)
-            + Twice(
-                values.Length);
+        return Outer(0)
+            + Twice(values.Length);
     }
 }

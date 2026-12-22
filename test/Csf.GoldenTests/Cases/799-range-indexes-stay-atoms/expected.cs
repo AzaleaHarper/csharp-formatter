@@ -26,12 +26,10 @@ public class Slices
 
         var f
             = s[
-                Compute(
-                    i)..];
+                Compute(i)..];
 
         return s[
-            ..Compute(
-                i)]
+            ..Compute(i)]
             .Length;
     }
 

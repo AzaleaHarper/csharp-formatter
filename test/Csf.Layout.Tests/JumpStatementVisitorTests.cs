@@ -25,8 +25,7 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             $"public class C\n{{\n    public void M()\n    {{\n    outer:\n        while (true)\n        {{\n            {keyword} outer;\n        }}\n    }}\n}}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -39,8 +38,7 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int[] M()\n    {\n        return\n            [\n                1,\n                2,\n            ];\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Theory]
@@ -76,8 +74,7 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int M()\n    {\n        return 42;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -88,8 +85,7 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        return;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -100,8 +96,7 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        throw new System.ArgumentException(\n            \"a\",\n            \"b\");\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -112,8 +107,7 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        throw new System.Exception();\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -126,8 +120,7 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        throw;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -138,8 +131,7 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public System.Collections.Generic.IEnumerable<int> M()\n    {\n        yield break;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -150,14 +142,12 @@ public class JumpStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public System.Collections.Generic.IEnumerable<int> M()\n    {\n        yield return 1;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

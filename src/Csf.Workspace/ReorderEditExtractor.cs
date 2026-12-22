@@ -25,16 +25,13 @@ internal static class ReorderEditExtractor
         IReadOnlyList<InactiveCodeVariant>? variants = null)
     {
         ConcurrentDictionary<string, string> rewrites
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         ConcurrentDictionary<string, byte> disagreeing
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         Dictionary<ProjectCompilation, int> indexOf
-            = new(
-                ReferenceEqualityComparer.Instance);
+            = new(ReferenceEqualityComparer.Instance);
 
         for (var index = 0;
              index
@@ -72,8 +69,7 @@ internal static class ReorderEditExtractor
         }
 
         disagreeingFamilies
-            ?.UnionWith(
-                disagreeing.Keys);
+            ?.UnionWith(disagreeing.Keys);
 
         return rewrites;
     }
@@ -101,12 +97,10 @@ internal static class ReorderEditExtractor
             = new();
 
         foreach (ProjectCompilation projectCompilation in workspaceModel
-            .ProjectCompilationsContaining(
-                filePath))
+            .ProjectCompilationsContaining(filePath))
         {
             if (projectCompilation
-                .SyntaxTreeFor(
-                    filePath) is { } syntaxTree)
+                .SyntaxTreeFor(filePath) is { } syntaxTree)
             {
                 parses
                     .Add(
@@ -138,8 +132,7 @@ internal static class ReorderEditExtractor
                 realParses,
                 variants)
                 .Where(
-                    parse => !SyntaxTreeErrors.HasError(
-                        parse.Tree))
+                    parse => !SyntaxTreeErrors.HasError(parse.Tree))
                 .ToList();
 
         if (parses.Count == 0
@@ -185,8 +178,7 @@ internal static class ReorderEditExtractor
 
         var rewritten
             = sourceText
-                .WithChanges(
-                    changes)
+                .WithChanges(changes)
                 .ToString();
 
         return string.Equals(
@@ -216,8 +208,7 @@ internal static class ReorderEditExtractor
                 {
                     yield return (variant.Compilation,
                                   variant
-                                      .VariantTreeOf(
-                                          realParse.Tree));
+                                      .VariantTreeOf(realParse.Tree));
                 }
             }
         }
@@ -235,8 +226,7 @@ internal static class ReorderEditExtractor
         CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
             = new(
                 compilation
-                    .GetSemanticModel(
-                        syntaxTree),
+                    .GetSemanticModel(syntaxTree),
                 wholeSetReorderPlan);
 
         var root
@@ -244,8 +234,7 @@ internal static class ReorderEditExtractor
 
         var rewrittenRoot
             = callSiteAndDeclarationRewriter
-                .Visit(
-                    root);
+                .Visit(root);
 
         var edits
             = callSiteAndDeclarationRewriter.Edits;
@@ -279,8 +268,7 @@ internal static class ReorderEditExtractor
 
         return new Rewrite(
             edits,
-            UncompiledCode.InactiveSpans(
-                syntaxTree));
+            UncompiledCode.InactiveSpans(syntaxTree));
     }
 
     // Records the family of each list two rewrites reorder apart in the code both compile.
@@ -370,8 +358,7 @@ internal static class ReorderEditExtractor
         => spans
             .Any(
                 outer => outer
-                    .Contains(
-                        span));
+                    .Contains(span));
 
     // The family of each edit of one parse that the other does not make alike.
     private static IEnumerable<string> NotMadeAlike(

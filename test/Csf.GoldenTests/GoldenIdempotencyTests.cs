@@ -30,8 +30,7 @@ public sealed class GoldenIdempotencyTests
 
         var canonical
             = StripBom(
-                await File.ReadAllTextAsync(
-                    expectedPath));
+                await File.ReadAllTextAsync(expectedPath));
 
         var formatted
             = await CliRun.FormatAsync(
@@ -48,6 +47,5 @@ public sealed class GoldenIdempotencyTests
 
     private static string StripBom(
         string s)
-        => CliRun.StripBom(
-            s);
+        => CliRun.StripBom(s);
 }

@@ -66,8 +66,7 @@ public sealed class ReorderPlanCacheTests
             ],
             cachedPlan
                 .FamilyKeys
-                .Order(
-                    StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
                 .ToArray());
 
         Assert.Equal(
@@ -322,22 +321,18 @@ public sealed class ReorderPlanCacheTests
         Assert.Equal(
             expected
                 .FamilyKeys
-                .Order(
-                    StringComparer.Ordinal),
+                .Order(StringComparer.Ordinal),
             actual
                 .FamilyKeys
-                .Order(
-                    StringComparer.Ordinal));
+                .Order(StringComparer.Ordinal));
 
         foreach (var familyKey in expected.FamilyKeys)
         {
             Assert.Equal(
                 expected
-                    .PermutationForFamilyKey(
-                        familyKey),
+                    .PermutationForFamilyKey(familyKey),
                 actual
-                    .PermutationForFamilyKey(
-                        familyKey));
+                    .PermutationForFamilyKey(familyKey));
         }
     }
 
@@ -348,17 +343,14 @@ public sealed class ReorderPlanCacheTests
             = ThreeProjectWorkspace();
 
         var utilNames
-            = NamesOf(
-                workspaceModel.Compilations[1]);
+            = NamesOf(workspaceModel.Compilations[1]);
 
         var otherNames
-            = NamesOf(
-                workspaceModel.Compilations[2]);
+            = NamesOf(workspaceModel.Compilations[2]);
 
         Assert.Equal(
             utilNames.Fingerprint(),
-            NamesOf(
-                workspaceModel.Compilations[1])
+            NamesOf(workspaceModel.Compilations[1])
                 .Fingerprint());
 
         Assert.NotEqual(
@@ -394,18 +386,15 @@ public sealed class ReorderPlanCacheTests
                 ProjectCompilationFactory.Of(
                     callerCompilation,
                     "/repo/App/App.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     utilCompilation,
                     "/repo/Lib/Lib.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     otherCompilation,
                     "/repo/Other/Other.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
             ],
             FormattingScope: [],
             Universe: [
@@ -427,22 +416,19 @@ public sealed class ReorderPlanCacheTests
                     source,
                     path: path),
             ],
-            FileSetCompilation.Create(
-                [])
+            FileSetCompilation.Create([])
                 .References
                 .Concat(
                     referenced
                         .Select(
                             compilation => compilation.ToMetadataReference())),
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
     private static ReorderCandidateNames NamesOf(
         ProjectCompilation projectCompilation)
     {
         ReorderPlanner planner
-            = new(
-                projectCompilation.Compilation);
+            = new(projectCompilation.Compilation);
 
         planner.CollectCandidates();
 
@@ -450,8 +436,7 @@ public sealed class ReorderPlanCacheTests
             = new();
 
         planner
-            .ContributeCandidateNamesTo(
-                names);
+            .ContributeCandidateNamesTo(names);
 
         return names;
     }

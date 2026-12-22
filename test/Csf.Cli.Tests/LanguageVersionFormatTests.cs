@@ -52,15 +52,13 @@ public sealed class LanguageVersionFormatTests
                     "net9.0",
                 ]);
 
-        Assert.Empty(
-            formatResult.Warnings);
+        Assert.Empty(formatResult.Warnings);
 
         Assert.Contains(
             "public int Twice\n",
             formatResult
                 .FormattedText!
-                .ReplaceLineEndings(
-                    "\n"));
+                .ReplaceLineEndings("\n"));
     }
 
     [Fact]
@@ -313,8 +311,7 @@ public sealed class LanguageVersionFormatTests
         Assert.Contains(
             "namespace N\n{",
             formatted
-                .ReplaceLineEndings(
-                    "\n"));
+                .ReplaceLineEndings("\n"));
     }
 
     [Fact]
@@ -384,8 +381,7 @@ public sealed class LanguageVersionFormatTests
         var formatted
             = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
-                source: SpanOverloads(
-                    ""),
+                source: SpanOverloads(""),
                 targets: [
                     "net9.0",
                 ]);
@@ -426,8 +422,7 @@ public sealed class LanguageVersionFormatTests
         var formatted
             = await RestoredProjectFormat.FormatAsync(
                 projectXml: Net9Project,
-                source: SpanOverloads(
-                    "    private static void Unused() { }\n"),
+                source: SpanOverloads("    private static void Unused() { }\n"),
                 targets: [
                     "net9.0",
                 ]);

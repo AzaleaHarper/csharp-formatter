@@ -37,16 +37,14 @@ public class EnumVisitorTests
         string expected)
         => Assert.True(
             expected
-                == Render(
-                    source),
+                == Render(source),
             because);
 
     [Fact]
     public void A_Member_Value_With_Parts_Splits_At_Its_Equals()
         => Assert.Equal(
             "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX\n        = R\n        | W\n        | X,\n}\n",
-            Render(
-                "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }"));
+            Render("public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }"));
 
     [Fact]
     public void Empty_Enum_Renders_Inline_Braces()
@@ -56,8 +54,7 @@ public class EnumVisitorTests
 
         Assert.Equal(
             "public enum Color { }\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -68,8 +65,7 @@ public class EnumVisitorTests
 
         Assert.Equal(
             "public enum Status\n{\n    Idle = 0,\n    Running = 1,\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -81,8 +77,7 @@ public class EnumVisitorTests
 
         Assert.Equal(
             "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -93,8 +88,7 @@ public class EnumVisitorTests
 
         Assert.Equal(
             "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -105,8 +99,7 @@ public class EnumVisitorTests
 
         Assert.Equal(
             "public enum Flags : uint\n{\n    None = 0,\n    A = 1,\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -117,8 +110,7 @@ public class EnumVisitorTests
 
         Assert.Equal(
             "public enum Status\n{\n    [Obsolete]\n    Idle,\n    Running,\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -130,14 +122,12 @@ public class EnumVisitorTests
 
         Assert.Equal(
             "public unsafe enum X\n{\n    A,\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

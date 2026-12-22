@@ -35,16 +35,14 @@ public sealed class RedundantCastRewriterTests
                 [
                     syntaxTree,
                 ])
-                .GetSemanticModel(
-                    syntaxTree);
+                .GetSemanticModel(syntaxTree);
 
         var extraModel
             = FileSetCompilation.Create(
                 [
                     syntaxTree,
                 ])
-                .GetSemanticModel(
-                    syntaxTree);
+                .GetSemanticModel(syntaxTree);
 
         var output
             = CSharpDocBuilder.Rewrite(
@@ -79,8 +77,7 @@ public sealed class RedundantCastRewriterTests
         // int → object boxes; removing it would change the expression's type.
         Assert.Contains(
             "(object)x",
-            Rewrite(
-                "class C { object M(int x) { return (object)x; } }"));
+            Rewrite("class C { object M(int x) { return (object)x; } }"));
     }
 
     [Fact]
@@ -113,8 +110,7 @@ public sealed class RedundantCastRewriterTests
         // is load-bearing, not redundant, even though the operand's reported type is string.
         Assert.Contains(
             "(string)default",
-            Rewrite(
-                "class C { string M() { return (string)default; } }"));
+            Rewrite("class C { string M() { return (string)default; } }"));
     }
 
     [Fact]
@@ -146,8 +142,7 @@ public sealed class RedundantCastRewriterTests
         // int → long is a real numeric conversion, not identity.
         Assert.Contains(
             "(long)x",
-            Rewrite(
-                "class C { long M(int x) { return (long)x; } }"));
+            Rewrite("class C { long M(int x) { return (long)x; } }"));
     }
 
     [Fact]
@@ -178,8 +173,7 @@ public sealed class RedundantCastRewriterTests
     {
         // (int)x where x is already int performs no conversion → drop it.
         var output
-            = Rewrite(
-                "class C { int M(int x) { return (int)x; } }");
+            = Rewrite("class C { int M(int x) { return (int)x; } }");
 
         Assert.Contains(
             "return x;",
@@ -198,17 +192,13 @@ public sealed class RedundantCastRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new RedundantCastRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new RedundantCastRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -266,8 +256,7 @@ public sealed class RedundantCastRewriterTests
                 olderModel,
             },
             referencesAreApproximate)
-            .Visit(
-                syntaxTree.GetRoot())
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -290,8 +279,7 @@ public sealed class RedundantCastRewriterTests
                 ]);
 
         return cSharpCompilation
-            .GetSemanticModel(
-                boundTree);
+            .GetSemanticModel(boundTree);
     }
 
     [Fact]
@@ -305,8 +293,7 @@ public sealed class RedundantCastRewriterTests
                 "class C { int M(int x) { return (int)x; } }");
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
         var output
             = new RedundantCastRewriter(
@@ -314,8 +301,7 @@ public sealed class RedundantCastRewriterTests
                 {
                     semanticModel,
                 })
-                .Visit(
-                    syntaxTree.GetRoot())
+                .Visit(syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(

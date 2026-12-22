@@ -62,8 +62,7 @@ public sealed class WorkspaceSession
     // Folders a walk of the workspace never enters: build output, package caches, and hidden
     // folders such as .git.
     private static readonly HashSet<string> SkippedFolderNames
-        = new(
-            StringComparer.OrdinalIgnoreCase)
+        = new(StringComparer.OrdinalIgnoreCase)
         {
             "bin",
             "node_modules",
@@ -72,8 +71,7 @@ public sealed class WorkspaceSession
 
     // Environment variables a shell changes between two commands that mean nothing to a build.
     private static readonly HashSet<string> VolatileEnvironmentNames
-        = new(
-            StringComparer.Ordinal)
+        = new(StringComparer.Ordinal)
         {
             "_",
             "COLUMNS",
@@ -109,8 +107,7 @@ public sealed class WorkspaceSession
     private SessionState? _state;
 
     private readonly ReaderWriterLockSlim _stateLock
-        = new(
-            LockRecursionPolicy.NoRecursion);
+        = new(LockRecursionPolicy.NoRecursion);
 
     private long _version;
 
@@ -130,8 +127,7 @@ public sealed class WorkspaceSession
         string workspaceRoot)
     {
         _workspaceRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path.GetFullPath(workspaceRoot);
 
         _key
             = _workspaceRoot;
@@ -263,8 +259,7 @@ public sealed class WorkspaceSession
     // tests), run a side effect under the read lock (the no-recursion test), and drive the
     // watcher path without an OS event.
     internal void InvokeWatcherCallbackForTesting()
-        => TryInvalidateFromWatcher(
-            "a watched file changed");
+        => TryInvalidateFromWatcher("a watched file changed");
 
     /// <summary>
     /// Whether <paramref name="path"/> names a file a load reads besides the sources: a
@@ -275,8 +270,7 @@ public sealed class WorkspaceSession
         string path)
     {
         var name
-            = Path.GetFileName(
-                path);
+            = Path.GetFileName(path);
 
         if (string.Equals(
             name,
@@ -299,8 +293,7 @@ public sealed class WorkspaceSession
         }
 
         var extension
-            = Path.GetExtension(
-                name);
+            = Path.GetExtension(name);
 
         return extension
             .Equals(
@@ -331,8 +324,7 @@ public sealed class WorkspaceSession
     public WorkspaceSnapshot Snapshot()
     {
         if (_workspaceRoot is not null
-            && !Directory.Exists(
-                _workspaceRoot))
+            && !Directory.Exists(_workspaceRoot))
         {
             throw new ArgumentException(
                 $"the workspace folder does not exist: {_workspaceRoot}");
@@ -341,8 +333,7 @@ public sealed class WorkspaceSession
         return Use(
             _seedScope,
             ProjectLoader.Load,
-            SolutionLocator.Locate(
-                _seedScope))
+            SolutionLocator.Locate(_seedScope))
             .Snapshot;
     }
 
@@ -446,8 +437,7 @@ public sealed class WorkspaceSession
         return new WarmWorkspace(
             Analyses: _analyses,
             LoadResult: snapshot.WorkspaceModel is { } workspaceModel
-                ? new LoadResult(
-                    workspaceModel)
+                ? new LoadResult(workspaceModel)
                 : LoadResult.FileOnly,
             Reason: reason,
             RefreshedFileCount: refreshedFileCount,
@@ -468,18 +458,15 @@ public sealed class WorkspaceSession
         }
 
         Dictionary<string, string> texts
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         Dictionary<string, FileStamp> stamps
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var path in changedSources)
         {
             // The stamp first: a write between it and the read is seen by the next check.
-            if (FileStamp.Of(
-                path) is not { } stamp)
+            if (FileStamp.Of(path) is not { } stamp)
             {
                 return false;
             }
@@ -487,8 +474,7 @@ public sealed class WorkspaceSession
             try
             {
                 texts[path]
-                    = File.ReadAllText(
-                        path);
+                    = File.ReadAllText(path);
             }
             catch (Exception exception)
             when (exception is IOException or UnauthorizedAccessException)
@@ -503,8 +489,7 @@ public sealed class WorkspaceSession
         state.WorkspaceModel
             = state
                 .WorkspaceModel
-                .WithRewrittenFiles(
-                    texts);
+                .WithRewrittenFiles(texts);
 
         foreach (var (path, stamp) in stamps)
         {
@@ -536,12 +521,10 @@ public sealed class WorkspaceSession
             = CurrentEnvironment();
 
         var walkRoots
-            = WalkRoots(
-                solutionScope);
+            = WalkRoots(solutionScope);
 
         var walked
-            = Walk(
-                walkRoots);
+            = Walk(walkRoots);
 
         var projectInputs
             = ProjectInputs(
@@ -557,8 +540,7 @@ public sealed class WorkspaceSession
             : null)
         {
             loadResult
-                = load(
-                    formattingScope);
+                = load(formattingScope);
         }
 
         var workspaceModel
@@ -585,16 +567,14 @@ public sealed class WorkspaceSession
                 environment,
                 DateTimeOffset.UtcNow,
                 projectInputs,
-                Sorted(
-                    solutionScope.ProjectPaths),
+                Sorted(solutionScope.ProjectPaths),
                 Sources(
                     walked,
                     workspaceModel),
                 walkRoots,
                 walked
                     .Keys
-                    .ToHashSet(
-                        StringComparer.Ordinal),
+                    .ToHashSet(StringComparer.Ordinal),
                 workspaceModel);
 
         Publish();
@@ -603,15 +583,13 @@ public sealed class WorkspaceSession
     private static Dictionary<string, string> CurrentEnvironment()
     {
         Dictionary<string, string> environment
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
         {
             if (entry.Key is string name
                 && !VolatileEnvironmentNames
-                    .Contains(
-                        name))
+                    .Contains(name))
             {
                 environment[name]
                     = entry.Value as string ?? string.Empty;
@@ -630,20 +608,15 @@ public sealed class WorkspaceSession
             = solutionScope
                 .ProjectPaths
                 .Select(
-                    projectPath => Path.GetDirectoryName(
-                        projectPath))
+                    projectPath => Path.GetDirectoryName(projectPath))
                 .Append(
                     solutionScope.SolutionPath is { } solutionPath
-                        ? Path.GetDirectoryName(
-                            solutionPath)
+                        ? Path.GetDirectoryName(solutionPath)
                         : null)
-                .Append(
-                    _workspaceRoot)
+                .Append(_workspaceRoot)
                 .OfType<string>()
-                .Select(
-                    Path.GetFullPath)
-                .Distinct(
-                    StringComparer.Ordinal)
+                .Select(Path.GetFullPath)
+                .Distinct(StringComparer.Ordinal)
                 .OrderBy(path => path.Length)
                 .ToList();
 
@@ -659,8 +632,7 @@ public sealed class WorkspaceSession
                         root)))
             {
                 roots
-                    .Add(
-                        candidate);
+                    .Add(candidate);
             }
         }
 
@@ -677,8 +649,7 @@ public sealed class WorkspaceSession
         || path
             .StartsWith(
                 root
-                    .TrimEnd(
-                        Path.DirectorySeparatorChar)
+                    .TrimEnd(Path.DirectorySeparatorChar)
                     + Path.DirectorySeparatorChar,
                 StringComparison.Ordinal);
 
@@ -689,14 +660,12 @@ public sealed class WorkspaceSession
         IReadOnlyList<string> roots)
     {
         Dictionary<string, FileStamp> walked
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         Stack<string> pending
             = new(
                 roots
-                    .Where(
-                        Directory.Exists));
+                    .Where(Directory.Exists));
 
         while (pending.Count > 0)
         {
@@ -708,22 +677,17 @@ public sealed class WorkspaceSession
                 foreach (var subfolder in Directory.EnumerateDirectories(
                     folder))
                 {
-                    if (IsWalkedFolder(
-                        subfolder))
+                    if (IsWalkedFolder(subfolder))
                     {
                         pending
-                            .Push(
-                                subfolder);
+                            .Push(subfolder);
                     }
                 }
 
-                foreach (var file in Directory.EnumerateFiles(
-                    folder))
+                foreach (var file in Directory.EnumerateFiles(folder))
                 {
-                    if (IsWalkedFile(
-                        file)
-                        && FileStamp.Of(
-                            file) is { } stamp)
+                    if (IsWalkedFile(file)
+                        && FileStamp.Of(file) is { } stamp)
                     {
                         walked[file]
                             = stamp;
@@ -744,22 +708,19 @@ public sealed class WorkspaceSession
         string folder)
     {
         var name
-            = Path.GetFileName(
-                folder);
+            = Path.GetFileName(folder);
 
         if (name.Length == 0
             || name[0] == '.'
             || SkippedFolderNames
-                .Contains(
-                    name))
+                .Contains(name))
         {
             return false;
         }
 
         try
         {
-            return (File.GetAttributes(
-                folder)
+            return (File.GetAttributes(folder)
                 & FileAttributes.ReparsePoint)
                 == 0;
         }
@@ -772,10 +733,8 @@ public sealed class WorkspaceSession
 
     private static bool IsWalkedFile(
         string file)
-        => IsSourceFile(
-            file)
-        || IsProjectInput(
-            file);
+        => IsSourceFile(file)
+        || IsProjectInput(file);
 
     private static bool IsSourceFile(
         string file)
@@ -792,13 +751,11 @@ public sealed class WorkspaceSession
         Dictionary<string, FileStamp> walked)
     {
         Dictionary<string, FileStamp?> inputs
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var (path, stamp) in walked)
         {
-            if (IsProjectInput(
-                path))
+            if (IsProjectInput(path))
             {
                 inputs[path]
                     = stamp;
@@ -809,23 +766,20 @@ public sealed class WorkspaceSession
         {
             Track(
                 inputs,
-                Path.GetFullPath(
-                    solutionPath));
+                Path.GetFullPath(solutionPath));
         }
 
         foreach (var projectPath in solutionScope.ProjectPaths)
         {
             var fullProjectPath
-                = Path.GetFullPath(
-                    projectPath);
+                = Path.GetFullPath(projectPath);
 
             Track(
                 inputs,
                 fullProjectPath);
 
             var projectFolder
-                = Path.GetDirectoryName(
-                    fullProjectPath)!;
+                = Path.GetDirectoryName(fullProjectPath)!;
 
             Track(
                 inputs,
@@ -840,8 +794,7 @@ public sealed class WorkspaceSession
                     projectFolder,
                     "packages.lock.json"));
 
-            foreach (var ancestor in DirectoryWalk.Ancestors(
-                projectFolder))
+            foreach (var ancestor in DirectoryWalk.Ancestors(projectFolder))
             {
                 foreach (var name in AncestorInputNames)
                 {
@@ -862,12 +815,10 @@ public sealed class WorkspaceSession
         string path)
     {
         if (!inputs
-            .ContainsKey(
-                path))
+            .ContainsKey(path))
         {
             inputs[path]
-                = FileStamp.Of(
-                    path);
+                = FileStamp.Of(path);
         }
     }
 
@@ -880,8 +831,7 @@ public sealed class WorkspaceSession
         {
             var projectFolder
                 = Path.GetDirectoryName(
-                    Path.GetFullPath(
-                        projectPath))!;
+                    Path.GetFullPath(projectPath))!;
 
             foreach (var path in new[]
                 {
@@ -895,8 +845,7 @@ public sealed class WorkspaceSession
                 })
             {
                 inputs[path]
-                    = FileStamp.Of(
-                        path);
+                    = FileStamp.Of(path);
             }
         }
     }
@@ -904,10 +853,8 @@ public sealed class WorkspaceSession
     private static List<string> Sorted(
         IReadOnlyList<string> paths)
         => paths
-            .Select(
-                Path.GetFullPath)
-            .Order(
-                StringComparer.Ordinal)
+            .Select(Path.GetFullPath)
+            .Order(StringComparer.Ordinal)
             .ToList();
 
     // Every source the model holds, with the stamp the walk took before the load where it
@@ -917,8 +864,7 @@ public sealed class WorkspaceSession
         WorkspaceModel? workspaceModel)
     {
         Dictionary<string, FileStamp> sources
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         if (workspaceModel is null)
         {
@@ -938,8 +884,7 @@ public sealed class WorkspaceSession
                                 .Select(syntaxTree => syntaxTree.FilePath)))
                 .Where(
                     path => path.Length > 0)
-                .Distinct(
-                    StringComparer.Ordinal);
+                .Distinct(StringComparer.Ordinal);
 
         foreach (var path in paths)
         {
@@ -951,8 +896,7 @@ public sealed class WorkspaceSession
                 sources[path]
                     = walkedStamp;
             }
-            else if (FileStamp.Of(
-                path) is { } stamp)
+            else if (FileStamp.Of(path) is { } stamp)
             {
                 sources[path]
                     = stamp;
@@ -976,8 +920,7 @@ public sealed class WorkspaceSession
 
         foreach (var root in _state.WalkRoots)
         {
-            if (!Directory.Exists(
-                root))
+            if (!Directory.Exists(root))
             {
                 continue;
             }
@@ -985,8 +928,7 @@ public sealed class WorkspaceSession
             try
             {
                 FileSystemWatcher watcher
-                    = new(
-                        root)
+                    = new(root)
                     {
                         IncludeSubdirectories = true,
                         NotifyFilter
@@ -1014,8 +956,7 @@ public sealed class WorkspaceSession
                     = true;
 
                 _watchers
-                    .Add(
-                        watcher);
+                    .Add(watcher);
             }
             catch (Exception exception)
             when (exception is IOException
@@ -1032,14 +973,12 @@ public sealed class WorkspaceSession
         object sender,
         FileSystemEventArgs eventArgs)
     {
-        if (!IsWatchedPath(
-            eventArgs.Name))
+        if (!IsWatchedPath(eventArgs.Name))
         {
             return;
         }
 
-        TryInvalidateFromWatcher(
-            $"{eventArgs.FullPath} changed");
+        TryInvalidateFromWatcher($"{eventArgs.FullPath} changed");
     }
 
     // The watcher reacts to project inputs alone. A source edit is folded into the model by
@@ -1047,18 +986,15 @@ public sealed class WorkspaceSession
     // on each would load the workspace again and again, mid-run.
     private static bool IsWatchedPath(
         string? relativePath)
-        => !string.IsNullOrEmpty(
-            relativePath)
-        && IsProjectInput(
-            relativePath);
+        => !string.IsNullOrEmpty(relativePath)
+        && IsProjectInput(relativePath);
 
     private void OnWatcherError(
         object sender,
         ErrorEventArgs eventArgs)
     {
         // Events may be lost (an overrun inotify buffer): the next use loads again.
-        TryInvalidateFromWatcher(
-            "watcher events were lost");
+        TryInvalidateFromWatcher("watcher events were lost");
     }
 
     private void TryInvalidateFromWatcher(
@@ -1157,8 +1093,7 @@ public sealed class WorkspaceSession
             try
             {
                 FileInfo fileInfo
-                    = new(
-                        path);
+                    = new(path);
 
                 return fileInfo.Exists
                     ? new FileStamp(
@@ -1243,36 +1178,30 @@ public sealed class WorkspaceSession
             if (!state
                 .ProjectPaths
                 .SequenceEqual(
-                    Sorted(
-                        solutionScope.ProjectPaths),
+                    Sorted(solutionScope.ProjectPaths),
                     StringComparer.Ordinal))
             {
-                return Reload(
-                    "the project set changed");
+                return Reload("the project set changed");
             }
 
             if (!SameEnvironment(
                 state.Environment,
                 CurrentEnvironment()))
             {
-                return Reload(
-                    "the environment changed");
+                return Reload("the environment changed");
             }
 
             foreach (var (path, stamp) in state.ProjectInputs)
             {
-                if (FileStamp.Of(
-                    path)
+                if (FileStamp.Of(path)
                     != stamp)
                 {
-                    return Reload(
-                        $"{path} changed");
+                    return Reload($"{path} changed");
                 }
             }
 
             var walked
-                = Walk(
-                    state.WalkRoots);
+                = Walk(state.WalkRoots);
 
             if (walked.Count
                 != state
@@ -1285,8 +1214,7 @@ public sealed class WorkspaceSession
                             .WalkedFiles
                             .Contains))
             {
-                return Reload(
-                    "a file was added or removed");
+                return Reload("a file was added or removed");
             }
 
             List<string> changedSources
@@ -1300,20 +1228,17 @@ public sealed class WorkspaceSession
                             path,
                             out var walkedStamp)
                     ? walkedStamp
-                    : FileStamp.Of(
-                        path);
+                    : FileStamp.Of(path);
 
                 if (current is null)
                 {
-                    return Reload(
-                        $"{path} was removed");
+                    return Reload($"{path} was removed");
                 }
 
                 if (current != stamp)
                 {
                     changedSources
-                        .Add(
-                            path);
+                        .Add(path);
                 }
             }
 

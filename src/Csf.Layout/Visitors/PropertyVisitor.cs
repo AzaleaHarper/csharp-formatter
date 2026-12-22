@@ -15,14 +15,10 @@ internal static class PropertyVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    property),
-                AttributeVisitor.Build(
-                    property.AttributeLists),
-                HeadAndBody(
-                    property),
-                CommentVisitor.BuildTrailing(
-                    property),
+                CommentVisitor.BuildLeading(property),
+                AttributeVisitor.Build(property.AttributeLists),
+                HeadAndBody(property),
+                CommentVisitor.BuildTrailing(property),
             ]);
     }
 
@@ -35,8 +31,7 @@ internal static class PropertyVisitor
         PropertyDeclarationSyntax property)
     {
         var body
-            = BuildBody(
-                property);
+            = BuildBody(property);
 
         return property.ExpressionBody is not null
             || property.AccessorList is { } accessorList
@@ -57,15 +52,12 @@ internal static class PropertyVisitor
     private static Doc BuildBody(
         PropertyDeclarationSyntax property)
     {
-        if (HasExpressionBody(
-            property))
+        if (HasExpressionBody(property))
         {
-            return BuildExpressionBody(
-                property);
+            return BuildExpressionBody(property);
         }
 
-        return BuildAccessorListBody(
-            property);
+        return BuildAccessorListBody(property);
     }
 
     private static bool HasExpressionBody(
@@ -76,8 +68,7 @@ internal static class PropertyVisitor
         PropertyDeclarationSyntax property)
     {
         return WithInitializer(
-            ExpressionBodyDoc.IndentedArrowLine(
-                property.ExpressionBody!),
+            ExpressionBodyDoc.IndentedArrowLine(property.ExpressionBody!),
             property);
     }
 
@@ -88,8 +79,7 @@ internal static class PropertyVisitor
             = property.AccessorList!;
 
         return WithInitializer(
-            AccessorListVisitor.Build(
-                accessorListSyntax),
+            AccessorListVisitor.Build(accessorListSyntax),
             property);
     }
 
@@ -110,8 +100,7 @@ internal static class PropertyVisitor
                     initializer,
                     "=",
                     body),
-                new DocText(
-                    ";"),
+                new DocText(";"),
             ]);
     }
 
@@ -132,8 +121,7 @@ internal static class PropertyVisitor
         return DeclarationHeadDoc.Build(
             afterName: afterName,
             name: $"{explicitInterface}{identifier}",
-            prefix: DeclarationHeadDoc.ModifiersText(
-                property.Modifiers),
+            prefix: DeclarationHeadDoc.ModifiersText(property.Modifiers),
             type: property.Type);
     }
 }

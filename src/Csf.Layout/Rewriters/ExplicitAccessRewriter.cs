@@ -34,11 +34,9 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
-        => HasStaticModifier(
-            node.Modifiers)
+        => HasStaticModifier(node.Modifiers)
         ? base
-            .VisitConstructorDeclaration(
-                node)
+            .VisitConstructorDeclaration(node)
         : base
             .VisitConstructorDeclaration(
                 WithExplicitAccess(
@@ -50,14 +48,12 @@ public sealed class ExplicitAccessRewriter
         => modifiers
             .Any(
                 t => t
-                    .IsKind(
-                        SyntaxKind.StaticKeyword));
+                    .IsKind(SyntaxKind.StaticKeyword));
 
     public override SyntaxNode? VisitConversionOperatorDeclaration(
         ConversionOperatorDeclarationSyntax node)
         => base
-            .VisitConversionOperatorDeclaration(
-                node); // operators have no access slot
+            .VisitConversionOperatorDeclaration(node); // operators have no access slot
 
     public override SyntaxNode? VisitDelegateDeclaration(
         DelegateDeclarationSyntax node)
@@ -68,8 +64,7 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitDestructorDeclaration(
         DestructorDeclarationSyntax node)
         => base
-            .VisitDestructorDeclaration(
-                node); // finalizers have no access slot
+            .VisitDestructorDeclaration(node); // finalizers have no access slot
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
@@ -79,11 +74,9 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitEventDeclaration(
         EventDeclarationSyntax node)
-        => HasExplicitInterfaceSpec(
-            node)
+        => HasExplicitInterfaceSpec(node)
         ? base
-            .VisitEventDeclaration(
-                node)
+            .VisitEventDeclaration(node)
         : base
             .VisitEventDeclaration(
                 WithExplicitAccess(
@@ -108,11 +101,9 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitIndexerDeclaration(
         IndexerDeclarationSyntax node)
-        => HasExplicitInterfaceSpec(
-            node)
+        => HasExplicitInterfaceSpec(node)
         ? base
-            .VisitIndexerDeclaration(
-                node)
+            .VisitIndexerDeclaration(node)
         : base
             .VisitIndexerDeclaration(
                 WithExplicitAccess(
@@ -128,11 +119,9 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
-        => HasExplicitInterfaceSpec(
-            node)
+        => HasExplicitInterfaceSpec(node)
         ? base
-            .VisitMethodDeclaration(
-                node)
+            .VisitMethodDeclaration(node)
         : base
             .VisitMethodDeclaration(
                 WithExplicitAccess(
@@ -142,16 +131,13 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitOperatorDeclaration(
         OperatorDeclarationSyntax node)
         => base
-            .VisitOperatorDeclaration(
-                node); // operators must be public static — no slot
+            .VisitOperatorDeclaration(node); // operators must be public static — no slot
 
     public override SyntaxNode? VisitPropertyDeclaration(
         PropertyDeclarationSyntax node)
-        => HasExplicitInterfaceSpec(
-            node)
+        => HasExplicitInterfaceSpec(node)
         ? base
-            .VisitPropertyDeclaration(
-                node)
+            .VisitPropertyDeclaration(node)
         : base
             .VisitPropertyDeclaration(
                 WithExplicitAccess(
@@ -198,10 +184,8 @@ public sealed class ExplicitAccessRewriter
         T node)
         where T : MemberDeclarationSyntax
     {
-        if (HasAccessModifier(
-            node.Modifiers)
-            || ForbidsExplicitAccess(
-                node.Modifiers))
+        if (HasAccessModifier(node.Modifiers)
+            || ForbidsExplicitAccess(node.Modifiers))
         {
             return node;
         }
@@ -209,16 +193,12 @@ public sealed class ExplicitAccessRewriter
         // The anchor's leading trivia (indent, blank lines, doc comment) moves to the new
         // keyword and must leave its old home, or it is duplicated.
         var anchorToken
-            = FirstNonAttributeToken(
-                node);
+            = FirstNonAttributeToken(node);
 
         var accessToken
-            = SyntaxFactory.Token(
-                accessKind)
-                .WithLeadingTrivia(
-                    anchorToken.LeadingTrivia)
-                .WithTrailingTrivia(
-                    SyntaxFactory.Space);
+            = SyntaxFactory.Token(accessKind)
+                .WithLeadingTrivia(anchorToken.LeadingTrivia)
+                .WithTrailingTrivia(SyntaxFactory.Space);
 
         node
             = node
@@ -240,8 +220,7 @@ public sealed class ExplicitAccessRewriter
         => modifiers
             .Any(
                 t => AccessKinds
-                    .Contains(
-                        t.Kind()));
+                    .Contains(t.Kind()));
 
     // A `file` type cannot carry an access modifier (CS9052), and a `partial` type may
     // declare its access on a sibling in another file, which a file-by-file pass cannot
@@ -251,11 +230,9 @@ public sealed class ExplicitAccessRewriter
         => modifiers
             .Any(
                 t => t
-                    .IsKind(
-                        SyntaxKind.FileKeyword)
+                    .IsKind(SyntaxKind.FileKeyword)
                     || t
-                        .IsKind(
-                            SyntaxKind.PartialKeyword));
+                        .IsKind(SyntaxKind.PartialKeyword));
 
     // Modifiers follow the attribute lists; anchoring on GetFirstToken() would move the
     // `[`'s leading trivia (the doc comment) past the attribute.

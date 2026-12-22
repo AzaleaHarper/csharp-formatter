@@ -79,14 +79,12 @@ public class Gate
             = Make().Reset();
 
         var chained
-            = Make(
-                1)
+            = Make(1)
                 .Reset();
 
         var withArgument
             = o
-                .Reset(
-                    1);
+                .Reset(1);
 
         var indexed
             = _grid[0].Length;
@@ -99,8 +97,7 @@ public class Gate
                 Count = Make().Count(),
             };
 
-        Use(
-            o.Reset());
+        Use(o.Reset());
 
         if (o.Reset())
         {

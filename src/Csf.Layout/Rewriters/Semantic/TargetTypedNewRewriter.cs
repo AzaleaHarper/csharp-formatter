@@ -34,8 +34,7 @@ public sealed class TargetTypedNewRewriter
 {
     public TargetTypedNewRewriter(
         SemanticModel model)
-        : base(
-            model) { }
+        : base(model) { }
 
     // A fresh `new` token: the original keyword's trailing space separated it from the type,
     // but the implicit form glues the keyword to `(`.
@@ -46,12 +45,10 @@ public sealed class TargetTypedNewRewriter
             = value.ArgumentList ?? ArgumentList();
 
         return ImplicitObjectCreationExpression(
-            Token(
-                SyntaxKind.NewKeyword),
+            Token(SyntaxKind.NewKeyword),
             argumentListSyntax,
             value.Initializer)
-            .WithTriviaFrom(
-                value);
+            .WithTriviaFrom(value);
     }
 
     // Only an explicit object creation has a type to move onto the declaration; an array or
@@ -91,8 +88,7 @@ public sealed class TargetTypedNewRewriter
             .WithType(
                 objectCreation
                     .Type
-                    .WithTriviaFrom(
-                        node.Type))
+                    .WithTriviaFrom(node.Type))
             .WithVariables(
                 SingletonSeparatedList(
                     variableDeclaratorSyntax
@@ -100,8 +96,7 @@ public sealed class TargetTypedNewRewriter
                             variableDeclaratorSyntax
                                 .Initializer!
                                 .WithValue(
-                                    FoldToTargetTyped(
-                                        objectCreation)))));
+                                    FoldToTargetTyped(objectCreation)))));
     }
 
     // The name and write-position checks come before GetSymbolInfo so that only plausible
@@ -111,8 +106,7 @@ public sealed class TargetTypedNewRewriter
         ObjectCreationExpressionSyntax objectCreation)
     {
         if (Model
-                .GetTypeInfo(
-                    objectCreation)
+                .GetTypeInfo(objectCreation)
                 .Type is
             {
                 IsValueType: true,
@@ -122,8 +116,7 @@ public sealed class TargetTypedNewRewriter
         }
 
         if (Model
-            .GetDeclaredSymbol(
-                declarator) is not ILocalSymbol local)
+            .GetDeclaredSymbol(declarator) is not ILocalSymbol local)
         {
             return true;
         }
@@ -146,13 +139,11 @@ public sealed class TargetTypedNewRewriter
                     .Identifier
                     .ValueText
                     == local.Name
-                    && IsWrittenTo(
-                        identifier)
+                    && IsWrittenTo(identifier)
                     && SymbolEqualityComparer.Default
                         .Equals(
                             Model
-                                .GetSymbolInfo(
-                                    identifier)
+                                .GetSymbolInfo(identifier)
                                 .Symbol,
                             local));
     }
@@ -189,8 +180,7 @@ public sealed class TargetTypedNewRewriter
                 {
                     return !argument
                         .RefKindKeyword
-                        .IsKind(
-                            SyntaxKind.None);
+                        .IsKind(SyntaxKind.None);
                 }
                 case AssignmentExpressionSyntax assignment:
                 {
@@ -224,14 +214,12 @@ public sealed class TargetTypedNewRewriter
     {
         var createdType
             = Model
-                .GetTypeInfo(
-                    value)
+                .GetTypeInfo(value)
                 .Type;
 
         var declaredTypeSymbol
             = Model
-                .GetTypeInfo(
-                    declaredType)
+                .GetTypeInfo(declaredType)
                 .Type;
 
         if (createdType is null || declaredTypeSymbol is null)

@@ -49,18 +49,15 @@ public sealed class NamespaceUsingsScopeTests
             formatted);
 
         Assert.True(
-            OpenBraceIndex(
-                formatted)
-                < UsingIndex(
-                    formatted),
+            OpenBraceIndex(formatted)
+                < UsingIndex(formatted),
             $"body using escaped the block:\n{formatted}");
     }
 
     private static int OpenBraceIndex(
         string formatted)
         => formatted
-            .IndexOf(
-                '{');
+            .IndexOf('{');
 
     [Fact]
     public void Does_Not_Hoist_Ordinary_Using_Above_Global_Using_In_Disabled_Branch()
@@ -96,8 +93,7 @@ public sealed class NamespaceUsingsScopeTests
         // ...and the active branch's ordinary using is not lifted above the
         // namespace (and therefore not above the global using).
         Assert.True(
-            NamespaceIndex(
-                formatted)
+            NamespaceIndex(formatted)
                 < formatted
                     .IndexOf(
                         "using System;",
@@ -135,10 +131,8 @@ public sealed class NamespaceUsingsScopeTests
         // ...and rendered BELOW the namespace declaration, so it still resolves
         // relative to Acme.Inner rather than being hoisted to global scope.
         Assert.True(
-            NamespaceIndex(
-                formatted)
-                < UsingIndex(
-                    formatted),
+            NamespaceIndex(formatted)
+                < UsingIndex(formatted),
             $"body using was hoisted above the namespace:\n{formatted}");
     }
 
@@ -147,8 +141,7 @@ public sealed class NamespaceUsingsScopeTests
         string source)
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         return _renderer

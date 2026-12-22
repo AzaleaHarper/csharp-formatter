@@ -39,8 +39,7 @@ public sealed class NamedPipeDaemonListener
         try
         {
             await namedPipeServerStream
-                .WaitForConnectionAsync(
-                    cancellationToken);
+                .WaitForConnectionAsync(cancellationToken);
         }
         catch
         {
@@ -144,8 +143,7 @@ public sealed class NamedPipeDaemonConnector
     // Short, so "no daemon" is known quickly; long enough to ride out the window in which
     // a just-spawned daemon has created its first instance but not yet waited on it.
     private static readonly TimeSpan ConnectTimeout
-        = TimeSpan.FromMilliseconds(
-            500);
+        = TimeSpan.FromMilliseconds(500);
 
     private readonly string _pipeName;
 
@@ -192,21 +190,18 @@ public sealed class NamedPipeDaemonTransportFactory
     /// <inheritdoc/>
     public IDaemonConnector CreateConnector(
         string endpoint)
-        => new NamedPipeDaemonConnector(
-            endpoint);
+        => new NamedPipeDaemonConnector(endpoint);
 
     /// <inheritdoc/>
     public IDaemonListener CreateListener(
         string endpoint)
-        => new NamedPipeDaemonListener(
-            endpoint);
+        => new NamedPipeDaemonListener(endpoint);
 
     /// <inheritdoc/>
     public Task<bool> IsListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
         => DaemonEndpointProbe.IsListeningAsync(
-            CreateConnector(
-                endpoint),
+            CreateConnector(endpoint),
             cancellationToken);
 }

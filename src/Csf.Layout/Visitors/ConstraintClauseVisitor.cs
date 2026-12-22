@@ -25,29 +25,24 @@ internal static class ConstraintClauseVisitor
         foreach (var clause in clauses)
         {
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        clause));
+                    CommentVisitor.BuildLeading(clause));
 
             docList
                 .Add(
-                    ClauseDoc(
-                        clause));
+                    ClauseDoc(clause));
 
             docList
                 .Add(
-                    CommentVisitor.BuildTrailing(
-                        clause));
+                    CommentVisitor.BuildTrailing(clause));
         }
 
         return new DocIndent(
             1,
-            new DocConcat(
-                docList));
+            new DocConcat(docList));
     }
 
     // Only a clause with exactly one type constraint lets that type's generic list chop
@@ -64,24 +59,20 @@ internal static class ConstraintClauseVisitor
                 .ToList();
 
         if (typeConstraints.Count != 1
-            || !CommentVisitor.HasNothingButWhitespaceInside(
-                clause)
+            || !CommentVisitor.HasNothingButWhitespaceInside(clause)
             || !typeConstraints[0]
                 .Type
                 .DescendantNodesAndSelf()
                 .OfType<TypeArgumentListSyntax>()
-                .Any(
-                    TypeArgumentListDoc.CanChop))
+                .Any(TypeArgumentListDoc.CanChop))
         {
-            return NormalizedText.SafeNormalizedDoc(
-                clause);
+            return NormalizedText.SafeNormalizedDoc(clause);
         }
 
         List<Doc> items
             =
             [
-                new DocText(
-                    $"where {clause.Name.Identifier.Text} : "),
+                new DocText($"where {clause.Name.Identifier.Text} : "),
             ];
 
         for (var index = 0;
@@ -95,20 +86,17 @@ internal static class ConstraintClauseVisitor
             {
                 items
                     .Add(
-                        new DocText(
-                            ", "));
+                        new DocText(", "));
             }
 
             items
                 .Add(
                     clause.Constraints[index] is TypeConstraintSyntax typeConstraint
-                        ? TypeReferenceVisitor.Build(
-                            typeConstraint.Type)
+                        ? TypeReferenceVisitor.Build(typeConstraint.Type)
                         : NormalizedText.SafeNormalizedDoc(
                             clause.Constraints[index]));
         }
 
-        return new DocConcat(
-            items);
+        return new DocConcat(items);
     }
 }

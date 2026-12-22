@@ -57,8 +57,7 @@ internal static class CliRun
                         caseDir,
                         "Case.csproj");
 
-                if (File.Exists(
-                    project))
+                if (File.Exists(project))
                 {
                     File.Copy(
                         project,
@@ -101,8 +100,7 @@ internal static class CliRun
         Action<string> populate)
     {
         var tempDir
-            = Directory.CreateTempSubdirectory(
-                "csf-golden-")
+            = Directory.CreateTempSubdirectory("csf-golden-")
                 .FullName;
 
         try
@@ -112,8 +110,7 @@ internal static class CliRun
                     tempDir,
                     "Case.cs");
 
-            populate(
-                tempDir);
+            populate(tempDir);
 
             // The case's own root: no .editorconfig above the temp folder reaches it.
             await File.WriteAllTextAsync(
@@ -151,8 +148,7 @@ internal static class CliRun
                 $"csf exited {exitCode}\n{output}{error}");
 
             return StripBom(
-                await File.ReadAllTextAsync(
-                    tempPath));
+                await File.ReadAllTextAsync(tempPath));
         }
         finally
         {
@@ -165,8 +161,7 @@ internal static class CliRun
     public static string StripBom(
         string text)
         => text
-            .StartsWith(
-                '﻿')
+            .StartsWith('﻿')
         ? text[1..]
         : text;
 }

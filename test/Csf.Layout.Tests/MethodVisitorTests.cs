@@ -21,8 +21,7 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -36,8 +35,7 @@ public class MethodVisitorTests
             "public class C\n{\n    public int M()\n        => 0;\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -51,8 +49,7 @@ public class MethodVisitorTests
             "public class C\n{\n    public C M()\n        => new C(\n            1,\n            2);\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -67,8 +64,7 @@ public class MethodVisitorTests
             "public class C\n{\n    public int M(\n        int n)\n        => n > 0\n        ? n\n        : -n;\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -79,8 +75,7 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public T Identity<T>(\n        T value) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -91,8 +86,7 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public T Identity<T>(\n        T value)\n        where T : class { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -103,8 +97,7 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    [Test]\n    public void M() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -115,8 +108,7 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M(\n        int x) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -127,8 +119,7 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -143,8 +134,7 @@ public class MethodVisitorTests
             "public class C\n{\n    public void M()\n    {\n        checked\n        {\n            var x\n                = 1;\n        }\n    }\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -155,8 +145,7 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -168,8 +157,7 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public static async Task M() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -181,14 +169,12 @@ public class MethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void A() { }\n\n    public void B() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

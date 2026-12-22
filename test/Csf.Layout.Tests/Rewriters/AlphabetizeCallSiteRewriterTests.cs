@@ -21,8 +21,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
             = "class C { void F(int gamma) { M(beta: 1, alpha: 2, gamma, delta: 4); } void M(int beta, int alpha, int gamma, int delta) { } }";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "M(beta: 1, alpha: 2, gamma, delta: 4)",
@@ -39,8 +38,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
             = "class C { void F(object x, object y, object z) { M(y, c: z, a: x); } void M(object p, object a, object c) { } }";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "M(y, a: x, c: z)",
@@ -406,8 +404,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
             """;
 
         var result
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         // The sort is skipped, so the #if guard survives and the entries keep their
         // source order (C before B) rather than alphabetising to A, B, C.
@@ -453,8 +450,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
             = """class C { void F() { G(z: 1, a: 2, m: 3); } void G(int a, int m, int z) { } }""";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Matches(
             @"G\(a:\s*2,\s*m:\s*3,\s*z:\s*1\)",
@@ -550,8 +546,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
             = """class C { void F() { G(1, z: 2, a: 3); } void G(int x, int a, int z) { } }""";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "G(1, a: 3, z: 2)",
@@ -577,11 +572,9 @@ public sealed class AlphabetizeCallSiteRewriterTests
         string expected,
         string source)
         => Assert.Contains(
+            WithoutWhitespace(expected),
             WithoutWhitespace(
-                expected),
-            WithoutWhitespace(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
 
     private static string WithoutWhitespace(
         string text)
@@ -594,14 +587,11 @@ public sealed class AlphabetizeCallSiteRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         return new AlphabetizeCallSiteRewriter(
-            SemanticModelProvider.ForSingleTree(
-                syntaxTree))
-            .Visit(
-                syntaxTree.GetRoot())
+            SemanticModelProvider.ForSingleTree(syntaxTree))
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

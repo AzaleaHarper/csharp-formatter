@@ -10,11 +10,9 @@ public sealed class Headers
         string path)
     {
         fixed (char* start
-            = Pick(
-                $"{path}"))
+            = Pick($"{path}"))
         {
-            Use(
-                start);
+            Use(start);
         }
     }
 
@@ -22,11 +20,9 @@ public sealed class Headers
         string path)
     {
         using (var reader
-            = Open(
-                $"{path}.txt"))
+            = Open($"{path}.txt"))
         {
-            Use(
-                reader);
+            Use(reader);
         }
 
         await using (var scope
@@ -36,22 +32,17 @@ public sealed class Headers
                     Name = "x",
                 }))
         {
-            Use(
-                scope);
+            Use(scope);
         }
 
-        using (Open(
-            $"{path}.lock"))
+        using (Open($"{path}.lock"))
         {
-            Use(
-                path);
+            Use(path);
         }
 
-        lock (Gate(
-            $"{path}"))
+        lock (Gate($"{path}"))
         {
-            Use(
-                path);
+            Use(path);
         }
 
         await foreach (var (key, value) in ReadAsync())

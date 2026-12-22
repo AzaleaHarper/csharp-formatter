@@ -24,8 +24,7 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
                 Path.GetTempPath(),
                 $"csf-no-workspace-bcl-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
     }
 
     [Fact]
@@ -45,8 +44,7 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
 
         var (workspaceText,
              noWorkspaceText)
-            = await FormatBothModesAsync(
-                fixturePath);
+            = await FormatBothModesAsync(fixturePath);
 
         Assert.Equal(
             workspaceText,
@@ -55,11 +53,9 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             Directory.Delete(
                 _tempDir,
@@ -79,8 +75,7 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
 
         var (workspaceText,
              noWorkspaceText)
-            = await FormatBothModesAsync(
-                fixturePath);
+            = await FormatBothModesAsync(fixturePath);
 
         Assert.Equal(
             workspaceText,
@@ -133,11 +128,9 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
             FormatStatus.Errored,
             noWorkspaceResult.Status);
 
-        Assert.NotNull(
-            workspaceResult.FormattedText);
+        Assert.NotNull(workspaceResult.FormattedText);
 
-        Assert.NotNull(
-            noWorkspaceResult.FormattedText);
+        Assert.NotNull(noWorkspaceResult.FormattedText);
 
         return (workspaceResult.FormattedText,
                 noWorkspaceResult.FormattedText);

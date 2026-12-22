@@ -24,8 +24,7 @@ public sealed class DaemonStopCommandTests
                 Path.GetTempPath(),
                 $"csf-daemon-stop-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
 
         _socketPath
             = Path.Combine(
@@ -35,11 +34,9 @@ public sealed class DaemonStopCommandTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             Directory.Delete(
                 _tempDir,
@@ -68,13 +65,11 @@ public sealed class DaemonStopCommandTests
 
         // The multi-workspace constructor the real daemon uses; --stop exercises only op:shutdown.
         using DaemonServer daemonServer
-            = new(
-                _socketPath);
+            = new(_socketPath);
 
         var task
             = daemonServer
-                .RunAsync(
-                    cancellationTokenSource.Token);
+                .RunAsync(cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
@@ -91,22 +86,18 @@ public sealed class DaemonStopCommandTests
         // returns shortly without us touching cts.
         await task
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    5));
+                TimeSpan.FromSeconds(5));
 
-        Assert.False(
-            cancellationTokenSource.IsCancellationRequested);
+        Assert.False(cancellationTokenSource.IsCancellationRequested);
     }
 
     private async Task WaitForSocketAsync()
     {
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan.FromSeconds(10));
 
-        while (!File.Exists(
-            _socketPath))
+        while (!File.Exists(_socketPath))
         {
             await Task.Delay(
                 10,
@@ -127,8 +118,7 @@ public sealed class DaemonStopCommandTests
         var exitCode
             = await DaemonStopCommand.RunAsync(
                 cancellationToken: CancellationToken.None,
-                socketGoneTimeout: TimeSpan.FromMilliseconds(
-                    200),
+                socketGoneTimeout: TimeSpan.FromMilliseconds(200),
                 socketPath: _socketPath);
 
         Assert.Equal(

@@ -22,8 +22,7 @@ public sealed class CsfConfigResolver
         = "csf_reorder_parameters";
 
     private readonly ConcurrentDictionary<string, CsfOptions> _cache
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     private readonly IReadOnlySet<string> _keysSet;
 
@@ -48,8 +47,7 @@ public sealed class CsfConfigResolver
     public bool AnyConfigSets(
         string key)
         => _keysSet
-            .Contains(
-                key);
+            .Contains(key);
 
     /// <summary>
     /// The options in force for <paramref name="filePath"/>; <see cref="CsfOptions.Default"/>
@@ -65,8 +63,7 @@ public sealed class CsfConfigResolver
 
         return _cache
             .GetOrAdd(
-                Path.GetFullPath(
-                    filePath),
+                Path.GetFullPath(filePath),
                 Resolve);
     }
 
@@ -83,8 +80,7 @@ public sealed class CsfConfigResolver
             // AnalyzerOptions.
             var analyzerConfigOptionsResult
                 = _set!
-                    .GetOptionsForSourcePath(
-                        fullPath);
+                    .GetOptionsForSourcePath(fullPath);
 
             options
                 = analyzerConfigOptionsResult.AnalyzerOptions;
@@ -121,25 +117,21 @@ public sealed class CsfConfigResolver
                 fallback: true,
                 key: "dotnet_sort_system_directives_first",
                 options: options),
-            Whitespace: Whitespace(
-                options));
+            Whitespace: Whitespace(options));
     }
 
     private static HashSet<string> SuppressedDiagnosticIds(
         ImmutableDictionary<string, ReportDiagnostic> treeOptions)
     {
         HashSet<string> suppressedDiagnosticIds
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var (diagnosticId, reportDiagnostic) in treeOptions)
         {
-            if (SeveritySuppresses(
-                reportDiagnostic))
+            if (SeveritySuppresses(reportDiagnostic))
             {
                 suppressedDiagnosticIds
-                    .Add(
-                        diagnosticId);
+                    .Add(diagnosticId);
             }
         }
 
@@ -162,8 +154,7 @@ public sealed class CsfConfigResolver
     {
         HashSet<string> disabledRuleIds
             = new(
-                StyleKeyAliases.DisabledRulesFrom(
-                    options),
+                StyleKeyAliases.DisabledRulesFrom(options),
                 StringComparer.Ordinal);
 
         disabledRuleIds
@@ -174,8 +165,7 @@ public sealed class CsfConfigResolver
         // Default-off rules take the same path as user disables, so one override re-enables
         // both.
         disabledRuleIds
-            .UnionWith(
-                DefaultDisabledRules.Ids);
+            .UnionWith(DefaultDisabledRules.Ids);
 
         foreach (var (key, value) in options)
         {
@@ -188,8 +178,7 @@ public sealed class CsfConfigResolver
             }
 
             var enabled
-                = ParseBool(
-                    value);
+                = ParseBool(value);
 
             ApplyCsfRuleOverride(
                 disabledRuleIds,
@@ -209,14 +198,12 @@ public sealed class CsfConfigResolver
         if (enabled == false)
         {
             disabledRuleIds
-                .Add(
-                    ruleId);
+                .Add(ruleId);
         }
         else if (enabled == true)
         {
             disabledRuleIds
-                .Remove(
-                    ruleId);
+                .Remove(ruleId);
         }
     }
 
@@ -225,11 +212,9 @@ public sealed class CsfConfigResolver
         => WhitespaceOptions.Default with
         {
             IndentSize
-                = ResolvedIndentSize(
-                    options),
+                = ResolvedIndentSize(options),
             IndentStyle
-                = ResolvedIndentStyle(
-                    options),
+                = ResolvedIndentStyle(options),
             InsertFinalNewline
                 = ResolvedBool(
                     WhitespaceOptions.Default
@@ -237,8 +222,7 @@ public sealed class CsfConfigResolver
                     "insert_final_newline",
                     options),
             LineEnding
-                = ResolvedLineEnding(
-                    options),
+                = ResolvedLineEnding(options),
             TrimTrailingWhitespace
                 = ResolvedBool(
                     WhitespaceOptions.Default
@@ -246,8 +230,7 @@ public sealed class CsfConfigResolver
                     "trim_trailing_whitespace",
                     options),
             Utf8Bom
-                = ResolvedUtf8Bom(
-                    options),
+                = ResolvedUtf8Bom(options),
         };
 
     private static int ResolvedIndentSize(
@@ -304,8 +287,7 @@ public sealed class CsfConfigResolver
             .TryGetValue(
                 key,
                 out var value)
-        ? ParseBool(
-            value)
+        ? ParseBool(value)
             ?? fallback
         : fallback;
 
@@ -390,27 +372,23 @@ public sealed class CsfConfigResolver
         IReadOnlyList<string> scopePaths)
     {
         Dictionary<string, AnalyzerConfig> configsByPath
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         HashSet<string> keysSet
-            = new(
-                StringComparer.OrdinalIgnoreCase);
+            = new(StringComparer.OrdinalIgnoreCase);
 
         // Each directory is looked at once: a chain that reaches a directory an earlier
         // chain walked has nothing left to collect, since the earlier one went on from there
         // to its root config.
         HashSet<string> walkedDirectories
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var scopePath in scopePaths)
         {
             CollectChain(
                 configsByPath,
                 keysSet,
-                StartingDirectory(
-                    scopePath),
+                StartingDirectory(scopePath),
                 walkedDirectories);
         }
 
@@ -418,8 +396,7 @@ public sealed class CsfConfigResolver
             keysSet,
             configsByPath.Count == 0
                 ? null
-                : AnalyzerConfigSet.Create(
-                    configsByPath.Values));
+                : AnalyzerConfigSet.Create(configsByPath.Values));
     }
 
     private static void CollectChain(
@@ -431,12 +408,10 @@ public sealed class CsfConfigResolver
         for (var directory = startingDirectory;
              directory is not null;
              directory
-                 = Path.GetDirectoryName(
-                     directory))
+                 = Path.GetDirectoryName(directory))
         {
             if (!walkedDirectories
-                .Add(
-                    directory))
+                .Add(directory))
             {
                 return;
             }
@@ -461,19 +436,16 @@ public sealed class CsfConfigResolver
         string editorConfigPath,
         HashSet<string> keysSet)
     {
-        if (!File.Exists(
-            editorConfigPath))
+        if (!File.Exists(editorConfigPath))
         {
             return false;
         }
 
         var fullPath
-            = Path.GetFullPath(
-                editorConfigPath);
+            = Path.GetFullPath(editorConfigPath);
 
         if (configsByPath
-            .ContainsKey(
-                fullPath))
+            .ContainsKey(fullPath))
         {
             // A shared ancestor already walked from another scope path; its root-ness stopped
             // that walk, so this one stops here too.
@@ -483,8 +455,7 @@ public sealed class CsfConfigResolver
         try
         {
             var editorConfigText
-                = File.ReadAllText(
-                    fullPath);
+                = File.ReadAllText(fullPath);
 
             configsByPath[fullPath]
                 = AnalyzerConfig.Parse(
@@ -495,8 +466,7 @@ public sealed class CsfConfigResolver
                 editorConfigText,
                 keysSet);
 
-            return DeclaresRoot(
-                editorConfigText);
+            return DeclaresRoot(editorConfigText);
         }
         catch (Exception exception)
         when (exception is IOException
@@ -513,8 +483,7 @@ public sealed class CsfConfigResolver
         HashSet<string> keysSet)
     {
         foreach (var rawLine in editorConfigText
-            .Split(
-                '\n'))
+            .Split('\n'))
         {
             var line
                 = rawLine.Trim();
@@ -538,8 +507,7 @@ public sealed class CsfConfigResolver
             if (separator > 0)
             {
                 keysSet
-                    .Add(
-                        line[..separator].Trim());
+                    .Add(line[..separator].Trim());
             }
         }
     }
@@ -550,8 +518,7 @@ public sealed class CsfConfigResolver
         string editorConfigText)
     {
         foreach (var rawLine in editorConfigText
-            .Split(
-                '\n'))
+            .Split('\n'))
         {
             var line
                 = rawLine.Trim();
@@ -587,8 +554,7 @@ public sealed class CsfConfigResolver
 
         var equalsIndex
             = line
-                .IndexOf(
-                    '=');
+                .IndexOf('=');
 
         if (equalsIndex < 0)
         {
@@ -618,15 +584,12 @@ public sealed class CsfConfigResolver
     private static string? StartingDirectory(
         string scopePath)
     {
-        if (Directory.Exists(
-            scopePath))
+        if (Directory.Exists(scopePath))
         {
-            return Path.GetFullPath(
-                scopePath);
+            return Path.GetFullPath(scopePath);
         }
 
         return Path.GetDirectoryName(
-            Path.GetFullPath(
-                scopePath));
+            Path.GetFullPath(scopePath));
     }
 }

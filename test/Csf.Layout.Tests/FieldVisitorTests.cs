@@ -25,8 +25,7 @@ public class FieldVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    private int _x;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -37,8 +36,7 @@ public class FieldVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public const int Max\n        = 50;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -49,8 +47,7 @@ public class FieldVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    [Obsolete]\n    public event System.EventHandler? Click;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -61,8 +58,7 @@ public class FieldVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public event System.EventHandler? Click;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -73,8 +69,7 @@ public class FieldVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    [Obsolete]\n    private int _x;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -95,8 +90,7 @@ public class FieldVisitorTests
         var rendered
             = _renderer
                 .Render(
-                    FieldVisitor.Build(
-                        baseFieldDeclarationSyntax));
+                    FieldVisitor.Build(baseFieldDeclarationSyntax));
 
         Assert.Contains(
             corruptingInitializer,
@@ -111,8 +105,7 @@ public class FieldVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    private int _x;\n\n    private int _y;\n\n    private int _z;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -123,14 +116,12 @@ public class FieldVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public static readonly int X\n        = 42;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

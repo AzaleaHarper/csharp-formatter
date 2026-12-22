@@ -131,12 +131,10 @@ public sealed class DaemonSessionTablePrinterTests
                     markedForEviction: true));
 
         var labelStarts
-            = ColumnStarts(
-                DaemonSessionTablePrinter.Header);
+            = ColumnStarts(DaemonSessionTablePrinter.Header);
 
         var fieldStarts
-            = ColumnStarts(
-                row);
+            = ColumnStarts(row);
 
         // Numeric columns are right-aligned under a left-aligned label; the text columns
         // (WORKSPACE, LOADED, IDLE, MARKED) must start exactly under their label.
@@ -173,8 +171,7 @@ public sealed class DaemonSessionTablePrinterTests
             IdleColumn(
                 lastAcquiredAt: Wire(
                     DateTimeOffset.UtcNow
-                        + TimeSpan.FromHours(
-                            1))));
+                        + TimeSpan.FromHours(1))));
     }
 
     [Fact]
@@ -184,10 +181,8 @@ public sealed class DaemonSessionTablePrinterTests
             = IdleColumn(
                 lastAcquiredAt: Wire(
                     DateTimeOffset.UtcNow
-                        - TimeSpan.FromMinutes(
-                            125)
-                        - TimeSpan.FromSeconds(
-                            5)));
+                        - TimeSpan.FromMinutes(125)
+                        - TimeSpan.FromSeconds(5)));
 
         Assert.Matches(
             "^125m [0-9]+s$",
@@ -206,8 +201,7 @@ public sealed class DaemonSessionTablePrinterTests
     {
         Assert.Equal(
             "-",
-            IdleColumn(
-                lastAcquiredAt: null));
+            IdleColumn(lastAcquiredAt: null));
     }
 
     [Fact]
@@ -215,8 +209,7 @@ public sealed class DaemonSessionTablePrinterTests
     {
         Assert.Equal(
             "-",
-            IdleColumn(
-                lastAcquiredAt: "not-a-time"));
+            IdleColumn(lastAcquiredAt: "not-a-time"));
     }
 
     private static string IdleColumn(

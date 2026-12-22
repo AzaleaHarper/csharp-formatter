@@ -24,12 +24,10 @@ internal static class CollectionExpressionVisitor
             .Count
             == 0)
         {
-            return BuildEmpty(
-                collection);
+            return BuildEmpty(collection);
         }
 
-        return BuildChopped(
-            collection);
+        return BuildChopped(collection);
     }
 
     // A comment inside empty brackets takes the shape of an empty block whose `}` carries
@@ -38,22 +36,19 @@ internal static class CollectionExpressionVisitor
         CollectionExpressionSyntax collection)
     {
         var doc
-            = CommentVisitor.BuildLeading(
-                collection.CloseBracketToken);
+            = CommentVisitor.BuildLeading(collection.CloseBracketToken);
 
         if (doc is DocEmpty)
         {
             return CommentVisitor.TokenThen(
                 "[",
                 collection.OpenBracketToken,
-                new DocText(
-                    "]"));
+                new DocText("]"));
         }
 
         return new DocConcat(
             [
-                new DocText(
-                    "["),
+                new DocText("["),
                 CommentVisitor.SameLineTrailingComments(
                     collection.OpenBracketToken),
                 new DocIndent(
@@ -64,8 +59,7 @@ internal static class CollectionExpressionVisitor
                             doc,
                         ])),
                 DocLine.Hard,
-                new DocText(
-                    "]"),
+                new DocText("]"),
             ]);
     }
 
@@ -79,27 +73,22 @@ internal static class CollectionExpressionVisitor
         => new DocConcat(
             [
                 DocLine.Hard,
-                BuildChopped(
-                    collection),
-                CommentVisitor.OwnedTrailingComment(
-                    collection),
+                BuildChopped(collection),
+                CommentVisitor.OwnedTrailingComment(collection),
             ]);
 
     private static DocConcat BuildChopped(
         CollectionExpressionSyntax collection)
         => new DocConcat(
             [
-                new DocText(
-                    "["),
+                new DocText("["),
                 CommentVisitor.SameLineTrailingComments(
                     collection.OpenBracketToken),
                 new DocIndent(
                     1,
-                    BuildElementList(
-                        collection)),
+                    BuildElementList(collection)),
                 DocLine.Hard,
-                new DocText(
-                    "]"),
+                new DocText("]"),
             ]);
 
     private static DocConcat BuildElementList(
@@ -125,25 +114,21 @@ internal static class CollectionExpressionVisitor
                 == elements.Count - 1;
 
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        elements[index]));
+                    CommentVisitor.BuildLeading(elements[index]));
 
             docList
                 .Add(
-                    BuildElement(
-                        elements[index]));
+                    BuildElement(elements[index]));
 
             if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(
-                        new DocText(
-                            ","));
+                        new DocText(","));
             }
 
             docList
@@ -153,8 +138,7 @@ internal static class CollectionExpressionVisitor
                         index));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static Doc BuildElement(
@@ -165,13 +149,10 @@ internal static class CollectionExpressionVisitor
                 expressionElement.Expression),
             SpreadElementSyntax spread => new DocConcat(
                 [
-                    new DocText(
-                        ".."),
-                    ExpressionVisitor.Build(
-                        spread.Expression),
+                    new DocText(".."),
+                    ExpressionVisitor.Build(spread.Expression),
                 ]),
-            WithElementSyntax withElement => BuildWithElement(
-                withElement),
+            WithElementSyntax withElement => BuildWithElement(withElement),
             _ => throw new NotImplementedException(
                 $"collection element kind {element.GetType().Name} is not supported"),
         };
@@ -181,10 +162,8 @@ internal static class CollectionExpressionVisitor
         WithElementSyntax withElement)
         => new DocConcat(
             [
-                new DocText(
-                    "with"),
-                ArgumentListVisitor.Build(
-                    withElement.ArgumentList),
+                new DocText("with"),
+                ArgumentListVisitor.Build(withElement.ArgumentList),
             ]);
 
     private static Doc TrailingComment(
@@ -196,8 +175,7 @@ internal static class CollectionExpressionVisitor
             var doc
                 = CommentVisitor.BuildTrailing(
                     elements
-                        .GetSeparator(
-                            index));
+                        .GetSeparator(index));
 
             if (doc is not DocEmpty)
             {
@@ -205,8 +183,7 @@ internal static class CollectionExpressionVisitor
             }
         }
 
-        return CommentVisitor.BuildTrailing(
-            elements[index]);
+        return CommentVisitor.BuildTrailing(elements[index]);
     }
 
     /// <summary>
@@ -231,8 +208,7 @@ internal static class CollectionExpressionVisitor
         ExpressionSyntax value)
         => value switch
         {
-            CollectionExpressionSyntax collection => OpensBelow(
-                collection),
+            CollectionExpressionSyntax collection => OpensBelow(collection),
             IsPatternExpressionSyntax
             {
                 Pattern: ListPatternSyntax
@@ -242,8 +218,7 @@ internal static class CollectionExpressionVisitor
             } => true,
             BinaryExpressionSyntax binary => BinaryExpressionVisitor.StaysWhole(
                 binary)
-                && OpensBelow(
-                    binary.Right),
+                && OpensBelow(binary.Right),
             PrefixUnaryExpressionSyntax prefix => OpensBelowItsFirstLine(
                 prefix.Operand),
             ParenthesizedExpressionSyntax parenthesized => OpensBelowItsFirstLine(

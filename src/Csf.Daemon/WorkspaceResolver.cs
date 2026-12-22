@@ -13,12 +13,10 @@ public static class WorkspaceResolver
         string filePath)
     {
         var fullPath
-            = Path.GetFullPath(
-                filePath);
+            = Path.GetFullPath(filePath);
 
         var startDirectory
-            = Path.GetDirectoryName(
-                fullPath);
+            = Path.GetDirectoryName(fullPath);
 
         if (startDirectory is null)
         {
@@ -55,8 +53,7 @@ public static class WorkspaceResolver
         for (string? directory = startDirectory;
              directory is not null;
              directory
-                 = Path.GetDirectoryName(
-                     directory))
+                 = Path.GetDirectoryName(directory))
         {
             if (DirectoryHasAny(
                 directory,

@@ -21,21 +21,16 @@ internal static class ParameterListVisitor
         BaseParameterListSyntax parameterList)
     {
         var closeToken
-            = BracketTokens(
-                parameterList)
-                .Close;
+            = BracketTokens(parameterList).Close;
 
         return new DocConcat(
             [
-                BuildList(
-                    parameterList),
+                BuildList(parameterList),
                 closeToken
                     .GetNextToken()
-                    .IsKind(
-                        SyntaxKind.EqualsGreaterThanToken)
+                    .IsKind(SyntaxKind.EqualsGreaterThanToken)
                     ? DocEmpty.Instance
-                    : CommentVisitor.BuildTrailing(
-                        closeToken),
+                    : CommentVisitor.BuildTrailing(closeToken),
             ]);
     }
 
@@ -43,15 +38,13 @@ internal static class ParameterListVisitor
         BaseParameterListSyntax parameterList)
     {
         var brackets
-            = BracketsFor(
-                parameterList);
+            = BracketsFor(parameterList);
 
         // A list with a directive among its parameters is kept verbatim: the per-parameter
         // renderer would drop the directive trivia and the disabled-text parameter it brackets.
         if (parameterList.ContainsDirectives)
         {
-            return VerbatimDoc(
-                parameterList);
+            return VerbatimDoc(parameterList);
         }
 
         if (parameterList
@@ -59,14 +52,12 @@ internal static class ParameterListVisitor
             .Count
             == 0)
         {
-            return new DocText(
-                $"{brackets.Open}{brackets.Close}");
+            return new DocText($"{brackets.Open}{brackets.Close}");
         }
 
         var (openToken,
              closeToken)
-            = BracketTokens(
-                parameterList);
+            = BracketTokens(parameterList);
 
         return ArgumentListVisitor.BuildChopped(
             argumentDocs: ArgumentListVisitor.RenderArguments(
@@ -74,11 +65,9 @@ internal static class ParameterListVisitor
                 openToken,
                 RenderParameter),
             brackets: brackets,
-            closeLeading: ArgumentListVisitor.CloseLeading(
-                closeToken),
+            closeLeading: ArgumentListVisitor.CloseLeading(closeToken),
             linePrefix: "",
-            openParenTrailing: ArgumentListVisitor.OpenParenTrailing(
-                openToken),
+            openParenTrailing: ArgumentListVisitor.OpenParenTrailing(openToken),
             separatorComments: ArgumentListVisitor.SeparatorComments(
                 parameterList.Parameters));
     }
@@ -125,8 +114,7 @@ internal static class ParameterListVisitor
         {
             return new DocConcat(
                 [
-                    VerbatimDoc(
-                        parameterList),
+                    VerbatimDoc(parameterList),
                     afterClose,
                 ]);
         }
@@ -144,8 +132,7 @@ internal static class ParameterListVisitor
                 parameterList.CloseParenToken),
             commentAtOpen: CommentVisitor.HasTrailingComment(
                 parameterList.OpenParenToken)
-                || CommentVisitor.HasLeadingCommentOrDirective(
-                    parameters[0]),
+                || CommentVisitor.HasLeadingCommentOrDirective(parameters[0]),
             openParenTrailing: ArgumentListVisitor.OpenParenTrailing(
                 parameterList.OpenParenToken),
             separatorComments: ArgumentListVisitor.SeparatorComments(
@@ -164,8 +151,7 @@ internal static class ParameterListVisitor
             = parameterList
                 .WithoutTrivia()
                 .ToFullString()
-                .Split(
-                    '\n');
+                .Split('\n');
 
         List<Doc> docList
             = new(
@@ -173,8 +159,7 @@ internal static class ParameterListVisitor
             {
                 new DocText(
                     lines[0]
-                        .TrimEnd(
-                            '\r')),
+                        .TrimEnd('\r')),
             };
 
         for (var index = 1;
@@ -182,29 +167,24 @@ internal static class ParameterListVisitor
              index++)
         {
             docList
-                .Add(
-                    DocColumnZeroLine.Instance);
+                .Add(DocColumnZeroLine.Instance);
 
             docList
                 .Add(
                     new DocText(
                         lines[index]
-                            .TrimEnd(
-                                '\r')));
+                            .TrimEnd('\r')));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static DocConcat RenderParameter(
         ParameterSyntax parameter)
         => new(
             [
-                CommentVisitor.BuildArgumentLeading(
-                    parameter),
-                ParameterDoc(
-                    parameter),
+                CommentVisitor.BuildArgumentLeading(parameter),
+                ParameterDoc(parameter),
             ]);
 
     /// <summary>
@@ -217,8 +197,7 @@ internal static class ParameterListVisitor
         ParameterSyntax parameter)
     {
         var doc
-            = NormalizedText.SafeNormalizedDoc(
-                parameter);
+            = NormalizedText.SafeNormalizedDoc(parameter);
 
         if (parameter.Type is null
             || doc is not DocText
@@ -240,8 +219,7 @@ internal static class ParameterListVisitor
                 parameter.Default)}";
 
         var typeAndTail
-            = $"{TypeReferenceVisitor.Render(
-                parameter.Type)} {tail}";
+            = $"{TypeReferenceVisitor.Render(parameter.Type)} {tail}";
 
         if (!text
             .EndsWith(
@@ -277,8 +255,7 @@ internal static class ParameterListVisitor
         // other splits at `=` as a declaration does (spec § 3).
         return WithAttributesAbove(
             head: modifiers => DeclarationHeadDoc.Build(
-                afterName: Atoms.IsAtom(
-                    equalsValueClause.Value)
+                afterName: Atoms.IsAtom(equalsValueClause.Value)
                     ? new DocText(
                         tail[
                             parameter
@@ -313,8 +290,7 @@ internal static class ParameterListVisitor
         string prefix)
     {
         var modifiers
-            = DeclarationHeadDoc.ModifiersText(
-                parameter.Modifiers);
+            = DeclarationHeadDoc.ModifiersText(parameter.Modifiers);
 
         var listDocs
             = parameter
@@ -332,20 +308,16 @@ internal static class ParameterListVisitor
 
         if (listDocs is null)
         {
-            return head(
-                prefix);
+            return head(prefix);
         }
 
         return new DocGroup(
             new DocConcat(
                 [
                     new DocGroup(
-                        new DocConcat(
-                            listDocs)),
-                    new DocLine(
-                        LineMode.Soft),
-                    head(
-                        modifiers),
+                        new DocConcat(listDocs)),
+                    new DocLine(LineMode.Soft),
+                    head(modifiers),
                 ]));
     }
 
@@ -367,17 +339,14 @@ internal static class ParameterListVisitor
             {
                 docs
                     .Add(
-                        new DocLine(
-                            LineMode.SoftLine));
+                        new DocLine(LineMode.SoftLine));
             }
 
             var listText
-                = NormalizedText.SafeFlatText(
-                    list);
+                = NormalizedText.SafeFlatText(list);
 
             if (!attributesText
-                .AsSpan(
-                    position)
+                .AsSpan(position)
                 .StartsWith(
                     listText,
                     StringComparison.Ordinal))
@@ -390,8 +359,7 @@ internal static class ParameterListVisitor
 
             docs
                 .Add(
-                    new DocText(
-                        listText));
+                    new DocText(listText));
         }
 
         return attributesText[position..] == " "

@@ -47,8 +47,7 @@ public class ParameterListVisitorTests
         string expected)
         => Assert.True(
             expected
-                == Render(
-                    source),
+                == Render(source),
             because);
 
     [Fact]
@@ -112,8 +111,7 @@ public class ParameterListVisitorTests
         string expected)
         => Assert.True(
             expected
-                == Render(
-                    source),
+                == Render(source),
             because);
 
     [Fact]
@@ -124,16 +122,14 @@ public class ParameterListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void Foo(\n        int x,\n        CancellationToken cancellationToken) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
     public void Comment_Before_The_Arrow_Is_Rendered_Once()
         => Assert.Equal(
             "public class C\n{\n    public int Foo(\n        int x)\n        // note\n        => x;\n}\n",
-            Render(
-                "public class C { public int Foo(int x) // note\n=> x; }"));
+            Render("public class C { public int Foo(int x) // note\n=> x; }"));
 
     [Fact]
     public void Comment_In_A_Record_Primary_Constructor_Stays_Above_Its_Parameter()
@@ -172,8 +168,7 @@ public class ParameterListVisitorTests
         string expected)
         => Assert.Equal(
             expected,
-            Render(
-                source));
+            Render(source));
 
     [Fact]
     public void Directive_In_Parameter_List_Is_Preserved_Verbatim()
@@ -185,8 +180,7 @@ public class ParameterListVisitorTests
             = "public class C(\n    int a\n#if DEV\n   ,\n    int b\n#endif\n)\n{\n}\n";
 
         var rendered
-            = Render(
-                source);
+            = Render(source);
 
         Assert.Contains(
             "#if DEV",
@@ -209,16 +203,14 @@ public class ParameterListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void Foo() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
     public void Line_Comment_After_Close_Paren_Puts_An_Empty_Body_On_Its_Own_Lines()
         => Assert.Equal(
             "public class C\n{\n    public void Foo() // note\n    {\n    }\n}\n",
-            Render(
-                "public class C { public void Foo() // note\n{ } }"));
+            Render("public class C { public void Foo() // note\n{ } }"));
 
     [Fact]
     public void Multiple_Parameters_Each_On_Own_Line_Closing_Paren_With_Last()
@@ -228,8 +220,7 @@ public class ParameterListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int Add(\n        int a,\n        int b,\n        int c) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -241,8 +232,7 @@ public class ParameterListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void Foo(\n        [In] int x) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -253,8 +243,7 @@ public class ParameterListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void Foo(\n        int x = 5) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -265,8 +254,7 @@ public class ParameterListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void Foo(\n        out int x) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -277,14 +265,12 @@ public class ParameterListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void Foo(\n        int x) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

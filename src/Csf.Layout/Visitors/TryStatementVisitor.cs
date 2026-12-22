@@ -22,10 +22,8 @@ internal static class TryStatementVisitor
                         .Count
                     + 1)
             {
-                new DocText(
-                    "try"),
-                BlockVisitor.Build(
-                    @try.Block),
+                new DocText("try"),
+                BlockVisitor.Build(@try.Block),
             };
 
         AppendCatches(
@@ -36,8 +34,7 @@ internal static class TryStatementVisitor
             docList,
             @try.Finally);
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static void AppendCatches(
@@ -48,8 +45,7 @@ internal static class TryStatementVisitor
         {
             docList
                 .Add(
-                    BuildCatch(
-                        @catch));
+                    BuildCatch(@catch));
         }
     }
 
@@ -57,13 +53,11 @@ internal static class TryStatementVisitor
         CatchClauseSyntax @catch)
     {
         List<Doc> docList
-            = new(
-                4)
+            = new(4)
             {
                 DocLine.Hard,
                 new DocText(
-                    CatchDeclarationText(
-                        @catch)),
+                    CatchDeclarationText(@catch)),
             };
 
         AppendFilterLine(
@@ -72,11 +66,9 @@ internal static class TryStatementVisitor
 
         docList
             .Add(
-                BlockVisitor.Build(
-                    @catch.Block));
+                BlockVisitor.Build(@catch.Block));
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static string CatchDeclarationText(
@@ -108,8 +100,7 @@ internal static class TryStatementVisitor
 
         pieces
             .Add(
-                NormalizedText.FlatText(
-                    declaration));
+                NormalizedText.FlatText(declaration));
     }
 
     private static void AppendFilterLine(
@@ -122,15 +113,13 @@ internal static class TryStatementVisitor
         }
 
         docList
-            .Add(
-                DocLine.Hard);
+            .Add(DocLine.Hard);
 
         docList
             .Add(
                 new DocConcat(
                     [
-                        new DocText(
-                            "when "),
+                        new DocText("when "),
                         ConditionDoc.Build(
                             filter.OpenParenToken,
                             filter.FilterExpression),
@@ -148,8 +137,7 @@ internal static class TryStatementVisitor
 
         docList
             .Add(
-                BuildFinally(
-                    @finally));
+                BuildFinally(@finally));
     }
 
     private static DocConcat BuildFinally(
@@ -157,9 +145,7 @@ internal static class TryStatementVisitor
         => new DocConcat(
             [
                 DocLine.Hard,
-                new DocText(
-                    "finally"),
-                BlockVisitor.Build(
-                    @finally.Block),
+                new DocText("finally"),
+                BlockVisitor.Build(@finally.Block),
             ]);
 }

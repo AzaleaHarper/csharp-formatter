@@ -29,7 +29,6 @@ public static class Registrations
             = typeof(Dictionary<,>);
 
         var x
-            = Method<int, string>(
-                1);
+            = Method<int, string>(1);
     }
 }

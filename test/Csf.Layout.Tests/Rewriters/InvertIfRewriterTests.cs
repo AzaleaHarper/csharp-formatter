@@ -36,8 +36,7 @@ public sealed class InvertIfRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "if (items.Count < height)",
@@ -74,8 +73,7 @@ public sealed class InvertIfRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -106,8 +104,7 @@ public sealed class InvertIfRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "if (ready)",
@@ -143,8 +140,7 @@ public sealed class InvertIfRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "if (!ok)",
@@ -183,8 +179,7 @@ public sealed class InvertIfRewriterTests
 
         Assert.Matches(
             @"if \(!\(?!flag\)?\)",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -205,8 +200,7 @@ public sealed class InvertIfRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "if (ok)",
@@ -235,8 +229,7 @@ public sealed class InvertIfRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "if (ok)",
@@ -262,8 +255,7 @@ public sealed class InvertIfRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "if (ok)",
@@ -290,8 +282,7 @@ public sealed class InvertIfRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "if (Check())",
@@ -306,17 +297,13 @@ public sealed class InvertIfRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new InvertIfRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new InvertIfRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

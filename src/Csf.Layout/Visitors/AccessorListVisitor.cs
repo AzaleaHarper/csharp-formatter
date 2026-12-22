@@ -19,15 +19,12 @@ internal static class AccessorListVisitor
     public static Doc Build(
         AccessorListSyntax accessorList)
     {
-        if (IsInlineableAutoPropertyList(
-            accessorList))
+        if (IsInlineableAutoPropertyList(accessorList))
         {
-            return BuildAutoInline(
-                accessorList);
+            return BuildAutoInline(accessorList);
         }
 
-        return BuildMultiLine(
-            accessorList);
+        return BuildMultiLine(accessorList);
     }
 
     private static DocText BuildAutoInline(
@@ -50,17 +47,13 @@ internal static class AccessorListVisitor
         => new DocConcat(
             [
                 DocLine.Hard,
-                new DocText(
-                    "{"),
-                CommentVisitor.BuildTrailing(
-                    accessorList.OpenBraceToken),
+                new DocText("{"),
+                CommentVisitor.BuildTrailing(accessorList.OpenBraceToken),
                 new DocIndent(
                     1,
-                    BuildAccessorList(
-                        accessorList)),
+                    BuildAccessorList(accessorList)),
                 DocLine.Hard,
-                new DocText(
-                    "}"),
+                new DocText("}"),
             ]);
 
     private static DocConcat BuildAccessorList(
@@ -77,29 +70,24 @@ internal static class AccessorListVisitor
         foreach (var accessor in accessorList.Accessors)
         {
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             // AttributeVisitor leaves the first attribute list's leading trivia to its caller.
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        accessor));
+                    CommentVisitor.BuildLeading(accessor));
 
             docList
                 .Add(
-                    AttributeVisitor.Build(
-                        accessor.AttributeLists));
+                    AttributeVisitor.Build(accessor.AttributeLists));
 
             docList
                 .Add(
-                    BuildAccessor(
-                        accessor));
+                    BuildAccessor(accessor));
 
             docList
                 .Add(
-                    CommentVisitor.BuildTrailing(
-                        accessor));
+                    CommentVisitor.BuildTrailing(accessor));
         }
 
         docList
@@ -107,30 +95,25 @@ internal static class AccessorListVisitor
                 CommentVisitor.BuildLeadingAsPreceding(
                     accessorList.CloseBraceToken));
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static DocConcat BuildAccessor(
         AccessorDeclarationSyntax accessor)
     {
         var prefix
-            = AccessorPrefix(
-                accessor);
+            = AccessorPrefix(accessor);
 
-        if (HasExpressionBody(
-            accessor))
+        if (HasExpressionBody(accessor))
         {
             return BuildExpressionBodiedAccessor(
                 accessor,
                 prefix);
         }
 
-        if (IsAutoAccessor(
-            accessor))
+        if (IsAutoAccessor(accessor))
         {
-            return BuildAutoAccessor(
-                prefix);
+            return BuildAutoAccessor(prefix);
         }
 
         return BuildBlockBodiedAccessor(
@@ -169,10 +152,8 @@ internal static class AccessorListVisitor
     {
         return new DocConcat(
             [
-                new DocText(
-                    prefix),
-                ExpressionBodyDoc.IndentedArrowLine(
-                    accessor.ExpressionBody!),
+                new DocText(prefix),
+                ExpressionBodyDoc.IndentedArrowLine(accessor.ExpressionBody!),
             ]);
     }
 
@@ -180,8 +161,7 @@ internal static class AccessorListVisitor
         string prefix)
         => new DocConcat(
             [
-                new DocText(
-                    $"{prefix};"),
+                new DocText($"{prefix};"),
             ]);
 
     private static DocConcat BuildBlockBodiedAccessor(
@@ -189,10 +169,8 @@ internal static class AccessorListVisitor
         string prefix)
         => new DocConcat(
             [
-                new DocText(
-                    prefix),
-                BlockVisitor.Build(
-                    accessor.Body!),
+                new DocText(prefix),
+                BlockVisitor.Build(accessor.Body!),
             ]);
 
     internal static bool IsInlineableAutoPropertyList(
@@ -201,8 +179,7 @@ internal static class AccessorListVisitor
         // own line) nor for a comment or directive between the braces.
         => accessorList
             .Accessors
-            .All(
-                IsAutoAccessor)
+            .All(IsAutoAccessor)
         && accessorList
             .Accessors
             .All(
@@ -210,8 +187,7 @@ internal static class AccessorListVisitor
                     .AttributeLists
                     .Count
                     == 0)
-        && !HasCommentOrDirectiveInside(
-            accessorList);
+        && !HasCommentOrDirectiveInside(accessorList);
 
     private static bool IsAutoAccessor(
         AccessorDeclarationSyntax accessor)
@@ -223,27 +199,22 @@ internal static class AccessorListVisitor
         => accessorList
             .OpenBraceToken
             .TrailingTrivia
-            .Any(
-                IsCommentOrDirective)
+            .Any(IsCommentOrDirective)
         || accessorList
             .Accessors
             .Any(
                 accessor => accessor
                     .DescendantTrivia()
-                    .Any(
-                        IsCommentOrDirective))
+                    .Any(IsCommentOrDirective))
         || accessorList
             .CloseBraceToken
             .LeadingTrivia
-            .Any(
-                IsCommentOrDirective);
+            .Any(IsCommentOrDirective);
 
     private static bool IsCommentOrDirective(
         SyntaxTrivia trivia)
-        => CommentTrivia.IsAny(
-            trivia)
+        => CommentTrivia.IsAny(trivia)
         || trivia.IsDirective
         || trivia
-            .IsKind(
-                SyntaxKind.DisabledTextTrivia);
+            .IsKind(SyntaxKind.DisabledTextTrivia);
 }

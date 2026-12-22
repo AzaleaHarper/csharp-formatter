@@ -273,8 +273,7 @@ public sealed class UncompiledCallerReorderTests
 
         var rewrites
             = WholeSetParameterReorder.Run(
-                TwoTargetModel(
-                    use));
+                TwoTargetModel(use));
 
         Assert.Contains(
             "Sub(int amount, int minuend)",
@@ -303,8 +302,7 @@ public sealed class UncompiledCallerReorderTests
 
         var rewrites
             = WholeSetParameterReorder.Run(
-                TwoTargetModel(
-                    use));
+                TwoTargetModel(use));
 
         Assert.Contains(
             "Sub(int amount, int minuend)",
@@ -313,8 +311,7 @@ public sealed class UncompiledCallerReorderTests
         Assert.Equal(
             2,
             rewrites[UsePath]
-                .Split(
-                    "Calc.Sub(3, 10)")
+                .Split("Calc.Sub(3, 10)")
                 .Length
                 - 1);
     }
@@ -581,8 +578,7 @@ public sealed class UncompiledCallerReorderTests
     {
         var parseOptions
             = CSharpParseOptions.Default
-                .WithPreprocessorSymbols(
-                    symbols);
+                .WithPreprocessorSymbols(symbols);
 
         return new ProjectCompilation(
             FileSetCompilation.Create(
@@ -612,12 +608,9 @@ public sealed class UncompiledCallerReorderTests
                     "P.csproj"),
                 ProjectReferences: [],
                 TargetFrameworks: [
-                    new TargetFramework(
-                        "net9.0"),
-                    new TargetFramework(
-                        "netstandard2.0"),
+                    new TargetFramework("net9.0"),
+                    new TargetFramework("netstandard2.0"),
                 ]),
-            new TargetFramework(
-                moniker));
+            new TargetFramework(moniker));
     }
 }

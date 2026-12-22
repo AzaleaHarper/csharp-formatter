@@ -22,23 +22,19 @@ public class WorkspaceSessionInvalidateTests
                 Path.GetTempPath(),
                 $"csf-session-invalidate-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
 
         _session
-            = new WorkspaceSession(
-                _tempDir);
+            = new WorkspaceSession(_tempDir);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
         _session.Dispose();
 
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             Directory.Delete(
                 _tempDir,
@@ -54,8 +50,7 @@ public class WorkspaceSessionInvalidateTests
         // shutting down must not silently absorb a stray op:reload.
         _session.Dispose();
 
-        Assert.Throws<ObjectDisposedException>(
-            _session.Invalidate);
+        Assert.Throws<ObjectDisposedException>(_session.Invalidate);
     }
 
     [Fact]
@@ -68,13 +63,11 @@ public class WorkspaceSessionInvalidateTests
         // forcing an immediate re-load.
         _session.Snapshot();
 
-        Assert.NotNull(
-            _session.LastLoadedAtOrNull);
+        Assert.NotNull(_session.LastLoadedAtOrNull);
 
         _session.Invalidate();
 
-        Assert.Null(
-            _session.LastLoadedAtOrNull);
+        Assert.Null(_session.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -86,7 +79,6 @@ public class WorkspaceSessionInvalidateTests
         // would defeat the test's "never loaded" premise.
         _session.Invalidate();
 
-        Assert.Null(
-            _session.LastLoadedAtOrNull);
+        Assert.Null(_session.LastLoadedAtOrNull);
     }
 }

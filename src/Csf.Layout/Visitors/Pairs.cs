@@ -15,24 +15,18 @@ internal static class Pairs
 {
     public static bool IsPair(
         BinaryExpressionSyntax binary)
-        => IsPairOperand(
-            binary.Left)
-        && IsPairOperand(
-            binary.Right);
+        => IsPairOperand(binary.Left)
+        && IsPairOperand(binary.Right);
 
     private static bool IsPairOperand(
         ExpressionSyntax operand)
-        => Atoms.IsAtom(
-            operand)
-        || OpensABlock(
-            operand);
+        => Atoms.IsAtom(operand)
+        || OpensABlock(operand);
 
     public static bool IsPair(
         BinaryPatternSyntax pattern)
-        => Atoms.IsAtomPattern(
-            pattern.Left)
-        && Atoms.IsAtomPattern(
-            pattern.Right);
+        => Atoms.IsAtomPattern(pattern.Left)
+        && Atoms.IsAtomPattern(pattern.Right);
 
     /// <summary>
     /// True when <paramref name="expression"/> is written whole on one line wherever it
@@ -41,11 +35,9 @@ internal static class Pairs
     /// </summary>
     public static bool IsWrittenWhole(
         ExpressionSyntax expression)
-        => Atoms.IsAtom(
-            expression)
+        => Atoms.IsAtom(expression)
         || expression is BinaryExpressionSyntax binary
-            && BinaryExpressionVisitor.StaysWhole(
-                binary);
+            && BinaryExpressionVisitor.StaysWhole(binary);
 
     /// <summary>
     /// True when <paramref name="operand"/> is laid out as a header on its line and an
@@ -81,8 +73,7 @@ internal static class Pairs
             {
                 Initializer.Expressions.Count: > 0,
             } => true,
-            WithExpressionSyntax with => Atoms.IsAtom(
-                with.Expression),
+            WithExpressionSyntax with => Atoms.IsAtom(with.Expression),
             _ => false,
         };
 }

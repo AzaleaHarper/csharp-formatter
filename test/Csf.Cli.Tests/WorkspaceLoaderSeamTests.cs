@@ -14,8 +14,7 @@ public sealed class WorkspaceLoaderSeamTests
     public async Task A_Run_Asks_The_Loader_It_Is_Given_For_The_Files_It_Formats()
     {
         var folder
-            = Directory.CreateTempSubdirectory(
-                "csf-loader-seam-")
+            = Directory.CreateTempSubdirectory("csf-loader-seam-")
                 .FullName;
 
         try
@@ -95,13 +94,11 @@ public sealed class WorkspaceLoaderSeamTests
                 ],
                 workspaceLoader: recordingLoader);
 
-            Assert.Empty(
-                recordingLoader.Scopes);
+            Assert.Empty(recordingLoader.Scopes);
         }
         finally
         {
-            File.Delete(
-                file);
+            File.Delete(file);
         }
     }
 
@@ -115,8 +112,7 @@ public sealed class WorkspaceLoaderSeamTests
             IReadOnlyList<string> formattingScope)
         {
             Scopes
-                .Add(
-                    formattingScope);
+                .Add(formattingScope);
 
             return new LoadedWorkspace(
                 null,

@@ -14,12 +14,10 @@ namespace Csf.Cli;
 public static class DaemonStopCommand
 {
     private static readonly TimeSpan DefaultEndpointGoneTimeout
-        = TimeSpan.FromSeconds(
-            10);
+        = TimeSpan.FromSeconds(10);
 
     private static readonly TimeSpan EndpointPollInterval
-        = TimeSpan.FromMilliseconds(
-            50);
+        = TimeSpan.FromMilliseconds(50);
 
     public static async Task<int> RunAsync(
         CancellationToken cancellationToken,
@@ -69,8 +67,7 @@ public static class DaemonStopCommand
             cancellationToken))
         {
             Console.Out
-                .WriteLine(
-                    "csf daemon: stopped");
+                .WriteLine("csf daemon: stopped");
 
             return 0;
         }
@@ -91,8 +88,7 @@ public static class DaemonStopCommand
 
     private static Task WriteNoDaemonRunningAsync()
         => Console.Error
-            .WriteLineAsync(
-                "csf daemon: no daemon running");
+            .WriteLineAsync("csf daemon: no daemon running");
 
     private static async Task<DaemonContact> SendShutdownAsync(
         string endpoint,
@@ -104,8 +100,7 @@ public static class DaemonStopCommand
                 transportFactory: DaemonTransport.Default);
 
         var daemonRequest
-            = DaemonRequest.Control(
-                DaemonOp.Shutdown);
+            = DaemonRequest.Control(DaemonOp.Shutdown);
 
         // The reply races the server's teardown (ContactAsync turns a lost connection into an
         // errored response), so only a timeout is read from it; the endpoint going away is the

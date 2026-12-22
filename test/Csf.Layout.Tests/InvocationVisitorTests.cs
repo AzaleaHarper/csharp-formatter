@@ -15,6 +15,20 @@ public class InvocationVisitorTests
         = new();
 
     [Fact]
+    public void A_Single_Atom_Argument_Stays_Beside_The_Paren()
+    {
+        var invocationExpressionSyntax
+            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+                """f(x)""");
+
+        Assert.Equal(
+            "f(x)",
+            _renderer
+                .Render(
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
+    }
+
+    [Fact]
     public void Chain_With_Argument_Lists_Chops_Each_Argument_List_Independently()
     {
         // Each segment's argument list chops via ArgumentListVisitor; the chain layer only stacks
@@ -24,11 +38,10 @@ public class InvocationVisitorTests
                 """a.B(x).C(y)""");
 
         Assert.Equal(
-            "a\n    .B(\n        x)\n    .C(\n        y)",
+            "a\n    .B(x)\n    .C(y)",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -42,8 +55,7 @@ public class InvocationVisitorTests
             "f()",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -59,8 +71,7 @@ public class InvocationVisitorTests
             "repository\n    .Find(\n        userId,\n        cancellationToken)",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -76,23 +87,7 @@ public class InvocationVisitorTests
             "Repository.Find(\n    userId,\n    cancellationToken)",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
-    }
-
-    [Fact]
-    public void Single_Argument_Invocation_Chops()
-    {
-        var invocationExpressionSyntax
-            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """f(x)""");
-
-        Assert.Equal(
-            "f(\n    x)",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -104,27 +99,25 @@ public class InvocationVisitorTests
                 """obj.Method(arg)""");
 
         Assert.Equal(
-            "obj\n    .Method(\n        arg)",
+            "obj\n    .Method(arg)",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
     public void Single_Method_Call_On_Type_Receiver_Keeps_The_Type_Head()
     {
-        // A link on a type receiver stays inline; only the argument list chops.
+        // A link on a type receiver stays inline, and so does its one atom argument.
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """Type.Method(arg)""");
 
         Assert.Equal(
-            "Type.Method(\n    arg)",
+            "Type.Method(arg)",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -138,8 +131,7 @@ public class InvocationVisitorTests
             "source\n    .A()\n    .B()\n    .C()",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -155,7 +147,6 @@ public class InvocationVisitorTests
             "users\n    .Where()\n    .ToList()",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 }

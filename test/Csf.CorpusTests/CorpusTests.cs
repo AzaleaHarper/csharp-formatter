@@ -49,8 +49,7 @@ public class CorpusTests
         if (!IsOptedIn())
         {
             _output
-                .WriteLine(
-                    "CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
+                .WriteLine("CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
 
             return;
         }
@@ -61,40 +60,33 @@ public class CorpusTests
         if (corpusRoot is null)
         {
             _output
-                .WriteLine(
-                    "CSF_CORPUS_ROOT is not set — skipping.");
+                .WriteLine("CSF_CORPUS_ROOT is not set — skipping.");
 
             return;
         }
 
-        if (!Directory.Exists(
-            corpusRoot))
+        if (!Directory.Exists(corpusRoot))
         {
             _output
-                .WriteLine(
-                    $"corpus root missing: {corpusRoot} — skipping.");
+                .WriteLine($"corpus root missing: {corpusRoot} — skipping.");
 
             return;
         }
 
         var files
-            = DiscoverFiles(
-                corpusRoot);
+            = DiscoverFiles(corpusRoot);
 
         _output
-            .WriteLine(
-                $"corpus root: {corpusRoot}");
+            .WriteLine($"corpus root: {corpusRoot}");
 
         _output
-            .WriteLine(
-                $"file count: {files.Count}");
+            .WriteLine($"file count: {files.Count}");
 
         var stopwatch
             = Stopwatch.StartNew();
 
         var corpusResult
-            = await FormatAllAsync(
-                files);
+            = await FormatAllAsync(files);
 
         stopwatch.Stop();
 
@@ -130,8 +122,7 @@ public class CorpusTests
                 = corpusResult.Failed[failureIndex];
 
             _output
-                .WriteLine(
-                    $"  - {corpusFailure.Path}: {corpusFailure.Reason}");
+                .WriteLine($"  - {corpusFailure.Path}: {corpusFailure.Reason}");
         }
 
         Assert.True(
@@ -140,8 +131,7 @@ public class CorpusTests
 
         // Zero tolerance: any Errored file is a regression. Fix the formatter, or amend this
         // test deliberately; never let it drift silently.
-        Assert.Empty(
-            corpusResult.Failed);
+        Assert.Empty(corpusResult.Failed);
 
         var budgetSeconds
             = Math.Max(
@@ -166,8 +156,7 @@ public class CorpusTests
                 root,
                 "*.cs",
                 SearchOption.AllDirectories)
-                .Where(
-                    IsSourceFile),
+                .Where(IsSourceFile),
         ];
 
     private static bool IsSourceFile(
@@ -254,8 +243,7 @@ public class CorpusTests
                         return;
                     }
 
-                    Interlocked.Increment(
-                        ref passed);
+                    Interlocked.Increment(ref passed);
                 }
                 catch (Exception ex)
                 {
@@ -269,11 +257,9 @@ public class CorpusTests
                 }
                 finally
                 {
-                    if (File.Exists(
-                        tempPath))
+                    if (File.Exists(tempPath))
                     {
-                        File.Delete(
-                            tempPath);
+                        File.Delete(tempPath);
                     }
                 }
             });
@@ -298,8 +284,7 @@ public class CorpusTests
         if (!IsOptedIn())
         {
             _output
-                .WriteLine(
-                    "CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
+                .WriteLine("CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
 
             return;
         }
@@ -310,18 +295,15 @@ public class CorpusTests
         if (corpusRoot is null)
         {
             _output
-                .WriteLine(
-                    "CSF_CORPUS_ROOT is not set — skipping.");
+                .WriteLine("CSF_CORPUS_ROOT is not set — skipping.");
 
             return;
         }
 
-        if (!Directory.Exists(
-            corpusRoot))
+        if (!Directory.Exists(corpusRoot))
         {
             _output
-                .WriteLine(
-                    $"corpus root missing: {corpusRoot} — skipping.");
+                .WriteLine($"corpus root missing: {corpusRoot} — skipping.");
 
             return;
         }
@@ -336,8 +318,7 @@ public class CorpusTests
         if (repoRoot is null)
         {
             _output
-                .WriteLine(
-                    $"{corpusRoot} is not in a git repo — skipping.");
+                .WriteLine($"{corpusRoot} is not in a git repo — skipping.");
 
             return;
         }
@@ -353,8 +334,7 @@ public class CorpusTests
                 Path.GetTempPath(),
                 "csf-idempotency-"
                     + Guid.NewGuid()
-                        .ToString(
-                            "N"));
+                        .ToString("N"));
 
         try
         {
@@ -369,8 +349,7 @@ public class CorpusTests
                 "master") is null)
             {
                 _output
-                    .WriteLine(
-                        "git worktree add failed — skipping.");
+                    .WriteLine("git worktree add failed — skipping.");
 
                 return;
             }
@@ -432,18 +411,15 @@ public class CorpusTests
     }
 
     private static bool IsOptedIn()
-        => Environment.GetEnvironmentVariable(
-            "CSF_RUN_CORPUS")
+        => Environment.GetEnvironmentVariable("CSF_RUN_CORPUS")
         == "1";
 
     private static string? ResolveCorpusRoot()
     {
         var root
-            = Environment.GetEnvironmentVariable(
-                "CSF_CORPUS_ROOT");
+            = Environment.GetEnvironmentVariable("CSF_CORPUS_ROOT");
 
-        return string.IsNullOrEmpty(
-            root)
+        return string.IsNullOrEmpty(root)
             ? null
             : root;
     }
@@ -458,8 +434,7 @@ public class CorpusTests
         params string[] arguments)
     {
         ProcessStartInfo processStartInfo
-            = new(
-                "git")
+            = new("git")
             {
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
@@ -471,13 +446,11 @@ public class CorpusTests
         {
             processStartInfo
                 .ArgumentList
-                .Add(
-                    argument);
+                .Add(argument);
         }
 
         using var process
-            = Process.Start(
-                processStartInfo);
+            = Process.Start(processStartInfo);
 
         if (process is null)
         {

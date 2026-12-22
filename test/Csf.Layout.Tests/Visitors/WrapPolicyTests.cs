@@ -28,8 +28,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             ".Where(\n                    item => item > 0)",
@@ -53,8 +52,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "/* mid */",
@@ -77,8 +75,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        return x\n",
@@ -108,8 +105,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "x =>",
@@ -140,8 +136,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "System.Func<int, int> f\n            = x => x + 1;",
@@ -163,8 +158,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "x => x + 1",
@@ -188,8 +182,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "x => Status.Active",
@@ -213,8 +206,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "System.Collections.Generic.List<int> M(",
@@ -247,8 +239,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "= new Text.StringBuilder()\n",
@@ -278,8 +269,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        return 0;",
@@ -301,8 +291,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        return x + y;",
@@ -328,8 +317,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "x // first",
@@ -353,8 +341,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "=> d.Value;",
@@ -376,8 +363,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        Foo();",
@@ -396,8 +382,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "=> x + y;",
@@ -417,8 +402,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "=> D.Value;",
@@ -442,8 +426,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        return expected\n",
@@ -473,8 +456,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             ".Where()\n",
@@ -503,8 +485,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "=> d\n",
@@ -534,8 +515,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "users\n",
@@ -563,8 +543,7 @@ public sealed class WrapPolicyTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "=> x\n",
@@ -583,6 +562,5 @@ public sealed class WrapPolicyTests
         string source)
         => new DocRenderer()
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

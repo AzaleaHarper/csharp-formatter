@@ -38,8 +38,7 @@ public static class FrameworkReferences
     /// </summary>
     public static IReadOnlyList<string> HostBclRefAssemblies(
         out bool fromTrustedPlatformAssemblies)
-        => HostBclReferences(
-            out fromTrustedPlatformAssemblies);
+        => HostBclReferences(out fromTrustedPlatformAssemblies);
 
     /// <summary>The BCL ref-pack assemblies for <paramref name="targetFramework"/>.</summary>
     public static IReadOnlyList<string> RefAssemblies(
@@ -117,8 +116,7 @@ public static class FrameworkReferences
                     "packs",
                     refPackName);
 
-            if (!Directory.Exists(
-                refPackRoot))
+            if (!Directory.Exists(refPackRoot))
             {
                 continue;
             }
@@ -137,8 +135,7 @@ public static class FrameworkReferences
             usedHostFallback
                 = false;
 
-            return SortedDlls(
-                refDirectory);
+            return SortedDlls(refDirectory);
         }
 
         return HostFallbackSayingOnce(
@@ -181,8 +178,7 @@ public static class FrameworkReferences
         usedHostFallback
             = false;
 
-        return SortedDlls(
-            refDirectory);
+        return SortedDlls(refDirectory);
     }
 
     private static List<string> HostFallbackSayingOnce(
@@ -203,8 +199,7 @@ public static class FrameworkReferences
     {
         if (references.Count == 0
             && frameworkReferenceName == DefaultRefPackName
-            && RunScope.NotYetSaid(
-                NoBclSaidKey))
+            && RunScope.NotYetSaid(NoBclSaidKey))
         {
             Console.Error
                 .WriteLine(
@@ -231,8 +226,7 @@ public static class FrameworkReferences
         usedHostFallback
             = true;
 
-        return HostBclReferences(
-            out _);
+        return HostBclReferences(out _);
     }
 
     private static List<string> HostBclReferences(
@@ -243,8 +237,7 @@ public static class FrameworkReferences
             fromTrustedPlatformAssemblies
                 = false;
 
-            return SortedDlls(
-                refDirectory);
+            return SortedDlls(refDirectory);
         }
 
         fromTrustedPlatformAssemblies
@@ -275,8 +268,7 @@ public static class FrameworkReferences
                     "packs",
                     refPackName);
 
-            if (!Directory.Exists(
-                refPackRoot))
+            if (!Directory.Exists(refPackRoot))
             {
                 continue;
             }
@@ -290,8 +282,7 @@ public static class FrameworkReferences
             }
 
             newestAnywhere
-                ??= NewestRefDirectoryOfAnyMajor(
-                    refPackRoot);
+                ??= NewestRefDirectoryOfAnyMajor(refPackRoot);
         }
 
         return newestAnywhere;
@@ -299,11 +290,9 @@ public static class FrameworkReferences
 
     private static string? NewestRefDirectoryOfAnyMajor(
         string refPackRoot)
-        => Directory.EnumerateDirectories(
-            refPackRoot)
+        => Directory.EnumerateDirectories(refPackRoot)
             .Select(
-                directory => (Version: ParsedVersion(
-                                  directory),
+                directory => (Version: ParsedVersion(directory),
                               Directory: directory))
             .Where(candidate => candidate.Version is not null)
             .OrderByDescending(candidate => candidate.Version)
@@ -312,8 +301,7 @@ public static class FrameworkReferences
                     candidate.Directory,
                     "ref",
                     $"net{candidate.Version!.Major}.0"))
-            .FirstOrDefault(
-                ContainsRefDlls);
+            .FirstOrDefault(ContainsRefDlls);
 
     // Ordinal order: Directory.EnumerateFiles returns filesystem order, which varies between
     // runs, and Roslyn resolves some ambiguous symbols by reference order, so an unstable
@@ -345,8 +333,7 @@ public static class FrameworkReferences
                     .EndsWith(
                         ".dll",
                         StringComparison.OrdinalIgnoreCase)
-                    && File.Exists(
-                        path))
+                    && File.Exists(path))
             .ToList();
     }
 
@@ -373,8 +360,7 @@ public static class FrameworkReferences
                 0)
             && netStandardPackageFolder is not null)
         {
-            return NetStandard20PackageRefDirectory(
-                netStandardPackageFolder);
+            return NetStandard20PackageRefDirectory(netStandardPackageFolder);
         }
 
         return null;
@@ -392,8 +378,7 @@ public static class FrameworkReferences
                     "packs",
                     NetStandardRefPackName);
 
-            if (!Directory.Exists(
-                refPackRoot))
+            if (!Directory.Exists(refPackRoot))
             {
                 continue;
             }
@@ -422,15 +407,13 @@ public static class FrameworkReferences
         int major,
         string moniker,
         string refPackRoot)
-        => Directory.EnumerateDirectories(
-            refPackRoot)
+        => Directory.EnumerateDirectories(refPackRoot)
             .Where(
                 directory => MatchesMajor(
                     major,
                     directory))
             .OrderByDescending(
-                directory => ParsedVersion(
-                    directory)
+                directory => ParsedVersion(directory)
                     ?? new Version(
                         0,
                         0))
@@ -439,22 +422,19 @@ public static class FrameworkReferences
                     directory,
                     "ref",
                     moniker))
-            .FirstOrDefault(
-                ContainsRefDlls);
+            .FirstOrDefault(ContainsRefDlls);
 
     private static bool MatchesMajor(
         int major,
         string versionDirectory)
-        => ParsedVersion(
-            versionDirectory) is { } version
+        => ParsedVersion(versionDirectory) is { } version
         && version.Major == major;
 
     private static Version? ParsedVersion(
         string versionDirectory)
     {
         var name
-            = Path.GetFileName(
-                versionDirectory);
+            = Path.GetFileName(versionDirectory);
 
         return Version.TryParse(
             name,
@@ -473,8 +453,7 @@ public static class FrameworkReferences
                 "netstandard2.0",
                 "ref");
 
-        return ContainsRefDlls(
-            refDirectory)
+        return ContainsRefDlls(refDirectory)
             ? refDirectory
             : null;
     }
@@ -484,8 +463,7 @@ public static class FrameworkReferences
     // than the host's complete BCL.
     private static bool ContainsRefDlls(
         string directory)
-        => Directory.Exists(
-            directory)
+        => Directory.Exists(directory)
         && Directory.EnumerateFiles(
             directory,
             "*.dll")
@@ -502,8 +480,7 @@ public static class FrameworkReferences
         TargetFramework targetFramework)
     {
         Dictionary<string, string> bySimpleName
-            = new(
-                StringComparer.OrdinalIgnoreCase);
+            = new(StringComparer.OrdinalIgnoreCase);
 
         if (targetFramework.NetVersion is null)
         {
@@ -518,8 +495,7 @@ public static class FrameworkReferences
             {
                 bySimpleName
                     .TryAdd(
-                        Path.GetFileNameWithoutExtension(
-                            refAssembly),
+                        Path.GetFileNameWithoutExtension(refAssembly),
                         refAssembly);
             }
         }

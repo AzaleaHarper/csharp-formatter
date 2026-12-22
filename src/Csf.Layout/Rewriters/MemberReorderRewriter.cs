@@ -32,8 +32,7 @@ public sealed class MemberReorderRewriter
     /// elsewhere, so it counts <c>null!</c> into a class or <c>typeof(...)</c> as code.
     /// </summary>
     internal static readonly SyntaxAnnotation ProvenToRunNoCode
-        = new(
-            "csf.member-order.runs-no-code");
+        = new("csf.member-order.runs-no-code");
 
     internal static bool MayRunCodeBySyntax(
         MemberDeclarationSyntax member)
@@ -61,16 +60,14 @@ public sealed class MemberReorderRewriter
                 .Variables
                 .Any(
                     variable => variable.Initializer is { } initializer
-                        && !RunsNoCode(
-                            initializer.Value)),
+                        && !RunsNoCode(initializer.Value)),
             _ => false,
         };
 
     private static bool InitializesWithoutCode(
         TypeSyntax type,
         ExpressionSyntax value)
-        => RunsNoCode(
-            value)
+        => RunsNoCode(value)
         && ConvertsWithoutCode(
             type,
             value);
@@ -82,8 +79,7 @@ public sealed class MemberReorderRewriter
         ExpressionSyntax expression)
         => expression switch
         {
-            DefaultExpressionSyntax @default => IsBuiltIn(
-                @default.Type),
+            DefaultExpressionSyntax @default => IsBuiltIn(@default.Type),
             LiteralExpressionSyntax
                 or TypeOfExpressionSyntax
                 or SizeOfExpressionSyntax
@@ -93,47 +89,35 @@ public sealed class MemberReorderRewriter
                 Expression: PredefinedTypeSyntax,
             } => true,
             InvocationExpressionSyntax invocation
-                when ExpressionShapes.IsNameOf(
-                    invocation)
+                when ExpressionShapes.IsNameOf(invocation)
                 => true,
             ParenthesizedExpressionSyntax parenthesized => RunsNoCode(
                 parenthesized.Expression),
-            CheckedExpressionSyntax @checked => RunsNoCode(
-                @checked.Expression),
+            CheckedExpressionSyntax @checked => RunsNoCode(@checked.Expression),
             PostfixUnaryExpressionSyntax postfix
                 when postfix
-                    .IsKind(
-                        SyntaxKind.SuppressNullableWarningExpression)
-                => RunsNoCode(
-                    postfix.Operand),
+                    .IsKind(SyntaxKind.SuppressNullableWarningExpression)
+                => RunsNoCode(postfix.Operand),
             PrefixUnaryExpressionSyntax prefix
-                when ExpressionShapes.IsPureUnaryOperator(
-                    prefix.Kind())
-                => RunsNoCode(
-                    prefix.Operand),
-            BinaryExpressionSyntax binary => RunsNoCode(
-                binary.Left)
-                && RunsNoCode(
-                    binary.Right),
+                when ExpressionShapes.IsPureUnaryOperator(prefix.Kind())
+                => RunsNoCode(prefix.Operand),
+            BinaryExpressionSyntax binary => RunsNoCode(binary.Left)
+                && RunsNoCode(binary.Right),
             ConditionalExpressionSyntax conditional => RunsNoCode(
                 conditional.Condition)
-                && RunsNoCode(
-                    conditional.WhenTrue)
-                && RunsNoCode(
-                    conditional.WhenFalse),
+                && RunsNoCode(conditional.WhenTrue)
+                && RunsNoCode(conditional.WhenFalse),
             CastExpressionSyntax
             {
                 Type: PredefinedTypeSyntax,
-            } cast => RunsNoCode(
-                cast.Expression),
+            } cast => RunsNoCode(cast.Expression),
             ArrayCreationExpressionSyntax array => array
                 .Type
                 .RankSpecifiers
                 .SelectMany(rank => rank.Sizes)
                 .All(
                     size => size is OmittedArraySizeExpressionSyntax
-                        || RunsNoCode(
-                            size))
+                        || RunsNoCode(size))
                 && (array.Initializer is null
                     || array
                         .Initializer
@@ -147,8 +131,7 @@ public sealed class MemberReorderRewriter
             ImplicitArrayCreationExpressionSyntax array => array
                 .Initializer
                 .Expressions
-                .All(
-                    RunsNoCode),
+                .All(RunsNoCode),
             _ => false,
         };
 
@@ -159,8 +142,7 @@ public sealed class MemberReorderRewriter
     private static bool ConvertsWithoutCode(
         TypeSyntax type,
         ExpressionSyntax value)
-        => Unwrapped(
-            value)
+        => Unwrapped(value)
             .Kind() switch
         {
             SyntaxKind.DefaultLiteralExpression
@@ -168,10 +150,8 @@ public sealed class MemberReorderRewriter
                 or SyntaxKind.ParenthesizedLambdaExpression
                 or SyntaxKind.AnonymousMethodExpression => true,
             SyntaxKind.NullLiteralExpression => type is NullableTypeSyntax or ArrayTypeSyntax
-                || IsBuiltIn(
-                    type),
-            _ => IsBuiltIn(
-                type),
+                || IsBuiltIn(type),
+            _ => IsBuiltIn(type),
         };
 
     // `value` without the parentheses and `!` around it, which change neither what it runs
@@ -184,10 +164,8 @@ public sealed class MemberReorderRewriter
                 parenthesized.Expression),
             PostfixUnaryExpressionSyntax postfix
                 when postfix
-                    .IsKind(
-                        SyntaxKind.SuppressNullableWarningExpression)
-                => Unwrapped(
-                    postfix.Operand),
+                    .IsKind(SyntaxKind.SuppressNullableWarningExpression)
+                => Unwrapped(postfix.Operand),
             _ => value,
         };
 
@@ -198,10 +176,8 @@ public sealed class MemberReorderRewriter
         => type switch
         {
             PredefinedTypeSyntax => true,
-            NullableTypeSyntax nullable => IsBuiltIn(
-                nullable.ElementType),
-            ArrayTypeSyntax array => IsBuiltIn(
-                array.ElementType),
+            NullableTypeSyntax nullable => IsBuiltIn(nullable.ElementType),
+            ArrayTypeSyntax array => IsBuiltIn(array.ElementType),
             _ => false,
         };
 
@@ -210,8 +186,7 @@ public sealed class MemberReorderRewriter
     {
         node
             = (ClassDeclarationSyntax)base
-                .VisitClassDeclaration(
-                    node)!;
+                .VisitClassDeclaration(node)!;
 
         return node
             .WithMembers(
@@ -228,13 +203,11 @@ public sealed class MemberReorderRewriter
     {
         node
             = (ExtensionBlockDeclarationSyntax)base
-                .VisitExtensionBlockDeclaration(
-                    node)!;
+                .VisitExtensionBlockDeclaration(node)!;
 
         return node
             .WithMembers(
-                ReorderMembers(
-                    node.Members));
+                ReorderMembers(node.Members));
     }
 
     public override SyntaxNode? VisitInterfaceDeclaration(
@@ -242,13 +215,11 @@ public sealed class MemberReorderRewriter
     {
         node
             = (InterfaceDeclarationSyntax)base
-                .VisitInterfaceDeclaration(
-                    node)!;
+                .VisitInterfaceDeclaration(node)!;
 
         return node
             .WithMembers(
-                ReorderMembers(
-                    node.Members));
+                ReorderMembers(node.Members));
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
@@ -256,8 +227,7 @@ public sealed class MemberReorderRewriter
     {
         node
             = (RecordDeclarationSyntax)base
-                .VisitRecordDeclaration(
-                    node)!;
+                .VisitRecordDeclaration(node)!;
 
         return node
             .WithMembers(
@@ -267,8 +237,7 @@ public sealed class MemberReorderRewriter
                         node.AttributeLists,
                         isValueType: node
                             .ClassOrStructKeyword
-                            .IsKind(
-                                SyntaxKind.StructKeyword))));
+                            .IsKind(SyntaxKind.StructKeyword))));
     }
 
     public override SyntaxNode? VisitStructDeclaration(
@@ -276,8 +245,7 @@ public sealed class MemberReorderRewriter
     {
         node
             = (StructDeclarationSyntax)base
-                .VisitStructDeclaration(
-                    node)!;
+                .VisitStructDeclaration(node)!;
 
         return node
             .WithMembers(
@@ -306,8 +274,7 @@ public sealed class MemberReorderRewriter
                         ?.Arguments
                         .FirstOrDefault()
                         ?.Expression is { } kind
-                        ? LastName(
-                            kind)
+                        ? LastName(kind)
                         : null)
                 .ToList();
 
@@ -349,8 +316,7 @@ public sealed class MemberReorderRewriter
     {
         node
             = (UnionDeclarationSyntax)base
-                .VisitUnionDeclaration(
-                    node)!;
+                .VisitUnionDeclaration(node)!;
 
         return node
             .WithMembers(
@@ -368,14 +334,12 @@ public sealed class MemberReorderRewriter
             return members;
         }
 
-        if (HasCrossReferencingInitializer(
-            members))
+        if (HasCrossReferencingInitializer(members))
         {
             return members;
         }
 
-        if (PreprocessorTrivia.AnyMemberCarriesDirective(
-            members))
+        if (PreprocessorTrivia.AnyMemberCarriesDirective(members))
         {
             // A directive pair lives in the trivia of the members it brackets; reordering
             // would separate it.
@@ -384,12 +348,9 @@ public sealed class MemberReorderRewriter
 
         // OrderBy is stable, so members tying on group/arity/name keep source order.
         var sorted
-            = WithWrittenMethodSlots(
-                members)
-                .OrderBy(
-                    GroupOf)
-                .ThenBy(
-                    ArityOf)
+            = WithWrittenMethodSlots(members)
+                .OrderBy(GroupOf)
+                .ThenBy(ArityOf)
                 .ThenBy(
                     NameKeyOf,
                     StringComparer.Ordinal)
@@ -399,12 +360,10 @@ public sealed class MemberReorderRewriter
         // any of it leaves the type as written.
         if (keepsLayout
             && !members
-                .Where(
-                    IsInstanceStorage)
+                .Where(IsInstanceStorage)
                 .SequenceEqual(
                     sorted
-                        .Where(
-                            IsInstanceStorage)))
+                        .Where(IsInstanceStorage)))
         {
             return members;
         }
@@ -421,8 +380,7 @@ public sealed class MemberReorderRewriter
             return members;
         }
 
-        return SyntaxFactory.List(
-            sorted);
+        return SyntaxFactory.List(sorted);
     }
 
     private static bool HasCrossReferencingInitializer(
@@ -431,13 +389,11 @@ public sealed class MemberReorderRewriter
         HashSet<string> siblingNames
             = new(
                 members
-                    .SelectMany(
-                        MemberNames),
+                    .SelectMany(MemberNames),
                 StringComparer.Ordinal);
 
         return members
-            .SelectMany(
-                InitializersOf)
+            .SelectMany(InitializersOf)
             .SelectMany(
                 initializer => initializer
                     .DescendantNodesAndSelf()
@@ -547,8 +503,7 @@ public sealed class MemberReorderRewriter
             }
 
             yield return method
-                .WithoutAnnotations(
-                    WrittenMethodSlotKind)
+                .WithoutAnnotations(WrittenMethodSlotKind)
                 .WithAdditionalAnnotations(
                     new SyntaxAnnotation(
                         WrittenMethodSlotKind,
@@ -619,22 +574,17 @@ public sealed class MemberReorderRewriter
         {
             FieldDeclarationSyntax field => !field
                 .Modifiers
-                .Any(
-                    SyntaxKind.StaticKeyword)
+                .Any(SyntaxKind.StaticKeyword)
                 && !field
                     .Modifiers
-                    .Any(
-                        SyntaxKind.ConstKeyword),
+                    .Any(SyntaxKind.ConstKeyword),
             EventFieldDeclarationSyntax eventField => !eventField
                 .Modifiers
-                .Any(
-                    SyntaxKind.StaticKeyword),
+                .Any(SyntaxKind.StaticKeyword),
             PropertyDeclarationSyntax property => !property
                 .Modifiers
-                .Any(
-                    SyntaxKind.StaticKeyword)
-                && HasCompilerBackingField(
-                    property),
+                .Any(SyntaxKind.StaticKeyword)
+                && HasCompilerBackingField(property),
             _ => false,
         };
 
@@ -642,12 +592,10 @@ public sealed class MemberReorderRewriter
         PropertyDeclarationSyntax property)
         => !property
             .Modifiers
-            .Any(
-                SyntaxKind.AbstractKeyword)
+            .Any(SyntaxKind.AbstractKeyword)
         && !property
             .Modifiers
-            .Any(
-                SyntaxKind.ExternKeyword)
+            .Any(SyntaxKind.ExternKeyword)
         && (property.AccessorList
             ?.Accessors
             .All(
@@ -676,8 +624,7 @@ public sealed class MemberReorderRewriter
                 .ToList();
 
         if (!sequence
-            .Any(
-                MayRunCode))
+            .Any(MayRunCode))
         {
             return true;
         }
@@ -690,8 +637,7 @@ public sealed class MemberReorderRewriter
 
         foreach (var member in sequence)
         {
-            if (MayRunCode(
-                member))
+            if (MayRunCode(member))
             {
                 segments[member]
                     = ++segment;
@@ -711,8 +657,7 @@ public sealed class MemberReorderRewriter
                 sorted.Count)
                 .Where(
                     index => segments
-                        .ContainsKey(
-                            sorted[index]))
+                        .ContainsKey(sorted[index]))
                 .ToList();
 
         var ordered
@@ -724,10 +669,8 @@ public sealed class MemberReorderRewriter
         if (slots
             .Where(
                 (slot,
-                 index) => GroupOf(
-                     sorted[slot])
-                     != GroupOf(
-                         ordered[index]))
+                 index) => GroupOf(sorted[slot])
+                     != GroupOf(ordered[index]))
             .Any())
         {
             return false;
@@ -752,12 +695,10 @@ public sealed class MemberReorderRewriter
             FieldDeclarationSyntax field
                 when !field
                     .Modifiers
-                    .Any(
-                        SyntaxKind.ConstKeyword)
+                    .Any(SyntaxKind.ConstKeyword)
                 => field
                     .Modifiers
-                    .Any(
-                        SyntaxKind.StaticKeyword)
+                    .Any(SyntaxKind.StaticKeyword)
                     == isStatic
                     && field
                         .Declaration
@@ -765,8 +706,7 @@ public sealed class MemberReorderRewriter
                         .Any(variable => variable.Initializer is not null),
             EventFieldDeclarationSyntax eventField => eventField
                 .Modifiers
-                .Any(
-                    SyntaxKind.StaticKeyword)
+                .Any(SyntaxKind.StaticKeyword)
                 == isStatic
                 && eventField
                     .Declaration
@@ -775,8 +715,7 @@ public sealed class MemberReorderRewriter
             PropertyDeclarationSyntax property => property.Initializer is not null
                 && property
                     .Modifiers
-                    .Any(
-                        SyntaxKind.StaticKeyword)
+                    .Any(SyntaxKind.StaticKeyword)
                     == isStatic,
             _ => false,
         };
@@ -784,10 +723,8 @@ public sealed class MemberReorderRewriter
     private static bool MayRunCode(
         MemberDeclarationSyntax member)
         => !member
-            .HasAnnotation(
-                ProvenToRunNoCode)
-        && MayRunCodeBySyntax(
-            member);
+            .HasAnnotation(ProvenToRunNoCode)
+        && MayRunCodeBySyntax(member);
 
     private static MemberGroup GroupOf(
         MemberDeclarationSyntax member)
@@ -796,14 +733,12 @@ public sealed class MemberReorderRewriter
             FieldDeclarationSyntax field
                 when field
                     .Modifiers
-                    .Any(
-                        SyntaxKind.ConstKeyword)
+                    .Any(SyntaxKind.ConstKeyword)
                 => MemberGroup.Constants,
             FieldDeclarationSyntax field
                 when field
                     .Modifiers
-                    .Any(
-                        SyntaxKind.StaticKeyword)
+                    .Any(SyntaxKind.StaticKeyword)
                 => MemberGroup.StaticFields,
             FieldDeclarationSyntax => MemberGroup.InstanceFields,
             ConstructorDeclarationSyntax => MemberGroup.Constructors,

@@ -94,9 +94,7 @@ public class TupleTypeDocTests
                 new DocConcat(
                     [
                         TypeReferenceVisitor.Build(
-                            SyntaxFactory.ParseTypeName(
-                                type)),
-                        new DocText(
-                            " name;"),
+                            SyntaxFactory.ParseTypeName(type)),
+                        new DocText(" name;"),
                     ]));
 }

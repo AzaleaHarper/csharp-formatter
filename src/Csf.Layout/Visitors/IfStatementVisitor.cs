@@ -21,29 +21,24 @@ internal static class IfStatementVisitor
         IfStatementSyntax @if)
     {
         List<Doc> docList
-            = new(
-                4)
+            = new(4)
             {
-                BuildHeader(
-                    @if),
-                BuildBody(
-                    @if.Statement),
+                BuildHeader(@if),
+                BuildBody(@if.Statement),
             };
 
         AppendElseClause(
             docList,
             @if);
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static DocConcat BuildHeader(
         IfStatementSyntax @if)
         => new DocConcat(
             [
-                new DocText(
-                    "if "),
+                new DocText("if "),
                 ConditionDoc.Build(
                     @if.OpenParenToken,
                     @if.Condition),
@@ -77,8 +72,7 @@ internal static class IfStatementVisitor
 
         docList
             .Add(
-                BuildElseClause(
-                    @if.Else));
+                BuildElseClause(@if.Else));
     }
 
     private static DocConcat BuildElseClause(
@@ -89,25 +83,20 @@ internal static class IfStatementVisitor
             return new DocConcat(
                 [
                     DocLine.Hard,
-                    new DocText(
-                        "else "),
-                    Build(
-                        nestedIf),
+                    new DocText("else "),
+                    Build(nestedIf),
                 ]);
         }
 
         return new DocConcat(
             [
                 DocLine.Hard,
-                new DocText(
-                    "else"),
-                BuildBody(
-                    @else.Statement),
+                new DocText("else"),
+                BuildBody(@else.Statement),
             ]);
     }
 
     private static Doc BuildBody(
         StatementSyntax body)
-        => EmbeddedStatementDoc.Build(
-            body);
+        => EmbeddedStatementDoc.Build(body);
 }

@@ -28,8 +28,7 @@ public class CommandLineStatusTests
                     "--status",
                 ]);
 
-        Assert.True(
-            commandLineOptions.DaemonStatus);
+        Assert.True(commandLineOptions.DaemonStatus);
     }
 
     [Fact]
@@ -43,10 +42,8 @@ public class CommandLineStatusTests
                     "--json",
                 ]);
 
-        Assert.True(
-            commandLineOptions.DaemonStatus);
+        Assert.True(commandLineOptions.DaemonStatus);
 
-        Assert.True(
-            commandLineOptions.EmitJson);
+        Assert.True(commandLineOptions.EmitJson);
     }
 }

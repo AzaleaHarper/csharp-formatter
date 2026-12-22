@@ -34,17 +34,14 @@ public static class WorkspaceSessionKey
 
         if (solutionScope.SolutionPath is { } solutionPath)
         {
-            return Path.GetFullPath(
-                solutionPath);
+            return Path.GetFullPath(solutionPath);
         }
 
         return string.Join(
             ProjectSeparator,
             solutionScope
                 .ProjectPaths
-                .Select(
-                    Path.GetFullPath)
-                .Order(
-                    StringComparer.Ordinal));
+                .Select(Path.GetFullPath)
+                .Order(StringComparer.Ordinal));
     }
 }

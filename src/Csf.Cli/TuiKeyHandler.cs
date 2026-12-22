@@ -46,8 +46,7 @@ internal sealed class TuiKeyHandler
         // Escape followed at once by a key reaches the console as one key with Alt (the
         // terminal's ESC-prefix convention). In the main view Escape quits, so that is what
         // the pair does; the key after it would have gone to a view that is closing.
-        if (IsEscapePrefixed(
-            keyInfo))
+        if (IsEscapePrefixed(keyInfo))
         {
             return false;
         }
@@ -70,13 +69,11 @@ internal sealed class TuiKeyHandler
             }
             case 'a':
             {
-                return await HandleAddAsync(
-                    cancellationToken);
+                return await HandleAddAsync(cancellationToken);
             }
             case 'd':
             {
-                await HandleRemoveAsync(
-                    cancellationToken);
+                await HandleRemoveAsync(cancellationToken);
 
                 return true;
             }
@@ -104,8 +101,7 @@ internal sealed class TuiKeyHandler
             }
             case 'r':
             {
-                await HandleReloadAsync(
-                    cancellationToken);
+                await HandleReloadAsync(cancellationToken);
 
                 return true;
             }
@@ -159,8 +155,7 @@ internal sealed class TuiKeyHandler
         {
             var consoleKeyInfo
                 = await _keyReader
-                    .ReadKeyAsync(
-                        cancellationToken);
+                    .ReadKeyAsync(cancellationToken);
 
             if (consoleKeyInfo.Key == ConsoleKey.Enter)
             {
@@ -177,8 +172,7 @@ internal sealed class TuiKeyHandler
 
             // Escape and a key together: the dialog closes and the key goes to the main
             // view, instead of the key being typed into the dialog.
-            if (IsEscapePrefixed(
-                consoleKeyInfo))
+            if (IsEscapePrefixed(consoleKeyInfo))
             {
                 keyAfterEscape
                     = new ConsoleKeyInfo(
@@ -186,13 +180,11 @@ internal sealed class TuiKeyHandler
                         consoleKeyInfo.Key,
                         shift: consoleKeyInfo
                             .Modifiers
-                            .HasFlag(
-                                ConsoleModifiers.Shift),
+                            .HasFlag(ConsoleModifiers.Shift),
                         alt: false,
                         control: consoleKeyInfo
                             .Modifiers
-                            .HasFlag(
-                                ConsoleModifiers.Control));
+                            .HasFlag(ConsoleModifiers.Control));
 
                 break;
             }
@@ -204,8 +196,7 @@ internal sealed class TuiKeyHandler
                     stringBuilder.Length--;
 
                     _tuiState
-                        .SetAddModalInput(
-                            stringBuilder.ToString());
+                        .SetAddModalInput(stringBuilder.ToString());
 
                     _refreshDisplay();
                 }
@@ -213,16 +204,13 @@ internal sealed class TuiKeyHandler
                 continue;
             }
 
-            if (!char.IsControl(
-                consoleKeyInfo.KeyChar))
+            if (!char.IsControl(consoleKeyInfo.KeyChar))
             {
                 stringBuilder
-                    .Append(
-                        consoleKeyInfo.KeyChar);
+                    .Append(consoleKeyInfo.KeyChar);
 
                 _tuiState
-                    .SetAddModalInput(
-                        stringBuilder.ToString());
+                    .SetAddModalInput(stringBuilder.ToString());
 
                 _refreshDisplay();
             }
@@ -247,16 +235,14 @@ internal sealed class TuiKeyHandler
         var typedRoot
             = stringBuilder.ToString();
 
-        if (string.IsNullOrWhiteSpace(
-            typedRoot))
+        if (string.IsNullOrWhiteSpace(typedRoot))
         {
             return true;
         }
 
         // The daemon takes absolute paths: a typed one is relative to where the TUI runs.
         var workspaceRoot
-            = Path.GetFullPath(
-                typedRoot);
+            = Path.GetFullPath(typedRoot);
 
         var daemonResponse
             = await _daemonClient
@@ -271,8 +257,7 @@ internal sealed class TuiKeyHandler
                 new TuiEventEntry(
                     Op: $"add-workspace {workspaceRoot}",
                     Status: daemonResponse.Status,
-                    Summary: BuildAddSummary(
-                        daemonResponse),
+                    Summary: BuildAddSummary(daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
 
         return true;
@@ -283,11 +268,9 @@ internal sealed class TuiKeyHandler
         ConsoleKeyInfo keyInfo)
         => keyInfo
             .Modifiers
-            .HasFlag(
-                ConsoleModifiers.Alt)
+            .HasFlag(ConsoleModifiers.Alt)
         && keyInfo.KeyChar != '\0'
-        && !char.IsControl(
-            keyInfo.KeyChar);
+        && !char.IsControl(keyInfo.KeyChar);
 
     private static string BuildAddSummary(
         DaemonResponse daemonResponse)
@@ -370,8 +353,7 @@ internal sealed class TuiKeyHandler
                 new TuiEventEntry(
                     Op: $"{op} {workspaceRoot}",
                     Status: daemonResponse.Status,
-                    Summary: summarize(
-                        daemonResponse),
+                    Summary: summarize(daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
     }
 }

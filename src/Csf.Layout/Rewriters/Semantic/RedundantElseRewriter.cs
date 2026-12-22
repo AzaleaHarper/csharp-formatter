@@ -35,8 +35,7 @@ public sealed class RedundantElseRewriter
     public RedundantElseRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -47,8 +46,7 @@ public sealed class RedundantElseRewriter
     {
         var blockSyntax
             = (BlockSyntax)base
-                .VisitBlock(
-                    node)!;
+                .VisitBlock(node)!;
 
         // base.VisitBlock rewrites statements 1:1, so index i pairs the visited statement with
         // the original the model-bound guards must inspect.
@@ -65,8 +63,7 @@ public sealed class RedundantElseRewriter
 
         return blockSyntax
             .WithStatements(
-                List(
-                    rewrittenStatements));
+                List(rewrittenStatements));
     }
 
     private IEnumerable<StatementSyntax> FoldAt(
@@ -95,10 +92,8 @@ public sealed class RedundantElseRewriter
         return
             [
                 ifStatementSyntax
-                    .WithElse(
-                        null),
-                ..ElseBodyToLift(
-                    ifStatementSyntax),
+                    .WithElse(null),
+                ..ElseBodyToLift(ifStatementSyntax),
             ];
     }
 
@@ -106,14 +101,12 @@ public sealed class RedundantElseRewriter
         BlockSyntax originalBlock,
         IfStatementSyntax originalIf)
     {
-        if (!IsFoldableShape(
-            originalIf))
+        if (!IsFoldableShape(originalIf))
         {
             return false;
         }
 
-        if (!ThenAlwaysExits(
-            originalIf))
+        if (!ThenAlwaysExits(originalIf))
         {
             return false;
         }
@@ -136,8 +129,7 @@ public sealed class RedundantElseRewriter
             return false;
         }
 
-        if (ElseBodyIsEmpty(
-            elseClause))
+        if (ElseBodyIsEmpty(elseClause))
         {
             return false;
         }
@@ -147,8 +139,7 @@ public sealed class RedundantElseRewriter
             return false;
         }
 
-        return !ElseScaffoldingHasUnrelocatableComment(
-            elseClause);
+        return !ElseScaffoldingHasUnrelocatableComment(elseClause);
     }
 
     // Dropping an empty `else { }` would leave a trailing guard `if` for InvertIfRewriter, which
@@ -179,32 +170,26 @@ public sealed class RedundantElseRewriter
             return false;
         }
 
-        return BraceHasComment(
-            block.OpenBraceToken)
-            || BraceHasComment(
-                block.CloseBraceToken);
+        return BraceHasComment(block.OpenBraceToken)
+            || BraceHasComment(block.CloseBraceToken);
     }
 
     private static bool BraceHasComment(
         SyntaxToken brace)
-        => HasComment(
-            brace.LeadingTrivia)
-        || HasComment(
-            brace.TrailingTrivia);
+        => HasComment(brace.LeadingTrivia)
+        || HasComment(brace.TrailingTrivia);
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
         => triviaList
-            .Any(
-                CommentTrivia.IsAny);
+            .Any(CommentTrivia.IsAny);
 
     private bool ThenAlwaysExits(
         IfStatementSyntax originalIf)
     {
         var controlFlowAnalysis
             = _model
-                .AnalyzeControlFlow(
-                    originalIf.Statement);
+                .AnalyzeControlFlow(originalIf.Statement);
 
         return controlFlowAnalysis is
         {
@@ -233,8 +218,7 @@ public sealed class RedundantElseRewriter
             .Statements
             .Where(
                 statement => statement != originalIf)
-            .Append(
-                originalIf.Statement);
+            .Append(originalIf.Statement);
 
     private static SyntaxList<StatementSyntax> ElseBodyToLift(
         IfStatementSyntax visitedIf)
@@ -274,8 +258,7 @@ public sealed class RedundantElseRewriter
                     elseClause
                         .ElseKeyword
                         .LeadingTrivia
-                        .AddRange(
-                            first.GetLeadingTrivia()));
+                        .AddRange(first.GetLeadingTrivia()));
 
         return statements
             .Replace(

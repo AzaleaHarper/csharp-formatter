@@ -22,8 +22,7 @@ internal static class ReceiverClassifier
     /// </summary>
     public static bool ReceiverChops(
         ExpressionSyntax receiver)
-        => !ReceiverIsType(
-            receiver);
+        => !ReceiverIsType(receiver);
 
     private static bool ReceiverIsType(
         ExpressionSyntax receiver)
@@ -39,20 +38,17 @@ internal static class ReceiverClassifier
         // the symbol query could only answer value (or null, where the casing fallback says
         // value too). In a fluent chain every receiver past the first is an invocation, so
         // this is the chain-chop hot path.
-        if (ReceiverFormIsAlwaysValue(
-            receiver))
+        if (ReceiverFormIsAlwaysValue(receiver))
         {
             return false;
         }
 
-        if (TrySemanticClassification(
-            receiver) is { } semanticResult)
+        if (TrySemanticClassification(receiver) is { } semanticResult)
         {
             return semanticResult;
         }
 
-        return CasingHeuristicSaysType(
-            receiver);
+        return CasingHeuristicSaysType(receiver);
     }
 
     private static bool ReceiverFormIsAlwaysValue(
@@ -94,8 +90,7 @@ internal static class ReceiverClassifier
 
         var iSymbol
             = semanticModel
-                .GetSymbolInfo(
-                    receiver)
+                .GetSymbolInfo(receiver)
                 .Symbol;
 
         if (iSymbol is null)
@@ -127,8 +122,7 @@ internal static class ReceiverClassifier
         ExpressionSyntax receiver,
         ISymbol symbol)
         => receiver is IdentifierNameSyntax identifierName
-        && TypeOf(
-            symbol) is
+        && TypeOf(symbol) is
         {
             TypeKind: TypeKind.Error,
         } type
@@ -159,8 +153,7 @@ internal static class ReceiverClassifier
     private static bool OnlyTheTypeCanBeMeant(
         ExpressionSyntax receiver,
         ISymbol variable)
-        => StandsWhereOnlyAConstantCan(
-            receiver)
+        => StandsWhereOnlyAConstantCan(receiver)
         || IsAnInstanceVariableOutOfReach(
             receiver,
             variable)
@@ -194,8 +187,7 @@ internal static class ReceiverClassifier
                 },
             } => field
                 .Modifiers
-                .Any(
-                    SyntaxKind.ConstKeyword),
+                .Any(SyntaxKind.ConstKeyword),
             EqualsValueClauseSyntax
             {
                 Parent: VariableDeclaratorSyntax
@@ -219,8 +211,7 @@ internal static class ReceiverClassifier
         {
             IsStatic: false,
         }
-        && StandsWhereNoInstanceIsReachable(
-            receiver);
+        && StandsWhereNoInstanceIsReachable(receiver);
 
     private static bool StandsWhereNoInstanceIsReachable(
         ExpressionSyntax receiver)
@@ -232,17 +223,14 @@ internal static class ReceiverClassifier
                 case AnonymousFunctionExpressionSyntax function
                     when function
                         .Modifiers
-                        .Any(
-                            SyntaxKind.StaticKeyword):
+                        .Any(SyntaxKind.StaticKeyword):
                 case LocalFunctionStatementSyntax localFunction
                     when localFunction
                         .Modifiers
-                        .Any(
-                            SyntaxKind.StaticKeyword):
+                        .Any(SyntaxKind.StaticKeyword):
                 case ConstructorInitializerSyntax:
                 case EqualsValueClauseSyntax initializer
-                    when InitializesAFieldOrProperty(
-                        initializer):
+                    when InitializesAFieldOrProperty(initializer):
                 {
                     return true;
                 }
@@ -250,8 +238,7 @@ internal static class ReceiverClassifier
                 {
                     return member
                         .Modifiers
-                        .Any(
-                            SyntaxKind.StaticKeyword);
+                        .Any(SyntaxKind.StaticKeyword);
                 }
             }
         }
@@ -277,14 +264,12 @@ internal static class ReceiverClassifier
             .Where(
                 reference => reference.SyntaxTree == receiver.SyntaxTree)
             .SelectMany(
-                reference => ItsInitializerAndGetter(
-                    reference.GetSyntax()))
+                reference => ItsInitializerAndGetter(reference.GetSyntax()))
             .Any(
                 place => place is not null
                     && place
                         .Span
-                        .Contains(
-                            receiver.Span));
+                        .Contains(receiver.Span));
 
     private static IEnumerable<SyntaxNode?> ItsInitializerAndGetter(
         SyntaxNode declaration)
@@ -304,8 +289,7 @@ internal static class ReceiverClassifier
                         ?.Accessors
                         .FirstOrDefault(
                             accessor => accessor
-                                .IsKind(
-                                    SyntaxKind.GetAccessorDeclaration)),
+                                .IsKind(SyntaxKind.GetAccessorDeclaration)),
                 ],
             _ => [],
         };
@@ -340,12 +324,9 @@ internal static class ReceiverClassifier
             {
                 Expression: var left,
                 Name: IdentifierNameSyntax name,
-            } => IdentifierLooksLikeType(
-                name)
-                && !IsTheCalledLinksReceiver(
-                    receiver)
-                && ReceiverIsType(
-                    left),
+            } => IdentifierLooksLikeType(name)
+                && !IsTheCalledLinksReceiver(receiver)
+                && ReceiverIsType(left),
             _ => false,
         };
 
@@ -358,8 +339,7 @@ internal static class ReceiverClassifier
                 .ValueText;
 
         return text.Length > 0
-            && char.IsUpper(
-                text[0]);
+            && char.IsUpper(text[0]);
     }
 
     // `System.Console` in `System.Console.WriteLine()`, not in `System.Console.Out.WriteLine()`.

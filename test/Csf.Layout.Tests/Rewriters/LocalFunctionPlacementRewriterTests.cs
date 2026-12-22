@@ -24,8 +24,7 @@ public sealed class LocalFunctionPlacementRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -64,8 +63,7 @@ public sealed class LocalFunctionPlacementRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -94,8 +92,7 @@ public sealed class LocalFunctionPlacementRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -112,8 +109,7 @@ public sealed class LocalFunctionPlacementRewriterTests
         string source)
         => new LocalFunctionPlacementRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

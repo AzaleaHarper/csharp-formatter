@@ -22,8 +22,7 @@ public class AwaitVisitorTests
             "await task",
             _renderer
                 .Render(
-                    AwaitVisitor.Build(
-                        awaitExpressionSyntax)));
+                    AwaitVisitor.Build(awaitExpressionSyntax)));
     }
 
     [Fact]
@@ -37,8 +36,7 @@ public class AwaitVisitorTests
             "await FetchAsync()",
             _renderer
                 .Render(
-                    AwaitVisitor.Build(
-                        awaitExpressionSyntax)));
+                    AwaitVisitor.Build(awaitExpressionSyntax)));
     }
 
     [Fact]
@@ -55,7 +53,6 @@ public class AwaitVisitorTests
             "await Client.GetAsync()",
             _renderer
                 .Render(
-                    AwaitVisitor.Build(
-                        awaitExpressionSyntax)));
+                    AwaitVisitor.Build(awaitExpressionSyntax)));
     }
 }

@@ -45,8 +45,7 @@ internal static class ParameterReorderPrePass
 
         var scope
             = files
-                .Select(
-                    Path.GetFullPath)
+                .Select(Path.GetFullPath)
                 .ToList();
 
         var loadedWorkspace
@@ -64,8 +63,7 @@ internal static class ParameterReorderPrePass
                 loadedWorkspace,
                 parameterReorderEnabled);
 
-        SayInactiveCodeWarnings(
-            inactiveCodeWarnings);
+        SayInactiveCodeWarnings(inactiveCodeWarnings);
 
         var phaseTimings
             = PhaseTimingsRequested();
@@ -76,8 +74,7 @@ internal static class ParameterReorderPrePass
             : null;
 
         var originalText
-            = await ReadOriginalsAsync(
-                scope);
+            = await ReadOriginalsAsync(scope);
 
         if (readStopwatch is not null)
         {
@@ -121,8 +118,7 @@ internal static class ParameterReorderPrePass
             : null;
 
         var deadCandidateFiles
-            = DeadCandidateFiles.For(
-                workspaceModel);
+            = DeadCandidateFiles.For(workspaceModel);
 
         if (deadCandidateStopwatch is not null)
         {
@@ -135,8 +131,7 @@ internal static class ParameterReorderPrePass
 
         // Sub-phase detail for the [phase] lines above (loader thread-time sums,
         // pre-pass wall stages). No-op unless CSF_PHASE_TIMINGS=1.
-        WorkspacePhaseTimers.Report(
-            Console.Error);
+        WorkspacePhaseTimers.Report(Console.Error);
 
         return new PrePassResult(
             inScope,
@@ -163,16 +158,14 @@ internal static class ParameterReorderPrePass
         IReadOnlyList<string> scope)
     {
         Dictionary<string, string> originalText
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (string file in scope)
         {
             try
             {
                 var sourceFile
-                    = await SourceFileReader.ReadAsync(
-                        file);
+                    = await SourceFileReader.ReadAsync(file);
 
                 originalText[file]
                     = sourceFile.Text;
@@ -199,14 +192,12 @@ internal static class ParameterReorderPrePass
                 StringComparer.Ordinal);
 
         Dictionary<string, string> outOfScope
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var (path, text) in paramRewrites)
         {
             if (!scopeSet
-                .Contains(
-                    path))
+                .Contains(path))
             {
                 outOfScope[path]
                     = text;
@@ -235,8 +226,7 @@ internal static class ParameterReorderPrePass
             = workspaceLoader ?? ProjectWorkspaceLoader.Instance;
 
         var fullPath
-            = Path.GetFullPath(
-                path);
+            = Path.GetFullPath(path);
 
         List<string> scope
             =
@@ -255,8 +245,7 @@ internal static class ParameterReorderPrePass
                 parameterReorderEnabled: false);
 
         Dictionary<string, string> originalText
-            = new(
-                StringComparer.Ordinal)
+            = new(StringComparer.Ordinal)
             {
                 [fullPath] = text,
             };
@@ -304,8 +293,7 @@ internal static class ParameterReorderPrePass
                 parameterReorderEnabled) is { } keptAnalysis)
         {
             RunConsole.DaemonError
-                .WriteLine(
-                    "csf daemon: pre-pass reused");
+                .WriteLine("csf daemon: pre-pass reused");
 
             if (PhaseTimingsRequested())
             {
@@ -396,8 +384,7 @@ internal static class ParameterReorderPrePass
             // csf never rewrites a file whose bytes do not decode (SourceFileReader), so a
             // reorder that reaches one is not made at all. Checked before the fold below,
             // so the published model stays the files as they are.
-            if (UndecodableRewrite(
-                paramRewrites) is { } undecodableRewrite)
+            if (UndecodableRewrite(paramRewrites) is { } undecodableRewrite)
             {
                 return new WorkspaceReorderAnalysis(
                     undecodableRewrite,
@@ -415,8 +402,7 @@ internal static class ParameterReorderPrePass
 
             var postReorderModel
                 = workspaceModel
-                    .WithRewrittenFiles(
-                        paramRewrites);
+                    .WithRewrittenFiles(paramRewrites);
 
             WorkspacePhaseTimers.Add(
                 WorkspacePhase.PostReorderFold,
@@ -450,14 +436,12 @@ internal static class ParameterReorderPrePass
     {
         foreach (var path in paramRewrites
             .Keys
-            .Order(
-                StringComparer.Ordinal))
+            .Order(StringComparer.Ordinal))
         {
             try
             {
                 _
-                    = SourceFileReader.Read(
-                        path);
+                    = SourceFileReader.Read(path);
             }
             catch (SourceEncodingException sourceEncodingException)
             {
@@ -516,8 +500,7 @@ internal static class ParameterReorderPrePass
 
         var loadedWorkspace
             = loader
-                .Load(
-                    scope);
+                .Load(scope);
 
         if (loadStopwatch is not null)
         {
@@ -533,8 +516,7 @@ internal static class ParameterReorderPrePass
 
     private static bool PhaseTimingsRequested()
         => string.Equals(
-            Environment.GetEnvironmentVariable(
-                "CSF_PHASE_TIMINGS"),
+            Environment.GetEnvironmentVariable("CSF_PHASE_TIMINGS"),
             "1",
             StringComparison.Ordinal);
 
@@ -549,8 +531,7 @@ internal static class ParameterReorderPrePass
     {
         var memberInputs
             = scope
-                .Where(
-                    originalText.ContainsKey)
+                .Where(originalText.ContainsKey)
                 .Select(
                     file => new WholeSetMemberReorder.FileText(
                         file,
@@ -566,13 +547,11 @@ internal static class ParameterReorderPrePass
                 memberInputs,
                 workspaceModel is null
                     ? null
-                    : new InitializerProofs(
-                        workspaceModel))
+                    : new InitializerProofs(workspaceModel))
             : memberInputs;
 
         Dictionary<string, string> inScope
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (WholeSetMemberReorder.FileText fileText in afterMembers)
         {

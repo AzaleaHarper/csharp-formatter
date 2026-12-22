@@ -105,8 +105,7 @@ public sealed class InactiveCodeReorderTests
             output[1]);
 
         var warning
-            = Assert.Single(
-                warnings);
+            = Assert.Single(warnings);
 
         Assert.Equal(
             ("second.cs",
@@ -276,8 +275,7 @@ public sealed class InactiveCodeReorderTests
             output[1]);
 
         var warning
-            = Assert.Single(
-                warnings);
+            = Assert.Single(warnings);
 
         Assert.Equal(
             ("second.cs",
@@ -444,8 +442,7 @@ public sealed class InactiveCodeReorderTests
                          "NET11_0_OR_GREATER",
                      ])));
 
-        Assert.Empty(
-            rewrites);
+        Assert.Empty(rewrites);
     }
 
     [Fact]
@@ -539,8 +536,7 @@ public sealed class InactiveCodeReorderTests
             =
             [
                 rewrites
-                    .GetValueOrDefault(
-                        CalcPath)
+                    .GetValueOrDefault(CalcPath)
                     ?? Extensions,
                 rewrites[UsePath],
             ];
@@ -710,12 +706,10 @@ public sealed class InactiveCodeReorderTests
             =
             [
                 rewrites
-                    .GetValueOrDefault(
-                        CalcPath)
+                    .GetValueOrDefault(CalcPath)
                     ?? before[0],
                 rewrites
-                    .GetValueOrDefault(
-                        UsePath)
+                    .GetValueOrDefault(UsePath)
                     ?? before[1],
             ];
 
@@ -773,8 +767,7 @@ public sealed class InactiveCodeReorderTests
             "Calc.Sub(3, 10)",
             output[1]);
 
-        Assert.Empty(
-            warnings);
+        Assert.Empty(warnings);
     }
 
     [Fact]
@@ -949,12 +942,10 @@ public sealed class InactiveCodeReorderTests
             =
             [
                 rewrites
-                    .GetValueOrDefault(
-                        CalcPath)
+                    .GetValueOrDefault(CalcPath)
                     ?? before[0],
                 rewrites
-                    .GetValueOrDefault(
-                        UsePath)
+                    .GetValueOrDefault(UsePath)
                     ?? before[1],
             ];
 
@@ -1083,12 +1074,10 @@ public sealed class InactiveCodeReorderTests
             =
             [
                 rewrites
-                    .GetValueOrDefault(
-                        CalcPath)
+                    .GetValueOrDefault(CalcPath)
                     ?? before[0],
                 rewrites
-                    .GetValueOrDefault(
-                        UsePath)
+                    .GetValueOrDefault(UsePath)
                     ?? before[1],
             ];
 
@@ -1105,8 +1094,7 @@ public sealed class InactiveCodeReorderTests
             after[1]);
 
         var warning
-            = Assert.Single(
-                warnings);
+            = Assert.Single(warnings);
 
         Assert.Equal(
             (CalcPath,
@@ -1160,10 +1148,8 @@ public sealed class InactiveCodeReorderTests
         IReadOnlyList<string> after,
         IReadOnlyList<string> before)
         => Assert.Equal(
-            Executed.Run(
-                before),
-            Executed.Run(
-                after));
+            Executed.Run(before),
+            Executed.Run(after));
 
     // Lib and App reordered as two projects compute what they computed before, built with no
     // symbols and with the symbol.
@@ -1173,8 +1159,7 @@ public sealed class InactiveCodeReorderTests
     {
         var rewrites
             = WholeSetParameterReorder.Run(
-                ProjectsModel(
-                    lib));
+                ProjectsModel(lib));
 
         string[] before
             =
@@ -1187,12 +1172,10 @@ public sealed class InactiveCodeReorderTests
             =
             [
                 rewrites
-                    .GetValueOrDefault(
-                        LibPath)
+                    .GetValueOrDefault(LibPath)
                     ?? lib,
                 rewrites
-                    .GetValueOrDefault(
-                        AppPath)
+                    .GetValueOrDefault(AppPath)
                     ?? AppProbe,
             ];
 
@@ -1242,8 +1225,7 @@ public sealed class InactiveCodeReorderTests
         string lib)
     {
         var references
-            = FileSetCompilation.Create(
-                [])
+            = FileSetCompilation.Create([])
                 .References;
 
         var libCompilation
@@ -1279,8 +1261,7 @@ public sealed class InactiveCodeReorderTests
     {
         var (libCompilation,
              appCompilation)
-            = Projects(
-                lib);
+            = Projects(lib);
 
         return new(
             Compilations: [
@@ -1290,16 +1271,14 @@ public sealed class InactiveCodeReorderTests
                         Root,
                         "Lib",
                         "Lib.csproj"),
-                    new TargetFramework(
-                        "net10.0")),
+                    new TargetFramework("net10.0")),
                 ProjectCompilationFactory.Of(
                     appCompilation,
                     Path.Combine(
                         Root,
                         "App",
                         "App.csproj"),
-                    new TargetFramework(
-                        "net10.0")),
+                    new TargetFramework("net10.0")),
             ],
             FormattingScope: [
                 LibPath,
@@ -1371,8 +1350,7 @@ public sealed class InactiveCodeReorderTests
                 TargetFrameworks: [
                     ..targets
                         .Select(
-                            target => new TargetFramework(
-                                target.Framework)),
+                            target => new TargetFramework(target.Framework)),
                 ]);
 
         return new(
@@ -1383,8 +1361,7 @@ public sealed class InactiveCodeReorderTests
                         {
                             var parseOptions
                                 = CSharpParseOptions.Default
-                                    .WithPreprocessorSymbols(
-                                        target.Symbols);
+                                    .WithPreprocessorSymbols(target.Symbols);
 
                             return new ProjectCompilation(
                                 FileSetCompilation.Create(
@@ -1399,8 +1376,7 @@ public sealed class InactiveCodeReorderTests
                                             UsePath),
                                     ]),
                                 projectFile,
-                                new TargetFramework(
-                                    target.Framework));
+                                new TargetFramework(target.Framework));
                         }),
             ],
             FormattingScope: [

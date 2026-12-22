@@ -17,16 +17,11 @@ internal static class EventVisitor
         // so AccessorList is never null here.
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    eventDecl),
-                AttributeVisitor.Build(
-                    eventDecl.AttributeLists),
-                HeadDoc(
-                    eventDecl),
-                AccessorListVisitor.Build(
-                    eventDecl.AccessorList!),
-                CommentVisitor.BuildTrailing(
-                    eventDecl),
+                CommentVisitor.BuildLeading(eventDecl),
+                AttributeVisitor.Build(eventDecl.AttributeLists),
+                HeadDoc(eventDecl),
+                AccessorListVisitor.Build(eventDecl.AccessorList!),
+                CommentVisitor.BuildTrailing(eventDecl),
             ]);
     }
 

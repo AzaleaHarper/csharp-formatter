@@ -18,76 +18,57 @@ internal static class TypeReferenceVisitor
     /// </summary>
     public static Doc Build(
         TypeSyntax type)
-        => HoldsAList(
-            type)
-        ? BuildWithLists(
-            type)
+        => HoldsAList(type)
+        ? BuildWithLists(type)
         : new DocText(
-            Render(
-                type));
+            Render(type));
 
     private static Doc BuildWithLists(
         TypeSyntax type)
         => type switch
         {
             GenericNameSyntax generic
-                when TypeArgumentListDoc.HoldsAChop(
-                    generic.TypeArgumentList)
+                when TypeArgumentListDoc.HoldsAChop(generic.TypeArgumentList)
                 => new DocConcat(
                     [
                         new DocText(
                             generic
                                 .Identifier
                                 .Text),
-                        TypeArgumentListDoc.Build(
-                            generic.TypeArgumentList),
+                        TypeArgumentListDoc.Build(generic.TypeArgumentList),
                     ]),
             QualifiedNameSyntax qualified => new DocConcat(
                 [
-                    Build(
-                        qualified.Left),
-                    new DocText(
-                        "."),
-                    Build(
-                        qualified.Right),
+                    Build(qualified.Left),
+                    new DocText("."),
+                    Build(qualified.Right),
                 ]),
             AliasQualifiedNameSyntax aliasQualified => new DocConcat(
                 [
-                    new DocText(
-                        $"{aliasQualified.Alias.Identifier.Text}::"),
-                    Build(
-                        aliasQualified.Name),
+                    new DocText($"{aliasQualified.Alias.Identifier.Text}::"),
+                    Build(aliasQualified.Name),
                 ]),
             NullableTypeSyntax nullable => new DocConcat(
                 [
-                    Build(
-                        nullable.ElementType),
-                    new DocText(
-                        "?"),
+                    Build(nullable.ElementType),
+                    new DocText("?"),
                 ]),
             ArrayTypeSyntax array => new DocConcat(
                 [
-                    Build(
-                        array.ElementType),
+                    Build(array.ElementType),
                     new DocText(
-                        RankText(
-                            array)),
+                        RankText(array)),
                 ]),
             TupleTypeSyntax tuple
-                when TupleTypeDoc.CanChop(
-                    tuple)
-                => TupleTypeDoc.Build(
-                    tuple),
+                when TupleTypeDoc.CanChop(tuple)
+                => TupleTypeDoc.Build(tuple),
             PointerTypeSyntax pointer => new DocConcat(
                 [
-                    Build(
-                        pointer.ElementType),
-                    new DocText(
-                        "*"),
+                    Build(pointer.ElementType),
+                    new DocText("*"),
                 ]),
             _ => new DocText(
-                Render(
-                    type)),
+                Render(type)),
         };
 
     /// <summary>
@@ -101,29 +82,23 @@ internal static class TypeReferenceVisitor
             .DescendantNodesAndSelf()
             .Any(
                 node => node is TypeArgumentListSyntax typeArguments
-                    && TypeArgumentListDoc.CanChop(
-                        typeArguments)
+                    && TypeArgumentListDoc.CanChop(typeArguments)
                     || node is TupleTypeSyntax tuple
-                        && TupleTypeDoc.CanChop(
-                            tuple));
+                        && TupleTypeDoc.CanChop(tuple));
 
     public static string Render(
         TypeSyntax type)
         => type switch
         {
             // NormalizeWhitespace writes `int[, ]`; spec § 9 wants no space inside `[]`.
-            ArrayTypeSyntax array => RenderArray(
-                array),
-            _ => NormalizedText.FlatText(
-                type),
+            ArrayTypeSyntax array => RenderArray(array),
+            _ => NormalizedText.FlatText(type),
         };
 
     private static string RenderArray(
         ArrayTypeSyntax array)
-        => Render(
-            array.ElementType)
-        + RankText(
-            array);
+        => Render(array.ElementType)
+        + RankText(array);
 
     private static string RankText(
         ArrayTypeSyntax array)
@@ -134,16 +109,14 @@ internal static class TypeReferenceVisitor
         foreach (var rankSpecifier in array.RankSpecifiers)
         {
             stringBuilder
-                .Append(
-                    '[')
+                .Append('[')
                 .Append(
                     ',',
                     rankSpecifier
                         .Sizes
                         .Count
                         - 1)
-                .Append(
-                    ']');
+                .Append(']');
         }
 
         return stringBuilder.ToString();

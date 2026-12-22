@@ -19,10 +19,10 @@ public class ElementAccessVisitorTests
     [Theory]
     [InlineData(
         "a[Compute(1)]",
-        "a[\n    Compute(\n        1)]")]
+        "a[\n    Compute(1)]")]
     [InlineData(
         "m[i, Compute(j)]",
-        "m[\n    i,\n    Compute(\n        j)]")]
+        "m[\n    i,\n    Compute(j)]")]
     [InlineData(
         "a[o.Items.Count]",
         "a[\n    o\n        .Items\n        .Count]")]
@@ -49,8 +49,7 @@ public class ElementAccessVisitorTests
             "m[i, j]",
             _renderer
                 .Render(
-                    ElementAccessVisitor.Build(
-                        elementAccessExpressionSyntax)));
+                    ElementAccessVisitor.Build(elementAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -64,7 +63,6 @@ public class ElementAccessVisitorTests
             "a[0]",
             _renderer
                 .Render(
-                    ElementAccessVisitor.Build(
-                        elementAccessExpressionSyntax)));
+                    ElementAccessVisitor.Build(elementAccessExpressionSyntax)));
     }
 }

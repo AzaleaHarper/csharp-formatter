@@ -14,8 +14,7 @@
     {
         Assert.ThrowsAsync<ValidationException>(
             () => sut
-                .CreateManualEnrollmentsEventAsync(
-                    newPublicationId));
+                .CreateManualEnrollmentsEventAsync(newPublicationId));
     }
 
     public bool ReturnPositionAlsoRespectsWidth()
@@ -30,8 +29,7 @@
     {
         Assert.Throws<ValidationException>(
             () => sut
-                .Act(
-                    id));
+                .Act(id));
     }
 }
 
@@ -40,8 +38,7 @@ public class LambdaBinaryBody
     public void PredicateChainChopsUnderTheArrow()
     {
         auditClient
-            .Received(
-                1)
+            .Received(1)
             .Audit(
                 Arg.Is<AuditEvent>(
                     x => x.Acr == null

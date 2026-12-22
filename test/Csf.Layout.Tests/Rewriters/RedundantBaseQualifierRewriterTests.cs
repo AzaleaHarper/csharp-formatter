@@ -83,8 +83,7 @@ public sealed class RedundantBaseQualifierRewriterTests
 
         Assert.Contains(
             "base.Sound()",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -201,8 +200,7 @@ public sealed class RedundantBaseQualifierRewriterTests
 
         Assert.Contains(
             "=> Sound();",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -225,8 +223,7 @@ public sealed class RedundantBaseQualifierRewriterTests
 
         Assert.Contains(
             "=> Sound();",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -248,8 +245,7 @@ public sealed class RedundantBaseQualifierRewriterTests
 
         Assert.Contains(
             "=> ToString();",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     // The probe computes `expected`, and so does the rewritten probe.
@@ -259,14 +255,12 @@ public sealed class RedundantBaseQualifierRewriterTests
     {
         Assert.Equal(
             expected,
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             expected,
             Executed.Run(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -293,17 +287,13 @@ public sealed class RedundantBaseQualifierRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new RedundantBaseQualifierRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new RedundantBaseQualifierRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

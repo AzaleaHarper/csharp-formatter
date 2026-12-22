@@ -32,8 +32,7 @@ public sealed class WorkspaceModelTests
                         sharedTreeNet8,
                     ]),
                 "/repo/SharedProject.csproj",
-                new TargetFramework(
-                    "net8.0"));
+                new TargetFramework("net8.0"));
 
         var net9
             = ProjectCompilationFactory.Of(
@@ -44,8 +43,7 @@ public sealed class WorkspaceModelTests
                         net9OnlyTree,
                     ]),
                 "/repo/SharedProject.csproj",
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         WorkspaceModel workspaceModel
             = new(
@@ -67,8 +65,7 @@ public sealed class WorkspaceModelTests
                 "net9.0",
             ],
             workspaceModel
-                .ProjectCompilationsContaining(
-                    "/repo/Shared.cs")
+                .ProjectCompilationsContaining("/repo/Shared.cs")
                 .Select(
                     projectCompilation => projectCompilation
                         .TargetFramework
@@ -80,8 +77,7 @@ public sealed class WorkspaceModelTests
                 "net9.0",
             ],
             workspaceModel
-                .ProjectCompilationsContaining(
-                    "/repo/New.cs")
+                .ProjectCompilationsContaining("/repo/New.cs")
                 .Select(
                     projectCompilation => projectCompilation
                         .TargetFramework
@@ -101,8 +97,7 @@ public sealed class WorkspaceModelTests
                             path: "/repo/C.cs"),
                     ]),
                 "/repo/P.csproj",
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         WorkspaceModel workspaceModel
             = new(

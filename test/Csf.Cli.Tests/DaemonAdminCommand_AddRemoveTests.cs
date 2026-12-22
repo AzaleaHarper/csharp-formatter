@@ -19,11 +19,9 @@ public class DaemonAdminCommand_AddRemoveTests
             "/some/path",
             commandLineOptions.DaemonAddWorkspace);
 
-        Assert.Null(
-            commandLineOptions.DaemonRemoveWorkspace);
+        Assert.Null(commandLineOptions.DaemonRemoveWorkspace);
 
-        Assert.False(
-            commandLineOptions.DaemonStatus);
+        Assert.False(commandLineOptions.DaemonStatus);
     }
 
     [Fact]

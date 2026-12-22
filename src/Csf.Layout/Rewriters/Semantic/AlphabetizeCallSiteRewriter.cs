@@ -35,8 +35,7 @@ public sealed class AlphabetizeCallSiteRewriter
     public AlphabetizeCallSiteRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -47,8 +46,7 @@ public sealed class AlphabetizeCallSiteRewriter
     {
         var visited
             = (ArgumentListSyntax)base
-                .VisitArgumentList(
-                    node)!;
+                .VisitArgumentList(node)!;
 
         var order
             = SortedOrder(
@@ -65,17 +63,13 @@ public sealed class AlphabetizeCallSiteRewriter
                 ]);
 
         if (order is null
-            || HasCommentAmongItems(
-                node.Arguments)
-            || BoundMethod(
-                node.Parent) is not { } method
-            || HandsArgumentsToAnInterpolatedStringHandler(
-                method)
+            || HasCommentAmongItems(node.Arguments)
+            || BoundMethod(node.Parent) is not { } method
+            || HandsArgumentsToAnInterpolatedStringHandler(method)
             || ArgumentEvaluationOrder.Changes(
                 node.Arguments,
                 _model,
-                SlotsOf(
-                    order)))
+                SlotsOf(order)))
         {
             return visited;
         }
@@ -93,8 +87,7 @@ public sealed class AlphabetizeCallSiteRewriter
         or ConstructorInitializerSyntax
         or PrimaryConstructorBaseTypeSyntax
         ? _model
-            .GetSymbolInfo(
-                call)
+            .GetSymbolInfo(call)
             .Symbol as IMethodSymbol
         : null;
 
@@ -116,8 +109,7 @@ public sealed class AlphabetizeCallSiteRewriter
     {
         var visited
             = (AttributeArgumentListSyntax)base
-                .VisitAttributeArgumentList(
-                    node)!;
+                .VisitAttributeArgumentList(node)!;
 
         var settersSort
             = node
@@ -144,8 +136,7 @@ public sealed class AlphabetizeCallSiteRewriter
                 ]);
 
         if (order is null
-            || HasCommentAmongItems(
-                node.Arguments))
+            || HasCommentAmongItems(node.Arguments))
         {
             return visited;
         }
@@ -188,15 +179,12 @@ public sealed class AlphabetizeCallSiteRewriter
     {
         var visited
             = (InitializerExpressionSyntax)base
-                .VisitInitializerExpression(
-                    node)!;
+                .VisitInitializerExpression(node)!;
 
         if (!node
-            .IsKind(
-                SyntaxKind.ObjectInitializerExpression)
+            .IsKind(SyntaxKind.ObjectInitializerExpression)
             && !node
-                .IsKind(
-                    SyntaxKind.WithInitializerExpression))
+                .IsKind(SyntaxKind.WithInitializerExpression))
         {
             return visited;
         }
@@ -219,8 +207,7 @@ public sealed class AlphabetizeCallSiteRewriter
 
         // Reordering entries that straddle a conditional directive would hoist one out of its
         // guard and compile it unconditionally (CS0246).
-        if (ConditionalDirectives.Spans(
-            node))
+        if (ConditionalDirectives.Spans(node))
         {
             return visited;
         }
@@ -237,19 +224,16 @@ public sealed class AlphabetizeCallSiteRewriter
                 ]);
 
         if (order is null
-            || HasCommentAmongItems(
-                node.Expressions)
+            || HasCommentAmongItems(node.Expressions)
             || !assignments
-                .All(
-                    IsPlainMemberAssignment)
+                .All(IsPlainMemberAssignment)
             || ArgumentEvaluationOrder.Changes(
                 [
                     ..assignments
                         .Select(assignment => assignment.Right),
                 ],
                 _model,
-                SlotsOf(
-                    order)))
+                SlotsOf(order)))
         {
             return visited;
         }
@@ -265,8 +249,7 @@ public sealed class AlphabetizeCallSiteRewriter
     private static int[]? SortedOrder(
         IReadOnlyList<SortKey> keys)
     {
-        if (PositionalFollowsNamed(
-            keys))
+        if (PositionalFollowsNamed(keys))
         {
             return null;
         }
@@ -374,17 +357,14 @@ public sealed class AlphabetizeCallSiteRewriter
         {
             if (token
                 .LeadingTrivia
-                .Concat(
-                    token.TrailingTrivia)
+                .Concat(token.TrailingTrivia)
                 .Any(
-                    trivia => CommentTrivia.IsPlain(
-                        trivia)
+                    trivia => CommentTrivia.IsPlain(trivia)
                         && !items
                             .Any(
                                 item => item
                                     .Span
-                                    .Contains(
-                                        trivia.Span))))
+                                    .Contains(trivia.Span))))
             {
                 return true;
             }
@@ -410,8 +390,7 @@ public sealed class AlphabetizeCallSiteRewriter
                 .LineNumber;
 
         if (lines
-            .GetLineFromPosition(
-                first.SpanStart)
+            .GetLineFromPosition(first.SpanStart)
             .LineNumber
             == lastLine)
         {
@@ -421,18 +400,15 @@ public sealed class AlphabetizeCallSiteRewriter
         for (var token = last.GetNextToken();
              token.RawKind != 0
                  && lines
-                     .GetLineFromPosition(
-                         token.SpanStart)
+                     .GetLineFromPosition(token.SpanStart)
                      .LineNumber
                      == lastLine;
              token = token.GetNextToken())
         {
             if (token
                 .LeadingTrivia
-                .Concat(
-                    token.TrailingTrivia)
-                .Any(
-                    CommentTrivia.IsPlain))
+                .Concat(token.TrailingTrivia)
+                .Any(CommentTrivia.IsPlain))
             {
                 return true;
             }
@@ -447,8 +423,7 @@ public sealed class AlphabetizeCallSiteRewriter
         && assignment.Right is not InitializerExpressionSyntax
         && IsPlainStorage(
             _model
-                .GetSymbolInfo(
-                    assignment.Left)
+                .GetSymbolInfo(assignment.Left)
                 .Symbol);
 
     // An override of an auto-property can run code, and `with` on a base reference runs the
@@ -464,8 +439,7 @@ public sealed class AlphabetizeCallSiteRewriter
                     reference => reference
                         .GetSyntax()
                         .FirstAncestorOrSelf<FieldDeclarationSyntax>() is not { } declaration
-                        || !HasConditionalDirective(
-                            declaration)),
+                        || !HasConditionalDirective(declaration)),
             IPropertySymbol
             {
                 IsAbstract: false,
@@ -490,8 +464,7 @@ public sealed class AlphabetizeCallSiteRewriter
             {
                 ExpressionBody: null,
                 AccessorList: { } accessorList,
-            } property => !HasConditionalDirective(
-                property)
+            } property => !HasConditionalDirective(property)
                 && accessorList
                     .Accessors
                     .All(
@@ -500,16 +473,14 @@ public sealed class AlphabetizeCallSiteRewriter
                             Body: null,
                             ExpressionBody: null,
                         }),
-            ParameterSyntax parameter => !HasConditionalDirective(
-                parameter),
+            ParameterSyntax parameter => !HasConditionalDirective(parameter),
             _ => false,
         };
 
     private static bool HasConditionalDirective(
         SyntaxNode declaration)
         => declaration.ContainsDirectives
-        && ConditionalDirectives.Spans(
-            declaration);
+        && ConditionalDirectives.Spans(declaration);
 
     // Where each element of the old list goes: the inverse of an order.
     private static int[] SlotsOf(
@@ -539,8 +510,7 @@ public sealed class AlphabetizeCallSiteRewriter
             = elements.GetWithSeparators();
 
         List<SyntaxNodeOrToken> rebuilt
-            = new(
-                syntaxNodeOrTokenList.Count);
+            = new(syntaxNodeOrTokenList.Count);
 
         for (int slot = 0;
              slot < syntaxNodeOrTokenList.Count;
@@ -556,8 +526,7 @@ public sealed class AlphabetizeCallSiteRewriter
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
+        return SyntaxFactory.SeparatedList<T>(rebuilt);
     }
 
     // A positional element binds by slot; a pinned element is named but keeps its slot.

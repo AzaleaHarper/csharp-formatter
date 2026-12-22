@@ -26,8 +26,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        _x\n            = x;",
@@ -50,8 +49,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        _count\n",
@@ -87,8 +85,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        _count\n            = 0;",
@@ -117,8 +114,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        _count\n            = a + b;",
@@ -141,8 +137,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         // The binary's first operand stays on the `=` line; the later operators wrap.
         Assert.Contains(
@@ -174,8 +169,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "    private const int Pi\n        = 3;",
@@ -197,8 +191,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        const int X\n            = 1;",
@@ -217,8 +210,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "    private int _x\n        = 9;",
@@ -240,8 +232,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        var single\n            = 9;",
@@ -263,8 +254,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "X = 5",
@@ -295,8 +285,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "_count\n                = value;",
@@ -319,8 +308,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "\n            = pair;",
@@ -344,8 +332,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "            b)\n            = pair;",
@@ -367,8 +354,7 @@ public sealed class EqualsNewlineTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "X = 5",
@@ -379,6 +365,5 @@ public sealed class EqualsNewlineTests
         string source)
         => new DocRenderer()
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

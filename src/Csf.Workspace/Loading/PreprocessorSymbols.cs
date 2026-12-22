@@ -30,8 +30,7 @@ public static class PreprocessorSymbols
             if (defineConstant.Length > 0)
             {
                 symbols
-                    .Add(
-                        defineConstant);
+                    .Add(defineConstant);
             }
         }
 
@@ -51,12 +50,10 @@ public static class PreprocessorSymbols
         }
 
         symbols
-            .Add(
-                "NET");
+            .Add("NET");
 
         symbols
-            .Add(
-                "NETCOREAPP");
+            .Add("NETCOREAPP");
 
         for (int major = FirstNetMajor;
              major <= version.Major;

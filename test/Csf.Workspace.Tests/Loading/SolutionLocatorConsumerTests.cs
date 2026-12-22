@@ -13,8 +13,7 @@ public sealed class SolutionLocatorConsumerTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-locator-consumers-")
+        = Directory.CreateTempSubdirectory("csf-locator-consumers-")
             .FullName;
 
     [Fact]
@@ -26,8 +25,7 @@ public sealed class SolutionLocatorConsumerTests
                 ".git"));
 
         var lib
-            = Project(
-                "lib/Lib.csproj");
+            = Project("lib/Lib.csproj");
 
         var app
             = Project(
@@ -37,8 +35,7 @@ public sealed class SolutionLocatorConsumerTests
         var scope
             = SolutionLocator.Locate(
                 [
-                    Source(
-                        "lib/Calc.cs"),
+                    Source("lib/Calc.cs"),
                 ]);
 
         Assert.Contains(
@@ -60,8 +57,7 @@ public sealed class SolutionLocatorConsumerTests
     public void A_Consumer_The_Solution_Does_Not_List_Is_Found_Beside_It()
     {
         var lib
-            = Project(
-                "lib/Lib.csproj");
+            = Project("lib/Lib.csproj");
 
         var tool
             = Project(
@@ -75,8 +71,7 @@ public sealed class SolutionLocatorConsumerTests
         var scope
             = SolutionLocator.Locate(
                 [
-                    Source(
-                        "lib/Calc.cs"),
+                    Source("lib/Calc.cs"),
                 ]);
 
         Assert.Equal(
@@ -101,8 +96,7 @@ public sealed class SolutionLocatorConsumerTests
                 ".git"));
 
         var lib
-            = Project(
-                "lib/Lib.csproj");
+            = Project("lib/Lib.csproj");
 
         var app
             = Project(
@@ -126,8 +120,7 @@ public sealed class SolutionLocatorConsumerTests
         var scope
             = SolutionLocator.Locate(
                 [
-                    Source(
-                        "lib/Calc.cs"),
+                    Source("lib/Calc.cs"),
                 ]);
 
         Assert.Equal(
@@ -147,11 +140,9 @@ public sealed class SolutionLocatorConsumerTests
                 ".git"));
 
         var lib
-            = Project(
-                "lib/Lib.csproj");
+            = Project("lib/Lib.csproj");
 
-        Project(
-            "other/Other.csproj");
+        Project("other/Other.csproj");
 
         Project(
             "lib/obj/Stale/Stale.csproj",
@@ -164,8 +155,7 @@ public sealed class SolutionLocatorConsumerTests
         var scope
             = SolutionLocator.Locate(
                 [
-                    Source(
-                        "lib/Calc.cs"),
+                    Source("lib/Calc.cs"),
                 ]);
 
         Assert.Equal(
@@ -179,8 +169,7 @@ public sealed class SolutionLocatorConsumerTests
     public void An_Outer_Solution_Listing_The_Owner_Brings_Its_Consumers()
     {
         var lib
-            = Project(
-                "lib/Lib.csproj");
+            = Project("lib/Lib.csproj");
 
         var app
             = Project(
@@ -199,8 +188,7 @@ public sealed class SolutionLocatorConsumerTests
         var scope
             = SolutionLocator.Locate(
                 [
-                    Source(
-                        "lib/Calc.cs"),
+                    Source("lib/Calc.cs"),
                 ]);
 
         Assert.Equal(
@@ -216,8 +204,7 @@ public sealed class SolutionLocatorConsumerTests
             ],
             scope
                 .ProjectPaths
-                .Order(
-                    StringComparer.Ordinal));
+                .Order(StringComparer.Ordinal));
     }
 
     private string Project(
@@ -230,8 +217,7 @@ public sealed class SolutionLocatorConsumerTests
                 relativePath);
 
         Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                path)!);
+            Path.GetDirectoryName(path)!);
 
         File.WriteAllText(
             path,

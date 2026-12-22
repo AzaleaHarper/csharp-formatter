@@ -16,8 +16,7 @@ public sealed class DaemonSpawnTargetTests
             "/opt/csf/csf",
             target.FileName);
 
-        Assert.Empty(
-            target.LeadingArguments);
+        Assert.Empty(target.LeadingArguments);
 
         Assert.Equal(
             "/opt/csf/csf",
@@ -56,8 +55,7 @@ public sealed class DaemonSpawnTargetTests
                 "/opt/csf/csf",
                 "");
 
-        Assert.Empty(
-            target.LeadingArguments);
+        Assert.Empty(target.LeadingArguments);
     }
 
     [Fact]

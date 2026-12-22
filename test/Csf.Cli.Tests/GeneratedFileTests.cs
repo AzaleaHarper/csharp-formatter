@@ -40,20 +40,17 @@ public sealed class GeneratedFileTests
                     $"{header}{Unformatted}");
 
         var result
-            = await FormatAsync(
-                file);
+            = await FormatAsync(file);
 
         Assert.Equal(
             FormatStatus.NoChange,
             result.Status);
 
-        Assert.Empty(
-            result.Warnings);
+        Assert.Empty(result.Warnings);
 
         Assert.Equal(
             $"{header}{Unformatted}",
-            await File.ReadAllTextAsync(
-                file));
+            await File.ReadAllTextAsync(file));
     }
 
     [Fact]
@@ -86,27 +83,20 @@ public sealed class GeneratedFileTests
 
         Assert.Equal(
             FormatStatus.NoChange,
-            (await FormatAsync(
-                hand))
-                .Status);
+            (await FormatAsync(hand)).Status);
 
         Assert.Equal(
             Unformatted,
-            await File.ReadAllTextAsync(
-                hand));
+            await File.ReadAllTextAsync(hand));
 
         // generated_code = false: written by hand whatever its name says, so formatted.
         Assert.Equal(
             FormatStatus.Changed,
-            (await FormatAsync(
-                model))
-                .Status);
+            (await FormatAsync(model)).Status);
 
         Assert.Equal(
             FormatStatus.Changed,
-            (await FormatAsync(
-                control))
-                .Status);
+            (await FormatAsync(control)).Status);
     }
 
     private static async Task<FormatResult> FormatAsync(
@@ -125,8 +115,7 @@ public sealed class GeneratedFileTests
     public async Task The_Reorder_Changes_Nothing_A_Generated_File_Declares_Or_Reaches()
     {
         var prePassResult
-            = await RunPrePassAsync(
-                generated: true);
+            = await RunPrePassAsync(generated: true);
 
         foreach (var (_, text) in prePassResult.InScope)
         {
@@ -140,8 +129,7 @@ public sealed class GeneratedFileTests
             }
         }
 
-        Assert.Empty(
-            prePassResult.OutOfScope);
+        Assert.Empty(prePassResult.OutOfScope);
     }
 
     [Fact]
@@ -150,8 +138,7 @@ public sealed class GeneratedFileTests
         // The control for the test above: the same three candidates, the same calls, but
         // no file is generated, so the test above holds them back by that alone.
         var prePassResult
-            = await RunPrePassAsync(
-                generated: false);
+            = await RunPrePassAsync(generated: false);
 
         var reordered
             = string.Concat(
@@ -236,13 +223,11 @@ public sealed class GeneratedFileTests
         : IDisposable
     {
         private readonly DirectoryInfo _root
-            = Directory.CreateTempSubdirectory(
-                "csf-generated-");
+            = Directory.CreateTempSubdirectory("csf-generated-");
 
         public void Dispose()
             => _root
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
 
         public string Write(
             string relativePath,

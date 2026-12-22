@@ -26,10 +26,8 @@ public sealed class ArgumentSlotsTests
         var bindings
             = new ArgumentSlots()
                 .Bind(
-                    Arguments(
-                        "(1, 2)"),
-                    Method(
-                        Plain),
+                    Arguments("(1, 2)"),
+                    Method(Plain),
                     indexShift: 1);
 
         Assert.Equal(
@@ -37,8 +35,7 @@ public sealed class ArgumentSlotsTests
                 1,
                 2,
             ],
-            ParameterIndexes(
-                bindings));
+            ParameterIndexes(bindings));
     }
 
     [Fact]
@@ -46,10 +43,8 @@ public sealed class ArgumentSlotsTests
         => Assert.Null(
             new ArgumentSlots()
                 .Bind(
-                    Arguments(
-                        "(1, nope: 2)"),
-                    Method(
-                        Plain),
+                    Arguments("(1, nope: 2)"),
+                    Method(Plain),
                     indexShift: 0));
 
     [Fact]
@@ -58,10 +53,8 @@ public sealed class ArgumentSlotsTests
         var bindings
             = new ArgumentSlots()
                 .Bind(
-                    Arguments(
-                        "(1, c: 3, b: 2)"),
-                    Method(
-                        Plain),
+                    Arguments("(1, c: 3, b: 2)"),
+                    Method(Plain),
                     indexShift: 0);
 
         Assert.Equal(
@@ -70,14 +63,12 @@ public sealed class ArgumentSlotsTests
                 2,
                 1,
             ],
-            ParameterIndexes(
-                bindings));
+            ParameterIndexes(bindings));
     }
 
     private static int[] ParameterIndexes(
         ArgumentBinding[]? bindings)
-        => Assert.IsType<ArgumentBinding[]>(
-            bindings)
+        => Assert.IsType<ArgumentBinding[]>(bindings)
             .Select(binding => binding.ParameterIndex)
             .ToArray();
 
@@ -125,8 +116,7 @@ public sealed class ArgumentSlotsTests
         bool expected)
         => Assert.Equal(
             expected,
-            ArgumentSlots.IsPermutation(
-                candidate));
+            ArgumentSlots.IsPermutation(candidate));
 
     [Fact]
     public void Named_Keeps_The_Params_Tail_Where_It_Was()
@@ -141,8 +131,7 @@ public sealed class ArgumentSlotsTests
                 Bound(
                     WithParams,
                     "(1, 2, 3, 4)"),
-                Method(
-                    WithParams),
+                Method(WithParams),
                 permutation: [
                     1,
                     0,
@@ -160,8 +149,7 @@ public sealed class ArgumentSlotsTests
                 Bound(
                     Plain,
                     "(a: 1, c: 3)"),
-                Method(
-                    Plain),
+                Method(Plain),
                 permutation: [
                     1,
                     2,
@@ -177,10 +165,8 @@ public sealed class ArgumentSlotsTests
             ],
             new ArgumentSlots()
                 .Of(
-                    Arguments(
-                        "(a: 1, c: 3)"),
-                    Method(
-                        Plain),
+                    Arguments("(a: 1, c: 3)"),
+                    Method(Plain),
                     indexShift: 0,
                     permutation: [
                         1,
@@ -193,10 +179,8 @@ public sealed class ArgumentSlotsTests
         => Assert.Null(
             new ArgumentSlots()
                 .Of(
-                    Arguments(
-                        "(1, nope: 2)"),
-                    Method(
-                        Plain),
+                    Arguments("(1, nope: 2)"),
+                    Method(Plain),
                     indexShift: 0,
                     permutation: [
                         1,
@@ -214,10 +198,8 @@ public sealed class ArgumentSlotsTests
             ],
             new ArgumentSlots()
                 .Of(
-                    Arguments(
-                        "(1, 2, 3)"),
-                    Method(
-                        Plain),
+                    Arguments("(1, 2, 3)"),
+                    Method(Plain),
                     indexShift: 0,
                     permutation: [
                         1,
@@ -234,8 +216,7 @@ public sealed class ArgumentSlotsTests
             = new();
 
         var callee
-            = Method(
-                Plain);
+            = Method(Plain);
 
         Assert.Equal(
             1,
@@ -279,8 +260,7 @@ public sealed class ArgumentSlotsTests
             expected,
             new ArgumentSlots()
                 .ParameterIndexOfName(
-                    Method(
-                        Plain),
+                    Method(Plain),
                     name));
 
     [Fact]
@@ -291,8 +271,7 @@ public sealed class ArgumentSlotsTests
                 Bound(
                     WithParams,
                     "(1, 2)"),
-                Method(
-                    WithParams)));
+                Method(WithParams)));
 
     [Fact]
     public void ParamsBoundary_Is_The_Argument_Count_Without_A_Params_Parameter()
@@ -302,8 +281,7 @@ public sealed class ArgumentSlotsTests
                 Bound(
                     Plain,
                     "(1, 2, 3)"),
-                Method(
-                    Plain)));
+                Method(Plain)));
 
     [Fact]
     public void ParamsBoundary_Is_Where_The_Arguments_Feeding_The_Params_Tail_Start()
@@ -313,8 +291,7 @@ public sealed class ArgumentSlotsTests
                 Bound(
                     WithParams,
                     "(1, 2, 3, 4)"),
-                Method(
-                    WithParams)));
+                Method(WithParams)));
 
     [Fact]
     public void Positional_Is_Null_When_An_Argument_Is_Named()
@@ -388,31 +365,26 @@ public sealed class ArgumentSlotsTests
         int indexShift = 0)
         => new ArgumentSlots()
             .Bind(
-                Arguments(
-                    list),
-                Method(
-                    declaration),
+                Arguments(list),
+                Method(declaration),
                 indexShift)!;
 
     private static SeparatedSyntaxList<ArgumentSyntax> Arguments(
         string list)
-        => SyntaxFactory.ParseArgumentList(
-            list)
+        => SyntaxFactory.ParseArgumentList(list)
             .Arguments;
 
     private static IMethodSymbol Method(
         string declaration)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                $"class C {{ {declaration} {{ }} }}");
+            = CSharpSyntaxTree.ParseText($"class C {{ {declaration} {{ }} }}");
 
         return FileSetCompilation.Create(
             [
                 syntaxTree,
             ])
-            .GetSemanticModel(
-                syntaxTree)
+            .GetSemanticModel(syntaxTree)
             .GetDeclaredSymbol(
                 syntaxTree
                     .GetRoot()
@@ -457,6 +429,5 @@ public sealed class ArgumentSlotsTests
         int[] expected)
         => Assert.Equal(
             expected,
-            ExtensionImplementation.ReceiverFirst(
-                permutation));
+            ExtensionImplementation.ReceiverFirst(permutation));
 }

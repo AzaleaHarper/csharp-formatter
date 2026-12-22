@@ -39,8 +39,7 @@ public sealed class FormatRunnerInactiveFileTests
         Assert.Contains(
             result.Warnings,
             warning => warning
-                .Contains(
-                    "left the #if branches on under NEVER as written"));
+                .Contains("left the #if branches on under NEVER as written"));
     }
 
     [Fact]
@@ -69,12 +68,10 @@ public sealed class FormatRunnerInactiveFileTests
             "    public int Old()\n    {\n        return 1;\n    }",
             result.FormattedText);
 
-        Assert.Empty(
-            result.Warnings);
+        Assert.Empty(result.Warnings);
 
         var second
-            = await FormatAsync(
-                result.FormattedText!);
+            = await FormatAsync(result.FormattedText!);
 
         Assert.Equal(
             FormatStatus.NoChange,
@@ -103,8 +100,7 @@ public sealed class FormatRunnerInactiveFileTests
         Assert.DoesNotContain(
             result.Warnings,
             warning => warning
-                .Contains(
-                    "entire body is inactive"));
+                .Contains("entire body is inactive"));
     }
 
     [Fact]
@@ -126,16 +122,14 @@ public sealed class FormatRunnerInactiveFileTests
         Assert.Contains(
             result.Warnings,
             warning => warning
-                .Contains(
-                    "entire body is inactive"));
+                .Contains("entire body is inactive"));
     }
 
     private static async Task<FormatResult> FormatAsync(
         string source)
     {
         var directory
-            = Directory.CreateTempSubdirectory(
-                "csf-inactive")
+            = Directory.CreateTempSubdirectory("csf-inactive")
                 .FullName;
 
         var file

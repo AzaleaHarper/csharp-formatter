@@ -22,11 +22,9 @@ public sealed class ReorderEligibilityTests
             };
 
         var safe
-            = ReorderEligibility.ReorderSafeProjectPaths(
-                outcomes);
+            = ReorderEligibility.ReorderSafeProjectPaths(outcomes);
 
-        Assert.Empty(
-            safe);
+        Assert.Empty(safe);
     }
 
     [Fact]
@@ -56,8 +54,7 @@ public sealed class ReorderEligibilityTests
             };
 
         var safe
-            = ReorderEligibility.ReorderSafeProjectPaths(
-                outcomes);
+            = ReorderEligibility.ReorderSafeProjectPaths(outcomes);
 
         Assert.Equal(
             [
@@ -87,8 +84,7 @@ public sealed class ReorderEligibilityTests
             };
 
         var safe
-            = ReorderEligibility.ReorderSafeProjectPaths(
-                outcomes);
+            = ReorderEligibility.ReorderSafeProjectPaths(outcomes);
 
         Assert.Equal(
             [
@@ -142,8 +138,7 @@ public sealed class ReorderEligibilityTests
         // safe, so it is dropped even when the safe set is non-empty.
         WholeSetReorderPlan plan
             = new(
-                new Dictionary<string, int[]>(
-                    StringComparer.Ordinal)
+                new Dictionary<string, int[]>(StringComparer.Ordinal)
                 {
                     ["M:Unknown.X.H(System.Int32,System.String)"]
                         =
@@ -155,11 +150,9 @@ public sealed class ReorderEligibilityTests
 
         var pruned
             = ReorderEligibility.PruneToSafeProjects(
-                new Dictionary<string, string>(
-                    StringComparer.Ordinal),
+                new Dictionary<string, string>(StringComparer.Ordinal),
                 plan,
-                new HashSet<string>(
-                    StringComparer.Ordinal)
+                new HashSet<string>(StringComparer.Ordinal)
                 {
                     "Core",
                     "Lib",
@@ -176,8 +169,7 @@ public sealed class ReorderEligibilityTests
     {
         WholeSetReorderPlan plan
             = new(
-                new Dictionary<string, int[]>(
-                    StringComparer.Ordinal)
+                new Dictionary<string, int[]>(StringComparer.Ordinal)
                 {
                     ["M:Core.B.G(System.Int32,System.String)"]
                         =
@@ -194,8 +186,7 @@ public sealed class ReorderEligibilityTests
                 });
 
         Dictionary<string, string> declaringProjectPathByFamilyKey
-            = new(
-                StringComparer.Ordinal)
+            = new(StringComparer.Ordinal)
             {
                 ["M:Core.B.G(System.Int32,System.String)"] = "Core",
                 ["M:Lib.A.F(System.Int32,System.String)"] = "Lib",
@@ -205,8 +196,7 @@ public sealed class ReorderEligibilityTests
             = ReorderEligibility.PruneToSafeProjects(
                 declaringProjectPathByFamilyKey,
                 plan,
-                new HashSet<string>(
-                    StringComparer.Ordinal)
+                new HashSet<string>(StringComparer.Ordinal)
                 {
                     "Core",
                 });
@@ -221,8 +211,7 @@ public sealed class ReorderEligibilityTests
                 .PermutationForFamilyKey(
                     "M:Core.B.G(System.Int32,System.String)");
 
-        Assert.NotNull(
-            permutation);
+        Assert.NotNull(permutation);
 
         Assert.Equal(
             [

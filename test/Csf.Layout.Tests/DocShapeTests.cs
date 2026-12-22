@@ -11,8 +11,7 @@ namespace Csf.Layout.Tests;
 public class DocShapeTests
 {
     private static readonly DocLine HardLine
-        = new(
-            LineMode.Hard);
+        = new(LineMode.Hard);
 
     [Fact]
     public void A_Break_Before_A_Tail_Is_Multi_Line_When_Its_Head_Is()
@@ -21,14 +20,11 @@ public class DocShapeTests
                 new DocBreakBeforeTail(
                     new DocConcat(
                         [
-                            new DocText(
-                                "Type<"),
+                            new DocText("Type<"),
                             HardLine,
-                            new DocText(
-                                "Item>"),
+                            new DocText("Item>"),
                         ]),
-                    new DocText(
-                        "name"))));
+                    new DocText("name"))));
 
     // IsMultiLine reads a break before a tail as its one-line form and a column-zero line as
     // a line break, as LastLineIndent does.
@@ -37,19 +33,16 @@ public class DocShapeTests
         => Assert.True(
             DocShape.IsMultiLine(
                 new DocBreakBeforeTail(
-                    new DocText(
-                        "Type"),
+                    new DocText("Type"),
                     new DocConcat(
                         [
-                            new DocText(
-                                "name"),
+                            new DocText("name"),
                             new DocIndent(
                                 1,
                                 new DocConcat(
                                     [
                                         HardLine,
-                                        new DocText(
-                                            "= value"),
+                                        new DocText("= value"),
                                     ])),
                         ]))));
 
@@ -58,10 +51,8 @@ public class DocShapeTests
         => Assert.False(
             DocShape.IsMultiLine(
                 new DocBreakBeforeTail(
-                    new DocText(
-                        "Type"),
-                    new DocText(
-                        "name"))));
+                    new DocText("Type"),
+                    new DocText("name"))));
 
     [Fact]
     public void A_Break_Inside_An_Align_Is_Multi_Line_And_Ends_At_The_Level_It_Aligns_From()
@@ -70,21 +61,17 @@ public class DocShapeTests
             = new(
                 new DocConcat(
                     [
-                        new DocText(
-                            "a,"),
+                        new DocText("a,"),
                         HardLine,
-                        new DocText(
-                            "b)"),
+                        new DocText("b)"),
                     ]));
 
         Assert.True(
-            DocShape.IsMultiLine(
-                aligned));
+            DocShape.IsMultiLine(aligned));
 
         Assert.Equal(
             0,
-            DocShape.LastLineIndent(
-                aligned));
+            DocShape.LastLineIndent(aligned));
     }
 
     [Fact]
@@ -96,15 +83,13 @@ public class DocShapeTests
             DocShape.LastLineIndent(
                 new DocConcat(
                     [
-                        new DocText(
-                            "node"),
+                        new DocText("node"),
                         new DocIndent(
                             1,
                             new DocConcat(
                                 [
                                     HardLine,
-                                    new DocText(
-                                        ".Kind"),
+                                    new DocText(".Kind"),
                                 ])),
                     ])));
     }
@@ -115,11 +100,9 @@ public class DocShapeTests
             DocShape.IsMultiLine(
                 new DocConcat(
                     [
-                        new DocText(
-                            "code"),
+                        new DocText("code"),
                         DocColumnZeroLine.Instance,
-                        new DocText(
-                            "#endregion"),
+                        new DocText("#endregion"),
                     ])));
 
     [Fact]
@@ -129,10 +112,8 @@ public class DocShapeTests
             DocShape.LastLineIndent(
                 new DocConcat(
                     [
-                        new DocText(
-                            "node"),
-                        new DocText(
-                            ".Kind"),
+                        new DocText("node"),
+                        new DocText(".Kind"),
                     ])));
     }
 
@@ -148,16 +129,13 @@ public class DocShapeTests
                     new DocConcat(
                         [
                             HardLine,
-                            new DocText(
-                                "a"),
+                            new DocText("a"),
                         ])),
-                new DocText(
-                    "a"));
+                new DocText("a"));
 
         Assert.Null(
             DocShape.LastLineIndent(
-                new DocGroup(
-                    ifBreak)));
+                new DocGroup(ifBreak)));
 
         Assert.Equal(
             1,
@@ -182,12 +160,10 @@ public class DocShapeTests
                             new DocConcat(
                                 [
                                     HardLine,
-                                    new DocText(
-                                        "a"),
+                                    new DocText("a"),
                                 ])),
                         HardLine,
-                        new DocText(
-                            "}"),
+                        new DocText("}"),
                     ])));
 
         Assert.Equal(
@@ -198,8 +174,7 @@ public class DocShapeTests
                     new DocConcat(
                         [
                             HardLine,
-                            new DocText(
-                                ".Kind"),
+                            new DocText(".Kind"),
                         ]))));
     }
 }

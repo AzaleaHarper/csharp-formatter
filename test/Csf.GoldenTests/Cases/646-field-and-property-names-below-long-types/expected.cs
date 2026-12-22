@@ -53,8 +53,7 @@ public sealed class AccountService
     public IReadOnlyCollection<AccountTransaction> this[
         AccountIdentifier accountIdentifier,
         AccountKind kind]
-        => Find(
-            accountIdentifier);
+        => Find(accountIdentifier);
 
     public int Count { get; }
 
@@ -100,8 +99,7 @@ public sealed class AccountService
             return null;
         }
 
-        return LocalFilterOverTheTransactionsOfAccount(
-            accountId);
+        return LocalFilterOverTheTransactionsOfAccount(accountId);
     }
 
     public async Task GetOrchardHarvestPredictionCompositeAsync_By_UniqueId_NotFound() { }
@@ -110,8 +108,7 @@ public sealed class AccountService
         Guid accountId)
     {
         return await _repository
-            .GetAsync(
-                accountId);
+            .GetAsync(accountId);
     }
 
     public void Record(

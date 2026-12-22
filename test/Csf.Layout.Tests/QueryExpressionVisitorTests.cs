@@ -116,8 +116,7 @@ public class QueryExpressionVisitorTests
     {
         Assert.Equal(
             expected,
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]

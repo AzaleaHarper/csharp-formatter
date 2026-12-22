@@ -35,25 +35,20 @@ internal static class MalformedTreeDiagnostics
         SyntaxTree syntaxTree,
         CancellationToken cancellationToken = default)
         => syntaxTree
-            .GetDiagnostics(
-                cancellationToken)
-            .Any(
-                Marks);
+            .GetDiagnostics(cancellationToken)
+            .Any(Marks);
 
     public static List<Diagnostic> In(
         SyntaxTree syntaxTree,
         CancellationToken cancellationToken = default)
         => syntaxTree
-            .GetDiagnostics(
-                cancellationToken)
-            .Where(
-                Marks)
+            .GetDiagnostics(cancellationToken)
+            .Where(Marks)
             .ToList();
 
     public static bool Marks(
         Diagnostic diagnostic)
         => diagnostic.Severity == DiagnosticSeverity.Error
         && !DirectiveMessageErrorIds
-            .Contains(
-                diagnostic.Id);
+            .Contains(diagnostic.Id);
 }

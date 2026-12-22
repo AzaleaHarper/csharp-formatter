@@ -21,8 +21,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "    private const int Pi\n        = 3;",
@@ -44,8 +43,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "x => y => x + y",
@@ -64,8 +62,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "    private int _sum\n        = X + Y;",
@@ -89,15 +86,14 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "item => item\n",
             formatted);
 
         Assert.Contains(
-            ".ToString(\n                        \"x\"))",
+            ".ToString(\"x\"))",
             formatted);
     }
 
@@ -118,8 +114,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "item => Status.Active",
@@ -141,8 +136,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "item =>",
@@ -172,8 +166,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        var result\n",
@@ -207,8 +200,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        var single\n            = 9;",
@@ -230,8 +222,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        var sum\n",
@@ -267,8 +258,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "= sample._count;",
@@ -288,8 +278,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "=> new Inner().Value;",
@@ -308,8 +297,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "=> x + y;",
@@ -331,8 +319,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        return x + y;",
@@ -357,8 +344,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        var count\n            = Sample._count;",
@@ -381,8 +367,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "    0 => x\n",
@@ -417,8 +402,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "    0 => 100,",
@@ -444,8 +428,7 @@ public sealed class UnifiedWrappingTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "        return x\n",
@@ -464,6 +447,5 @@ public sealed class UnifiedWrappingTests
         string source)
         => new DocRenderer()
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

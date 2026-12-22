@@ -10,8 +10,7 @@ public class Lone
         List<int> items)
     {
         Console.Out
-            .WriteLine(
-                name);
+            .WriteLine(name);
 
         var ticks
             = DateTime.UtcNow
@@ -26,8 +25,7 @@ public class Lone
                 "x");
 
         var tasks
-            = Task.WhenAll(
-                Task.CompletedTask);
+            = Task.WhenAll(Task.CompletedTask);
 
         var fromTheProject
             = Registry.Current.Count;

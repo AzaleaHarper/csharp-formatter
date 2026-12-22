@@ -15,8 +15,7 @@ public sealed class ParameterReorderPrePassTests
         // every suite: the rewriter's error veto would quietly turn the rule off on reorder-touched
         // files instead.
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-283-prepass-fold-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-283-prepass-fold-");
 
         try
         {
@@ -66,17 +65,14 @@ public sealed class ParameterReorderPrePassTests
             Assert.True(
                 prePassResult
                     .OutOfScope
-                    .ContainsKey(
-                        siblingPath));
+                    .ContainsKey(siblingPath));
 
             var publishedSiblingText
                 = prePassResult
                     .WorkspaceModel!
-                    .ProjectCompilationsContaining(
-                        siblingPath)
+                    .ProjectCompilationsContaining(siblingPath)
                     .Single()
-                    .SyntaxTreeFor(
-                        siblingPath)!
+                    .SyntaxTreeFor(siblingPath)!
                     .GetText()
                     .ToString();
 
@@ -93,8 +89,7 @@ public sealed class ParameterReorderPrePassTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -126,20 +121,16 @@ public sealed class ParameterReorderPrePassTests
                     memberReorderEnabled: true,
                     parameterReorderEnabled: true);
 
-            Assert.Empty(
-                prePassResult.InScope);
+            Assert.Empty(prePassResult.InScope);
 
-            Assert.Null(
-                prePassResult.ReorderDisabledReason);
+            Assert.Null(prePassResult.ReorderDisabledReason);
 
-            Assert.Empty(
-                prePassResult.OutOfScope);
+            Assert.Empty(prePassResult.OutOfScope);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -150,8 +141,7 @@ public sealed class ParameterReorderPrePassTests
         // with no layout pass after: a comment after an argument moves with it, and the arguments
         // do not take their indentation along.
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-reorder-comments-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-reorder-comments-");
 
         try
         {
@@ -200,8 +190,7 @@ public sealed class ParameterReorderPrePassTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

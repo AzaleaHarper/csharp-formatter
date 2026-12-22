@@ -25,8 +25,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            DoIt();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -39,8 +38,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        do\n        {\n        }\n        while (a && b);\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -53,8 +51,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        do\n        {\n            Step();\n        }\n        while (HasMore);\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -67,9 +64,8 @@ public class LoopStatementVisitorTests
             = """public class C { public void M() { foreach (var f in Find($"*{ext}", opt)) { A(f); } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        foreach (var f in Find(\n            $\"*{ext}\",\n            opt))\n        {\n            A(\n                f);\n        }\n    }\n}\n",
-            Render(
-                source));
+            "public class C\n{\n    public void M()\n    {\n        foreach (var f in Find(\n            $\"*{ext}\",\n            opt))\n        {\n            A(f);\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
@@ -79,9 +75,8 @@ public class LoopStatementVisitorTests
             = """public class C { public void M() { foreach (var x in list) { A(x); } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        foreach (var x in list)\n        {\n            A(\n                x);\n        }\n    }\n}\n",
-            Render(
-                source));
+            "public class C\n{\n    public void M()\n    {\n        foreach (var x in list)\n        {\n            A(x);\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
@@ -92,8 +87,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (int i = 0, /* second */ j = n;\n             i < j;\n             i++)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -104,8 +98,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (int i = 0,\n             j = n;\n             i < j;\n             i++,\n             j--)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Theory]
@@ -125,8 +118,7 @@ public class LoopStatementVisitorTests
         // A comment after `(` ends that line, so the clauses start below it, one level in; one
         // after a `;` stays after it. Both were once dropped, and the file refused.
         var output
-            = Render(
-                $"public class C {{ public void M() {{ {loop} }} }}");
+            = Render($"public class C {{ public void M() {{ {loop} }} }}");
 
         Assert.Contains(
             expected,
@@ -143,8 +135,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (\n            var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX;\n            x < n;\n            x++)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -155,8 +146,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (var i = n - 1;\n             i >= 0;\n             i--)\n        {\n        }\n\n        for (var j = list.Count;\n             j > 0;\n             j--)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -166,9 +156,8 @@ public class LoopStatementVisitorTests
             = "public class C { public void M() { for (var i = Compute(n); i < n; i++) { } for (i = Compute(n); i < n; i++) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (var i\n                 = Compute(\n                     n);\n             i < n;\n             i++)\n        {\n        }\n\n        for (i\n                 = Compute(\n                     n);\n             i < n;\n             i++)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            "public class C\n{\n    public void M()\n    {\n        for (var i\n                 = Compute(n);\n             i < n;\n             i++)\n        {\n        }\n\n        for (i\n                 = Compute(n);\n             i < n;\n             i++)\n        {\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
@@ -181,8 +170,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (int i = 0;\n             i < 10;\n             i++)\n        {\n            A();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -195,8 +183,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (int i = 0;\n             i < 10;\n             i++)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -207,8 +194,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (;\n             i < n;)\n        {\n        }\n\n        for (;\n             ;\n             i++)\n        {\n        }\n\n        for (i = 0;\n             ;)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -219,8 +205,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (;;)\n        {\n            Step();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -231,8 +216,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (a)\n        {\n            while (b)\n            {\n                A();\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -243,8 +227,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (a\n            || b\n            || c)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -255,8 +238,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (a && b)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -267,8 +249,7 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n            A();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -279,14 +260,12 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (x)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

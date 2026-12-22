@@ -152,8 +152,7 @@ public class CommentsAfterOpenersTests
         string expected)
     {
         var output
-            = Render(
-                statement);
+            = Render(statement);
 
         Assert.True(
             output
@@ -165,8 +164,7 @@ public class CommentsAfterOpenersTests
         Assert.Equal(
             1,
             output
-                .Split(
-                    "/* c */")
+                .Split("/* c */")
                 .Length
                 - 1);
     }
@@ -206,8 +204,7 @@ public class CommentsAfterOpenersTests
         string expected)
     {
         var output
-            = Render(
-                statement);
+            = Render(statement);
 
         Assert.True(
             output
@@ -219,8 +216,7 @@ public class CommentsAfterOpenersTests
         Assert.Equal(
             1,
             output
-                .Split(
-                    "// c")
+                .Split("// c")
                 .Length
                 - 1);
     }
@@ -256,8 +252,7 @@ public class CommentsAfterOpenersTests
         string expected)
     {
         var output
-            = Render(
-                statement);
+            = Render(statement);
 
         Assert.True(
             output

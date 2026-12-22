@@ -28,8 +28,7 @@ public sealed class ModifierOrderRewriterTests
     {
         Assert.Equal(
             expected,
-            Rewrite(
-                input));
+            Rewrite(input));
     }
 
     [Theory]
@@ -57,8 +56,7 @@ public sealed class ModifierOrderRewriterTests
 
         Assert.Contains(
             memberExpected,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -69,8 +67,7 @@ public sealed class ModifierOrderRewriterTests
 
         Assert.Equal(
             "static class E { extension(string) { public static int F() => 0; } }",
-            Rewrite(
-                input));
+            Rewrite(input));
     }
 
     [Fact]
@@ -81,8 +78,7 @@ public sealed class ModifierOrderRewriterTests
 
         Assert.Contains(
             "public sealed class C",
-            Rewrite(
-                input));
+            Rewrite(input));
     }
 
     [Fact]
@@ -93,16 +89,14 @@ public sealed class ModifierOrderRewriterTests
 
         Assert.Equal(
             "public partial union Pet(Dog, Cat);",
-            Rewrite(
-                input));
+            Rewrite(input));
     }
 
     private static string Rewrite(
         string source)
         => new ModifierOrderRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

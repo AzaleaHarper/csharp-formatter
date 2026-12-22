@@ -22,8 +22,7 @@ public class AttributeVisitorTests
 
         Assert.Equal(
             "[Test(\n    \"input\",\n    Reason = \"y\",\n    Skip = \"x\")]\npublic class Foo { }\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -34,8 +33,7 @@ public class AttributeVisitorTests
 
         Assert.Equal(
             "[Fact]\n[Trait(\n    \"a\",\n    \"b\")]\npublic class FooTests { }\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -46,8 +44,7 @@ public class AttributeVisitorTests
 
         Assert.Equal(
             "[Fact]\n[Trait(\n    \"a\",\n    \"b\")]\npublic class FooTests { }\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -58,8 +55,7 @@ public class AttributeVisitorTests
 
         Assert.Equal(
             "[Serializable]\npublic class Foo { }\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -72,8 +68,7 @@ public class AttributeVisitorTests
 
         Assert.Equal(
             "[type: Serializable]\n[type: Obsolete]\npublic class Foo { }\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -84,14 +79,12 @@ public class AttributeVisitorTests
 
         Assert.Equal(
             "public class Foo { }\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

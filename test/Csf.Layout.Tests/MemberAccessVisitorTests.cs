@@ -45,10 +45,10 @@ public class MemberAccessVisitorTests
     [Theory]
     [InlineData(
         "Make(1).Id",
-        "Make(\n    1)\n    .Id")]
+        "Make(1).Id")]
     [InlineData(
         "new Order(1).Id",
-        "new Order(\n    1)\n    .Id")]
+        "new Order(1).Id")]
     [InlineData(
         "(a + b + c).Id",
         "(a\n    + b\n    + c)\n    .Id")]
@@ -91,10 +91,8 @@ public class MemberAccessVisitorTests
         string source,
         string expected)
         => Assert.True(
-            RenderWithModel(
-                source)
-                .Contains(
-                    expected),
+            RenderWithModel(source)
+                .Contains(expected),
             because);
 
     /// <summary>Renders <paramref name="source"/> with a model of it alone, as csf has for a file outside a loaded project.</summary>
@@ -102,8 +100,7 @@ public class MemberAccessVisitorTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         using var scope
             = SemanticContext.Enter(
@@ -112,8 +109,7 @@ public class MemberAccessVisitorTests
                     [
                         syntaxTree,
                     ])
-                    .GetSemanticModel(
-                        syntaxTree));
+                    .GetSemanticModel(syntaxTree));
 
         return _renderer
             .Render(
@@ -134,8 +130,7 @@ public class MemberAccessVisitorTests
             "x\n    .Value\n    .Method()",
             _renderer
                 .Render(
-                    InvocationVisitor.Build(
-                        invocationExpressionSyntax)));
+                    InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -151,8 +146,7 @@ public class MemberAccessVisitorTests
             "s.Length",
             _renderer
                 .Render(
-                    MemberAccessVisitor.Build(
-                        memberAccessExpressionSyntax)));
+                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -168,8 +162,7 @@ public class MemberAccessVisitorTests
             "Guid.Empty",
             _renderer
                 .Render(
-                    MemberAccessVisitor.Build(
-                        memberAccessExpressionSyntax)));
+                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -184,8 +177,7 @@ public class MemberAccessVisitorTests
             "this.x",
             _renderer
                 .Render(
-                    MemberAccessVisitor.Build(
-                        memberAccessExpressionSyntax)));
+                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -199,8 +191,7 @@ public class MemberAccessVisitorTests
             "expected\n    .ww\n    .ww\n    .ww",
             _renderer
                 .Render(
-                    MemberAccessVisitor.Build(
-                        memberAccessExpressionSyntax)));
+                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -214,7 +205,6 @@ public class MemberAccessVisitorTests
             "obj\n    .Foo\n    .Bar",
             _renderer
                 .Render(
-                    MemberAccessVisitor.Build(
-                        memberAccessExpressionSyntax)));
+                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 }

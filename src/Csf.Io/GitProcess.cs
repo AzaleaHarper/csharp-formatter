@@ -31,8 +31,7 @@ public static class GitProcess
         ];
 
     private static readonly UTF8Encoding Utf8WithoutMark
-        = new(
-            encoderShouldEmitUTF8Identifier: false);
+        = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>
     /// Runs <c>git</c> with <paramref name="arguments"/> in <paramref name="workingDirectory"/>,
@@ -67,8 +66,7 @@ public static class GitProcess
         params string[] arguments)
     {
         ProcessStartInfo processStartInfo
-            = new(
-                "git")
+            = new("git")
             {
                 RedirectStandardError = true,
                 RedirectStandardInput = true,
@@ -84,8 +82,7 @@ public static class GitProcess
         {
             processStartInfo
                 .ArgumentList
-                .Add(
-                    argument);
+                .Add(argument);
         }
 
         if (!inheritRepository)
@@ -94,8 +91,7 @@ public static class GitProcess
             {
                 processStartInfo
                     .Environment
-                    .Remove(
-                        variable);
+                    .Remove(variable);
             }
         }
 
@@ -104,8 +100,7 @@ public static class GitProcess
         try
         {
             process
-                = Process.Start(
-                    processStartInfo);
+                = Process.Start(processStartInfo);
         }
         catch (Win32Exception)
         {
@@ -135,14 +130,12 @@ public static class GitProcess
                     standardInput ?? "");
 
             if (!process
-                .WaitForExit(
-                    timeout))
+                .WaitForExit(timeout))
             {
                 try
                 {
                     process
-                        .Kill(
-                            entireProcessTree: true);
+                        .Kill(entireProcessTree: true);
                 }
                 catch (InvalidOperationException)
                 {
@@ -182,8 +175,7 @@ public static class GitProcess
         {
             await process
                 .StandardInput
-                .WriteAsync(
-                    standardInput);
+                .WriteAsync(standardInput);
 
             process
                 .StandardInput

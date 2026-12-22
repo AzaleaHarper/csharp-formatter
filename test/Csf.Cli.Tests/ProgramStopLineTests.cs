@@ -30,6 +30,5 @@ public class ProgramStopLineTests
             "csf daemon: stopped; idle for 3s without a run",
             Program.DescribeStop(
                 DaemonStopReason.IdleTimeout,
-                TimeSpan.FromSeconds(
-                    3)));
+                TimeSpan.FromSeconds(3)));
 }

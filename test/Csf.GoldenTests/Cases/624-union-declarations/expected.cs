@@ -66,22 +66,18 @@ public class Shelter
     {
         Pet pet
             = feline
-            ? new Cat(
-                name)
-            : new Dog(
-                name);
+            ? new Cat(name)
+            : new Dog(name);
 
         _pets
-            .Add(
-                pet);
+            .Add(pet);
 
         Slot slot
             = _pets.Count;
 
         return slot is int
             ? pet
-            : new InvalidOperationException(
-                name);
+            : new InvalidOperationException(name);
     }
 
     public string Describe(

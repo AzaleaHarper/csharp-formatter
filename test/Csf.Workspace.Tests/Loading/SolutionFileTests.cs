@@ -34,8 +34,7 @@ public sealed class SolutionFileTests
                 """);
 
             var projectPaths
-                = SolutionFile.ProjectPaths(
-                    solutionPath);
+                = SolutionFile.ProjectPaths(solutionPath);
 
             string[] expected
                 =
@@ -63,8 +62,7 @@ public sealed class SolutionFileTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -92,8 +90,7 @@ public sealed class SolutionFileTests
                 """);
 
             var projectPaths
-                = SolutionFile.ProjectPaths(
-                    solutionPath);
+                = SolutionFile.ProjectPaths(solutionPath);
 
             var expected
                 = Path.Combine(
@@ -111,8 +108,7 @@ public sealed class SolutionFileTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -137,14 +133,12 @@ public sealed class SolutionFileTests
                 """);
 
             Assert.Empty(
-                SolutionFile.ProjectPaths(
-                    solutionPath));
+                SolutionFile.ProjectPaths(solutionPath));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

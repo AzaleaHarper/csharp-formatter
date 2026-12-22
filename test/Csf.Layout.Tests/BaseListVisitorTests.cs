@@ -44,8 +44,7 @@ public class BaseListVisitorTests
             expected,
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
 
     [Fact]
     public void Empty_Or_Missing_Renders_Nothing()
@@ -54,8 +53,7 @@ public class BaseListVisitorTests
             "",
             _renderer
                 .Render(
-                    BaseListVisitor.Build(
-                        null)));
+                    BaseListVisitor.Build(null)));
     }
 
     [Fact]
@@ -69,8 +67,7 @@ public class BaseListVisitorTests
             "\n    : Dictionary<string, int>",
             _renderer
                 .Render(
-                    BaseListVisitor.Build(
-                        classDeclarationSyntax.BaseList)));
+                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -85,25 +82,39 @@ public class BaseListVisitorTests
             "\n    : IResult,\n    IEquatable<C>",
             _renderer
                 .Render(
-                    BaseListVisitor.Build(
-                        classDeclarationSyntax.BaseList)));
+                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
-    public void Primary_Constructor_Base_Call_Always_Wraps()
+    public void Primary_Constructor_Base_Call_Chops_Two_Arguments()
     {
-        // A base-type call chops its argument list like every other, even for one argument: the
-        // argument sits a further +4 from the base line.
+        // Two arguments chop as every argument list does: each sits a further +4 from the base
+        // line.
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
+                """class C(int a, int b) : B(a, b) { }""")!;
+
+        Assert.Equal(
+            "\n    : B(\n        a,\n        b)",
+            _renderer
+                .Render(
+                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+    }
+
+    [Fact]
+    public void Primary_Constructor_Base_Call_Keeps_One_Atom_Argument_Inline()
+    {
+        // A base-type call's one atom argument stays beside its `(`, as a call's does (spec
+        // § 3, exception 9).
         var classDeclarationSyntax
             = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
                 """class C(int a) : B(a) { }""")!;
 
         Assert.Equal(
-            "\n    : B(\n        a)",
+            "\n    : B(a)",
             _renderer
                 .Render(
-                    BaseListVisitor.Build(
-                        classDeclarationSyntax.BaseList)));
+                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -117,8 +128,7 @@ public class BaseListVisitorTests
             "\n    : IDisposable",
             _renderer
                 .Render(
-                    BaseListVisitor.Build(
-                        classDeclarationSyntax.BaseList)));
+                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -132,7 +142,6 @@ public class BaseListVisitorTests
             "\n    : A,\n    B,\n    C",
             _renderer
                 .Render(
-                    BaseListVisitor.Build(
-                        classDeclarationSyntax.BaseList)));
+                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 }

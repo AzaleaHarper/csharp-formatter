@@ -7,8 +7,7 @@ public sealed class EndpointLockTests
     : IDisposable
 {
     private readonly string _tempDir
-        = Directory.CreateTempSubdirectory(
-            "csf-lock-")
+        = Directory.CreateTempSubdirectory("csf-lock-")
             .FullName;
 
     [Fact]
@@ -20,29 +19,23 @@ public sealed class EndpointLockTests
                 "global.sock.spawn.lock");
 
         using (var first
-            = EndpointLock.TryAcquire(
-                lockPath))
+            = EndpointLock.TryAcquire(lockPath))
         {
-            Assert.NotNull(
-                first);
+            Assert.NotNull(first);
 
             Assert.Null(
-                EndpointLock.TryAcquire(
-                    lockPath));
+                EndpointLock.TryAcquire(lockPath));
 
             Assert.Throws<TimeoutException>(
                 () => EndpointLock.Acquire(
                     lockPath,
-                    TimeSpan.FromMilliseconds(
-                        60)));
+                    TimeSpan.FromMilliseconds(60)));
         }
 
         using var second
-            = EndpointLock.TryAcquire(
-                lockPath);
+            = EndpointLock.TryAcquire(lockPath);
 
-        Assert.NotNull(
-            second);
+        Assert.NotNull(second);
     }
 
     [Fact]
@@ -59,12 +52,10 @@ public sealed class EndpointLockTests
                     lockFolder,
                     "global.sock.spawn.lock"));
 
-        Assert.NotNull(
-            endpointLock);
+        Assert.NotNull(endpointLock);
 
         Assert.True(
-            Directory.Exists(
-                lockFolder));
+            Directory.Exists(lockFolder));
     }
 
     // Null would send the caller waiting for a holder who is not there.
@@ -98,12 +89,10 @@ public sealed class EndpointLockTests
     public void The_Locks_Of_A_Socket_Path_Stand_Beside_It_And_Differ()
     {
         var spawn
-            = EndpointLock.SpawnLockPath(
-                "/run/user/1/csf/global.sock");
+            = EndpointLock.SpawnLockPath("/run/user/1/csf/global.sock");
 
         var bind
-            = EndpointLock.BindLockPath(
-                "/run/user/1/csf/global.sock");
+            = EndpointLock.BindLockPath("/run/user/1/csf/global.sock");
 
         Assert.Equal(
             "/run/user/1/csf/global.sock.spawn.lock",

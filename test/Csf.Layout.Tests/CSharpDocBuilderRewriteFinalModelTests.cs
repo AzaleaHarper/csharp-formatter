@@ -24,13 +24,11 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
 
         var (rewrittenRoot,
              finalModel)
-            = RewriteWithModel(
-                source);
+            = RewriteWithModel(source);
 
         // The usings reorder mutated the tree, so the last semantic model is stale relative to
         // rewrittenRoot.
-        Assert.NotNull(
-            finalModel);
+        Assert.NotNull(finalModel);
 
         Assert.False(
             ReferenceEquals(
@@ -60,11 +58,9 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
 
         var (rewrittenRoot,
              finalModel)
-            = RewriteWithModel(
-                source);
+            = RewriteWithModel(source);
 
-        Assert.NotNull(
-            finalModel);
+        Assert.NotNull(finalModel);
 
         Assert.True(
             ReferenceEquals(
@@ -79,15 +75,13 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var compilationUnit
             = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
         var rewrittenRoot
             = CSharpDocBuilder.Rewrite(

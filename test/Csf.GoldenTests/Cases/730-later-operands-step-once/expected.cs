@@ -40,10 +40,8 @@ public class Physics
             ?? 1;
 
         var ok
-            = Make(
-                1)
-            + Make(
-                2)
+            = Make(1)
+            + Make(2)
             > 0
             && o.Ok;
 
@@ -96,11 +94,9 @@ public class Physics
 
         Func<Order, int> f
             = o => o
-                .Check(
-                    1)
+                .Check(1)
                 + o
-                    .Check(
-                        2)
+                    .Check(2)
                 + 1;
 
         return kinetic

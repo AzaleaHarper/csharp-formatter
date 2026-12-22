@@ -29,8 +29,7 @@ public class AccessorListVisitorTests
 
         Assert.Contains(
             "[System.Obsolete]\n        get",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -43,8 +42,7 @@ public class AccessorListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int X { get; private set; }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -55,8 +53,7 @@ public class AccessorListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int X\n    {\n        get\n        {\n        }\n        set\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -67,8 +64,7 @@ public class AccessorListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int X { get; }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -81,8 +77,7 @@ public class AccessorListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int X\n    {\n        get\n            => 0;\n        set;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -93,14 +88,12 @@ public class AccessorListVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int X\n    {\n        set\n        {\n            _\n                = value;\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

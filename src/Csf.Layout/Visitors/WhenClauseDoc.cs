@@ -25,12 +25,9 @@ internal static class WhenClauseDoc
             new DocConcat(
                 [
                     DocLine.Hard,
-                    CommentVisitor.BuildLeading(
-                        whenClause.WhenKeyword),
-                    new DocText(
-                        "when "),
-                    ExpressionVisitor.Build(
-                        whenClause.Condition),
+                    CommentVisitor.BuildLeading(whenClause.WhenKeyword),
+                    new DocText("when "),
+                    ExpressionVisitor.Build(whenClause.Condition),
                     tail,
                 ]));
 
@@ -39,20 +36,15 @@ internal static class WhenClauseDoc
         WhenClauseSyntax whenClause)
         => new DocConcat(
             [
-                new DocText(
-                    " when "),
-                Atoms.IsAtom(
-                    whenClause.Condition)
-                    ? Atoms.Text(
-                        whenClause.Condition)
-                    : ExpressionVisitor.Build(
-                        whenClause.Condition),
+                new DocText(" when "),
+                Atoms.IsAtom(whenClause.Condition)
+                    ? Atoms.Text(whenClause.Condition)
+                    : ExpressionVisitor.Build(whenClause.Condition),
             ]);
 
     // A deeper binary (`a < b.Days(1)`) on the pattern line would break inside an operand
     // where the pattern leaves it no room of its own; a pair reads as one condition.
     public static bool StaysOnThePatternLine(
         WhenClauseSyntax whenClause)
-        => Pairs.IsWrittenWhole(
-            whenClause.Condition);
+        => Pairs.IsWrittenWhole(whenClause.Condition);
 }

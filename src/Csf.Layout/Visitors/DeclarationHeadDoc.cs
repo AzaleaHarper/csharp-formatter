@@ -36,15 +36,12 @@ internal static class DeclarationHeadDoc
         => new DocBreakBeforeTail(
             Head: new DocConcat(
                 [
-                    new DocText(
-                        prefix),
-                    TypeReferenceVisitor.Build(
-                        type),
+                    new DocText(prefix),
+                    TypeReferenceVisitor.Build(type),
                 ]),
             Tail: new DocConcat(
                 [
-                    new DocText(
-                        name),
+                    new DocText(name),
                     afterName,
                 ]),
             TailStays: nameStays);
@@ -68,8 +65,7 @@ internal static class DeclarationHeadDoc
             type)
         : new DocConcat(
             [
-                new DocText(
-                    headerText),
+                new DocText(headerText),
                 afterName,
             ]);
 

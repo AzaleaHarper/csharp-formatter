@@ -22,8 +22,7 @@ public sealed class ThisQualifierStripRewriterTests
 
         Assert.Contains(
             "this.value",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -41,8 +40,7 @@ public sealed class ThisQualifierStripRewriterTests
 
         Assert.Contains(
             "this._x",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -60,8 +58,7 @@ public sealed class ThisQualifierStripRewriterTests
 
         Assert.Contains(
             "this[0]",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -79,8 +76,7 @@ public sealed class ThisQualifierStripRewriterTests
 
         Assert.Contains(
             "Use(this)",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -96,8 +92,7 @@ public sealed class ThisQualifierStripRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "return _x;",
@@ -121,8 +116,7 @@ public sealed class ThisQualifierStripRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "Helper();",
@@ -146,8 +140,7 @@ public sealed class ThisQualifierStripRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "return Value;",
@@ -162,17 +155,13 @@ public sealed class ThisQualifierStripRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new ThisQualifierStripRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new ThisQualifierStripRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

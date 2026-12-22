@@ -26,8 +26,7 @@ public sealed class SwitchToExpressionRewriter
     public SwitchToExpressionRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -38,8 +37,7 @@ public sealed class SwitchToExpressionRewriter
     {
         var switchStatementSyntax
             = (SwitchStatementSyntax)base
-                .VisitSwitchStatement(
-                    node)!;
+                .VisitSwitchStatement(node)!;
 
         if (ConvertToReturn(
             switchStatementSyntax) is ReturnStatementSyntax returnStatement)
@@ -59,8 +57,7 @@ public sealed class SwitchToExpressionRewriter
     private ReturnStatementSyntax? ConvertToReturn(
         SwitchStatementSyntax switchStatement)
     {
-        if (!IsConvertibleShell(
-            switchStatement))
+        if (!IsConvertibleShell(switchStatement))
         {
             return null;
         }
@@ -70,8 +67,7 @@ public sealed class SwitchToExpressionRewriter
 
         foreach (SwitchSectionSyntax section in switchStatement.Sections)
         {
-            if (ReturnedExpression(
-                section) is not ExpressionSyntax expression)
+            if (ReturnedExpression(section) is not ExpressionSyntax expression)
             {
                 return null;
             }
@@ -87,19 +83,15 @@ public sealed class SwitchToExpressionRewriter
                 arms,
                 switchStatement);
 
-        return ReturnStatement(
-            switchExpressionSyntax)
-            .WithLeadingTrivia(
-                switchStatement.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                switchStatement.GetTrailingTrivia());
+        return ReturnStatement(switchExpressionSyntax)
+            .WithLeadingTrivia(switchStatement.GetLeadingTrivia())
+            .WithTrailingTrivia(switchStatement.GetTrailingTrivia());
     }
 
     private static ExpressionSyntax? ReturnedExpression(
         SwitchSectionSyntax section)
     {
-        if (SoleStatement(
-            section) is not ReturnStatementSyntax
+        if (SoleStatement(section) is not ReturnStatementSyntax
         {
             Expression: { } expression,
         })
@@ -122,8 +114,7 @@ public sealed class SwitchToExpressionRewriter
     private ExpressionStatementSyntax? ConvertToAssignment(
         SwitchStatementSyntax switchStatement)
     {
-        if (!IsConvertibleShell(
-            switchStatement))
+        if (!IsConvertibleShell(switchStatement))
         {
             return null;
         }
@@ -176,12 +167,9 @@ public sealed class SwitchToExpressionRewriter
                 expressionSyntax.WithoutTrivia(),
                 switchExpressionSyntax);
 
-        return ExpressionStatement(
-            assignmentExpressionSyntax)
-            .WithLeadingTrivia(
-                switchStatement.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                switchStatement.GetTrailingTrivia());
+        return ExpressionStatement(assignmentExpressionSyntax)
+            .WithLeadingTrivia(switchStatement.GetLeadingTrivia())
+            .WithTrailingTrivia(switchStatement.GetTrailingTrivia());
     }
 
     private bool IsConvertibleShell(
@@ -192,12 +180,9 @@ public sealed class SwitchToExpressionRewriter
         > 0
         && switchStatement
             .Sections
-            .All(
-                IsSingleLabelSection)
-        && !ContainsGotoCase(
-            switchStatement)
-        && IsExhaustive(
-            switchStatement);
+            .All(IsSingleLabelSection)
+        && !ContainsGotoCase(switchStatement)
+        && IsExhaustive(switchStatement);
 
     private static bool IsSingleLabelSection(
         SwitchSectionSyntax section)
@@ -212,30 +197,25 @@ public sealed class SwitchToExpressionRewriter
             .Sections
             .SelectMany(section => section.Statements)
             .SelectMany(statement => statement.DescendantNodesAndSelf())
-            .Any(
-                IsGotoCaseOrDefault);
+            .Any(IsGotoCaseOrDefault);
 
     private static bool IsGotoCaseOrDefault(
         SyntaxNode node)
         => node is GotoStatementSyntax
         && (node
-            .IsKind(
-                SyntaxKind.GotoCaseStatement)
+            .IsKind(SyntaxKind.GotoCaseStatement)
             || node
-                .IsKind(
-                    SyntaxKind.GotoDefaultStatement));
+                .IsKind(SyntaxKind.GotoDefaultStatement));
 
     private bool IsExhaustive(
         SwitchStatementSyntax switchStatement)
     {
-        if (HasDefaultLabel(
-            switchStatement))
+        if (HasDefaultLabel(switchStatement))
         {
             return true;
         }
 
-        return CoversEveryEnumMember(
-            switchStatement);
+        return CoversEveryEnumMember(switchStatement);
     }
 
     private static bool HasDefaultLabel(
@@ -251,8 +231,7 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
     {
         if (_model
-            .GetTypeInfo(
-                switchStatement.Expression)
+            .GetTypeInfo(switchStatement.Expression)
             .Type is not INamedTypeSymbol
         {
             TypeKind: TypeKind.Enum,
@@ -269,26 +248,22 @@ public sealed class SwitchToExpressionRewriter
                 SymbolEqualityComparer.Default);
 
         HashSet<ISymbol> coveredMembers
-            = new(
-                SymbolEqualityComparer.Default);
+            = new(SymbolEqualityComparer.Default);
 
         foreach (CaseSwitchLabelSyntax label in UnguardedConstantLabels(
             switchStatement))
         {
             if (_model
-                .GetSymbolInfo(
-                    label.Value)
+                .GetSymbolInfo(label.Value)
                 .Symbol is IFieldSymbol field)
             {
                 coveredMembers
-                    .Add(
-                        field);
+                    .Add(field);
             }
         }
 
         return coveredMembers
-            .IsSupersetOf(
-                declaredMembers);
+            .IsSupersetOf(declaredMembers);
     }
 
     private static IEnumerable<CaseSwitchLabelSyntax> UnguardedConstantLabels(
@@ -346,8 +321,7 @@ public sealed class SwitchToExpressionRewriter
             switchStatement
                 .Expression
                 .WithoutTrivia(),
-            SeparatedList(
-                expressionArms));
+            SeparatedList(expressionArms));
     }
 
     private static SwitchExpressionArmSyntax BuildArm(
@@ -358,12 +332,9 @@ public sealed class SwitchToExpressionRewriter
             = section.Labels[0];
 
         return SwitchExpressionArm(
-            PatternFor(
-                switchLabelSyntax)
-                .WithLeadingTrivia(
-                    switchLabelSyntax.GetLeadingTrivia()),
-            WhenClauseFor(
-                switchLabelSyntax),
+            PatternFor(switchLabelSyntax)
+                .WithLeadingTrivia(switchLabelSyntax.GetLeadingTrivia()),
+            WhenClauseFor(switchLabelSyntax),
             value.WithoutTrivia());
     }
 

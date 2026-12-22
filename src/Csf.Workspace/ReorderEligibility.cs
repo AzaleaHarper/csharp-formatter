@@ -21,8 +21,7 @@ internal static class ReorderEligibility
         ISet<string> reorderSafeProjectPaths)
     {
         Dictionary<string, int[]> kept
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var familyKey in plan.FamilyKeys)
         {
@@ -36,8 +35,7 @@ internal static class ReorderEligibility
 
             var permutation
                 = plan
-                    .PermutationForFamilyKey(
-                        familyKey);
+                    .PermutationForFamilyKey(familyKey);
 
             if (permutation is null)
             {
@@ -48,8 +46,7 @@ internal static class ReorderEligibility
                 = permutation;
         }
 
-        return new WholeSetReorderPlan(
-            kept);
+        return new WholeSetReorderPlan(kept);
     }
 
     // A family whose declaring project is unknown counts as unsafe: positive proof only,
@@ -63,8 +60,7 @@ internal static class ReorderEligibility
                 familyKey,
                 out var declaringProjectPath)
         && reorderSafeProjectPaths
-            .Contains(
-                declaringProjectPath);
+            .Contains(declaringProjectPath);
 
     /// <summary>
     /// The projects whose families are safe to reorder: those no unsound project
@@ -86,8 +82,7 @@ internal static class ReorderEligibility
                     StringComparer.Ordinal);
 
         HashSet<string> unsafePaths
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var outcome in outcomes)
         {
@@ -103,8 +98,7 @@ internal static class ReorderEligibility
         }
 
         HashSet<string> safePaths
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var outcome in outcomes)
         {
@@ -134,8 +128,7 @@ internal static class ReorderEligibility
             = new();
 
         frontier
-            .Enqueue(
-                startPath);
+            .Enqueue(startPath);
 
         while (frontier.Count > 0)
         {
@@ -143,8 +136,7 @@ internal static class ReorderEligibility
                 = frontier.Dequeue();
 
             if (!unsafePaths
-                .Add(
-                    path))
+                .Add(path))
             {
                 continue;
             }
@@ -160,8 +152,7 @@ internal static class ReorderEligibility
             foreach (var dependency in dependencies)
             {
                 frontier
-                    .Enqueue(
-                        dependency);
+                    .Enqueue(dependency);
             }
         }
     }

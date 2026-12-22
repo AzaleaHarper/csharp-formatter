@@ -13,8 +13,7 @@ public sealed class DaemonSpawnTests
     : IAsyncLifetime
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-spawn-")
+        = Directory.CreateTempSubdirectory("csf-spawn-")
             .FullName;
 
     private string RuntimeDirectory
@@ -58,8 +57,7 @@ public sealed class DaemonSpawnTests
             StringComparison.Ordinal);
 
         Assert.True(
-            File.Exists(
-                SocketPath),
+            File.Exists(SocketPath),
             "the run did not leave a daemon running");
     }
 
@@ -87,8 +85,7 @@ public sealed class DaemonSpawnTests
 
     public Task InitializeAsync()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
         return Task.CompletedTask;
     }
@@ -111,14 +108,12 @@ public sealed class DaemonSpawnTests
 
         // A new daemon would make a new socket.
         var socketMadeAt
-            = File.GetLastWriteTimeUtc(
-                SocketPath);
+            = File.GetLastWriteTimeUtc(SocketPath);
 
         // A run that cannot begin makes the daemon write why to its own stderr, whose reader
         // ended with the run that started it. The answer comes after that write.
         var failed
-            = await DaemonClient.FromExplicitPath(
-                SocketPath)
+            = await DaemonClient.FromExplicitPath(SocketPath)
                 .RunAsync(
                     new DaemonRequest(
                         Op: DaemonOp.Run,
@@ -175,8 +170,7 @@ public sealed class DaemonSpawnTests
 
         Assert.Equal(
             socketMadeAt,
-            File.GetLastWriteTimeUtc(
-                SocketPath));
+            File.GetLastWriteTimeUtc(SocketPath));
     }
 
     private async Task<string> ProjectAsync()
@@ -186,8 +180,7 @@ public sealed class DaemonSpawnTests
                 _root,
                 "project");
 
-        Directory.CreateDirectory(
-            project);
+        Directory.CreateDirectory(project);
 
         await File.WriteAllTextAsync(
             Path.Combine(

@@ -60,8 +60,7 @@ public static class SourceFileReader
     internal static (SourceEncoding encoding, string text) Decode(
         byte[] bytes)
     {
-        if (HasUtf8Bom(
-            bytes))
+        if (HasUtf8Bom(bytes))
         {
             return (SourceEncoding.Utf8Bom,
                     DecodeStrictly(
@@ -71,8 +70,7 @@ public static class SourceFileReader
                         Utf8Bom.Length));
         }
 
-        if (HasUtf16LeBom(
-            bytes))
+        if (HasUtf16LeBom(bytes))
         {
             return (SourceEncoding.Utf16Le,
                     DecodeStrictly(
@@ -82,8 +80,7 @@ public static class SourceFileReader
                         Utf16LeBom.Length));
         }
 
-        if (HasUtf16BeBom(
-            bytes))
+        if (HasUtf16BeBom(bytes))
         {
             return (SourceEncoding.Utf16Be,
                     DecodeStrictly(
@@ -105,8 +102,7 @@ public static class SourceFileReader
         byte[] bytes)
         => bytes
             .AsSpan()
-            .StartsWith(
-                Utf8Bom);
+            .StartsWith(Utf8Bom);
 
     // Decodes the bytes after the byte-order mark, or names the first invalid byte
     // sequence by its offset in the file.
@@ -172,11 +168,9 @@ public static class SourceFileReader
             < bytes.Length)
         {
             var unit
-                = UnitAt(
-                    offset);
+                = UnitAt(offset);
 
-            if (char.IsHighSurrogate(
-                unit)
+            if (char.IsHighSurrogate(unit)
                 && offset + SurrogatePairBytes
                     - 1
                     < bytes.Length
@@ -190,8 +184,7 @@ public static class SourceFileReader
                 continue;
             }
 
-            if (char.IsSurrogate(
-                unit))
+            if (char.IsSurrogate(unit))
             {
                 return (offset,
                         bytes[
@@ -212,27 +205,23 @@ public static class SourceFileReader
         byte[] bytes)
         => bytes
             .AsSpan()
-            .StartsWith(
-                Utf16LeBom);
+            .StartsWith(Utf16LeBom);
 
     private static bool HasUtf16BeBom(
         byte[] bytes)
         => bytes
             .AsSpan()
-            .StartsWith(
-                Utf16BeBom);
+            .StartsWith(Utf16BeBom);
 
     public static SourceFile Read(
         string path)
     {
         var bytes
-            = File.ReadAllBytes(
-                path);
+            = File.ReadAllBytes(path);
 
         var (encoding,
              text)
-            = Decode(
-                bytes);
+            = Decode(bytes);
 
         return new SourceFile(
             path,
@@ -251,8 +240,7 @@ public static class SourceFileReader
 
         var (encoding,
              text)
-            = Decode(
-                bytes);
+            = Decode(bytes);
 
         return new SourceFile(
             path,

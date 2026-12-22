@@ -20,8 +20,7 @@ public sealed class EmptyObjectInitializerRewriter
     {
         node
             = (ImplicitObjectCreationExpressionSyntax)base
-                .VisitImplicitObjectCreationExpression(
-                    node)!;
+                .VisitImplicitObjectCreationExpression(node)!;
 
         if (!HasRedundantEmptyInitializer(
             node.ArgumentList,
@@ -31,13 +30,11 @@ public sealed class EmptyObjectInitializerRewriter
         }
 
         return node
-            .WithInitializer(
-                null)
+            .WithInitializer(null)
             .WithArgumentList(
                 node
                     .ArgumentList
-                    .WithTrailingTrivia(
-                        node.GetTrailingTrivia()));
+                    .WithTrailingTrivia(node.GetTrailingTrivia()));
     }
 
     public override SyntaxNode? VisitObjectCreationExpression(
@@ -45,8 +42,7 @@ public sealed class EmptyObjectInitializerRewriter
     {
         node
             = (ObjectCreationExpressionSyntax)base
-                .VisitObjectCreationExpression(
-                    node)!;
+                .VisitObjectCreationExpression(node)!;
 
         if (!HasRedundantEmptyInitializer(
             node.ArgumentList,
@@ -56,13 +52,11 @@ public sealed class EmptyObjectInitializerRewriter
         }
 
         return node
-            .WithInitializer(
-                null)
+            .WithInitializer(null)
             .WithArgumentList(
                 node
                     .ArgumentList!
-                    .WithTrailingTrivia(
-                        node.GetTrailingTrivia()));
+                    .WithTrailingTrivia(node.GetTrailingTrivia()));
     }
 
     private static bool HasRedundantEmptyInitializer(
@@ -71,8 +65,7 @@ public sealed class EmptyObjectInitializerRewriter
         => argumentList is not null
         && initializer is not null
         && initializer
-            .IsKind(
-                SyntaxKind.ObjectInitializerExpression)
+            .IsKind(SyntaxKind.ObjectInitializerExpression)
         && initializer
             .Expressions
             .Count

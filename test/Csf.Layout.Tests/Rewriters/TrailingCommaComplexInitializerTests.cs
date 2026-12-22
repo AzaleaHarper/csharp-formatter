@@ -25,8 +25,7 @@ public sealed class TrailingCommaComplexInitializerTests
             """;
 
         var compilationUnitSyntax
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         var output
             = compilationUnitSyntax.ToFullString();
@@ -53,8 +52,7 @@ public sealed class TrailingCommaComplexInitializerTests
 
         // The rewritten tree must still parse with no errors.
         var parseErrorCount
-            = CSharpSyntaxTree.ParseText(
-                output)
+            = CSharpSyntaxTree.ParseText(output)
                 .GetDiagnostics()
                 .Count(
                     d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
@@ -71,8 +69,7 @@ public sealed class TrailingCommaComplexInitializerTests
             = "class C { int[] _xs = new[] { 1, 2, 3 }; }";
 
         var compilationUnitSyntax
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "3,",
@@ -83,7 +80,6 @@ public sealed class TrailingCommaComplexInitializerTests
         string source)
         => (CompilationUnitSyntax)new TrailingCommaRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot());
 }

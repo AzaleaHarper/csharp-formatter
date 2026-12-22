@@ -44,19 +44,16 @@ public sealed class ProjectLoaderTests
             var resolved
                 = ProjectLoader.ExternalProjectReferenceAssembly(
                     projectPath,
-                    new TargetFramework(
-                        "net9.0"));
+                    new TargetFramework("net9.0"));
 
             Assert.Equal(
-                Path.GetFullPath(
-                    dllPath),
+                Path.GetFullPath(dllPath),
                 resolved);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -80,14 +77,12 @@ public sealed class ProjectLoaderTests
             Assert.Null(
                 ProjectLoader.ExternalProjectReferenceAssembly(
                     projectPath,
-                    new TargetFramework(
-                        "net9.0")));
+                    new TargetFramework("net9.0")));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -128,8 +123,7 @@ public sealed class ProjectLoaderTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -159,18 +153,15 @@ public sealed class ProjectLoaderTests
             Assert.Equal(
                 "Holder.field",
                 cSharpCompilation
-                    .GetSemanticModel(
-                        syntaxTree)
-                    .GetSymbolInfo(
-                        read)
+                    .GetSemanticModel(syntaxTree)
+                    .GetSymbolInfo(read)
                     .Symbol
                     ?.ToDisplayString());
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -212,8 +203,7 @@ public sealed class ProjectLoaderTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -235,10 +225,8 @@ public sealed class ProjectLoaderTests
                     .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax>()
                     .Select(
                         parameter => (IParameterSymbol)cSharpCompilation
-                            .GetSemanticModel(
-                                syntaxTree)
-                            .GetDeclaredSymbol(
-                                parameter)!)
+                            .GetSemanticModel(syntaxTree)
+                            .GetDeclaredSymbol(parameter)!)
                     .ToList();
 
             Assert.Equal(
@@ -258,8 +246,7 @@ public sealed class ProjectLoaderTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -325,8 +312,7 @@ public sealed class ProjectLoaderTests
                         appSource,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             // One compilation per project: App's and Lib's.
             Assert.Equal(
@@ -353,11 +339,9 @@ public sealed class ProjectLoaderTests
 
             var iNamedTypeSymbol
                 = cSharpCompilation
-                    .GetTypeByMetadataName(
-                        "Lib.Widget");
+                    .GetTypeByMetadataName("Lib.Widget");
 
-            Assert.NotNull(
-                iNamedTypeSymbol);
+            Assert.NotNull(iNamedTypeSymbol);
 
             Assert.NotEqual(
                 TypeKind.Error,
@@ -366,8 +350,7 @@ public sealed class ProjectLoaderTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -403,16 +386,14 @@ public sealed class ProjectLoaderTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var workspaceModel
                 = loadResult.Model;
 
             Assert.Equal(
                 [
-                    new TargetFramework(
-                        "net9.0"),
+                    new TargetFramework("net9.0"),
                 ],
                 workspaceModel
                     .Compilations
@@ -437,8 +418,7 @@ public sealed class ProjectLoaderTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -479,8 +459,7 @@ public sealed class ProjectLoaderTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var projectLoadOutcome
                 = loadResult
@@ -501,8 +480,7 @@ public sealed class ProjectLoaderTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -553,8 +531,7 @@ public sealed class ProjectLoaderTests
                 "class Program { static void Main() { } }");
 
             var brokenSource
-                = WriteProjectWithCorruptAssets(
-                    brokenDirectory.FullName);
+                = WriteProjectWithCorruptAssets(brokenDirectory.FullName);
 
             var loadResult
                 = ProjectLoader.Load(
@@ -563,8 +540,7 @@ public sealed class ProjectLoaderTests
                         soundSource,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             Assert.Equal(
                 ProjectSoundness.Failed,
@@ -583,8 +559,7 @@ public sealed class ProjectLoaderTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -623,10 +598,8 @@ public sealed class ProjectLoaderTests
 
         File.SetLastWriteTimeUtc(
             assetsPath,
-            File.GetLastWriteTimeUtc(
-                projectPath)
-                .AddMinutes(
-                    1));
+            File.GetLastWriteTimeUtc(projectPath)
+                .AddMinutes(1));
 
         var sourcePath
             = Path.Combine(
@@ -725,8 +698,7 @@ public sealed class ProjectLoaderTests
                         libProgramSource,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -756,10 +728,8 @@ public sealed class ProjectLoaderTests
 
             var typeInfo
                 = cSharpCompilation
-                    .GetSemanticModel(
-                        syntaxTree)
-                    .GetTypeInfo(
-                        objectCreationExpressionSyntax);
+                    .GetSemanticModel(syntaxTree)
+                    .GetTypeInfo(objectCreationExpressionSyntax);
 
             // The bare `Widget` must bind to Lib.Widget, not to Sidecar's alias target
             // System.String.
@@ -770,8 +740,7 @@ public sealed class ProjectLoaderTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -789,8 +758,7 @@ public sealed class ProjectLoaderTests
 
         try
         {
-            WriteMultiTfmRestoredProject(
-                directoryInfo.FullName);
+            WriteMultiTfmRestoredProject(directoryInfo.FullName);
 
             // The polyfill: under any TFM WITHOUT HAVE_DIAG, `App.TraceLevel` exists and
             // shadows the BCL type for an unqualified `TraceLevel`. net8.0 defines HAVE_DIAG,
@@ -834,22 +802,19 @@ public sealed class ProjectLoaderTests
                         consumerPath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var containing
                 = loadResult
                     .Model
-                    .ProjectCompilationsContaining(
-                        consumerPath);
+                    .ProjectCompilationsContaining(consumerPath);
 
             Assert.DoesNotContain(
                 containing,
                 projectCompilation => projectCompilation
                     .TargetFramework
                     .Moniker
-                    .StartsWith(
-                        '$'));
+                    .StartsWith('$'));
 
             // SemanticModelProvider binds every file against Compilations[0] (ordinal-first
             // moniker). Reproduce that pick and assert the binding the rewriter would see.
@@ -860,19 +825,16 @@ public sealed class ProjectLoaderTests
                 pickedCompilation
                     .TargetFramework
                     .Moniker
-                    .StartsWith(
-                        '$'));
+                    .StartsWith('$'));
 
             var syntaxTree
                 = pickedCompilation
-                    .SyntaxTreeFor(
-                        consumerPath)!;
+                    .SyntaxTreeFor(consumerPath)!;
 
             var semanticModel
                 = pickedCompilation
                     .Compilation
-                    .GetSemanticModel(
-                        syntaxTree);
+                    .GetSemanticModel(syntaxTree);
 
             var identifierNameSyntax
                 = syntaxTree
@@ -887,8 +849,7 @@ public sealed class ProjectLoaderTests
 
             var iSymbol
                 = semanticModel
-                    .GetSymbolInfo(
-                        identifierNameSyntax)
+                    .GetSymbolInfo(identifierNameSyntax)
                     .Symbol;
 
             // The using is needed: TraceLevel binds to the BCL System.Diagnostics type, NOT
@@ -906,8 +867,7 @@ public sealed class ProjectLoaderTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -953,10 +913,8 @@ public sealed class ProjectLoaderTests
 
         File.SetLastWriteTimeUtc(
             assetsPath,
-            File.GetLastWriteTimeUtc(
-                projectPath)
-                .AddMinutes(
-                    1));
+            File.GetLastWriteTimeUtc(projectPath)
+                .AddMinutes(1));
     }
 
     // net20: all-numeric; an ordinal sort puts it (net20 < net9.0) at [0].
@@ -1005,8 +963,7 @@ public sealed class ProjectLoaderTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var workspaceModel
                 = loadResult.Model;
@@ -1019,8 +976,7 @@ public sealed class ProjectLoaderTests
 
             // Compilations[0], the one SemanticModelProvider binds every file against.
             Assert.Equal(
-                new TargetFramework(
-                    "net9.0"),
+                new TargetFramework("net9.0"),
                 workspaceModel
                     .Compilations[0]
                     .TargetFramework);
@@ -1028,18 +984,15 @@ public sealed class ProjectLoaderTests
             // And ProjectCompilationsContaining (which preserves Compilations order, so
             // [0] is what TryWorkspaceModel takes) agrees for the file itself.
             Assert.Equal(
-                new TargetFramework(
-                    "net9.0"),
+                new TargetFramework("net9.0"),
                 workspaceModel
-                    .ProjectCompilationsContaining(
-                        sourcePath)[0]
+                    .ProjectCompilationsContaining(sourcePath)[0]
                     .TargetFramework);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1102,13 +1055,11 @@ public sealed class ProjectLoaderTests
                 """);
 
             Assert.True(
-                RestoreUnderVarTmp(
-                    appDirectory.FullName),
+                RestoreUnderVarTmp(appDirectory.FullName),
                 "dotnet restore failed for the facade-package test project");
 
             var iParameterSymbol
-                = TryGetValueOutParameter(
-                    sourcePath);
+                = TryGetValueOutParameter(sourcePath);
 
             // Annotated, as the ref-pack declares, not the facade's None.
             Assert.Equal(
@@ -1118,8 +1069,7 @@ public sealed class ProjectLoaderTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1128,10 +1078,8 @@ public sealed class ProjectLoaderTests
     // pack.
     private static bool IsAspNetCoreHttpFeaturesRefPackIsInstalled()
         => FrameworkReferences.SharedFrameworkAssembliesByName(
-            new TargetFramework(
-                "net9.0"))
-            .ContainsKey(
-                "Microsoft.AspNetCore.Http.Features");
+            new TargetFramework("net9.0"))
+            .ContainsKey("Microsoft.AspNetCore.Http.Features");
 
     // A temp directory under /var/tmp (the main drive), NOT Directory.CreateTempSubdirectory's
     // /tmp — a small tmpfs that a real `dotnet restore` (obj/, NuGet assets) can fill.
@@ -1160,8 +1108,7 @@ public sealed class ProjectLoaderTests
             = "/var/tmp";
 
         using var process
-            = System.Diagnostics.Process.Start(
-                processStartInfo)!;
+            = System.Diagnostics.Process.Start(processStartInfo)!;
 
         process.WaitForExit();
 
@@ -1180,8 +1127,7 @@ public sealed class ProjectLoaderTests
                     sourcePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         var cSharpCompilation
             = loadResult
@@ -1205,10 +1151,8 @@ public sealed class ProjectLoaderTests
 
         var iMethodSymbol
             = (IMethodSymbol)cSharpCompilation
-                .GetSemanticModel(
-                    syntaxTree)
-                .GetSymbolInfo(
-                    invocationExpressionSyntax)
+                .GetSemanticModel(syntaxTree)
+                .GetSymbolInfo(invocationExpressionSyntax)
                 .Symbol!;
 
         return iMethodSymbol
@@ -1308,8 +1252,7 @@ public sealed class ProjectLoaderTests
                         topSource,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -1327,22 +1270,19 @@ public sealed class ProjectLoaderTests
             Assert.NotEqual(
                 TypeKind.Error,
                 cSharpCompilation
-                    .GetTypeByMetadataName(
-                        "Middle.Bridge")!
+                    .GetTypeByMetadataName("Middle.Bridge")!
                     .TypeKind);
 
             Assert.NotEqual(
                 TypeKind.Error,
                 cSharpCompilation
-                    .GetTypeByMetadataName(
-                        "Bottom.Widget")!
+                    .GetTypeByMetadataName("Bottom.Widget")!
                     .TypeKind);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1359,8 +1299,7 @@ public sealed class ProjectLoaderTests
         // nuget cache on any machine that has restored one (it is, here and in CI). Assert
         // its presence rather than skipping: a missing package would leave the facade
         // lookup silently untested.
-        Assert.NotNull(
-            netStandardLibraryPackageFolder);
+        Assert.NotNull(netStandardLibraryPackageFolder);
 
         var directoryInfo
             = Directory.CreateTempSubdirectory();
@@ -1378,8 +1317,7 @@ public sealed class ProjectLoaderTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var projectCompilation
                 = loadResult
@@ -1391,14 +1329,12 @@ public sealed class ProjectLoaderTests
                             .Moniker
                             == "netstandard2.0");
 
-            Assert.False(
-                projectCompilation.ReferencesAreApproximate);
+            Assert.False(projectCompilation.ReferencesAreApproximate);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1419,17 +1355,14 @@ public sealed class ProjectLoaderTests
                 nugetPackagesRoot,
                 "netstandard.library");
 
-        if (!Directory.Exists(
-            packageRoot))
+        if (!Directory.Exists(packageRoot))
         {
             return null;
         }
 
-        return Directory.EnumerateDirectories(
-            packageRoot)
+        return Directory.EnumerateDirectories(packageRoot)
             .Where(
-                directory => Path.GetFileName(
-                    directory)
+                directory => Path.GetFileName(directory)
                     .StartsWith(
                         "2.0",
                         StringComparison.Ordinal))
@@ -1442,21 +1375,17 @@ public sealed class ProjectLoaderTests
     private static string? NugetPackagesRoot()
     {
         var nugetPackagesEnvironmentVariable
-            = Environment.GetEnvironmentVariable(
-                "NUGET_PACKAGES");
+            = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
 
-        if (!string.IsNullOrEmpty(
-            nugetPackagesEnvironmentVariable))
+        if (!string.IsNullOrEmpty(nugetPackagesEnvironmentVariable))
         {
             return nugetPackagesEnvironmentVariable;
         }
 
         var userProfile
-            = Environment.GetFolderPath(
-                Environment.SpecialFolder.UserProfile);
+            = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        if (string.IsNullOrEmpty(
-            userProfile))
+        if (string.IsNullOrEmpty(userProfile))
         {
             return null;
         }
@@ -1477,8 +1406,7 @@ public sealed class ProjectLoaderTests
     {
         var nugetCacheRoot
             = Path.GetDirectoryName(
-                Path.GetDirectoryName(
-                    netStandardLibraryPackageFolder))!;
+                Path.GetDirectoryName(netStandardLibraryPackageFolder))!;
 
         var packageRelativePath
             = Path.GetRelativePath(
@@ -1489,8 +1417,7 @@ public sealed class ProjectLoaderTests
                     '/');
 
         var packageVersion
-            = Path.GetFileName(
-                netStandardLibraryPackageFolder);
+            = Path.GetFileName(netStandardLibraryPackageFolder);
 
         var projectPath
             = Path.Combine(
@@ -1533,17 +1460,14 @@ public sealed class ProjectLoaderTests
               "libraries": {
                 "NETStandard.Library/{{packageVersion}}": { "path": "{{packageRelativePath}}" }
               },
-              "packageFolders": { "{{JsonEscape(
-                nugetCacheRoot)}}": {} }
+              "packageFolders": { "{{JsonEscape(nugetCacheRoot)}}": {} }
             }
             """);
 
         File.SetLastWriteTimeUtc(
             assetsPath,
-            File.GetLastWriteTimeUtc(
-                projectPath)
-                .AddMinutes(
-                    1));
+            File.GetLastWriteTimeUtc(projectPath)
+                .AddMinutes(1));
 
         return sourcePath;
     }
@@ -1578,16 +1502,13 @@ public sealed class ProjectLoaderTests
                     rootDirectory: directoryInfo.FullName);
 
             Assert.DoesNotContain(
-                ConsumingProjectDiagnostics(
-                    libTestsSource),
-                diagnostic => IsInaccessibleSecretDiagnostic(
-                    diagnostic));
+                ConsumingProjectDiagnostics(libTestsSource),
+                diagnostic => IsInaccessibleSecretDiagnostic(diagnostic));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1607,16 +1528,13 @@ public sealed class ProjectLoaderTests
                     rootDirectory: directoryInfo.FullName);
 
             Assert.Contains(
-                ConsumingProjectDiagnostics(
-                    libTestsSource),
-                diagnostic => IsInaccessibleSecretDiagnostic(
-                    diagnostic));
+                ConsumingProjectDiagnostics(libTestsSource),
+                diagnostic => IsInaccessibleSecretDiagnostic(diagnostic));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1719,10 +1637,8 @@ public sealed class ProjectLoaderTests
 
         File.SetLastWriteTimeUtc(
             assetsPath,
-            File.GetLastWriteTimeUtc(
-                projectPath)
-                .AddMinutes(
-                    1));
+            File.GetLastWriteTimeUtc(projectPath)
+                .AddMinutes(1));
     }
 
     // Builds and binds the `LibTests` source file in the loaded set and returns the
@@ -1737,8 +1653,7 @@ public sealed class ProjectLoaderTests
                     libTestsSource,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         var cSharpCompilation
             = loadResult
@@ -1760,8 +1675,7 @@ public sealed class ProjectLoaderTests
                     tree => tree.FilePath == libTestsSource);
 
         return cSharpCompilation
-            .GetSemanticModel(
-                syntaxTree)
+            .GetSemanticModel(syntaxTree)
             .GetDiagnostics();
     }
 
@@ -1771,8 +1685,7 @@ public sealed class ProjectLoaderTests
         Diagnostic diagnostic)
         => diagnostic.Id == "CS0122"
         && diagnostic
-            .GetMessage(
-                System.Globalization.CultureInfo.InvariantCulture)
+            .GetMessage(System.Globalization.CultureInfo.InvariantCulture)
             .Contains(
                 "'Secret'",
                 StringComparison.Ordinal);

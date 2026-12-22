@@ -54,8 +54,7 @@ public sealed class RedundantCastRewriter
         IReadOnlyList<SemanticModel> models,
         bool referencesAreApproximate = false)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException.ThrowIfNull(models);
 
         if (models.Count == 0)
         {
@@ -79,22 +78,18 @@ public sealed class RedundantCastRewriter
     {
         var castExpressionSyntax
             = (CastExpressionSyntax)base
-                .VisitCastExpression(
-                    node)!;
+                .VisitCastExpression(node)!;
 
         // Binding reads the original node: each model is bound to the pre-pass tree.
-        if (!IsRemovableIdentityCast(
-            node))
+        if (!IsRemovableIdentityCast(node))
         {
             return castExpressionSyntax;
         }
 
         return castExpressionSyntax
             .Expression
-            .WithLeadingTrivia(
-                castExpressionSyntax.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                castExpressionSyntax.GetTrailingTrivia());
+            .WithLeadingTrivia(castExpressionSyntax.GetLeadingTrivia())
+            .WithTrailingTrivia(castExpressionSyntax.GetTrailingTrivia());
     }
 
     private bool IsRemovableIdentityCast(
@@ -110,8 +105,7 @@ public sealed class RedundantCastRewriter
         }
 
         if (_isReferencesAreApproximate
-            && IsReferenceTypeCast(
-                node))
+            && IsReferenceTypeCast(node))
         {
             return false;
         }
@@ -128,8 +122,7 @@ public sealed class RedundantCastRewriter
         SemanticModel model,
         CastExpressionSyntax node)
     {
-        if (IsTargetTypedOperand(
-            node.Expression))
+        if (IsTargetTypedOperand(node.Expression))
         {
             return false;
         }
@@ -145,14 +138,12 @@ public sealed class RedundantCastRewriter
 
         var castType
             = semanticModel
-                .GetTypeInfo(
-                    castExpression)
+                .GetTypeInfo(castExpression)
                 .Type;
 
         var operandType
             = semanticModel
-                .GetTypeInfo(
-                    castExpression.Expression)
+                .GetTypeInfo(castExpression.Expression)
                 .Type;
 
         if (castType is null || operandType is null)
@@ -160,10 +151,8 @@ public sealed class RedundantCastRewriter
             return false;
         }
 
-        if (IsUnprovable(
-            castType)
-            || IsUnprovable(
-                operandType))
+        if (IsUnprovable(castType)
+            || IsUnprovable(operandType))
         {
             return false;
         }
@@ -191,8 +180,7 @@ public sealed class RedundantCastRewriter
         }
 
         return expressionSyntax
-            .IsKind(
-                SyntaxKind.DefaultLiteralExpression)
+            .IsKind(SyntaxKind.DefaultLiteralExpression)
             || expressionSyntax is ImplicitObjectCreationExpressionSyntax;
     }
 
@@ -207,8 +195,7 @@ public sealed class RedundantCastRewriter
     private bool IsReferenceTypeCast(
         CastExpressionSyntax node)
         => _model
-            .GetTypeInfo(
-                node)
+            .GetTypeInfo(node)
             .Type is
         {
             IsReferenceType: true,

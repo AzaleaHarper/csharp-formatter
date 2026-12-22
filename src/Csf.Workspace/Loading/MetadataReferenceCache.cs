@@ -14,16 +14,14 @@ namespace Csf.Workspace.Loading;
 public static class MetadataReferenceCache
 {
     private static readonly ConcurrentDictionary<string, Entry> Cache
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     /// <summary>The cached metadata reference for <paramref name="dllPath"/> as the file is now.</summary>
     public static MetadataReference Get(
         string dllPath)
     {
         FileInfo fileInfo
-            = new(
-                dllPath);
+            = new(dllPath);
 
         FileStamp stamp
             = new(
@@ -59,8 +57,7 @@ public static class MetadataReferenceCache
             FileStamp stamp)
             => new(
                 stamp,
-                MetadataReference.CreateFromFile(
-                    path));
+                MetadataReference.CreateFromFile(path));
     }
 
     /// <summary>What identifies a DLL's content without reading it: its write time and length.</summary>

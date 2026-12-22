@@ -30,25 +30,20 @@ internal static class MethodBodyDoc
     {
         if (expressionBody is { } arrow)
         {
-            return BuildExpressionBody(
-                arrow);
+            return BuildExpressionBody(arrow);
         }
 
         if (body is null
             && semicolonToken
-                .IsKind(
-                    SyntaxKind.SemicolonToken))
+                .IsKind(SyntaxKind.SemicolonToken))
         {
-            return new DocText(
-                ";");
+            return new DocText(";");
         }
 
-        return BlockVisitor.BuildFunctionBody(
-            body!);
+        return BlockVisitor.BuildFunctionBody(body!);
     }
 
     private static DocIndent BuildExpressionBody(
         ArrowExpressionClauseSyntax expressionBody)
-        => ExpressionBodyDoc.IndentedArrowLine(
-            expressionBody);
+        => ExpressionBodyDoc.IndentedArrowLine(expressionBody);
 }

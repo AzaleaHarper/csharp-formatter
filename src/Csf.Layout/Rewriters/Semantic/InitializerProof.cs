@@ -21,15 +21,13 @@ internal static class InitializerProof
         MemberDeclarationSyntax member)
     {
         var initializers
-            = Initializers(
-                member)
+            = Initializers(member)
                 .ToList();
 
         return initializers.Count > 0
             && initializers
                 .All(
-                    initializer => IsProvableSyntax(
-                        initializer.Value));
+                    initializer => IsProvableSyntax(initializer.Value));
     }
 
     private static bool IsProvableSyntax(
@@ -56,14 +54,11 @@ internal static class InitializerProof
                         or ImplicitArrayCreationExpressionSyntax
                         or OmittedArraySizeExpressionSyntax => true,
                     MemberAccessExpressionSyntax access => access
-                        .IsKind(
-                            SyntaxKind.SimpleMemberAccessExpression),
+                        .IsKind(SyntaxKind.SimpleMemberAccessExpression),
                     InitializerExpressionSyntax initializer => initializer
-                        .IsKind(
-                            SyntaxKind.ArrayInitializerExpression),
+                        .IsKind(SyntaxKind.ArrayInitializerExpression),
                     PostfixUnaryExpressionSyntax postfix => postfix
-                        .IsKind(
-                            SyntaxKind.SuppressNullableWarningExpression),
+                        .IsKind(SyntaxKind.SuppressNullableWarningExpression),
                     PrefixUnaryExpressionSyntax prefix => ExpressionShapes.IsPureUnaryOperator(
                         prefix.Kind()),
                     InvocationExpressionSyntax invocation => ExpressionShapes.IsNameOf(
@@ -78,8 +73,7 @@ internal static class InitializerProof
         CancellationToken cancellationToken = default)
     {
         var initializers
-            = Initializers(
-                member)
+            = Initializers(member)
                 .ToList();
 
         return initializers.Count > 0
@@ -92,8 +86,7 @@ internal static class InitializerProof
                     {
                         Value: { } value,
                     }
-                        && RunsNoCode(
-                            value));
+                        && RunsNoCode(value));
     }
 
     private static IEnumerable<EqualsValueClauseSyntax> Initializers(
@@ -160,33 +153,24 @@ internal static class InitializerProof
             IConversionOperation languageConversion => RunsNoCode(
                 languageConversion.Operand),
             IUnaryOperation unary => unary.OperatorMethod is null
-                && RunsNoCode(
-                    unary.Operand),
+                && RunsNoCode(unary.Operand),
             IBinaryOperation binary => binary.OperatorMethod is null
-                && RunsNoCode(
-                    binary.LeftOperand)
-                && RunsNoCode(
-                    binary.RightOperand),
+                && RunsNoCode(binary.LeftOperand)
+                && RunsNoCode(binary.RightOperand),
             IConditionalOperation
             {
                 WhenFalse: { } whenFalse,
-            } conditional => RunsNoCode(
-                conditional.Condition)
-                && RunsNoCode(
-                    conditional.WhenTrue)
-                && RunsNoCode(
-                    whenFalse),
+            } conditional => RunsNoCode(conditional.Condition)
+                && RunsNoCode(conditional.WhenTrue)
+                && RunsNoCode(whenFalse),
             IArrayCreationOperation array => array
                 .DimensionSizes
-                .All(
-                    RunsNoCode)
+                .All(RunsNoCode)
                 && (array.Initializer is null
-                    || RunsNoCode(
-                        array.Initializer)),
+                    || RunsNoCode(array.Initializer)),
             IArrayInitializerOperation arrayInitializer => arrayInitializer
                 .ElementValues
-                .All(
-                    RunsNoCode),
+                .All(RunsNoCode),
             // A static field of a built-in type (`string.Empty`): reading another type's
             // static field can run that type's static constructor, which for a built-in
             // type is the runtime's own.

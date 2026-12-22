@@ -33,8 +33,7 @@ internal static class NamespaceShape
             return false;
         }
 
-        if (NestsAnotherNamespace(
-            namespaceDecl))
+        if (NestsAnotherNamespace(namespaceDecl))
         {
             return false;
         }

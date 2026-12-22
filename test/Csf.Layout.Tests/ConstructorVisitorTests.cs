@@ -21,8 +21,7 @@ public class ConstructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    [Test]\n    public Foo() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -33,9 +32,8 @@ public class ConstructorVisitorTests
             = """public class Foo : Bar { public Foo(int x) : base(x) { } }""";
 
         Assert.Equal(
-            "public class Foo\n    : Bar\n{\n    public Foo(\n        int x)\n        : base(\n            x) { }\n}\n",
-            Render(
-                source));
+            "public class Foo\n    : Bar\n{\n    public Foo(\n        int x)\n        : base(x) { }\n}\n",
+            Render(source));
     }
 
     [Fact]
@@ -46,8 +44,7 @@ public class ConstructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    public Foo(\n        int x,\n        int y) { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -58,8 +55,7 @@ public class ConstructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    public Foo()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -72,8 +68,7 @@ public class ConstructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    public Foo() { }\n\n    public Foo(\n        int x)\n        : this() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -84,8 +79,7 @@ public class ConstructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    public Foo() { }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -97,14 +91,12 @@ public class ConstructorVisitorTests
 
         Assert.Equal(
             "public class Foo\n{\n    private int _x;\n\n    public Foo(\n        int x)\n        => _x = x;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

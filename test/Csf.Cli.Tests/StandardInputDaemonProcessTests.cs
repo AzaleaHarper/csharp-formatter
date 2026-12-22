@@ -15,8 +15,7 @@ public sealed class StandardInputDaemonProcessTests
         = "public class C{public void M(){}}";
 
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-stdin-daemon-")
+        = Directory.CreateTempSubdirectory("csf-stdin-daemon-")
             .FullName;
 
     private string RuntimeDirectory
@@ -46,8 +45,7 @@ public sealed class StandardInputDaemonProcessTests
         }
 
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,
@@ -56,11 +54,9 @@ public sealed class StandardInputDaemonProcessTests
 
     public Task InitializeAsync()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
 
         return Task.CompletedTask;
     }
@@ -123,8 +119,7 @@ public sealed class StandardInputDaemonProcessTests
             $"{check.StandardOutput}{check.StandardError}");
 
         Assert.Single(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
     }
 
     private Task<CsfRun> RunAsync(

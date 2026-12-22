@@ -31,8 +31,7 @@ public sealed class RunScopeTests
         using (RunScope.Begin())
         {
             Assert.Empty(
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .ProjectReferencePaths);
         }
 
@@ -43,8 +42,7 @@ public sealed class RunScopeTests
         using (RunScope.Begin())
         {
             Assert.Single(
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .ProjectReferencePaths);
         }
     }
@@ -87,8 +85,7 @@ public sealed class RunScopeTests
         using (RunScope.Begin())
         {
             Assert.False(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+                RestoreInvoker.IsAssetsStale(projectPath));
 
             // Edited after the restore: the run that already checked keeps its answer.
             File.SetLastWriteTimeUtc(
@@ -103,15 +100,13 @@ public sealed class RunScopeTests
                     DateTimeKind.Utc));
 
             Assert.False(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+                RestoreInvoker.IsAssetsStale(projectPath));
         }
 
         using (RunScope.Begin())
         {
             Assert.True(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+                RestoreInvoker.IsAssetsStale(projectPath));
         }
     }
 
@@ -126,17 +121,14 @@ public sealed class RunScopeTests
         using (RunScope.Begin())
         {
             Assert.Same(
-                ProjectFile.Parse(
-                    projectPath),
-                ProjectFile.Parse(
-                    projectPath));
+                ProjectFile.Parse(projectPath),
+                ProjectFile.Parse(projectPath));
         }
     }
 
     public void Dispose()
         => _directory
-            .Delete(
-                recursive: true);
+            .Delete(recursive: true);
 
     [Fact]
     public void Outside_A_Run_Every_Parse_Reads_The_Project()
@@ -147,8 +139,7 @@ public sealed class RunScopeTests
                 Lib);
 
         Assert.Empty(
-            ProjectFile.Parse(
-                projectPath)
+            ProjectFile.Parse(projectPath)
                 .ProjectReferencePaths);
 
         Write(
@@ -156,8 +147,7 @@ public sealed class RunScopeTests
             LibReferencingCore);
 
         Assert.Single(
-            ProjectFile.Parse(
-                projectPath)
+            ProjectFile.Parse(projectPath)
                 .ProjectReferencePaths);
     }
 
@@ -171,8 +161,7 @@ public sealed class RunScopeTests
                 relativePath);
 
         Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                path)!);
+            Path.GetDirectoryName(path)!);
 
         File.WriteAllText(
             path,

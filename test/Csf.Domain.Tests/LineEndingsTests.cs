@@ -40,8 +40,7 @@ public sealed class LineEndingsTests
         LineEndingStyle expected)
         => Assert.Equal(
             expected,
-            LineEndings.Detect(
-                text));
+            LineEndings.Detect(text));
 
     [Theory]
     [InlineData(

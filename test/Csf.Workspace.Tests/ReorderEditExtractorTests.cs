@@ -25,8 +25,7 @@ public sealed class ReorderEditExtractorTests
                         syntaxTree,
                     ]),
                 "/repo/Plain.csproj",
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         WorkspaceModel workspaceModel
             = new(
@@ -83,8 +82,7 @@ public sealed class ReorderEditExtractorTests
             = ProjectCompilationFactory.Of(
                 cSharpCompilation,
                 "/repo/Lib.csproj",
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         WorkspaceModel workspaceModel
             = new(

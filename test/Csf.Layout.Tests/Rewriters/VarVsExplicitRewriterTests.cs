@@ -24,8 +24,7 @@ public sealed class VarVsExplicitRewriterTests
 
         Assert.Contains(
             "var xs =",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -46,8 +45,7 @@ public sealed class VarVsExplicitRewriterTests
 
         Assert.Contains(
             "Span<int> spans =",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -69,8 +67,7 @@ public sealed class VarVsExplicitRewriterTests
 
         Assert.Contains(
             "Span<int> bytes =",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -95,8 +92,7 @@ public sealed class VarVsExplicitRewriterTests
 
         Assert.Contains(
             "string?[] result =",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -117,8 +113,7 @@ public sealed class VarVsExplicitRewriterTests
 
         Assert.Contains(
             "IEnumerable<int> xs",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -126,8 +121,7 @@ public sealed class VarVsExplicitRewriterTests
     {
         Assert.Contains(
             "object o",
-            Rewrite(
-                "class C { void F() { object o = \"hello\"; } }"));
+            Rewrite("class C { void F() { object o = \"hello\"; } }"));
     }
 
     [Fact]
@@ -137,8 +131,7 @@ public sealed class VarVsExplicitRewriterTests
         // type must stay explicit.
         Assert.Contains(
             "const string Foo = \"bar\";",
-            Rewrite(
-                "class C { void F() { const string Foo = \"bar\"; } }"));
+            Rewrite("class C { void F() { const string Foo = \"bar\"; } }"));
     }
 
     [Fact]
@@ -146,8 +139,7 @@ public sealed class VarVsExplicitRewriterTests
     {
         Assert.Contains(
             "int x;",
-            Rewrite(
-                "class C { void F() { int x; x = 1; } }"));
+            Rewrite("class C { void F() { int x; x = 1; } }"));
     }
 
     [Fact]
@@ -165,8 +157,7 @@ public sealed class VarVsExplicitRewriterTests
     {
         Assert.Contains(
             "int a = 1, b = 2;",
-            Rewrite(
-                "class C { void F() { int a = 1, b = 2; } }"));
+            Rewrite("class C { void F() { int a = 1, b = 2; } }"));
     }
 
     [Fact]
@@ -175,8 +166,7 @@ public sealed class VarVsExplicitRewriterTests
         // `var s = null;` is illegal — the type is not inferable.
         Assert.Contains(
             "string s = null;",
-            Rewrite(
-                "class C { void F() { string s = null; } }"));
+            Rewrite("class C { void F() { string s = null; } }"));
     }
 
     [Fact]
@@ -204,8 +194,7 @@ public sealed class VarVsExplicitRewriterTests
 
         Assert.Contains(
             "string label =",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -214,8 +203,7 @@ public sealed class VarVsExplicitRewriterTests
         // `var s = new();` is illegal — `new()` has no type without a target.
         Assert.Contains(
             "string s = new();",
-            Rewrite(
-                "class C { void F() { string s = new(); } }"));
+            Rewrite("class C { void F() { string s = new(); } }"));
     }
 
     [Fact]
@@ -223,8 +211,7 @@ public sealed class VarVsExplicitRewriterTests
     {
         Assert.Contains(
             "var x = 1;",
-            Rewrite(
-                "class C { void F() { var x = 1; } }"));
+            Rewrite("class C { void F() { var x = 1; } }"));
     }
 
     [Fact]
@@ -232,25 +219,20 @@ public sealed class VarVsExplicitRewriterTests
     {
         Assert.Contains(
             "var s = new string(' ', 1);",
-            Rewrite(
-                "class C { void F() { string s = new string(' ', 1); } }"));
+            Rewrite("class C { void F() { string s = new string(' ', 1); } }"));
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new VarVsExplicitRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new VarVsExplicitRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

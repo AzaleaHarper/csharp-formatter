@@ -57,8 +57,7 @@ public sealed class UsingsSeparateGroupsTests
         string source)
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         var doc
@@ -69,7 +68,6 @@ public sealed class UsingsSeparateGroupsTests
                 separateImportDirectiveGroups: separateImportDirectiveGroups);
 
         return new DocRenderer()
-            .Render(
-                doc);
+            .Render(doc);
     }
 }

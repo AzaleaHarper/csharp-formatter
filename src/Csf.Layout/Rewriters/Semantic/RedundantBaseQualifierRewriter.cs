@@ -24,8 +24,7 @@ public sealed class RedundantBaseQualifierRewriter
     public RedundantBaseQualifierRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -36,8 +35,7 @@ public sealed class RedundantBaseQualifierRewriter
     {
         var memberAccessExpressionSyntax
             = (MemberAccessExpressionSyntax)base
-                .VisitMemberAccessExpression(
-                    node)!;
+                .VisitMemberAccessExpression(node)!;
 
         if (!(node.Expression is BaseExpressionSyntax))
         {
@@ -45,16 +43,13 @@ public sealed class RedundantBaseQualifierRewriter
         }
 
         // Binding reads the original node: the model is bound to the pre-pass tree.
-        if (!UnqualifiedFormBindsToSameMember(
-            node))
+        if (!UnqualifiedFormBindsToSameMember(node))
         {
             return memberAccessExpressionSyntax;
         }
 
-        return BareNameOf(
-            memberAccessExpressionSyntax)
-            .WithLeadingTrivia(
-                memberAccessExpressionSyntax.GetLeadingTrivia())
+        return BareNameOf(memberAccessExpressionSyntax)
+            .WithLeadingTrivia(memberAccessExpressionSyntax.GetLeadingTrivia())
             .WithTrailingTrivia(
                 memberAccessExpressionSyntax.GetTrailingTrivia());
     }
@@ -64,8 +59,7 @@ public sealed class RedundantBaseQualifierRewriter
     {
         var baseMember
             = _model
-                .GetSymbolInfo(
-                    node)
+                .GetSymbolInfo(node)
                 .Symbol;
 
         if (baseMember is null)
@@ -81,8 +75,7 @@ public sealed class RedundantBaseQualifierRewriter
         }
 
         var unqualifiedSymbol
-            = SpeculativeUnqualifiedSymbol(
-                node);
+            = SpeculativeUnqualifiedSymbol(node);
 
         if (unqualifiedSymbol is null)
         {
@@ -114,8 +107,7 @@ public sealed class RedundantBaseQualifierRewriter
         }
 
         return !CannotBeDerivedFrom(
-            ContainingTypeOf(
-                call));
+            ContainingTypeOf(call));
     }
 
     // An unknown type is taken to have a subclass.
@@ -130,8 +122,7 @@ public sealed class RedundantBaseQualifierRewriter
     {
         var enclosingSymbol
             = _model
-                .GetEnclosingSymbol(
-                    call.SpanStart);
+                .GetEnclosingSymbol(call.SpanStart);
 
         return enclosingSymbol as INamedTypeSymbol ?? enclosingSymbol?.ContainingType;
     }
@@ -143,8 +134,7 @@ public sealed class RedundantBaseQualifierRewriter
         MemberAccessExpressionSyntax node)
     {
         var simpleNameSyntax
-            = BareNameOf(
-                node);
+            = BareNameOf(node);
 
         if (node.Parent is InvocationExpressionSyntax invocation
             && invocation.Expression == node)
@@ -153,8 +143,7 @@ public sealed class RedundantBaseQualifierRewriter
                 .GetSpeculativeSymbolInfo(
                     invocation.SpanStart,
                     invocation
-                        .WithExpression(
-                            simpleNameSyntax),
+                        .WithExpression(simpleNameSyntax),
                     SpeculativeBindingOption.BindAsExpression)
                 .Symbol;
         }

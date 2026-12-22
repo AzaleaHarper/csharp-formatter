@@ -111,23 +111,18 @@ public sealed class RedundantNullForgivingReorderInteractionTests
         try
         {
             SemanticModelProvider.SetActiveWorkspace(
-                WorkspaceWith(
-                    publishedCalleeSource));
+                WorkspaceWith(publishedCalleeSource));
 
             var semanticModel
-                = SemanticModelProvider.ForSingleTree(
-                    boundTree);
+                = SemanticModelProvider.ForSingleTree(boundTree);
 
-            return new RedundantNullForgivingRewriter(
-                semanticModel)
-                .Visit(
-                    boundTree.GetRoot())
+            return new RedundantNullForgivingRewriter(semanticModel)
+                .Visit(boundTree.GetRoot())
                 .ToFullString();
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(workspace: null);
         }
     }
 
@@ -147,8 +142,7 @@ public sealed class RedundantNullForgivingReorderInteractionTests
                 ]);
 
         TargetFramework targetFramework
-            = new(
-                "net9.0");
+            = new("net9.0");
 
         ProjectCompilation projectCompilation
             = new(

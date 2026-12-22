@@ -13,8 +13,7 @@ public sealed class WhitespaceNormalizerTests
         var root
             = RepoRoot();
 
-        Assert.NotNull(
-            root);
+        Assert.NotNull(root);
 
         var offenders
             = Directory.EnumerateFiles(
@@ -30,8 +29,7 @@ public sealed class WhitespaceNormalizerTests
                             "WhitespaceNormalizer.cs",
                             StringComparison.Ordinal))
                 .SelectMany(
-                    static path => File.ReadLines(
-                        path)
+                    static path => File.ReadLines(path)
                         .Select(
                             (line,
                              index) => (Path: path,
@@ -52,8 +50,7 @@ public sealed class WhitespaceNormalizerTests
                     static line => $"{Path.GetFileName(line.Path)}:{line.Line}")
                 .ToList();
 
-        Assert.Empty(
-            offenders);
+        Assert.Empty(offenders);
     }
 
     // Walks up from the test assembly looking for the repo's Csf.sln.
@@ -72,8 +69,7 @@ public sealed class WhitespaceNormalizerTests
                     "Csf.sln")))
         {
             directory
-                = Path.GetDirectoryName(
-                    directory);
+                = Path.GetDirectoryName(directory);
         }
 
         return directory;
@@ -84,8 +80,7 @@ public sealed class WhitespaceNormalizerTests
     {
         // The omitted-size rule removes only whitespace after the comma.
         var normalized
-            = SyntaxFactory.ParseStatement(
-                "int[, /* rank */] a = null;")
+            = SyntaxFactory.ParseStatement("int[, /* rank */] a = null;")
                 .NormalizeSpacing()
                 .ToFullString();
 
@@ -109,8 +104,7 @@ public sealed class WhitespaceNormalizerTests
         string statement)
         => Assert.Equal(
             statement,
-            NormalizeStatement(
-                statement));
+            NormalizeStatement(statement));
 
     [Theory]
     [InlineData("foreach (var (a, b) in xs) { }")]
@@ -120,8 +114,7 @@ public sealed class WhitespaceNormalizerTests
         string statement)
         => Assert.Equal(
             statement,
-            NormalizeStatement(
-                statement));
+            NormalizeStatement(statement));
 
     // Roslyn ends the line after a lambda's attribute list as after a declaration's; a lambda
     // is an expression, so its attributes stay on its line.
@@ -138,8 +131,7 @@ public sealed class WhitespaceNormalizerTests
         string statement)
         => Assert.Equal(
             statement,
-            SyntaxFactory.ParseStatement(
-                statement)
+            SyntaxFactory.ParseStatement(statement)
                 .NormalizeSpacing()
                 .ToFullString());
 
@@ -153,8 +145,7 @@ public sealed class WhitespaceNormalizerTests
         // Roslyn writes `object? []`.
         => Assert.Equal(
             statement,
-            NormalizeStatement(
-                statement));
+            NormalizeStatement(statement));
 
     // Roslyn writes `(int? )x`.
     [Theory]
@@ -170,8 +161,7 @@ public sealed class WhitespaceNormalizerTests
         string statement)
         => Assert.Equal(
             statement,
-            NormalizeStatement(
-                statement));
+            NormalizeStatement(statement));
 
     // Roslyn's NormalizeWhitespace glues each of these (`B()is null`, `var(a, b)`, ...).
     [Theory]
@@ -195,8 +185,7 @@ public sealed class WhitespaceNormalizerTests
         string statement)
         => Assert.Equal(
             statement,
-            NormalizeStatement(
-                statement));
+            NormalizeStatement(statement));
 
     // Where Roslyn starts a line with no attribute lists there (an initializer's element, after
     // `{` and after each comma), the attributed lambda keeps that line; only the breaks the
@@ -222,8 +211,7 @@ public sealed class WhitespaceNormalizerTests
         string expected)
         => Assert.Equal(
             expected,
-            SyntaxFactory.ParseStatement(
-                statement)
+            SyntaxFactory.ParseStatement(statement)
                 .NormalizeSpacing()
                 .ToFullString()
                 .Replace(
@@ -241,8 +229,7 @@ public sealed class WhitespaceNormalizerTests
         string statement)
         => Assert.Equal(
             statement,
-            NormalizeStatement(
-                statement));
+            NormalizeStatement(statement));
 
     [Theory]
     [InlineData("var first = xs?[0];")]
@@ -253,8 +240,7 @@ public sealed class WhitespaceNormalizerTests
         // keeps its space.
         => Assert.Equal(
             statement,
-            NormalizeStatement(
-                statement));
+            NormalizeStatement(statement));
 
     // What Roslyn already spaces or glues correctly stays as it was.
     [Theory]
@@ -288,8 +274,7 @@ public sealed class WhitespaceNormalizerTests
         string? expected = null)
         => Assert.Equal(
             expected ?? statement,
-            NormalizeStatement(
-                statement));
+            NormalizeStatement(statement));
 
     // Roslyn lays initializers, switch expressions and queries over several lines; the
     // spacing between tokens is what these tests check, so line breaks and indentation
@@ -297,8 +282,7 @@ public sealed class WhitespaceNormalizerTests
     private static string NormalizeStatement(
         string statement)
         => Regex.Replace(
-            SyntaxFactory.ParseStatement(
-                statement)
+            SyntaxFactory.ParseStatement(statement)
                 .NormalizeSpacing()
                 .ToFullString(),
             @"\s+",

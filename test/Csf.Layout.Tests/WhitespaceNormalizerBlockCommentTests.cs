@@ -25,8 +25,7 @@ public class WhitespaceNormalizerBlockCommentTests
         Assert.Equal(
             expression,
             NormalizedText.SafeNormalizedText(
-                SyntaxFactory.ParseExpression(
-                    expression)));
+                SyntaxFactory.ParseExpression(expression)));
     }
 
     [Theory]
@@ -43,7 +42,6 @@ public class WhitespaceNormalizerBlockCommentTests
         Assert.Equal(
             expected,
             NormalizedText.SafeNormalizedText(
-                SyntaxFactory.ParseExpression(
-                    expression)));
+                SyntaxFactory.ParseExpression(expression)));
     }
 }

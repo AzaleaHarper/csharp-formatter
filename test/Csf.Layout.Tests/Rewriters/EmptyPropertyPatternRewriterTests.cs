@@ -78,8 +78,7 @@ public sealed class EmptyPropertyPatternRewriterTests
         // The rewritten node kinds differ from what the text reparses to (`x is Point` is a
         // binary `is`), so the output must at least parse clean.
         Assert.Empty(
-            CSharpSyntaxTree.ParseText(
-                output)
+            CSharpSyntaxTree.ParseText(output)
                 .GetDiagnostics());
     }
 
@@ -102,11 +101,9 @@ public sealed class EmptyPropertyPatternRewriterTests
     private static string Rewrite(
         string source,
         bool typePatternsAllowed)
-        => new EmptyPropertyPatternRewriter(
-            typePatternsAllowed)
+        => new EmptyPropertyPatternRewriter(typePatternsAllowed)
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

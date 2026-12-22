@@ -27,8 +27,7 @@ public static class FileSetCompilation
 
     private static readonly Lazy<ImmutableArray<MetadataReference>>
         PlatformReferences
-            = new(
-                LoadPlatformReferences);
+            = new(LoadPlatformReferences);
 
     public static CSharpCompilation Create(
         IEnumerable<SyntaxTree> syntaxTrees)
@@ -45,8 +44,7 @@ public static class FileSetCompilation
         NullableContextOptions nullableContextOptions,
         IEnumerable<SyntaxTree> syntaxTrees)
         => WithTrees(
-            CreateEmpty(
-                nullableContextOptions),
+            CreateEmpty(nullableContextOptions),
             syntaxTrees);
 
     /// <summary>
@@ -55,8 +53,7 @@ public static class FileSetCompilation
     /// so the BCL is decoded once per process rather than once per request.
     /// </summary>
     public static CSharpCompilation CreateEmpty()
-        => CreateEmpty(
-            NullableContextOptions.Disable);
+        => CreateEmpty(NullableContextOptions.Disable);
 
     private static CSharpCompilation CreateEmpty(
         NullableContextOptions nullableContextOptions)
@@ -81,24 +78,20 @@ public static class FileSetCompilation
                 ..syntaxTrees,
             ];
 
-        if (ImplicitUsings.TreeFor(
-            trees) is { } implicitUsings)
+        if (ImplicitUsings.TreeFor(trees) is { } implicitUsings)
         {
             trees
-                .Add(
-                    implicitUsings);
+                .Add(implicitUsings);
         }
 
         return compilation
-            .AddSyntaxTrees(
-                trees);
+            .AddSyntaxTrees(trees);
     }
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
     {
         var paths
-            = Loading.FrameworkReferences.HostBclRefAssemblies(
-                out _);
+            = Loading.FrameworkReferences.HostBclRefAssemblies(out _);
 
         if (paths.Count == 0)
         {
@@ -126,15 +119,13 @@ public static class FileSetCompilation
         string path,
         ImmutableArray<MetadataReference>.Builder references)
     {
-        if (!File.Exists(
-            path))
+        if (!File.Exists(path))
         {
             return;
         }
 
         references
             .Add(
-                Loading.MetadataReferenceCache.Get(
-                    path));
+                Loading.MetadataReferenceCache.Get(path));
     }
 }

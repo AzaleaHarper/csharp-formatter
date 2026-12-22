@@ -26,13 +26,11 @@ public class DocRendererIndentCacheTests
 
         var firstIndent
             = first
-                .IndentStringFor(
-                    3);
+                .IndentStringFor(3);
 
         var secondIndent
             = second
-                .IndentStringFor(
-                    3);
+                .IndentStringFor(3);
 
         Assert.Equal(
             firstIndent,
@@ -52,19 +50,16 @@ public class DocRendererIndentCacheTests
 
         var earlyEntry
             = docRenderer
-                .IndentStringFor(
-                    5);
+                .IndentStringFor(5);
 
         // Force a growth past 5.
         var deepEntry
             = docRenderer
-                .IndentStringFor(
-                    30);
+                .IndentStringFor(30);
 
         var earlyEntryAfterGrowth
             = docRenderer
-                .IndentStringFor(
-                    5);
+                .IndentStringFor(5);
 
         Assert.Same(
             earlyEntry,
@@ -87,8 +82,7 @@ public class DocRendererIndentCacheTests
 
         var indent
             = docRenderer
-                .IndentStringFor(
-                    -3);
+                .IndentStringFor(-3);
 
         Assert.Equal(
             string.Empty,
@@ -105,13 +99,11 @@ public class DocRendererIndentCacheTests
 
         var first
             = docRenderer
-                .IndentStringFor(
-                    30);
+                .IndentStringFor(30);
 
         var second
             = docRenderer
-                .IndentStringFor(
-                    30);
+                .IndentStringFor(30);
 
         Assert.Same(
             first,
@@ -132,8 +124,7 @@ public class DocRendererIndentCacheTests
 
         var indent
             = docRenderer
-                .IndentStringFor(
-                    30);
+                .IndentStringFor(30);
 
         Assert.Equal(
             new string(
@@ -147,13 +138,11 @@ public class DocRendererIndentCacheTests
     {
         // Content-correctness when the cache does fire on a non-default width.
         DocRenderer docRenderer
-            = new(
-                indentWidth: 2);
+            = new(indentWidth: 2);
 
         var indent
             = docRenderer
-                .IndentStringFor(
-                    4);
+                .IndentStringFor(4);
 
         Assert.Equal(
             new string(
@@ -166,13 +155,11 @@ public class DocRendererIndentCacheTests
     public void IndentStringFor_Returns_Correct_Content_For_Tab()
     {
         DocRenderer docRenderer
-            = new(
-                indentStyle: IndentStyle.Tab);
+            = new(indentStyle: IndentStyle.Tab);
 
         var indent
             = docRenderer
-                .IndentStringFor(
-                    5);
+                .IndentStringFor(5);
 
         Assert.Equal(
             new string(
@@ -191,13 +178,11 @@ public class DocRendererIndentCacheTests
 
         var first
             = docRenderer
-                .IndentStringFor(
-                    0);
+                .IndentStringFor(0);
 
         var second
             = docRenderer
-                .IndentStringFor(
-                    0);
+                .IndentStringFor(0);
 
         Assert.Same(
             first,
@@ -218,13 +203,11 @@ public class DocRendererIndentCacheTests
 
         var first
             = docRenderer
-                .IndentStringFor(
-                    3);
+                .IndentStringFor(3);
 
         var second
             = docRenderer
-                .IndentStringFor(
-                    3);
+                .IndentStringFor(3);
 
         Assert.Same(
             first,
@@ -243,18 +226,15 @@ public class DocRendererIndentCacheTests
         // A repo configured with indent_size = 2 (via .editorconfig) ALSO gets a cached
         // indent, not just the default width.
         DocRenderer docRenderer
-            = new(
-                indentWidth: 2);
+            = new(indentWidth: 2);
 
         var first
             = docRenderer
-                .IndentStringFor(
-                    3);
+                .IndentStringFor(3);
 
         var second
             = docRenderer
-                .IndentStringFor(
-                    3);
+                .IndentStringFor(3);
 
         Assert.Same(
             first,
@@ -273,18 +253,15 @@ public class DocRendererIndentCacheTests
         // Tab indent: indentWidth is irrelevant (one tab per level). Cache hits on
         // (Tab, level) regardless of the width passed.
         DocRenderer docRenderer
-            = new(
-                indentStyle: IndentStyle.Tab);
+            = new(indentStyle: IndentStyle.Tab);
 
         var first
             = docRenderer
-                .IndentStringFor(
-                    5);
+                .IndentStringFor(5);
 
         var second
             = docRenderer
-                .IndentStringFor(
-                    5);
+                .IndentStringFor(5);
 
         Assert.Same(
             first,

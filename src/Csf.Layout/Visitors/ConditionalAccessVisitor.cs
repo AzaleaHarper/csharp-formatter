@@ -32,26 +32,21 @@ internal static class ConditionalAccessVisitor
         // Flattening an interpolation hole would leave the links' literal indent behind
         // (`{result.Error     ?.Trim()}`), so the chain stays on one line there.
         if (SemanticContext.InFlatInterpolationHole
-            || !ReceiverClassifier.ReceiverChops(
-                conditionalAccess.Expression)
+            || !ReceiverClassifier.ReceiverChops(conditionalAccess.Expression)
             || CommentVisitor.HasSameLineTrailingComment(
                 conditionalAccess.OperatorToken))
         {
-            return BuildInline(
-                conditionalAccess);
+            return BuildInline(conditionalAccess);
         }
 
         var receiver
-            = ExpressionVisitor.Build(
-                conditionalAccess.Expression);
+            = ExpressionVisitor.Build(conditionalAccess.Expression);
 
         // A single access leaves a one-line receiver no line of its own to start; after a
         // receiver that breaks it starts one as any link does (spec § 4).
         var linksChop
-            = !IsSingleAccess(
-                conditionalAccess.WhenNotNull)
-            || DocShape.IsMultiLine(
-                receiver);
+            = !IsSingleAccess(conditionalAccess.WhenNotNull)
+            || DocShape.IsMultiLine(receiver);
 
         var links
             = TryFlattenLinks(
@@ -61,8 +56,7 @@ internal static class ConditionalAccessVisitor
 
         if (links is null)
         {
-            return BuildInline(
-                conditionalAccess);
+            return BuildInline(conditionalAccess);
         }
 
         List<Doc> docList
@@ -78,18 +72,15 @@ internal static class ConditionalAccessVisitor
             if (linksChop)
             {
                 docList
-                    .Add(
-                        DocLine.Hard);
+                    .Add(DocLine.Hard);
 
                 docList
                     .Add(
-                        new DocText(
-                            LinkIndentText));
+                        new DocText(LinkIndentText));
             }
 
             docList
-                .AddRange(
-                    link);
+                .AddRange(link);
         }
 
         if (tailAssignment is not null)
@@ -108,21 +99,18 @@ internal static class ConditionalAccessVisitor
                                     $"{tailAssignment
                                         .OperatorToken
                                         .Text} "),
-                                ExpressionVisitor.Build(
-                                    tailAssignment.Right),
+                                ExpressionVisitor.Build(tailAssignment.Right),
                             ])));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static DocConcat BuildInline(
         ConditionalAccessExpressionSyntax conditionalAccess)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    conditionalAccess.Expression),
+                ExpressionVisitor.Build(conditionalAccess.Expression),
                 CommentVisitor.TokenThen(
                     conditionalAccess
                         .OperatorToken
@@ -138,11 +126,9 @@ internal static class ConditionalAccessVisitor
     private static Doc TailInline(
         ExpressionSyntax tail,
         SyntaxToken lastToken)
-        => CommentVisitor.HasNothingButWhitespaceInside(
-            tail)
+        => CommentVisitor.HasNothingButWhitespaceInside(tail)
         ? new DocText(
-            NormalizedText.SafeFlatText(
-                tail))
+            NormalizedText.SafeFlatText(tail))
         : TailWithComments(
             tail,
             lastToken);
@@ -172,8 +158,7 @@ internal static class ConditionalAccessVisitor
                         invocation.Expression,
                         lastToken),
                     new DocText(
-                        NormalizedText.SafeFlatText(
-                            invocation.ArgumentList)),
+                        NormalizedText.SafeFlatText(invocation.ArgumentList)),
                 ]),
             ConditionalAccessExpressionSyntax nested => new DocConcat(
                 [
@@ -190,8 +175,7 @@ internal static class ConditionalAccessVisitor
                             lastToken)),
                 ]),
             _ => new DocText(
-                NormalizedText.SafeFlatText(
-                    tail)),
+                NormalizedText.SafeFlatText(tail)),
         };
 
     private static DocConcat DotThenName(
@@ -200,21 +184,18 @@ internal static class ConditionalAccessVisitor
         SyntaxToken lastToken)
         => new DocConcat(
             [
-                CommentVisitor.HasLeadingCommentOrDirective(
-                    dot)
+                CommentVisitor.HasLeadingCommentOrDirective(dot)
                     ? new DocConcat(
                         [
                             DocLine.Hard,
-                            CommentVisitor.BuildLeading(
-                                dot),
+                            CommentVisitor.BuildLeading(dot),
                         ])
                     : DocEmpty.Instance,
                 CommentVisitor.TokenThen(
                     dot.Text,
                     dot,
                     new DocText(
-                        SimpleNameRendering.TextWithoutTrivia(
-                            name))),
+                        SimpleNameRendering.TextWithoutTrivia(name))),
                 // The comment after the expression's last token belongs to the caller.
                 name.GetLastToken() == lastToken
                     ? DocEmpty.Instance
@@ -357,8 +338,7 @@ internal static class ConditionalAccessVisitor
                         [
                             new DocText(
                                 operatorText
-                                    .TrimEnd(
-                                        '.')),
+                                    .TrimEnd('.')),
                             Brackets(
                                 elementBinding.ArgumentList,
                                 state),
@@ -429,8 +409,7 @@ internal static class ConditionalAccessVisitor
             }
             case PostfixUnaryExpressionSyntax postfixUnary
                 when postfixUnary
-                    .IsKind(
-                        SyntaxKind.SuppressNullableWarningExpression):
+                    .IsKind(SyntaxKind.SuppressNullableWarningExpression):
             {
                 return AppendLinks(
                     postfixUnary.Operand,
@@ -440,8 +419,7 @@ internal static class ConditionalAccessVisitor
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: false,
-                        part: new DocText(
-                            "!"));
+                        part: new DocText("!"));
             }
             case ConditionalAccessExpressionSyntax nested:
             {
@@ -469,17 +447,14 @@ internal static class ConditionalAccessVisitor
         FlattenState state)
         => token == state.LastToken
         ? DocEmpty.Instance
-        : CommentVisitor.SameLineTrailingComments(
-            token);
+        : CommentVisitor.SameLineTrailingComments(token);
 
     private static Doc Brackets(
         BracketedArgumentListSyntax argumentList,
         FlattenState state)
         => state.LinksChop
-        ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(
-            argumentList)
-        : ElementAccessVisitor.BuildBrackets(
-            argumentList);
+        ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(argumentList)
+        : ElementAccessVisitor.BuildBrackets(argumentList);
 
     private static bool AppendPostfixOrLink(
         List<List<Doc>> links,
@@ -502,8 +477,7 @@ internal static class ConditionalAccessVisitor
         else
         {
             links[^1]
-                .Add(
-                    part);
+                .Add(part);
         }
 
         return true;

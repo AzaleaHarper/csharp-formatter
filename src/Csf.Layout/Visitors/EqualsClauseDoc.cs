@@ -24,8 +24,7 @@ internal static class EqualsClauseDoc
         // `=` token's leading trivia; unless it is emitted here the round-trip guard sees
         // a lost comment and leaves the file unformatted.
         var doc
-            = CommentVisitor.BuildLeading(
-                equalsValueClause.EqualsToken);
+            = CommentVisitor.BuildLeading(equalsValueClause.EqualsToken);
 
         return BuildWrapped(
             doc,
@@ -46,8 +45,7 @@ internal static class EqualsClauseDoc
         => new DocConcat(
             [
                 target,
-                new DocText(
-                    $" {operatorText} "),
+                new DocText($" {operatorText} "),
                 value,
             ]);
 
@@ -65,8 +63,7 @@ internal static class EqualsClauseDoc
         => new DocConcat(
             [
                 target,
-                new DocText(
-                    " "),
+                new DocText(" "),
                 CommentVisitor.OperatorThen(
                     operatorText,
                     operatorToken,
@@ -88,8 +85,7 @@ internal static class EqualsClauseDoc
             leadingComment,
             new DocConcat(
                 [
-                    new DocText(
-                        $"{operatorText} "),
+                    new DocText($"{operatorText} "),
                     value,
                 ]),
             target);
@@ -127,8 +123,7 @@ internal static class EqualsClauseDoc
                     1,
                     new DocConcat(
                         [
-                            new DocLine(
-                                LineMode.Hard),
+                            new DocLine(LineMode.Hard),
                             leadingComment,
                             operatorAndValue,
                         ])),

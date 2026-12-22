@@ -21,9 +21,8 @@ public class LockFixedUnsafeStatementVisitorTests
             = """public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) Use(p); } }""";
 
         Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
-            Render(
-                source));
+            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(p);\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
@@ -36,8 +35,7 @@ public class LockFixedUnsafeStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        object o\n            = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -47,9 +45,8 @@ public class LockFixedUnsafeStatementVisitorTests
             = """public unsafe class C { public void M() { fixed (char* p = GetString(s)) { } } }""";
 
         Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        fixed (char* p\n            = GetString(\n                s))\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            "public unsafe class C\n{\n    public void M()\n    {\n        fixed (char* p\n            = GetString(s))\n        {\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
@@ -60,8 +57,7 @@ public class LockFixedUnsafeStatementVisitorTests
 
         Assert.Equal(
             "public unsafe class C\n{\n    public void M()\n    {\n        fixed (byte* p = a,\n               q = b)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -73,9 +69,8 @@ public class LockFixedUnsafeStatementVisitorTests
             = """public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) { Use(p); } } }""";
 
         Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(\n                p);\n        }\n    }\n}\n",
-            Render(
-                source));
+            "public unsafe class C\n{\n    public void M()\n    {\n        int[] a\n            = new int[1];\n\n        fixed (int* p = &a[0])\n        {\n            Use(p);\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
@@ -88,8 +83,7 @@ public class LockFixedUnsafeStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        object o\n            = new();\n\n        lock (o)\n        {\n            DoIt();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -101,14 +95,12 @@ public class LockFixedUnsafeStatementVisitorTests
 
         Assert.Equal(
             "public unsafe class C\n{\n    public void M()\n    {\n        unsafe\n        {\n            Raw();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

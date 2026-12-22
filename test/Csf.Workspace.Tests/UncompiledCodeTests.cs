@@ -74,40 +74,35 @@ public sealed class UncompiledCodeTests
             ],
             aliasTargets
                 .Keys
-                .Order(
-                    StringComparer.Ordinal));
+                .Order(StringComparer.Ordinal));
 
         Assert.Equal(
             [
                 "Box",
             ],
             aliasTargets["B"]
-                .Order(
-                    StringComparer.Ordinal));
+                .Order(StringComparer.Ordinal));
 
         Assert.Equal(
             [
                 "Qualified",
             ],
             aliasTargets["Q"]
-                .Order(
-                    StringComparer.Ordinal));
+                .Order(StringComparer.Ordinal));
 
         Assert.Equal(
             [
                 "Thing",
             ],
             aliasTargets["G"]
-                .Order(
-                    StringComparer.Ordinal));
+                .Order(StringComparer.Ordinal));
 
         Assert.Equal(
             [
                 "Keyed",
             ],
             aliasTargets["K"]
-                .Order(
-                    StringComparer.Ordinal));
+                .Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -116,10 +111,8 @@ public sealed class UncompiledCodeTests
         var aliasTargets
             = UncompiledCode.AliasTargets(
                 [
-                    Parse(
-                        "using B = Box;"),
-                    Parse(
-                        "using B = Crate;"),
+                    Parse("using B = Box;"),
+                    Parse("using B = Crate;"),
                 ]);
 
         Assert.Equal(
@@ -128,8 +121,7 @@ public sealed class UncompiledCodeTests
                 "Crate",
             ],
             aliasTargets["B"]
-                .Order(
-                    StringComparer.Ordinal));
+                .Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -261,10 +253,8 @@ public sealed class UncompiledCodeTests
         string memberName,
         string typeName)
         => compilation
-            .GetTypeByMetadataName(
-                typeName)!
-            .GetMembers(
-                memberName)
+            .GetTypeByMetadataName(typeName)!
+            .GetMembers(memberName)
             .Single();
 
     [Fact]
@@ -295,8 +285,7 @@ public sealed class UncompiledCodeTests
         => Assert.Empty(
             UncompiledCode.InactiveEverywhere(
                 [
-                    Parse(
-                        TwoBranches),
+                    Parse(TwoBranches),
                     Parse(
                         TwoBranches,
                         "FLAG"),
@@ -349,16 +338,14 @@ public sealed class UncompiledCodeTests
             ],
             Texts(
                 syntaxTree,
-                UncompiledCode.InactiveSpans(
-                    syntaxTree)));
+                UncompiledCode.InactiveSpans(syntaxTree)));
     }
 
     [Fact]
     public void InactiveSpans_Gives_The_Branch_The_Parse_Leaves_Off()
     {
         var syntaxTree
-            = Parse(
-                TwoBranches);
+            = Parse(TwoBranches);
 
         Assert.Equal(
             [
@@ -366,8 +353,7 @@ public sealed class UncompiledCodeTests
             ],
             Texts(
                 syntaxTree,
-                UncompiledCode.InactiveSpans(
-                    syntaxTree)));
+                UncompiledCode.InactiveSpans(syntaxTree)));
     }
 
     private static List<string> Texts(
@@ -377,8 +363,7 @@ public sealed class UncompiledCodeTests
             .Select(
                 span => syntaxTree
                     .GetText()
-                    .ToString(
-                        span)
+                    .ToString(span)
                     .Trim())
             .ToList();
 
@@ -386,8 +371,7 @@ public sealed class UncompiledCodeTests
     public void InactiveSpans_Is_Empty_Without_Directives()
         => Assert.Empty(
             UncompiledCode.InactiveSpans(
-                Parse(
-                    "class C { void M() { One(); } }")));
+                Parse("class C { void M() { One(); } }")));
 
     private static SyntaxTree Parse(
         string source,
@@ -395,6 +379,5 @@ public sealed class UncompiledCodeTests
         => CSharpSyntaxTree.ParseText(
             source,
             CSharpParseOptions.Default
-                .WithPreprocessorSymbols(
-                    symbols));
+                .WithPreprocessorSymbols(symbols));
 }

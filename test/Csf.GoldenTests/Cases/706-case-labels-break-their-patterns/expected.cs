@@ -37,8 +37,7 @@ public class Labels
                 break;
             }
             case int k
-                when Check(
-                    k):
+                when Check(k):
             {
                 break;
             }

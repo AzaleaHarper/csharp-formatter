@@ -11,24 +11,18 @@ internal static class InvocationVisitor
 {
     public static Doc Build(
         InvocationExpressionSyntax invocation)
-        => IsCompileTimeOperator(
-            invocation)
+        => IsCompileTimeOperator(invocation)
         ? new DocText(
-            NormalizedText.SafeFlatText(
-                invocation))
-        : ChainChop.TryBuild(
-            invocation)
-            ?? BuildSimple(
-                invocation);
+            NormalizedText.SafeFlatText(invocation))
+        : ChainChop.TryBuild(invocation)
+            ?? BuildSimple(invocation);
 
     private static DocConcat BuildSimple(
         InvocationExpressionSyntax invocation)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    invocation.Expression),
-                ArgumentListVisitor.Build(
-                    invocation.ArgumentList),
+                ExpressionVisitor.Build(invocation.Expression),
+                ArgumentListVisitor.Build(invocation.ArgumentList),
             ]);
 
     /// <summary>

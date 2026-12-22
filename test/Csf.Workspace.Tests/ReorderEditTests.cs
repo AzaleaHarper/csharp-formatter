@@ -64,8 +64,7 @@ public sealed class ReorderEditTests
         var changes
             = ReorderEdits.Compose(
                 FilePath,
-                SourceText.From(
-                    Source),
+                SourceText.From(Source),
                 [
                     [
                         swappedCalls,
@@ -80,8 +79,7 @@ public sealed class ReorderEditTests
 
         Assert.Equal(
             "CD(p,q)AB(y,x)",
-            Applied(
-                changes));
+            Applied(changes));
     }
 
     [Fact]
@@ -91,8 +89,7 @@ public sealed class ReorderEditTests
             = Assert.Throws<ReorderConflictException>(
                 () => ReorderEdits.Compose(
                     FilePath,
-                    SourceText.From(
-                        Source),
+                    SourceText.From(Source),
                     [
                         [
                             Edit(
@@ -120,8 +117,7 @@ public sealed class ReorderEditTests
             = Assert.Throws<ReorderConflictException>(
                 () => ReorderEdits.Compose(
                     FilePath,
-                    SourceText.From(
-                        Source),
+                    SourceText.From(Source),
                     [
                         [
                             Edit(
@@ -153,8 +149,7 @@ public sealed class ReorderEditTests
             = Assert.Throws<ReorderConflictException>(
                 () => ReorderEdits.Compose(
                     FilePath,
-                    SourceText.From(
-                        Source),
+                    SourceText.From(Source),
                     [
                         [
                             Edit(
@@ -181,8 +176,7 @@ public sealed class ReorderEditTests
             = Assert.Throws<ReorderConflictException>(
                 () => ReorderEdits.Compose(
                     FilePath,
-                    SourceText.From(
-                        Source),
+                    SourceText.From(Source),
                     [
                         [
                             Edit(
@@ -212,8 +206,7 @@ public sealed class ReorderEditTests
             = Assert.Throws<ReorderConflictException>(
                 () => ReorderEdits.Compose(
                     FilePath,
-                    SourceText.From(
-                        Source),
+                    SourceText.From(Source),
                     [
                         [
                             Edit(
@@ -244,8 +237,7 @@ public sealed class ReorderEditTests
             = Assert.Throws<ReorderConflictException>(
                 () => ReorderEdits.Compose(
                     FilePath,
-                    SourceText.From(
-                        sameArguments),
+                    SourceText.From(sameArguments),
                     [
                         [
                             Edit(
@@ -277,8 +269,7 @@ public sealed class ReorderEditTests
         var changes
             = ReorderEdits.Compose(
                 FilePath,
-                SourceText.From(
-                    Source),
+                SourceText.From(Source),
                 [
                     [
                         Edit(
@@ -294,8 +285,7 @@ public sealed class ReorderEditTests
 
         Assert.Equal(
             "AB(y,x)CD(p,q)",
-            Applied(
-                changes));
+            Applied(changes));
     }
 
     [Fact]
@@ -304,8 +294,7 @@ public sealed class ReorderEditTests
         var changes
             = ReorderEdits.Compose(
                 FilePath,
-                SourceText.From(
-                    Source),
+                SourceText.From(Source),
                 [
                     [
                         Edit(
@@ -321,8 +310,7 @@ public sealed class ReorderEditTests
 
         Assert.Equal(
             "AB(y,x)CD(q,p)",
-            Applied(
-                changes));
+            Applied(changes));
     }
 
     private static ReorderEdit Edit(
@@ -337,9 +325,7 @@ public sealed class ReorderEditTests
 
     private static string Applied(
         List<TextChange> changes)
-        => SourceText.From(
-            Source)
-            .WithChanges(
-                changes)
+        => SourceText.From(Source)
+            .WithChanges(changes)
             .ToString();
 }

@@ -86,16 +86,14 @@ public sealed class CompoundAssignmentRewriter
             "op_SubtractionAssignment",
             "op_UnsignedRightShiftAssignment",
         }
-            .ToFrozenSet(
-                StringComparer.Ordinal);
+            .ToFrozenSet(StringComparer.Ordinal);
 
     private readonly SemanticModel _model;
 
     public CompoundAssignmentRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -106,12 +104,10 @@ public sealed class CompoundAssignmentRewriter
     {
         var assignmentExpressionSyntax
             = (AssignmentExpressionSyntax)base
-                .VisitAssignmentExpression(
-                    node)!;
+                .VisitAssignmentExpression(node)!;
 
         // Binding reads the original node: the model is bound to the pre-pass tree.
-        if (!IsFoldable(
-            node))
+        if (!IsFoldable(node))
         {
             return assignmentExpressionSyntax;
         }
@@ -125,14 +121,12 @@ public sealed class CompoundAssignmentRewriter
         AssignmentExpressionSyntax assignment)
     {
         if (!assignment
-            .IsKind(
-                SyntaxKind.SimpleAssignmentExpression))
+            .IsKind(SyntaxKind.SimpleAssignmentExpression))
         {
             return false;
         }
 
-        if (IsInitializerMember(
-            assignment))
+        if (IsInitializerMember(assignment))
         {
             return false;
         }
@@ -143,14 +137,12 @@ public sealed class CompoundAssignmentRewriter
         }
 
         if (!CompoundByBinary
-            .ContainsKey(
-                binary.Kind()))
+            .ContainsKey(binary.Kind()))
         {
             return false;
         }
 
-        if (!IsSideEffectFreeTarget(
-            binary.Left))
+        if (!IsSideEffectFreeTarget(binary.Left))
         {
             return false;
         }
@@ -198,8 +190,7 @@ public sealed class CompoundAssignmentRewriter
             return false;
         }
 
-        return IsSideEffectFreeTarget(
-            memberAccess.Expression);
+        return IsSideEffectFreeTarget(memberAccess.Expression);
     }
 
     private bool TargetsSameSymbol(
@@ -208,14 +199,12 @@ public sealed class CompoundAssignmentRewriter
     {
         var assignmentSymbol
             = _model
-                .GetSymbolInfo(
-                    assignmentLeft)
+                .GetSymbolInfo(assignmentLeft)
                 .Symbol;
 
         var binarySymbol
             = _model
-                .GetSymbolInfo(
-                    binaryLeft)
+                .GetSymbolInfo(binaryLeft)
                 .Symbol;
 
         if (assignmentSymbol is null || binarySymbol is null)
@@ -253,8 +242,7 @@ public sealed class CompoundAssignmentRewriter
                 .Symbol;
 
         return iSymbol is not null
-            && !IsUserDefinedCompoundOperator(
-                iSymbol);
+            && !IsUserDefinedCompoundOperator(iSymbol);
     }
 
     private static bool IsUserDefinedCompoundOperator(
@@ -264,8 +252,7 @@ public sealed class CompoundAssignmentRewriter
             MethodKind: MethodKind.UserDefinedOperator,
         } method
         && UserDefinedCompoundOperatorNames
-            .Contains(
-                method.Name);
+            .Contains(method.Name);
 
     private static AssignmentExpressionSyntax BuildCompoundAssignment(
         AssignmentExpressionSyntax assignment,
@@ -278,25 +265,20 @@ public sealed class CompoundAssignmentRewriter
         // The assignment's outer trivia is reattached so comments and blank lines around the
         // statement survive.
         var syntaxToken
-            = Token(
-                operatorTokenKind)
-                .WithLeadingTrivia(
-                    Space)
-                .WithTrailingTrivia(
-                    Space);
+            = Token(operatorTokenKind)
+                .WithLeadingTrivia(Space)
+                .WithTrailingTrivia(Space);
 
         return AssignmentExpression(
             expressionKind,
             assignment
                 .Left
-                .WithLeadingTrivia(
-                    assignment.GetLeadingTrivia())
+                .WithLeadingTrivia(assignment.GetLeadingTrivia())
                 .WithTrailingTrivia(),
             syntaxToken,
             binary
                 .Right
                 .WithoutLeadingTrivia()
-                .WithTrailingTrivia(
-                    assignment.GetTrailingTrivia()));
+                .WithTrailingTrivia(assignment.GetTrailingTrivia()));
     }
 }

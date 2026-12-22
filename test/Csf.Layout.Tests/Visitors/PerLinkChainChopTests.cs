@@ -37,17 +37,15 @@ public sealed class PerLinkChainChopTests
             """;
 
         var withModel
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
-            "Console.Out\n            .WriteLine(\n                name);",
+            "Console.Out\n            .WriteLine(name);",
             withModel);
 
         Assert.Equal(
             withModel,
-            FormatWithoutModel(
-                source));
+            FormatWithoutModel(source));
     }
 
     [Fact]
@@ -76,8 +74,7 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
             "return a\n",
@@ -111,11 +108,10 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
-            "Console.Out\n            .WriteLine(\n                x);",
+            "Console.Out\n            .WriteLine(x);",
             formatted);
     }
 
@@ -138,11 +134,10 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
-            "Console.WriteLine(\n            x);",
+            "Console.WriteLine(x);",
             formatted);
     }
 
@@ -150,23 +145,23 @@ public sealed class PerLinkChainChopTests
     [InlineData(
         "a lower-case part makes the dotted name a value",
         "Sys.data.Load(x)",
-        "Sys.data\n    .Load(\n        x)")]
+        "Sys.data\n    .Load(x)")]
     [InlineData(
         "the last capitalised part before the call is a type's member, as `Console.Out` is",
         "System.Console.WriteLine(x)",
-        "System.Console\n    .WriteLine(\n        x)")]
+        "System.Console\n    .WriteLine(x)")]
     [InlineData(
         "the parts before the last are namespaces and types",
         "System.Console.Out.WriteLine(x)",
-        "System.Console.Out\n    .WriteLine(\n        x)")]
+        "System.Console.Out\n    .WriteLine(x)")]
     [InlineData(
         "a part with type arguments can only be a type",
         "Outer.Builder<int>.Create(x)",
-        "Outer.Builder<int>.Create(\n    x)")]
+        "Outer.Builder<int>.Create(x)")]
     [InlineData(
         "a dotted name no call follows is a type or a namespace, so it is not split in two",
         "Load(Environment.SpecialFolder.UserProfile)",
-        "Load(\n    Environment.SpecialFolder.UserProfile)")]
+        "Load(Environment.SpecialFolder.UserProfile)")]
     public void Heuristic_Fallback_Dotted_Name(
         string because,
         string source,
@@ -275,8 +270,7 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         // The instance receiver makes the `.Process` link chop; the wrapping RHS in
         // turn moves below the `=`. The chain dot sits a flat +4 past the receiver.
@@ -316,8 +310,7 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
             "var name\n            = order.Name;",
@@ -341,11 +334,10 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
-            "System.Text.Encoding.UTF8\n            .GetBytes(\n                x);",
+            "System.Text.Encoding.UTF8\n            .GetBytes(x);",
             formatted);
     }
 
@@ -373,8 +365,7 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
             "return new Outer.Builder()\n            .ToString();",
@@ -398,8 +389,7 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
             "System.Collections.Generic.List<int> M(",
@@ -433,8 +423,7 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
             "var id\n            = Guid.NewGuid();",
@@ -460,8 +449,7 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
             "return Task.CompletedTask;",
@@ -487,8 +475,7 @@ public sealed class PerLinkChainChopTests
             """;
 
         var formatted
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         Assert.Contains(
             "= Guid.NewGuid()\n                .ToString();",
@@ -509,7 +496,7 @@ public sealed class PerLinkChainChopTests
         "System.Console.Out\n            .WriteLine();")]
     [InlineData(
         "Factory.Create(1);",
-        "Factory.Create(\n            1);")]
+        "Factory.Create(1);")]
     [InlineData(
         "string.Format(\"{0}\", x);",
         "string.Format(\n            \"{0}\",\n            x);")]
@@ -533,7 +520,7 @@ public sealed class PerLinkChainChopTests
         "Current?.Clear();")]
     [InlineData(
         "Current?.Clear(1);",
-        "Current\n            ?.Clear(\n                1);")]
+        "Current\n            ?.Clear(1);")]
     public void The_Layout_Is_The_Same_With_And_Without_A_Model(
         string statement,
         string expected)
@@ -562,12 +549,10 @@ public sealed class PerLinkChainChopTests
             """;
 
         var withModel
-            = FormatWithModel(
-                source);
+            = FormatWithModel(source);
 
         var withoutModel
-            = FormatWithoutModel(
-                source);
+            = FormatWithoutModel(source);
 
         Assert.Contains(
             expected,
@@ -586,12 +571,10 @@ public sealed class PerLinkChainChopTests
         string source)
     {
         var rewritten
-            = Rewritten(
-                source);
+            = Rewritten(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                rewritten.SyntaxTree);
+            = SemanticModelProvider.ForSingleTree(rewritten.SyntaxTree);
 
         return new DocRenderer()
             .Render(
@@ -609,13 +592,11 @@ public sealed class PerLinkChainChopTests
         => new DocRenderer()
             .Render(
                 CSharpDocBuilder.Build(
-                    Rewritten(
-                        source)));
+                    Rewritten(source)));
 
     private static CompilationUnitSyntax Rewritten(
         string source)
         => CSharpDocBuilder.Rewrite(
-            (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot());
 }

@@ -34,13 +34,11 @@ internal static class CommentConservation
         }
 
         var before
-            = Comments(
-                input);
+            = Comments(input);
 
         if (Same(
             before,
-            Comments(
-                output)))
+            Comments(output)))
         {
             return;
         }
@@ -56,16 +54,14 @@ internal static class CommentConservation
         {
             var next
                 = rewriter
-                    .Visit(
-                        node);
+                    .Visit(node);
 
             if (!ReferenceEquals(
                 next,
                 node))
             {
                 var nextComments
-                    = Comments(
-                        next);
+                    = Comments(next);
 
                 if (!Same(
                     current,
@@ -90,8 +86,7 @@ internal static class CommentConservation
 
         throw new InvalidOperationException(
             Message(
-                Comments(
-                    output),
+                Comments(output),
                 before,
                 "the syntactic rewriters"));
     }
@@ -112,13 +107,11 @@ internal static class CommentConservation
         }
 
         var before
-            = Comments(
-                input);
+            = Comments(input);
 
         if (Same(
             before,
-            Comments(
-                steps[^1].Output)))
+            Comments(steps[^1].Output)))
         {
             return;
         }
@@ -129,8 +122,7 @@ internal static class CommentConservation
         foreach (var step in steps)
         {
             var next
-                = Comments(
-                    step.Output);
+                = Comments(step.Output);
 
             var kept
                 = step.MayDropComments
@@ -159,15 +151,12 @@ internal static class CommentConservation
         SyntaxNode root)
     {
         Dictionary<string, (int Count, string Text)> comments
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var trivia in root
-            .DescendantTrivia(
-                descendIntoTrivia: true))
+            .DescendantTrivia(descendIntoTrivia: true))
         {
-            if (!CommentTrivia.IsAny(
-                trivia))
+            if (!CommentTrivia.IsAny(trivia))
             {
                 continue;
             }
@@ -176,8 +165,7 @@ internal static class CommentConservation
                 = trivia.ToFullString();
 
             var key
-                = Key(
-                    text);
+                = Key(text);
 
             comments[key]
                 = comments
@@ -197,18 +185,15 @@ internal static class CommentConservation
         string text)
     {
         StringBuilder key
-            = new(
-                text.Length);
+            = new(text.Length);
 
         foreach (var character in text)
         {
-            if (!char.IsWhiteSpace(
-                character))
+            if (!char.IsWhiteSpace(character))
             {
                 key
                     .Append(
-                        char.ToLowerInvariant(
-                            character));
+                        char.ToLowerInvariant(character));
             }
         }
 
@@ -260,23 +245,18 @@ internal static class CommentConservation
                 before);
 
         List<string> parts
-            = new(
-                2);
+            = new(2);
 
         if (lost.Count > 0)
         {
             parts
-                .Add(
-                    $"drop {lost.Count} ({Sample(
-                        lost)})");
+                .Add($"drop {lost.Count} ({Sample(lost)})");
         }
 
         if (added.Count > 0)
         {
             parts
-                .Add(
-                    $"duplicate {added.Count} ({Sample(
-                        added)})");
+                .Add($"duplicate {added.Count} ({Sample(added)})");
         }
 
         return $"comment check failed: {culprit} would {string.Join(
@@ -309,8 +289,7 @@ internal static class CommentConservation
     {
         var first
             = texts[0]
-                .Split(
-                    '\n')[0]
+                .Split('\n')[0]
                 .Trim();
 
         if (first.Length > 60)

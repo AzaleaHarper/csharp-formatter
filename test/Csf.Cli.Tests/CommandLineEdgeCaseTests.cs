@@ -76,8 +76,7 @@ public class CommandLineEdgeCaseTests
                 ]);
 
         Assert.Equal(
-            TimeSpan.FromMinutes(
-                90),
+            TimeSpan.FromMinutes(90),
             commandLineOptions.IdleTimeout);
     }
 
@@ -117,8 +116,7 @@ public class CommandLineEdgeCaseTests
                     "/one",
                 ]);
 
-        Assert.True(
-            commandLineOptions.EmitJson);
+        Assert.True(commandLineOptions.EmitJson);
 
         Assert.Equal(
             "/one",
@@ -137,8 +135,7 @@ public class CommandLineEdgeCaseTests
                     "--json",
                 ]);
 
-        Assert.True(
-            commandLineOptions.EmitJson);
+        Assert.True(commandLineOptions.EmitJson);
 
         Assert.Equal(
             "/one",
@@ -156,8 +153,7 @@ public class CommandLineEdgeCaseTests
                     "file.cs",
                 ]);
 
-        Assert.False(
-            commandLineOptions.UseWorkspace);
+        Assert.False(commandLineOptions.UseWorkspace);
 
         Assert.Equal(
             [
@@ -211,8 +207,7 @@ public class CommandLineEdgeCaseTests
                 ]);
 
         Assert.Equal(
-            TimeSpan.FromSeconds(
-                30),
+            TimeSpan.FromSeconds(30),
             commandLineOptions.SessionIdle);
     }
 
@@ -352,8 +347,7 @@ public class CommandLineEdgeCaseTests
                     "file.cs",
                 ]);
 
-        Assert.True(
-            commandLineOptions.UseWorkspace);
+        Assert.True(commandLineOptions.UseWorkspace);
 
         Assert.Equal(
             [
@@ -372,11 +366,9 @@ public class CommandLineEdgeCaseTests
                     "--workspace",
                 ]);
 
-        Assert.Empty(
-            commandLineOptions.WorkspaceRoots);
+        Assert.Empty(commandLineOptions.WorkspaceRoots);
 
-        Assert.True(
-            commandLineOptions.UseWorkspace);
+        Assert.True(commandLineOptions.UseWorkspace);
     }
 
     [Fact]
@@ -392,12 +384,10 @@ public class CommandLineEdgeCaseTests
                     "5m",
                 ]);
 
-        Assert.Empty(
-            commandLineOptions.WorkspaceRoots);
+        Assert.Empty(commandLineOptions.WorkspaceRoots);
 
         Assert.Equal(
-            TimeSpan.FromMinutes(
-                5),
+            TimeSpan.FromMinutes(5),
             commandLineOptions.SessionIdle);
     }
 
@@ -414,11 +404,9 @@ public class CommandLineEdgeCaseTests
                     "file.cs",
                 ]);
 
-        Assert.True(
-            commandLineOptions.UseWorkspace);
+        Assert.True(commandLineOptions.UseWorkspace);
 
-        Assert.Empty(
-            commandLineOptions.WorkspaceRoots);
+        Assert.Empty(commandLineOptions.WorkspaceRoots);
 
         Assert.Equal(
             [

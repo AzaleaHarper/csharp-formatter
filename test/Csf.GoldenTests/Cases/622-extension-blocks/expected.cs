@@ -16,8 +16,7 @@ public static class SequenceExtensions
         public int this[
             int index]
             => sequence
-                .ElementAt(
-                    index);
+                .ElementAt(index);
 
         public int this[
             int column,

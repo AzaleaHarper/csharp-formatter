@@ -12,20 +12,17 @@ internal static class RangeExpressionVisitor
         RangeExpressionSyntax rangeExpression)
         => new DocConcat(
             [
-                Operand(
-                    rangeExpression.LeftOperand),
+                Operand(rangeExpression.LeftOperand),
                 new DocText(
                     rangeExpression
                         .OperatorToken
                         .Text),
-                Operand(
-                    rangeExpression.RightOperand),
+                Operand(rangeExpression.RightOperand),
             ]);
 
     private static Doc Operand(
         ExpressionSyntax? operand)
         => operand is null
         ? DocEmpty.Instance
-        : ExpressionVisitor.Build(
-            operand);
+        : ExpressionVisitor.Build(operand);
 }

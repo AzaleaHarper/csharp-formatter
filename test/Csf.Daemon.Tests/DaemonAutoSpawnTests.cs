@@ -38,21 +38,18 @@ public sealed class DaemonAutoSpawnTests
                 Path.GetTempPath(),
                 $"csf-auto-spawn-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
         _cts.Cancel();
 
         _cts.Dispose();
 
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             try
             {
@@ -92,13 +89,11 @@ public sealed class DaemonAutoSpawnTests
 
         var task
             = daemonServer
-                .RunAsync(
-                    _cts.Token);
+                .RunAsync(_cts.Token);
 
         try
         {
-            await WaitForSocketAsync(
-                socketPath);
+            await WaitForSocketAsync(socketPath);
 
             // A non-existent spawn target means Process.Start throws (file not
             // found) and the helper surfaces InvalidOperationException via
@@ -117,8 +112,7 @@ public sealed class DaemonAutoSpawnTests
 
             var daemonResponse
                 = await daemonClient
-                    .SendAsync(
-                        daemonRequest);
+                    .SendAsync(daemonRequest);
 
             Assert.NotEqual(
                 DaemonStatus.Errored,
@@ -126,8 +120,7 @@ public sealed class DaemonAutoSpawnTests
 
             // The matching daemon was reused, not shut down — its server task is still
             // running (the version guard only stops a mismatched daemon).
-            Assert.False(
-                task.IsCompleted);
+            Assert.False(task.IsCompleted);
         }
         finally
         {
@@ -137,8 +130,7 @@ public sealed class DaemonAutoSpawnTests
             {
                 await task
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan.FromSeconds(5));
             }
             catch (OperationCanceledException)
             {
@@ -173,36 +165,30 @@ public sealed class DaemonAutoSpawnTests
 
         var task
             = daemonServer
-                .RunAsync(
-                    cancellationTokenSource.Token);
+                .RunAsync(cancellationTokenSource.Token);
 
         try
         {
-            await WaitForSocketAsync(
-                socketPath);
+            await WaitForSocketAsync(socketPath);
 
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => DaemonAutoSpawn.TryConnectOrSpawnAsync(
                     cancellationToken: _cts.Token,
                     csfExecutablePath: "/bin/true",
                     socketPath: socketPath,
-                    socketWaitTimeout: TimeSpan.FromMilliseconds(
-                        500)));
+                    socketWaitTimeout: TimeSpan.FromMilliseconds(500)));
 
             // The stale daemon received op:shutdown and stopped on its own (we never
             // cancelled staleCts), and its socket file was removed — the two signals
             // the respawn path waits on.
             await task
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan.FromSeconds(5));
 
-            Assert.True(
-                task.IsCompleted);
+            Assert.True(task.IsCompleted);
 
             Assert.False(
-                File.Exists(
-                    socketPath));
+                File.Exists(socketPath));
         }
         finally
         {
@@ -212,8 +198,7 @@ public sealed class DaemonAutoSpawnTests
             {
                 await task
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan.FromSeconds(5));
             }
             catch (OperationCanceledException)
             {
@@ -227,11 +212,9 @@ public sealed class DaemonAutoSpawnTests
     {
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan.FromSeconds(10));
 
-        while (!File.Exists(
-            socketPath))
+        while (!File.Exists(socketPath))
         {
             await Task.Delay(
                 10,
@@ -258,8 +241,7 @@ public sealed class DaemonAutoSpawnTests
                     cancellationToken: _cts.Token,
                     csfExecutablePath: "/bin/true",
                     socketPath: socketPath,
-                    socketWaitTimeout: TimeSpan.FromMilliseconds(
-                        500)));
+                    socketWaitTimeout: TimeSpan.FromMilliseconds(500)));
 
         Assert.Contains(
             "/bin/true",

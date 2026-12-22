@@ -59,31 +59,25 @@ public sealed class CommentPredicateEquivalenceTests
         string trivia)
     {
         var token
-            = SecondMemberFirstToken(
-                trivia);
+            = SecondMemberFirstToken(trivia);
 
         Assert.Equal(
-            CommentVisitor.BuildLeading(
-                token) is not DocEmpty,
-            CommentVisitor.HasLeadingCommentOrDirective(
-                token));
+            CommentVisitor.BuildLeading(token) is not DocEmpty,
+            CommentVisitor.HasLeadingCommentOrDirective(token));
 
         var node
             = token.Parent!;
 
         Assert.Equal(
-            CommentVisitor.BuildLeading(
-                node) is not DocEmpty,
-            CommentVisitor.HasLeadingCommentOrDirective(
-                node));
+            CommentVisitor.BuildLeading(node) is not DocEmpty,
+            CommentVisitor.HasLeadingCommentOrDirective(node));
     }
 
     // The first token of the second member, so the trivia is leading trivia proper and
     // not the file's start.
     private static SyntaxToken SecondMemberFirstToken(
         string trivia)
-        => CSharpSyntaxTree.ParseText(
-            $"class C {{ int A;\n{trivia}int B; }}")
+        => CSharpSyntaxTree.ParseText($"class C {{ int A;\n{trivia}int B; }}")
             .GetRoot()
             .DescendantTokens()
             .First(
@@ -99,26 +93,20 @@ public sealed class CommentPredicateEquivalenceTests
         string trivia)
     {
         var token
-            = FirstMemberLastToken(
-                trivia);
+            = FirstMemberLastToken(trivia);
 
         Assert.Equal(
-            CommentVisitor.BuildTrailing(
-                token) is not DocEmpty,
-            CommentVisitor.HasTrailingComment(
-                token));
+            CommentVisitor.BuildTrailing(token) is not DocEmpty,
+            CommentVisitor.HasTrailingComment(token));
 
         Assert.Equal(
-            CommentVisitor.SameLineTrailingComments(
-                token) is not DocEmpty,
-            CommentVisitor.HasSameLineTrailingComment(
-                token));
+            CommentVisitor.SameLineTrailingComments(token) is not DocEmpty,
+            CommentVisitor.HasSameLineTrailingComment(token));
     }
 
     private static SyntaxToken FirstMemberLastToken(
         string trivia)
-        => CSharpSyntaxTree.ParseText(
-            $"class C {{ int A;{trivia}\nint B; }}")
+        => CSharpSyntaxTree.ParseText($"class C {{ int A;{trivia}\nint B; }}")
             .GetRoot()
             .DescendantTokens()
             .First(

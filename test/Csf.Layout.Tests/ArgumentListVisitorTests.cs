@@ -15,6 +15,19 @@ public class ArgumentListVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    [Fact]
+    public void A_Single_Argument_With_Parts_Chops_With_Closing_Paren_On_Last_Line()
+    {
+        var argumentListSyntax
+            = ParseArgumentList("(a + b)");
+
+        Assert.Equal(
+            "(\n    a + b)",
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(argumentListSyntax)));
+    }
+
     [Theory]
     [InlineData("(\"x\")")]
     [InlineData("(1)")]
@@ -30,8 +43,7 @@ public class ArgumentListVisitorTests
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                        ParseAttributeArgumentList(
-                            list))));
+                        ParseAttributeArgumentList(list))));
     }
 
     [Theory]
@@ -55,8 +67,54 @@ public class ArgumentListVisitorTests
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                        ParseAttributeArgumentList(
-                            list))));
+                        ParseAttributeArgumentList(list))));
+    }
+
+    [Theory]
+    [InlineData(
+        """("a string literal long enough to carry the argument line past the eighty column width")""",
+        "(\n    \"a string literal long enough to carry the argument line past the eighty column width\")")]
+    [InlineData(
+        "(x /* why */)",
+        "(\n    x /* why */)")]
+    [InlineData(
+        "(@\"one\ntwo\")",
+        "(\n    @\"one\ntwo\")")]
+    public void A_Sole_Atom_Argument_Chops_Past_The_Width_Or_With_A_Comment_Or_A_Token_Over_Lines(
+        string source,
+        string expected)
+    {
+        // Past 80 the atom takes a line of its own, whole however long; a comment in the list
+        // and a token spanning lines chop as before (spec § 3, exception 9).
+        Assert.Equal(
+            expected,
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        ParseArgumentList(source))));
+    }
+
+    [Theory]
+    [InlineData("(x)")]
+    [InlineData("(1)")]
+    [InlineData("(\"text\")")]
+    [InlineData("(nameof(C))")]
+    [InlineData("(typeof(C))")]
+    [InlineData("(order.Id)")]
+    [InlineData("(Load())")]
+    [InlineData("(-count)")]
+    [InlineData("([])")]
+    [InlineData("(initialState: false)")]
+    public void A_Sole_Atom_Argument_Stays_Beside_The_Paren(
+        string source)
+    {
+        // An atom has no parts for a broken list to show (spec § 3, exception 9).
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        ParseArgumentList(source))));
     }
 
     [Theory]
@@ -65,7 +123,7 @@ public class ArgumentListVisitorTests
         "(\n    p => p.Age >= 18)")]
     [InlineData(
         "(x => Use(x))",
-        "(\n    x => Use(\n        x))")]
+        "(\n    x => Use(x))")]
     [InlineData(
         "(x => x.Name, 1)",
         "(\n    x => x.Name,\n    1)")]
@@ -86,8 +144,7 @@ public class ArgumentListVisitorTests
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(
-                        ParseArgumentList(
-                            source))));
+                        ParseArgumentList(source))));
     }
 
     [Fact]
@@ -95,15 +152,13 @@ public class ArgumentListVisitorTests
     {
         // One parameter and an atom body read as one fact (spec § 3, exception 9).
         var argumentListSyntax
-            = ParseArgumentList(
-                "(x => x.IsActive)");
+            = ParseArgumentList("(x => x.IsActive)");
 
         Assert.Equal(
             "(x => x.IsActive)",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        argumentListSyntax)));
+                    ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -123,8 +178,7 @@ public class ArgumentListVisitorTests
                 + "        secondArgumentValue))",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        argumentListSyntax)));
+                    ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -132,15 +186,13 @@ public class ArgumentListVisitorTests
     {
         // `[Attr(name: "x")]` — NameColon is the positional-name form.
         var attributeArgumentListSyntax
-            = ParseAttributeArgumentList(
-                """(name: "x")""");
+            = ParseAttributeArgumentList("""(name: "x")""");
 
         Assert.Equal(
             "(name: \"x\")",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        attributeArgumentListSyntax)));
+                    ArgumentListVisitor.Build(attributeArgumentListSyntax)));
     }
 
     [Fact]
@@ -148,15 +200,13 @@ public class ArgumentListVisitorTests
     {
         // `[Attr(Skip = "x")]` — NameEquals is the property/field assignment form.
         var attributeArgumentListSyntax
-            = ParseAttributeArgumentList(
-                """(Skip = "x")""");
+            = ParseAttributeArgumentList("""(Skip = "x")""");
 
         Assert.Equal(
             "(Skip = \"x\")",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        attributeArgumentListSyntax)));
+                    ArgumentListVisitor.Build(attributeArgumentListSyntax)));
     }
 
     [Fact]
@@ -164,15 +214,13 @@ public class ArgumentListVisitorTests
     {
         // An attribute's list chops as a call's does: one argument per line.
         var attributeArgumentListSyntax
-            = ParseAttributeArgumentList(
-                """("x", Skip = "y", Reason = "z")""");
+            = ParseAttributeArgumentList("""("x", Skip = "y", Reason = "z")""");
 
         Assert.Equal(
             "(\n    \"x\",\n    Skip = \"y\",\n    Reason = \"z\")",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        attributeArgumentListSyntax)));
+                    ArgumentListVisitor.Build(attributeArgumentListSyntax)));
     }
 
     [Theory]
@@ -201,37 +249,32 @@ public class ArgumentListVisitorTests
             expected,
             new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
 
     [Fact]
     public void Empty_Argument_List_Renders_Inline()
     {
         var argumentListSyntax
-            = ParseArgumentList(
-                "()");
+            = ParseArgumentList("()");
 
         Assert.Equal(
             "()",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        argumentListSyntax)));
+                    ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
     public void Empty_Attribute_Argument_List_Renders_Inline()
     {
         var attributeArgumentListSyntax
-            = ParseAttributeArgumentList(
-                "()");
+            = ParseAttributeArgumentList("()");
 
         Assert.Equal(
             "()",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        attributeArgumentListSyntax)));
+                    ArgumentListVisitor.Build(attributeArgumentListSyntax)));
     }
 
     private static AttributeArgumentListSyntax ParseAttributeArgumentList(
@@ -239,8 +282,7 @@ public class ArgumentListVisitorTests
     {
         // SyntaxFactory has no parser for an attribute argument list, so parse a class and pluck it out.
         var compilationUnitSyntax
-            = SyntaxFactory.ParseCompilationUnit(
-                $"[A{source}] class C {{ }}");
+            = SyntaxFactory.ParseCompilationUnit($"[A{source}] class C {{ }}");
 
         var classDeclarationSyntax
             = (ClassDeclarationSyntax)compilationUnitSyntax.Members[0];
@@ -257,30 +299,26 @@ public class ArgumentListVisitorTests
     public void Multiple_Arguments_Chop_With_Comma_Per_Line_No_Trailing_Comma()
     {
         var argumentListSyntax
-            = ParseArgumentList(
-                "(x, y, z)");
+            = ParseArgumentList("(x, y, z)");
 
         Assert.Equal(
             "(\n    x,\n    y,\n    z)",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        argumentListSyntax)));
+                    ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
     public void Named_Argument_Renders_With_Colon_Prefix()
     {
         var argumentListSyntax
-            = ParseArgumentList(
-                "(name: value)");
+            = ParseArgumentList("(name: value)");
 
         Assert.Equal(
-            "(\n    name: value)",
+            "(name: value)",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        argumentListSyntax)));
+                    ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -288,45 +326,26 @@ public class ArgumentListVisitorTests
     {
         // Covers the ref-kind prefix and that the declaration expression is not mangled.
         var argumentListSyntax
-            = ParseArgumentList(
-                "(out var result)");
+            = ParseArgumentList("(out var result)");
 
         Assert.Equal(
-            "(\n    out var result)",
+            "(out var result)",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        argumentListSyntax)));
+                    ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
     public void Ref_Argument_Renders_With_Ref_Prefix()
     {
         var argumentListSyntax
-            = ParseArgumentList(
-                "(ref x)");
+            = ParseArgumentList("(ref x)");
 
         Assert.Equal(
-            "(\n    ref x)",
+            "(ref x)",
             _renderer
                 .Render(
-                    ArgumentListVisitor.Build(
-                        argumentListSyntax)));
-    }
-
-    [Fact]
-    public void Single_Argument_Chops_With_Closing_Paren_On_Last_Line()
-    {
-        var argumentListSyntax
-            = ParseArgumentList(
-                "(x)");
-
-        Assert.Equal(
-            "(\n    x)",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(
-                        argumentListSyntax)));
+                    ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     private static ArgumentListSyntax ParseArgumentList(

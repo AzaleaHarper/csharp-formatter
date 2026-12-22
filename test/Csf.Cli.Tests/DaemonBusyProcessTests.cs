@@ -14,8 +14,7 @@ public sealed class DaemonBusyProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-busy-")
+        = Directory.CreateTempSubdirectory("csf-busy-")
             .FullName;
 
     public DaemonBusyProcessTests()
@@ -25,8 +24,7 @@ public sealed class DaemonBusyProcessTests
                 RuntimeDirectory,
                 "csf"));
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
     }
 
     private string RuntimeDirectory
@@ -43,12 +41,10 @@ public sealed class DaemonBusyProcessTests
     public async Task A_Run_Meeting_A_Busy_Daemon_Says_So_And_Formats_In_Its_Own_Process()
     {
         TaskCompletionSource entered
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         TaskCompletionSource release
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         using DaemonServer daemonServer
             = new(
@@ -77,8 +73,7 @@ public sealed class DaemonBusyProcessTests
 
         var serving
             = daemonServer
-                .RunAsync(
-                    stop.Token);
+                .RunAsync(stop.Token);
 
         var file
             = Path.Combine(
@@ -101,8 +96,7 @@ public sealed class DaemonBusyProcessTests
         await entered
             .Task
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    30));
+                TimeSpan.FromSeconds(30));
 
         var turnedAway
             = await CsfProcess.RunAsync(
@@ -150,15 +144,13 @@ public sealed class DaemonBusyProcessTests
             StringComparison.Ordinal);
 
         Assert.Empty(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
     }
 
     public void Dispose()
     {
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,

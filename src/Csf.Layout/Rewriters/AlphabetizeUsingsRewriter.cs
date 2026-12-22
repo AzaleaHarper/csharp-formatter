@@ -19,16 +19,14 @@ public sealed class AlphabetizeUsingsRewriter(
     {
         if (usingDirective
             .GlobalKeyword
-            .IsKind(
-                SyntaxKind.GlobalKeyword))
+            .IsKind(SyntaxKind.GlobalKeyword))
         {
             return 0;
         }
 
         if (usingDirective
             .StaticKeyword
-            .IsKind(
-                SyntaxKind.StaticKeyword))
+            .IsKind(SyntaxKind.StaticKeyword))
         {
             return 2;
         }
@@ -47,8 +45,7 @@ public sealed class AlphabetizeUsingsRewriter(
             .VisitCompilationUnit(
                 node
                     .WithUsings(
-                        SortUsings(
-                            node.Usings)));
+                        SortUsings(node.Usings)));
 
     public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
         FileScopedNamespaceDeclarationSyntax node)
@@ -56,8 +53,7 @@ public sealed class AlphabetizeUsingsRewriter(
             .VisitFileScopedNamespaceDeclaration(
                 node
                     .WithUsings(
-                        SortUsings(
-                            node.Usings)));
+                        SortUsings(node.Usings)));
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
@@ -65,8 +61,7 @@ public sealed class AlphabetizeUsingsRewriter(
             .VisitNamespaceDeclaration(
                 node
                     .WithUsings(
-                        SortUsings(
-                            node.Usings)));
+                        SortUsings(node.Usings)));
 
     private SyntaxList<UsingDirectiveSyntax> SortUsings(
         SyntaxList<UsingDirectiveSyntax> usings)
@@ -76,19 +71,16 @@ public sealed class AlphabetizeUsingsRewriter(
             return usings;
         }
 
-        if (BlockCarriesConditionalDirective(
-            usings))
+        if (BlockCarriesConditionalDirective(usings))
         {
             return usings;
         }
 
         var sorted
             = usings
-                .GroupBy(
-                    BlockKindOf)
+                .GroupBy(BlockKindOf)
                 .OrderBy(group => group.Key)
-                .SelectMany(
-                    SortBlock)
+                .SelectMany(SortBlock)
                 .ToArray();
 
         // The first directive owns the run's leading trivia (file header, blank lines);
@@ -107,17 +99,14 @@ public sealed class AlphabetizeUsingsRewriter(
 
             sorted[oldFirstIndex]
                 = usings[0]
-                    .WithLeadingTrivia(
-                        sorted[0].GetLeadingTrivia());
+                    .WithLeadingTrivia(sorted[0].GetLeadingTrivia());
 
             sorted[0]
                 = sorted[0]
-                    .WithLeadingTrivia(
-                        syntaxTriviaList);
+                    .WithLeadingTrivia(syntaxTriviaList);
         }
 
-        return SyntaxFactory.List(
-            sorted);
+        return SyntaxFactory.List(sorted);
     }
 
     // Conditional directives ride along as trivia on the using nodes, so sorting would
@@ -129,10 +118,8 @@ public sealed class AlphabetizeUsingsRewriter(
                 usingDirective => usingDirective.ContainsDirectives
                     && usingDirective
                         .GetLeadingTrivia()
-                        .Concat(
-                            usingDirective.GetTrailingTrivia())
-                        .Any(
-                            ConditionalDirectives.IsConditionalDirective));
+                        .Concat(usingDirective.GetTrailingTrivia())
+                        .Any(ConditionalDirectives.IsConditionalDirective));
 
     private IEnumerable<UsingDirectiveSyntax> SortBlock(
         IGrouping<int, UsingDirectiveSyntax> block)
@@ -146,8 +133,7 @@ public sealed class AlphabetizeUsingsRewriter(
         return block
             .OrderByDescending(
                 usingDirective => hoistSystem
-                    && IsSystemNamespace(
-                        usingDirective))
+                    && IsSystemNamespace(usingDirective))
             .ThenBy(
                 SortKeyOf,
                 StringComparer.Ordinal);
@@ -183,7 +169,6 @@ public sealed class AlphabetizeUsingsRewriter(
         return string.Concat(
             name
                 .Where(
-                    character => !char.IsWhiteSpace(
-                        character)));
+                    character => !char.IsWhiteSpace(character)));
     }
 }

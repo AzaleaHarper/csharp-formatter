@@ -21,17 +21,14 @@ public class WorkspaceResolverTests
                 Path.GetTempPath(),
                 $"csf-resolver-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempRoot);
+        Directory.CreateDirectory(_tempRoot);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
-        if (Directory.Exists(
-            _tempRoot))
+        if (Directory.Exists(_tempRoot))
         {
             Directory.Delete(
                 _tempRoot,
@@ -43,16 +40,14 @@ public class WorkspaceResolverTests
     public void WalkUp_Finds_Sln_In_Parent()
     {
         var slnDir
-            = MakeDir(
-                "repo");
+            = MakeDir("repo");
 
         Touch(
             slnDir,
             "All.sln");
 
         var srcDir
-            = MakeDir(
-                "repo/src");
+            = MakeDir("repo/src");
 
         var filePath
             = Touch(
@@ -61,16 +56,14 @@ public class WorkspaceResolverTests
 
         Assert.Equal(
             slnDir,
-            WorkspaceResolver.WalkUp(
-                filePath));
+            WorkspaceResolver.WalkUp(filePath));
     }
 
     [Fact]
     public void WalkUp_Finds_Slnx_In_Parent()
     {
         var slnxDir
-            = MakeDir(
-                "repo");
+            = MakeDir("repo");
 
         Touch(
             slnxDir,
@@ -78,22 +71,19 @@ public class WorkspaceResolverTests
 
         var filePath
             = Touch(
-                MakeDir(
-                    "repo/src"),
+                MakeDir("repo/src"),
                 "MyClass.cs");
 
         Assert.Equal(
             slnxDir,
-            WorkspaceResolver.WalkUp(
-                filePath));
+            WorkspaceResolver.WalkUp(filePath));
     }
 
     [Fact]
     public void WalkUp_Never_Returns_Null_Walking_To_Filesystem_Root()
     {
         var noMarkerDir
-            = MakeDir(
-                "no-marker-here");
+            = MakeDir("no-marker-here");
 
         var filePath
             = Touch(
@@ -104,8 +94,7 @@ public class WorkspaceResolverTests
         // total contract guarantees a non-null result — the file's own directory.
         Assert.Equal(
             noMarkerDir,
-            WorkspaceResolver.WalkUp(
-                filePath));
+            WorkspaceResolver.WalkUp(filePath));
     }
 
     [Fact]
@@ -115,8 +104,7 @@ public class WorkspaceResolverTests
         // two levels up. The .csproj ancestor must win over the bare-directory
         // fallback — the fallback is the LAST resort, not a competitor to .csproj.
         var projDir
-            = MakeDir(
-                "proj");
+            = MakeDir("proj");
 
         Touch(
             projDir,
@@ -124,14 +112,12 @@ public class WorkspaceResolverTests
 
         var filePath
             = Touch(
-                MakeDir(
-                    "proj/src/deep"),
+                MakeDir("proj/src/deep"),
                 "MyClass.cs");
 
         Assert.Equal(
             projDir,
-            WorkspaceResolver.WalkUp(
-                filePath));
+            WorkspaceResolver.WalkUp(filePath));
     }
 
     [Fact]
@@ -141,16 +127,14 @@ public class WorkspaceResolverTests
         // repo/proj/Foo.csproj (closer but should lose)
         // repo/proj/src/MyClass.cs (the file)
         var slnDir
-            = MakeDir(
-                "repo");
+            = MakeDir("repo");
 
         Touch(
             slnDir,
             "All.sln");
 
         var projDir
-            = MakeDir(
-                "repo/proj");
+            = MakeDir("repo/proj");
 
         Touch(
             projDir,
@@ -158,14 +142,12 @@ public class WorkspaceResolverTests
 
         var filePath
             = Touch(
-                MakeDir(
-                    "repo/proj/src"),
+                MakeDir("repo/proj/src"),
                 "MyClass.cs");
 
         Assert.Equal(
             slnDir,
-            WorkspaceResolver.WalkUp(
-                filePath));
+            WorkspaceResolver.WalkUp(filePath));
     }
 
     [Fact]
@@ -186,16 +168,14 @@ public class WorkspaceResolverTests
         // than returning null.
         Assert.Equal(
             ghostDir,
-            WorkspaceResolver.WalkUp(
-                nonexistent));
+            WorkspaceResolver.WalkUp(nonexistent));
     }
 
     [Fact]
     public void WalkUp_Returns_Csproj_Directory_When_No_Solution_Anywhere()
     {
         var projDir
-            = MakeDir(
-                "proj");
+            = MakeDir("proj");
 
         Touch(
             projDir,
@@ -203,22 +183,19 @@ public class WorkspaceResolverTests
 
         var filePath
             = Touch(
-                MakeDir(
-                    "proj/src"),
+                MakeDir("proj/src"),
                 "MyClass.cs");
 
         Assert.Equal(
             projDir,
-            WorkspaceResolver.WalkUp(
-                filePath));
+            WorkspaceResolver.WalkUp(filePath));
     }
 
     [Fact]
     public void WalkUp_Returns_File_Own_Directory_When_No_Marker_Found()
     {
         var looseDir
-            = MakeDir(
-                "loose/dir/here");
+            = MakeDir("loose/dir/here");
 
         var filePath
             = Touch(
@@ -229,8 +206,7 @@ public class WorkspaceResolverTests
         // own directory is the resolved workspace root.
         Assert.Equal(
             looseDir,
-            WorkspaceResolver.WalkUp(
-                filePath));
+            WorkspaceResolver.WalkUp(filePath));
     }
 
     private string MakeDir(
@@ -241,8 +217,7 @@ public class WorkspaceResolverTests
                 _tempRoot,
                 relativePath);
 
-        Directory.CreateDirectory(
-            directoryPath);
+        Directory.CreateDirectory(directoryPath);
 
         return directoryPath;
     }

@@ -25,8 +25,7 @@ public sealed record DocText(
 {
     /// <summary>The single space between two things on a line: one instance for all.</summary>
     public static readonly DocText Space
-        = new(
-            " ");
+        = new(" ");
 }
 
 /// <summary>A potential line break whose behavior depends on its enclosing group.</summary>
@@ -36,8 +35,7 @@ public sealed record DocLine(
 {
     /// <summary>A line break in every form: one instance for all.</summary>
     public static readonly DocLine Hard
-        = new(
-            LineMode.Hard);
+        = new(LineMode.Hard);
 }
 
 /// <summary>

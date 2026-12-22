@@ -25,8 +25,7 @@ internal static class LockFixedUnsafeStatementVisitor
             LockStatementSyntax @lock => BuildHeaderedBody(
                 @lock.Statement,
                 @lock),
-            UnsafeStatementSyntax @unsafe => BuildUnsafe(
-                @unsafe),
+            UnsafeStatementSyntax @unsafe => BuildUnsafe(@unsafe),
             _ => throw new ArgumentException(
                 $"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}",
                 nameof(statement)),
@@ -37,10 +36,8 @@ internal static class LockFixedUnsafeStatementVisitor
         StatementSyntax statement)
         => new DocConcat(
             [
-                HeaderDoc(
-                    statement),
-                BuildBracedBody(
-                    body),
+                HeaderDoc(statement),
+                BuildBracedBody(body),
             ]);
 
     private static DocConcat HeaderDoc(
@@ -49,20 +46,17 @@ internal static class LockFixedUnsafeStatementVisitor
         {
             LockStatementSyntax @lock => new DocConcat(
                 [
-                    new DocText(
-                        "lock "),
+                    new DocText("lock "),
                     ConditionDoc.Build(
                         @lock.OpenParenToken,
                         @lock.Expression),
                 ]),
             FixedStatementSyntax @fixed => new DocConcat(
                 [
-                    new DocText(
-                        "fixed ("),
+                    new DocText("fixed ("),
                     HeaderDeclarationDoc.AfterOpenParenthesis(
                         @fixed.Declaration),
-                    new DocText(
-                        ")"),
+                    new DocText(")"),
                 ]),
             _ => throw new ArgumentException(
                 $"HeaderDoc does not handle {statement.GetType().Name}",
@@ -72,18 +66,15 @@ internal static class LockFixedUnsafeStatementVisitor
     private static Doc BuildBracedBody(
         StatementSyntax body)
     {
-        return EmbeddedStatementDoc.Build(
-            body);
+        return EmbeddedStatementDoc.Build(body);
     }
 
     private static DocConcat BuildUnsafe(
         UnsafeStatementSyntax @unsafe)
         => new DocConcat(
             [
-                new DocText(
-                    "unsafe"),
-                BlockVisitor.Build(
-                    @unsafe.Block),
+                new DocText("unsafe"),
+                BlockVisitor.Build(@unsafe.Block),
             ]);
 
     /// <summary>

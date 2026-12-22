@@ -28,8 +28,7 @@ public sealed class WorkspaceSessionFreshnessTests
     public WorkspaceSessionFreshnessTests()
     {
         _root
-            = Directory.CreateTempSubdirectory(
-                "csf-session-fresh-")
+            = Directory.CreateTempSubdirectory("csf-session-fresh-")
                 .FullName;
 
         _projectFolder
@@ -37,8 +36,7 @@ public sealed class WorkspaceSessionFreshnessTests
                 _root,
                 "App");
 
-        Directory.CreateDirectory(
-            _projectFolder);
+        Directory.CreateDirectory(_projectFolder);
 
         _projectPath
             = Path.Combine(
@@ -91,8 +89,7 @@ public sealed class WorkspaceSessionFreshnessTests
             assetsPath,
             "{ \"version\": 3 }");
 
-        AssertLoadedAgain(
-            "project.assets.json changed");
+        AssertLoadedAgain("project.assets.json changed");
     }
 
     [Fact]
@@ -104,8 +101,7 @@ public sealed class WorkspaceSessionFreshnessTests
             _projectPath,
             """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>8</LangVersion></PropertyGroup></Project>""");
 
-        AssertLoadedAgain(
-            "App.csproj changed");
+        AssertLoadedAgain("App.csproj changed");
     }
 
     [Fact]
@@ -152,8 +148,7 @@ public sealed class WorkspaceSessionFreshnessTests
                 "Directory.Build.props"),
             "<Project />");
 
-        AssertLoadedAgain(
-            "Directory.Build.props changed");
+        AssertLoadedAgain("Directory.Build.props changed");
     }
 
     [Fact]
@@ -288,15 +283,13 @@ public sealed class WorkspaceSessionFreshnessTests
             WorkspaceUse.Loaded,
             warmWorkspace.Use);
 
-        Assert.NotNull(
-            warmWorkspace.Reason);
+        Assert.NotNull(warmWorkspace.Reason);
 
         Assert.Contains(
             acceptableReasons,
             reason => warmWorkspace
                 .Reason
-                .Contains(
-                    reason));
+                .Contains(reason));
 
         Assert.Equal(
             2,
@@ -356,8 +349,7 @@ public sealed class WorkspaceSessionFreshnessTests
         for (var folder = _projectFolder;
              folder is not null;
              folder
-                 = Path.GetDirectoryName(
-                     folder))
+                 = Path.GetDirectoryName(folder))
         {
             ancestors++;
         }
@@ -398,13 +390,11 @@ public sealed class WorkspaceSessionFreshnessTests
                 _projectFolder,
                 "*.cs",
                 SearchOption.AllDirectories)
-                .Order(
-                    StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
                 .ToList();
 
         TargetFramework targetFramework
-            = new(
-                "net9.0");
+            = new("net9.0");
 
         ProjectFile projectFile
             = new(
@@ -427,8 +417,7 @@ public sealed class WorkspaceSessionFreshnessTests
                 files
                     .Select(
                         file => CSharpSyntaxTree.ParseText(
-                            File.ReadAllText(
-                                file),
+                            File.ReadAllText(file),
                             path: file)));
 
         return new LoadResult(

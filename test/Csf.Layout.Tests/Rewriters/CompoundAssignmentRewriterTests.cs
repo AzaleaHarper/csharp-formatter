@@ -48,8 +48,7 @@ public sealed class CompoundAssignmentRewriterTests
 
         Assert.Contains(
             folded,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -81,8 +80,7 @@ public sealed class CompoundAssignmentRewriterTests
 
         Assert.Contains(
             "plain += 5;",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -90,8 +88,7 @@ public sealed class CompoundAssignmentRewriterTests
     {
         // x = x + 1 → x += 1: plain local, binary left is the LHS, side-effect-free.
         var output
-            = Rewrite(
-                "class C { void M(int x) { x = x + 1; } }");
+            = Rewrite("class C { void M(int x) { x = x + 1; } }");
 
         Assert.Contains(
             "x += 1",
@@ -124,8 +121,7 @@ public sealed class CompoundAssignmentRewriterTests
 
         Assert.Contains(
             "total += 5;",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -133,8 +129,7 @@ public sealed class CompoundAssignmentRewriterTests
     {
         // this.n = this.n - 1 → this.n -= 1: an all-identifier chain is side-effect-free.
         var output
-            = Rewrite(
-                "class C { int n; void M() { this.n = this.n - 1; } }");
+            = Rewrite("class C { int n; void M() { this.n = this.n - 1; } }");
 
         Assert.Contains(
             "this.n -= 1",
@@ -149,8 +144,7 @@ public sealed class CompoundAssignmentRewriterTests
     public void Folds_Multiply_With_Variable()
     {
         var output
-            = Rewrite(
-                "class C { void M(int x, int y) { x = x * y; } }");
+            = Rewrite("class C { void M(int x, int y) { x = x * y; } }");
 
         Assert.Contains(
             "x *= y",
@@ -166,8 +160,7 @@ public sealed class CompoundAssignmentRewriterTests
     {
         // x = x << 2 → x <<= 2: the shift operators are in scope (>>> is not).
         var output
-            = Rewrite(
-                "class C { void M(int x) { x = x << 2; } }");
+            = Rewrite("class C { void M(int x) { x = x << 2; } }");
 
         Assert.Contains(
             "x <<= 2",
@@ -210,8 +203,7 @@ public sealed class CompoundAssignmentRewriterTests
 
         Assert.Contains(
             "tally += 5;",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -248,8 +240,7 @@ public sealed class CompoundAssignmentRewriterTests
 
         Assert.Contains(
             "meter = meter + 5;",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Theory]
@@ -283,8 +274,7 @@ public sealed class CompoundAssignmentRewriterTests
 
         Assert.Contains(
             "tally = tally + 5;",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -328,8 +318,7 @@ public sealed class CompoundAssignmentRewriterTests
 
         Assert.Contains(
             "item = item + 5;",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     // The probe computes `expected` before and after the rewrite.
@@ -339,14 +328,12 @@ public sealed class CompoundAssignmentRewriterTests
     {
         Assert.Equal(
             expected,
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             expected,
             Executed.Run(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -409,8 +396,7 @@ public sealed class CompoundAssignmentRewriterTests
         // x = y + x: the binary's left is y, not the assignment target x — folding to x += y
         // would be wrong (it would mean x = x + y), so keep the assignment as written.
         var output
-            = Rewrite(
-                "class C { void M(int x, int y) { x = y + x; } }");
+            = Rewrite("class C { void M(int x, int y) { x = y + x; } }");
 
         Assert.Contains(
             "x = y + x",
@@ -444,17 +430,13 @@ public sealed class CompoundAssignmentRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new CompoundAssignmentRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new CompoundAssignmentRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

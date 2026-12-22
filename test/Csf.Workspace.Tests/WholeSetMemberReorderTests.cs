@@ -17,12 +17,10 @@ public sealed class WholeSetMemberReorderTests
         get
         {
             var trustedPlatformAssemblies
-                = (string)AppContext.GetData(
-                    "TRUSTED_PLATFORM_ASSEMBLIES")!;
+                = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
 
             return trustedPlatformAssemblies
-                .Split(
-                    Path.PathSeparator)
+                .Split(Path.PathSeparator)
                 .Select(
                     path => (MetadataReference)MetadataReference.CreateFromFile(
                         path))
@@ -46,8 +44,7 @@ public sealed class WholeSetMemberReorderTests
             """;
 
         var output
-            = RunSingle(
-                source);
+            = RunSingle(source);
 
         Assert.True(
             Before(
@@ -81,8 +78,7 @@ public sealed class WholeSetMemberReorderTests
             = """class C { private int _b = _a; private int _a = 1; }""";
 
         var output
-            = RunSingle(
-                source);
+            = RunSingle(source);
 
         Assert.True(
             Before(
@@ -128,8 +124,7 @@ public sealed class WholeSetMemberReorderTests
                 "Zed",
             ],
             MethodOrder(
-                RunSingle(
-                    source)));
+                RunSingle(source)));
     }
 
     [Fact]
@@ -152,8 +147,7 @@ public sealed class WholeSetMemberReorderTests
                 "B",
             ],
             MethodOrder(
-                RunSingle(
-                    source)));
+                RunSingle(source)));
     }
 
     private static string RunSingle(
@@ -167,8 +161,7 @@ public sealed class WholeSetMemberReorderTests
                     source),
             };
 
-        return WholeSetMemberReorder.Run(
-            input)[0]
+        return WholeSetMemberReorder.Run(input)[0]
             .Source;
     }
 
@@ -201,14 +194,12 @@ public sealed class WholeSetMemberReorderTests
                 "Bar",
                 "Zed",
             ],
-            MethodOrder(
-                rewrittenImplementer));
+            MethodOrder(rewrittenImplementer));
     }
 
     private static string[] MethodOrder(
         string output)
-        => CSharpSyntaxTree.ParseText(
-            output)
+        => CSharpSyntaxTree.ParseText(output)
             .GetRoot()
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
@@ -264,8 +255,7 @@ public sealed class WholeSetMemberReorderTests
             };
 
         var output
-            = WholeSetMemberReorder.Run(
-                input);
+            = WholeSetMemberReorder.Run(input);
 
         return (output[0].Source,
                 output[1].Source);
@@ -279,8 +269,7 @@ public sealed class WholeSetMemberReorderTests
                 "WholeSetMemberReorderTests",
                 sources
                     .Select(
-                        source => CSharpSyntaxTree.ParseText(
-                            source)),
+                        source => CSharpSyntaxTree.ParseText(source)),
                 PlatformReferences,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));

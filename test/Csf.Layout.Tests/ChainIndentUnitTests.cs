@@ -38,14 +38,10 @@ public class ChainIndentUnitTests
             DocShape.LastLineIndent(
                 new DocConcat(
                     [
-                        new DocText(
-                            "a"),
-                        new DocLine(
-                            LineMode.Hard),
-                        new DocText(
-                            "\t"),
-                        new DocText(
-                            "?.b"),
+                        new DocText("a"),
+                        new DocLine(LineMode.Hard),
+                        new DocText("\t"),
+                        new DocText("?.b"),
                     ])));
     }
 
@@ -62,14 +58,10 @@ public class ChainIndentUnitTests
             DocShape.LastLineIndent(
                 new DocConcat(
                     [
-                        new DocText(
-                            "a"),
-                        new DocLine(
-                            LineMode.Hard),
-                        new DocText(
-                            "  "),
-                        new DocText(
-                            ".b"),
+                        new DocText("a"),
+                        new DocLine(LineMode.Hard),
+                        new DocText("  "),
+                        new DocText(".b"),
                     ])));
     }
 
@@ -81,8 +73,7 @@ public class ChainIndentUnitTests
                 IndentStyle.Space,
                 "  ",
                 2)
-                .Split(
-                    '\n');
+                .Split('\n');
 
         Assert.Contains(
             "    return items",
@@ -105,15 +96,13 @@ public class ChainIndentUnitTests
                 IndentStyle.Tab,
                 "\t",
                 4)
-                .Split(
-                    '\n');
+                .Split('\n');
 
         Assert.All(
             lines,
             line => Assert.DoesNotContain(
                 " ",
-                LeadingWhitespace(
-                    line)));
+                LeadingWhitespace(line)));
 
         Assert.Contains(
             "\t\t\t.Where(",
@@ -131,8 +120,7 @@ public class ChainIndentUnitTests
         string source = Source)
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         var doc
@@ -146,8 +134,7 @@ public class ChainIndentUnitTests
         return new DocRenderer(
             indentStyle: indentStyle,
             indentWidth: indentWidth)
-            .Render(
-                doc);
+            .Render(doc);
     }
 
     private static string LeadingWhitespace(

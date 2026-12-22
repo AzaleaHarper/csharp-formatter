@@ -59,8 +59,7 @@ public sealed class BuildCheckScriptTests
         = $"net{Environment.Version.Major}.0";
 
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-build-check-")
+        = Directory.CreateTempSubdirectory("csf-build-check-")
             .FullName;
 
     [LinuxFact]
@@ -187,8 +186,7 @@ public sealed class BuildCheckScriptTests
     public async Task A_Csf_Crash_Fails_The_Corpus_Check()
     {
         var corpus
-            = OneProjectRepo(
-                "corpus");
+            = OneProjectRepo("corpus");
 
         var result
             = await RunAsync(
@@ -216,8 +214,7 @@ public sealed class BuildCheckScriptTests
     public async Task A_Csf_Crash_Fails_The_Repo_Check()
     {
         var repo
-            = OneProjectRepo(
-                "repo");
+            = OneProjectRepo("repo");
 
         var result
             = await RunAsync(
@@ -242,8 +239,7 @@ public sealed class BuildCheckScriptTests
     public async Task A_Csf_That_Breaks_The_Build_Fails_The_Repo_Check()
     {
         var repo
-            = OneProjectRepo(
-                "repo");
+            = OneProjectRepo("repo");
 
         var result
             = await RunAsync(
@@ -268,8 +264,7 @@ public sealed class BuildCheckScriptTests
     public async Task A_Csf_That_Changes_Nothing_Passes_The_Repo_Check()
     {
         var repo
-            = OneProjectRepo(
-                "repo");
+            = OneProjectRepo("repo");
 
         var result
             = await RunAsync(
@@ -300,8 +295,7 @@ public sealed class BuildCheckScriptTests
                     "Lib"));
 
         var root
-            = Path.GetDirectoryName(
-                repo)!;
+            = Path.GetDirectoryName(repo)!;
 
         foreach (var name in new[]
             {
@@ -346,8 +340,7 @@ public sealed class BuildCheckScriptTests
     public async Task Files_Csf_Leaves_Alone_Are_Named_When_The_Repo_Check_Passes()
     {
         var repo
-            = OneProjectRepo(
-                "repo");
+            = OneProjectRepo("repo");
 
         var result
             = await RunAsync(
@@ -372,8 +365,7 @@ public sealed class BuildCheckScriptTests
     public async Task The_Repo_Check_Leaves_No_Temporary_Files()
     {
         var repo
-            = OneProjectRepo(
-                "repo");
+            = OneProjectRepo("repo");
 
         var result
             = await RunAsync(
@@ -406,8 +398,7 @@ public sealed class BuildCheckScriptTests
                 _root,
                 relativePath);
 
-        Directory.CreateDirectory(
-            directory);
+        Directory.CreateDirectory(directory);
 
         var stop
             = stopBeforeCompiling
@@ -448,8 +439,7 @@ public sealed class BuildCheckScriptTests
                 csfRoot,
                 "scripts");
 
-        Directory.CreateDirectory(
-            scripts);
+        Directory.CreateDirectory(scripts);
 
         foreach (var name in new[]
             {
@@ -485,8 +475,7 @@ public sealed class BuildCheckScriptTests
                 "csf.dll");
 
         Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                csfDll)!);
+            Path.GetDirectoryName(csfDll)!);
 
         File.WriteAllText(
             csfDll,
@@ -497,8 +486,7 @@ public sealed class BuildCheckScriptTests
                 _root,
                 "bin");
 
-        Directory.CreateDirectory(
-            bin);
+        Directory.CreateDirectory(bin);
 
         var dotnet
             = Path.Combine(
@@ -529,12 +517,10 @@ public sealed class BuildCheckScriptTests
                 _root,
                 "tmp");
 
-        Directory.CreateDirectory(
-            temporary);
+        Directory.CreateDirectory(temporary);
 
         ProcessStartInfo startInfo
-            = new(
-                "bash")
+            = new("bash")
             {
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
@@ -552,8 +538,7 @@ public sealed class BuildCheckScriptTests
         {
             startInfo
                 .ArgumentList
-                .Add(
-                    argument);
+                .Add(argument);
         }
 
         startInfo.Environment["CSF_STAND_IN"]
@@ -585,8 +570,7 @@ public sealed class BuildCheckScriptTests
         }
 
         using var process
-            = Process.Start(
-                startInfo)!;
+            = Process.Start(startInfo)!;
 
         var output
             = process
@@ -600,20 +584,17 @@ public sealed class BuildCheckScriptTests
 
         using CancellationTokenSource timeout
             = new(
-                TimeSpan.FromMinutes(
-                    5));
+                TimeSpan.FromMinutes(5));
 
         try
         {
             await process
-                .WaitForExitAsync(
-                    timeout.Token);
+                .WaitForExitAsync(timeout.Token);
         }
         catch (OperationCanceledException)
         {
             process
-                .Kill(
-                    entireProcessTree: true);
+                .Kill(entireProcessTree: true);
 
             throw;
         }
@@ -626,8 +607,7 @@ public sealed class BuildCheckScriptTests
     private static string ScriptsDirectory()
     {
         for (DirectoryInfo? directory
-                 = new(
-                     AppContext.BaseDirectory);
+                 = new(AppContext.BaseDirectory);
              directory is not null;
              directory = directory.Parent)
         {

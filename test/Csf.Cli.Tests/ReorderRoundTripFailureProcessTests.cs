@@ -25,8 +25,7 @@ public sealed class ReorderRoundTripFailureProcessTests
         + "}\n";
 
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-reorder-round-trip-")
+        = Directory.CreateTempSubdirectory("csf-reorder-round-trip-")
             .FullName;
 
     static ReorderRoundTripFailureProcessTests()
@@ -59,8 +58,7 @@ public sealed class ReorderRoundTripFailureProcessTests
         try
         {
             run
-                = await RunAsync(
-                    path);
+                = await RunAsync(path);
         }
         finally
         {
@@ -93,17 +91,13 @@ public sealed class ReorderRoundTripFailureProcessTests
                 + "    public Money(long cents) => Cents = cents;\n"
                 + "    public long Cents { get; }\n"
                 + "}\n",
-            File.ReadAllText(
-                path)
-                .TrimStart(
-                    '\uFEFF'));
+            File.ReadAllText(path)
+                .TrimStart('\uFEFF'));
 
         // With the seam off the same file formats cleanly and then passes --check.
         Assert.Equal(
             0,
-            (await RunAsync(
-                path))
-                .ExitCode);
+            (await RunAsync(path)).ExitCode);
 
         Assert.Equal(
             0,

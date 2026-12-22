@@ -15,11 +15,9 @@ public static partial class SolutionFile
     {
         var directory
             = Path.GetDirectoryName(
-                Path.GetFullPath(
-                    solutionPath))!;
+                Path.GetFullPath(solutionPath))!;
 
-        return IsSlnx(
-            solutionPath)
+        return IsSlnx(solutionPath)
             ? SlnxProjectPaths(
                 directory,
                 solutionPath)
@@ -30,8 +28,7 @@ public static partial class SolutionFile
 
     private static bool IsSlnx(
         string solutionPath)
-        => Path.GetExtension(
-            solutionPath)
+        => Path.GetExtension(solutionPath)
             .Equals(
                 ".slnx",
                 StringComparison.OrdinalIgnoreCase);
@@ -43,8 +40,7 @@ public static partial class SolutionFile
         string solutionPath)
     {
         var document
-            = XDocument.Load(
-                solutionPath);
+            = XDocument.Load(solutionPath);
 
         List<string> projectPaths
             = new();
@@ -58,8 +54,7 @@ public static partial class SolutionFile
                     == "Project"))
         {
             if (projectElement
-                .Attribute(
-                    "Path")
+                .Attribute("Path")
                 ?.Value is not { } relativePath)
             {
                 continue;
@@ -79,15 +74,13 @@ public static partial class SolutionFile
         string solutionPath)
     {
         var content
-            = File.ReadAllText(
-                solutionPath);
+            = File.ReadAllText(solutionPath);
 
         List<string> projectPaths
             = new();
 
         foreach (Match match in ProjectLineRegex()
-            .Matches(
-                content))
+            .Matches(content))
         {
             AddIfCsproj(
                 projectPaths,

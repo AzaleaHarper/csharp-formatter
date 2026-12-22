@@ -35,8 +35,7 @@ internal sealed class PooledWorkspaceLoader(
         string root)
     {
         var located
-            = Locate(
-                root)
+            = Locate(root)
             ?? throw new InvalidOperationException(
                 $"no project encloses the files under {root}");
 
@@ -60,8 +59,7 @@ internal sealed class PooledWorkspaceLoader(
         catch
         {
             pool
-                .Remove(
-                    located.Key);
+                .Remove(located.Key);
 
             throw;
         }
@@ -72,8 +70,7 @@ internal sealed class PooledWorkspaceLoader(
             LoadedAt: warmWorkspace
                 .Snapshot
                 .LoadedAt
-                .ToString(
-                    "o"),
+                .ToString("o"),
             MarkedForEviction: false,
             TrackedFileCount: warmWorkspace
                 .Snapshot
@@ -90,22 +87,18 @@ internal sealed class PooledWorkspaceLoader(
         try
         {
             solutionScope
-                = SolutionLocator.Locate(
-                    formattingScope);
+                = SolutionLocator.Locate(formattingScope);
         }
         catch (Exception exception)
-        when (ProjectLoader.IsLoadFailure(
-            exception))
+        when (ProjectLoader.IsLoadFailure(exception))
         {
             // The loader locates again, fails the same way, and says so.
             return new LoadedWorkspace(
                 null,
-                ProjectLoader.Load(
-                    formattingScope));
+                ProjectLoader.Load(formattingScope));
         }
 
-        if (WorkspaceSessionKey.Of(
-            solutionScope) is not { } key)
+        if (WorkspaceSessionKey.Of(solutionScope) is not { } key)
         {
             // No project encloses the files: file-only mode, as the loader would answer.
             return new LoadedWorkspace(
@@ -179,8 +172,7 @@ internal sealed class PooledWorkspaceLoader(
             _loadNotes
                 .AddOrUpdate(
                     session,
-                    new LoadNotes(
-                        saidByTheLoad));
+                    new LoadNotes(saidByTheLoad));
         }
         else if (_loadNotes
             .TryGetValue(
@@ -192,8 +184,7 @@ internal sealed class PooledWorkspaceLoader(
                 > 0)
         {
             Console.Error
-                .Write(
-                    loadNotes.Text);
+                .Write(loadNotes.Text);
         }
 
         RunConsole.DaemonError
@@ -233,8 +224,7 @@ internal sealed class PooledWorkspaceLoader(
     public string? Reserve(
         string root)
     {
-        if (Locate(
-            root) is not { } located)
+        if (Locate(root) is not { } located)
         {
             return null;
         }
@@ -256,21 +246,17 @@ internal sealed class PooledWorkspaceLoader(
         string keyOrRoot)
     {
         if (pool
-            .Contains(
-                keyOrRoot))
+            .Contains(keyOrRoot))
         {
             return keyOrRoot;
         }
 
-        if (!Directory.Exists(
-            keyOrRoot))
+        if (!Directory.Exists(keyOrRoot))
         {
             return keyOrRoot;
         }
 
-        return Locate(
-            keyOrRoot)
-            ?.Key
+        return Locate(keyOrRoot)?.Key
             ?? keyOrRoot;
     }
 
@@ -284,18 +270,14 @@ internal sealed class PooledWorkspaceLoader(
                     root,
                 ],
                 warning => Console.Error
-                    .WriteLine(
-                        warning))
-                .Select(
-                    Path.GetFullPath)
+                    .WriteLine(warning))
+                .Select(Path.GetFullPath)
                 .ToList();
 
         var solutionScope
-            = SolutionLocator.Locate(
-                files);
+            = SolutionLocator.Locate(files);
 
-        return WorkspaceSessionKey.Of(
-            solutionScope) is { } key
+        return WorkspaceSessionKey.Of(solutionScope) is { } key
             ? new Located(
                 files,
                 key,

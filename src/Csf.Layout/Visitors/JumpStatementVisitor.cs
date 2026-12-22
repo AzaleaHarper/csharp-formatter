@@ -22,16 +22,14 @@ internal static class JumpStatementVisitor
     public static Doc Build(
         StatementSyntax statement)
     {
-        RejectUnsupported(
-            statement);
+        RejectUnsupported(statement);
 
         if (statement is ReturnStatementSyntax
             {
                 Expression: not null,
             } @return)
         {
-            return BuildReturnWithExpression(
-                @return);
+            return BuildReturnWithExpression(@return);
         }
 
         if (statement is ThrowStatementSyntax
@@ -39,14 +37,12 @@ internal static class JumpStatementVisitor
                 Expression: not null,
             } @throw)
         {
-            return BuildThrowWithExpression(
-                @throw);
+            return BuildThrowWithExpression(@throw);
         }
 
         DocText statementText
             = new(
-                NormalizedText.FlatText(
-                    statement));
+                NormalizedText.FlatText(statement));
 
         // `yield return value` lays its value out as `return` does (spec § 3).
         return statement is YieldStatementSyntax
@@ -59,10 +55,8 @@ internal static class JumpStatementVisitor
                         "yield return",
                         @yield.ReturnOrBreakKeyword,
                         yielded,
-                        ExpressionVisitor.BuildReturnValue(
-                            yielded)),
-                    new DocText(
-                        ";"),
+                        ExpressionVisitor.BuildReturnValue(yielded)),
+                    new DocText(";"),
                 ])
             : statementText;
     }
@@ -70,8 +64,7 @@ internal static class JumpStatementVisitor
     private static void RejectUnsupported(
         StatementSyntax statement)
     {
-        if (!IsJumpStatement(
-            statement))
+        if (!IsJumpStatement(statement))
         {
             throw new ArgumentException(
                 $"JumpStatementVisitor does not handle {statement
@@ -93,10 +86,8 @@ internal static class JumpStatementVisitor
                     ReturnKeyword.TrimEnd(),
                     @return.ReturnKeyword,
                     expressionSyntax,
-                    ExpressionVisitor.BuildReturnValue(
-                        expressionSyntax)),
-                new DocText(
-                    ";"),
+                    ExpressionVisitor.BuildReturnValue(expressionSyntax)),
+                new DocText(";"),
             ]);
     }
 
@@ -112,10 +103,8 @@ internal static class JumpStatementVisitor
                     ThrowKeyword.TrimEnd(),
                     @throw.ThrowKeyword,
                     expressionSyntax,
-                    ExpressionVisitor.BuildReturnValue(
-                        expressionSyntax)),
-                new DocText(
-                    ";"),
+                    ExpressionVisitor.BuildReturnValue(expressionSyntax)),
+                new DocText(";"),
             ]);
     }
 

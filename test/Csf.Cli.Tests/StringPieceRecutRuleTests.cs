@@ -46,22 +46,17 @@ public sealed class StringPieceRecutRuleTests
 
         Assert.Equal(
             FormatStatus.Changed,
-            (await FormatAsync(
-                file))
-                .Status);
+            (await FormatAsync(file)).Status);
 
         var formatted
-            = await File.ReadAllTextAsync(
-                file);
+            = await File.ReadAllTextAsync(file);
 
         Assert.All(
             formatted
-                .Split(
-                    '\n'),
+                .Split('\n'),
             line => Assert.True(
                 line
-                    .TrimEnd(
-                        '\r')
+                    .TrimEnd('\r')
                     .Length
                     <= 80,
                 line));
@@ -72,9 +67,7 @@ public sealed class StringPieceRecutRuleTests
 
         Assert.Equal(
             FormatStatus.NoChange,
-            (await FormatAsync(
-                file))
-                .Status);
+            (await FormatAsync(file)).Status);
     }
 
     [Fact]
@@ -93,13 +86,11 @@ public sealed class StringPieceRecutRuleTests
                     "Messages.cs",
                     Source);
 
-        await FormatAsync(
-            file);
+        await FormatAsync(file);
 
         Assert.Contains(
             "+ \"given on the command line, so the built-in defaults are used instead.\");",
-            await File.ReadAllTextAsync(
-                file));
+            await File.ReadAllTextAsync(file));
     }
 
     private static async Task<FormatResult> FormatAsync(
@@ -118,13 +109,11 @@ public sealed class StringPieceRecutRuleTests
         : IDisposable
     {
         private readonly DirectoryInfo _root
-            = Directory.CreateTempSubdirectory(
-                "csf-recut-");
+            = Directory.CreateTempSubdirectory("csf-recut-");
 
         public void Dispose()
             => _root
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
 
         public string Write(
             string relativePath,

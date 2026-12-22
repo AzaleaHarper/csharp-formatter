@@ -18,8 +18,7 @@ public sealed partial class LibraryRecordReportConsumerWorker<
     TRecordReport,
     TEntity>(
     ILogger logger)
-    : ConsumerWorker<TLibraryRecord, TRecordReport>(
-        logger)
+    : ConsumerWorker<TLibraryRecord, TRecordReport>(logger)
 {
     public void Run()
     {

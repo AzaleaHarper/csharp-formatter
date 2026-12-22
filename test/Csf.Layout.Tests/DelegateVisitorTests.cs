@@ -21,8 +21,7 @@ public class DelegateVisitorTests
 
         Assert.Equal(
             "[Test]\npublic delegate void D();\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -33,8 +32,7 @@ public class DelegateVisitorTests
 
         Assert.Equal(
             "public delegate int Comparer<T>(\n    T a,\n    T b);\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -45,8 +43,7 @@ public class DelegateVisitorTests
 
         Assert.Equal(
             "public delegate void Action();\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -58,8 +55,7 @@ public class DelegateVisitorTests
 
         Assert.Equal(
             "public delegate void Action(\n    int x);\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -70,14 +66,12 @@ public class DelegateVisitorTests
 
         Assert.Equal(
             "public delegate T Identity<T>(\n    T x)\n    where T : class;\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

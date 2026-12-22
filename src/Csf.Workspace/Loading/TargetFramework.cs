@@ -36,8 +36,7 @@ public readonly partial record struct TargetFramework(
         {
             var match
                 = NetCoreAppMonikerRegex()
-                    .Match(
-                        BaseMoniker);
+                    .Match(BaseMoniker);
 
             if (!match.Success)
             {
@@ -65,8 +64,7 @@ public readonly partial record struct TargetFramework(
         {
             var match
                 = NetStandardMonikerRegex()
-                    .Match(
-                        BaseMoniker);
+                    .Match(BaseMoniker);
 
             if (!match.Success)
             {
@@ -94,8 +92,7 @@ public readonly partial record struct TargetFramework(
         {
             var match
                 = NetMonikerRegex()
-                    .Match(
-                        BaseMoniker);
+                    .Match(BaseMoniker);
 
             if (!match.Success)
             {

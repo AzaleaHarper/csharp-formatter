@@ -23,8 +23,7 @@ internal static class CommentLineEditor
         SyntaxTrivia trivia,
         Func<string, string?> tryRewriteLine)
     {
-        if (!CommentTrivia.IsAny(
-            trivia))
+        if (!CommentTrivia.IsAny(trivia))
         {
             return trivia;
         }
@@ -32,8 +31,7 @@ internal static class CommentLineEditor
         var lines
             = trivia
                 .ToFullString()
-                .Split(
-                    '\n');
+                .Split('\n');
 
         var changed
             = false;
@@ -43,8 +41,7 @@ internal static class CommentLineEditor
              index++)
         {
             var rewritten
-                = tryRewriteLine(
-                    lines[index]);
+                = tryRewriteLine(lines[index]);
 
             if (rewritten is null)
             {

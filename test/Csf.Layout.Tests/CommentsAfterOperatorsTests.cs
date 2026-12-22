@@ -86,8 +86,7 @@ public class CommentsAfterOperatorsTests
         string expected)
     {
         var output
-            = Render(
-                $"public class C\n{{\n    {member}\n}}\n");
+            = Render($"public class C\n{{\n    {member}\n}}\n");
 
         Assert.True(
             output
@@ -117,8 +116,7 @@ public class CommentsAfterOperatorsTests
         Assert.Equal(
             1,
             output
-                .Split(
-                    comment)
+                .Split(comment)
                 .Length
                 - 1);
     }
@@ -142,8 +140,7 @@ public class CommentsAfterOperatorsTests
         string expected)
     {
         var output
-            = Render(
-                $"public class C\n{{\n    {member}\n}}\n");
+            = Render($"public class C\n{{\n    {member}\n}}\n");
 
         Assert.True(
             output
@@ -157,6 +154,5 @@ public class CommentsAfterOperatorsTests
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

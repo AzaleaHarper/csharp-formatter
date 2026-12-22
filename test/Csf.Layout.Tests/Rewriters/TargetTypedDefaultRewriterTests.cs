@@ -12,8 +12,7 @@ public sealed class TargetTypedDefaultRewriterTests
     {
         // Fields are in scope too — `string _s = default(string)` → `default`.
         var output
-            = Rewrite(
-                "class C { private string _s = default(string); }");
+            = Rewrite("class C { private string _s = default(string); }");
 
         Assert.Contains(
             "= default;",
@@ -44,8 +43,7 @@ public sealed class TargetTypedDefaultRewriterTests
     public void Folds_A_Primitive_Local_When_The_Type_Matches()
     {
         var output
-            = Rewrite(
-                "class C { void M() { int x = default(int); } }");
+            = Rewrite("class C { void M() { int x = default(int); } }");
 
         Assert.Contains(
             "int x = default;",
@@ -63,8 +61,7 @@ public sealed class TargetTypedDefaultRewriterTests
         // not boxed 0. Keep the explicit default(int).
         Assert.Contains(
             "default(int)",
-            Rewrite(
-                "class C { void M() { object o = default(int); } }"));
+            Rewrite("class C { void M() { object o = default(int); } }"));
     }
 
     [Fact]
@@ -74,8 +71,7 @@ public sealed class TargetTypedDefaultRewriterTests
         // equality guard rejects it. Keep the explicit default(int).
         Assert.Contains(
             "default(int)",
-            Rewrite(
-                "class C { void M() { int? x = default(int); } }"));
+            Rewrite("class C { void M() { int? x = default(int); } }"));
     }
 
     [Fact]
@@ -84,8 +80,7 @@ public sealed class TargetTypedDefaultRewriterTests
         // var x = default(int) — `var` is not a type to prove equality against, and
         // `var x = default` would not compile (CS8716). Keep the explicit default(int).
         var output
-            = Rewrite(
-                "class C { void M() { var x = default(int); } }");
+            = Rewrite("class C { void M() { var x = default(int); } }");
 
         Assert.Contains(
             "var x = default(int)",
@@ -96,17 +91,13 @@ public sealed class TargetTypedDefaultRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new TargetTypedDefaultRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new TargetTypedDefaultRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

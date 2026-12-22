@@ -10,8 +10,7 @@ public sealed class FineTimingsProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-fine-timings-")
+        = Directory.CreateTempSubdirectory("csf-fine-timings-")
             .FullName;
 
     public void Dispose()

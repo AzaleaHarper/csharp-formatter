@@ -89,8 +89,7 @@ public sealed class ProjectLoaderReferenceDedupTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

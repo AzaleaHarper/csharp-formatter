@@ -50,8 +50,7 @@ public sealed class GeneratedPartialSafetyTests
 
         try
         {
-            WriteRestoredProject(
-                directoryInfo.FullName);
+            WriteRestoredProject(directoryInfo.FullName);
 
             WriteGeneratedSourceFile(
                 directoryInfo.FullName,
@@ -68,8 +67,7 @@ public sealed class GeneratedPartialSafetyTests
                         handWrittenPath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -91,8 +89,7 @@ public sealed class GeneratedPartialSafetyTests
 
             var semanticModel
                 = cSharpCompilation
-                    .GetSemanticModel(
-                        syntaxTree);
+                    .GetSemanticModel(syntaxTree);
 
             // `_seed` inside the generated partial does NOT dangle (no CS0103): it binds to the
             // hand-written part's private field.
@@ -115,12 +112,10 @@ public sealed class GeneratedPartialSafetyTests
 
             var iSymbol
                 = semanticModel
-                    .GetSymbolInfo(
-                        identifierNameSyntax)
+                    .GetSymbolInfo(identifierNameSyntax)
                     .Symbol;
 
-            Assert.NotNull(
-                iSymbol);
+            Assert.NotNull(iSymbol);
 
             Assert.Equal(
                 "N.C._seed",
@@ -133,8 +128,7 @@ public sealed class GeneratedPartialSafetyTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -145,8 +139,7 @@ public sealed class GeneratedPartialSafetyTests
     [Fact]
     public async Task A_Generated_Reference_To_A_Private_Field_Yields_No_Wrong_Rewrite()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
         var directoryInfo
             = Directory.CreateTempSubdirectory(
@@ -154,8 +147,7 @@ public sealed class GeneratedPartialSafetyTests
 
         try
         {
-            WriteRestoredProject(
-                directoryInfo.FullName);
+            WriteRestoredProject(directoryInfo.FullName);
 
             const string generatedSource
                 = "namespace N; public partial class C { public int R() => _x; }";
@@ -173,8 +165,7 @@ public sealed class GeneratedPartialSafetyTests
                     source: handWrittenSource);
 
             var formattedText
-                = await FormatViaFullPipelineAsync(
-                    handWrittenPath);
+                = await FormatViaFullPipelineAsync(handWrittenPath);
 
             // The private field is kept (its only consumer is the generated partial).
             Assert.Contains(
@@ -191,12 +182,10 @@ public sealed class GeneratedPartialSafetyTests
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -221,8 +210,7 @@ public sealed class GeneratedPartialSafetyTests
                 originalHandWritten);
 
         return !newErrorIds
-            .Except(
-                baselineErrorIds)
+            .Except(baselineErrorIds)
             .Any();
     }
 
@@ -240,10 +228,8 @@ public sealed class GeneratedPartialSafetyTests
                         .Location),
             ],
             syntaxTrees: [
-                CSharpSyntaxTree.ParseText(
-                    handWritten),
-                CSharpSyntaxTree.ParseText(
-                    generatedSource),
+                CSharpSyntaxTree.ParseText(handWritten),
+                CSharpSyntaxTree.ParseText(generatedSource),
             ])
             .GetDiagnostics()
             .Where(
@@ -257,17 +243,14 @@ public sealed class GeneratedPartialSafetyTests
     [Fact]
     public async Task A_Private_Field_Used_Only_By_A_Visible_Generated_Partial_Is_Kept()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-gen-partial-keep-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-gen-partial-keep-");
 
         try
         {
-            WriteRestoredProject(
-                directoryInfo.FullName);
+            WriteRestoredProject(directoryInfo.FullName);
 
             // The generated partial references the hand-written part's PRIVATE field.
             WriteGeneratedSourceFile(
@@ -280,8 +263,7 @@ public sealed class GeneratedPartialSafetyTests
                     source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
 
             var formattedText
-                = await FormatViaFullPipelineAsync(
-                    handWrittenPath);
+                = await FormatViaFullPipelineAsync(handWrittenPath);
 
             // `_seed` is KEPT: losing it would mean a rule removed it without consulting the generated
             // tree.
@@ -291,12 +273,10 @@ public sealed class GeneratedPartialSafetyTests
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -343,10 +323,8 @@ public sealed class GeneratedPartialSafetyTests
 
         File.SetLastWriteTimeUtc(
             assetsPath,
-            File.GetLastWriteTimeUtc(
-                projectPath)
-                .AddMinutes(
-                    1));
+            File.GetLastWriteTimeUtc(projectPath)
+                .AddMinutes(1));
     }
 
     // Writes the generated file at the SDK's EmitCompilerGeneratedFiles layout
@@ -357,12 +335,10 @@ public sealed class GeneratedPartialSafetyTests
     {
         Directory.CreateDirectory(
             Path.GetDirectoryName(
-                GeneratedFilePath(
-                    projectDirectory))!);
+                GeneratedFilePath(projectDirectory))!);
 
         File.WriteAllText(
-            GeneratedFilePath(
-                projectDirectory),
+            GeneratedFilePath(projectDirectory),
             source);
     }
 
@@ -420,8 +396,7 @@ public sealed class GeneratedPartialSafetyTests
                     path: handWrittenPath,
                     useWorkspace: true);
 
-        Assert.NotNull(
-            formatResult.FormattedText);
+        Assert.NotNull(formatResult.FormattedText);
 
         return formatResult.FormattedText;
     }

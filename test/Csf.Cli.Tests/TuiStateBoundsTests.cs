@@ -21,10 +21,8 @@ public class TuiStateBoundsTests
         tuiState
             .UpdateFromList(
                 [
-                    MakeInfo(
-                        "a"),
-                    MakeInfo(
-                        "b"),
+                    MakeInfo("a"),
+                    MakeInfo("b"),
                 ]);
 
         tuiState.SelectLast();
@@ -32,16 +30,14 @@ public class TuiStateBoundsTests
         tuiState.OpenAddModal();
 
         tuiState
-            .SetAddModalInput(
-                "/tmp/ws");
+            .SetAddModalInput("/tmp/ws");
 
         tuiState.CloseAddModal();
 
         var tuiSnapshot
             = tuiState.Snapshot();
 
-        Assert.False(
-            tuiSnapshot.AddModalVisible);
+        Assert.False(tuiSnapshot.AddModalVisible);
 
         Assert.Equal(
             1,
@@ -63,8 +59,7 @@ public class TuiStateBoundsTests
         var tuiSnapshot
             = tuiState.Snapshot();
 
-        Assert.False(
-            tuiSnapshot.AddModalVisible);
+        Assert.False(tuiSnapshot.AddModalVisible);
 
         Assert.Equal(
             "",
@@ -80,8 +75,7 @@ public class TuiStateBoundsTests
         tuiState.OpenAddModal();
 
         tuiState
-            .SetAddModalInput(
-                "/tmp/ws");
+            .SetAddModalInput("/tmp/ws");
 
         tuiState.CloseAddModal();
 
@@ -90,8 +84,7 @@ public class TuiStateBoundsTests
         var tuiSnapshot
             = tuiState.Snapshot();
 
-        Assert.True(
-            tuiSnapshot.AddModalVisible);
+        Assert.True(tuiSnapshot.AddModalVisible);
 
         Assert.Equal(
             "",
@@ -106,8 +99,7 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    5));
+                ManyInfos(5));
 
         tuiState.SelectLast();
 
@@ -138,8 +130,7 @@ public class TuiStateBoundsTests
                 .Snapshot()
                 .SelectionIndex);
 
-        Assert.Null(
-            tuiState.TryGetSelectedWorkspaceRoot());
+        Assert.Null(tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -151,8 +142,7 @@ public class TuiStateBoundsTests
         tuiState
             .UpdateFromList(
                 [
-                    MakeInfo(
-                        "only"),
+                    MakeInfo("only"),
                 ]);
 
         tuiState.SelectFirst();
@@ -176,15 +166,13 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    2));
+                ManyInfos(2));
 
         tuiState.SelectLast();
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    4));
+                ManyInfos(4));
 
         // Growing the list must not move the selection by itself...
         Assert.Equal(
@@ -221,8 +209,7 @@ public class TuiStateBoundsTests
                 .Snapshot()
                 .SelectionIndex);
 
-        Assert.Null(
-            tuiState.TryGetSelectedWorkspaceRoot());
+        Assert.Null(tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -233,8 +220,7 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    7));
+                ManyInfos(7));
 
         tuiState.SelectLast();
 
@@ -258,8 +244,7 @@ public class TuiStateBoundsTests
         tuiState
             .UpdateFromList(
                 [
-                    MakeInfo(
-                        "only"),
+                    MakeInfo("only"),
                 ]);
 
         tuiState.SelectLast();
@@ -283,14 +268,12 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    3));
+                ManyInfos(3));
 
         tuiState.SelectLast();
 
         tuiState
-            .UpdateFromList(
-                []);
+            .UpdateFromList([]);
 
         Assert.Equal(
             0,
@@ -298,8 +281,7 @@ public class TuiStateBoundsTests
                 .Snapshot()
                 .SelectionIndex);
 
-        Assert.Null(
-            tuiState.TryGetSelectedWorkspaceRoot());
+        Assert.Null(tuiState.TryGetSelectedWorkspaceRoot());
 
         // SelectLast on the now-empty list must not go negative.
         tuiState.SelectLast();
@@ -319,15 +301,13 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    5));
+                ManyInfos(5));
 
         tuiState.SelectLast();
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    2));
+                ManyInfos(2));
 
         Assert.Equal(
             1,
@@ -363,8 +343,7 @@ public class TuiStateBoundsTests
                 .Snapshot()
                 .SelectionIndex);
 
-        Assert.Null(
-            tuiState.TryGetSelectedWorkspaceRoot());
+        Assert.Null(tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -379,8 +358,7 @@ public class TuiStateBoundsTests
                 .Disconnected);
 
         tuiState
-            .SetDisconnected(
-                true);
+            .SetDisconnected(true);
 
         Assert.True(
             tuiState
@@ -388,8 +366,7 @@ public class TuiStateBoundsTests
                 .Disconnected);
 
         tuiState
-            .SetDisconnected(
-                false);
+            .SetDisconnected(false);
 
         Assert.False(
             tuiState
@@ -405,14 +382,12 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    3));
+                ManyInfos(3));
 
         tuiState.SelectLast();
 
         tuiState
-            .SetDisconnected(
-                true);
+            .SetDisconnected(true);
 
         var tuiSnapshot
             = tuiState.Snapshot();
@@ -440,8 +415,7 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    3));
+                ManyInfos(3));
 
         var before
             = tuiState.Snapshot();
@@ -451,31 +425,25 @@ public class TuiStateBoundsTests
         tuiState.ToggleHelp();
 
         tuiState
-            .SetDisconnected(
-                true);
+            .SetDisconnected(true);
 
         tuiState.OpenAddModal();
 
         tuiState
-            .SetAddModalInput(
-                "typed");
+            .SetAddModalInput("typed");
 
         tuiState
-            .UpdateFromList(
-                []);
+            .UpdateFromList([]);
 
         Assert.Equal(
             0,
             before.SelectionIndex);
 
-        Assert.False(
-            before.HelpVisible);
+        Assert.False(before.HelpVisible);
 
-        Assert.False(
-            before.Disconnected);
+        Assert.False(before.Disconnected);
 
-        Assert.False(
-            before.AddModalVisible);
+        Assert.False(before.AddModalVisible);
 
         Assert.Equal(
             "",
@@ -495,25 +463,21 @@ public class TuiStateBoundsTests
             = new TuiState()
                 .Snapshot();
 
-        Assert.False(
-            tuiSnapshot.AddModalVisible);
+        Assert.False(tuiSnapshot.AddModalVisible);
 
         Assert.Equal(
             "",
             tuiSnapshot.AddModalInput);
 
-        Assert.False(
-            tuiSnapshot.Disconnected);
+        Assert.False(tuiSnapshot.Disconnected);
 
-        Assert.False(
-            tuiSnapshot.HelpVisible);
+        Assert.False(tuiSnapshot.HelpVisible);
 
         Assert.Equal(
             0,
             tuiSnapshot.SelectionIndex);
 
-        Assert.Empty(
-            tuiSnapshot.Sessions);
+        Assert.Empty(tuiSnapshot.Sessions);
     }
 
     [Fact]
@@ -524,25 +488,21 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    2));
+                ManyInfos(2));
 
         tuiState.SelectLast();
 
         tuiState
-            .SetDisconnected(
-                true);
+            .SetDisconnected(true);
 
         tuiState.ToggleHelp();
 
         var tuiSnapshot
             = tuiState.Snapshot();
 
-        Assert.True(
-            tuiSnapshot.HelpVisible);
+        Assert.True(tuiSnapshot.HelpVisible);
 
-        Assert.True(
-            tuiSnapshot.Disconnected);
+        Assert.True(tuiSnapshot.Disconnected);
 
         Assert.Equal(
             1,
@@ -586,12 +546,9 @@ public class TuiStateBoundsTests
         tuiState
             .UpdateFromList(
                 [
-                    MakeInfo(
-                        "a"),
-                    MakeInfo(
-                        "b"),
-                    MakeInfo(
-                        "c"),
+                    MakeInfo("a"),
+                    MakeInfo("b"),
+                    MakeInfo("c"),
                 ]);
 
         Assert.Equal(
@@ -623,8 +580,7 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        Assert.Null(
-            tuiState.TryGetSelectedWorkspaceRoot());
+        Assert.Null(tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -635,27 +591,23 @@ public class TuiStateBoundsTests
 
         tuiState
             .UpdateFromList(
-                ManyInfos(
-                    3));
+                ManyInfos(3));
 
         tuiState.SelectLast();
 
         tuiState
-            .UpdateFromList(
-                null);
+            .UpdateFromList(null);
 
         var tuiSnapshot
             = tuiState.Snapshot();
 
-        Assert.Empty(
-            tuiSnapshot.Sessions);
+        Assert.Empty(tuiSnapshot.Sessions);
 
         Assert.Equal(
             0,
             tuiSnapshot.SelectionIndex);
 
-        Assert.Null(
-            tuiState.TryGetSelectedWorkspaceRoot());
+        Assert.Null(tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     private static WorkspaceSessionInfo[] ManyInfos(
@@ -664,8 +616,7 @@ public class TuiStateBoundsTests
             0,
             count)
             .Select(
-                i => MakeInfo(
-                    $"/ws/{i}"))
+                i => MakeInfo($"/ws/{i}"))
             .ToArray();
 
     private static WorkspaceSessionInfo MakeInfo(

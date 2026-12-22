@@ -21,8 +21,7 @@ internal static class Atoms
     {
         foreach (var argument in argumentList.Arguments)
         {
-            if (!IsAtom(
-                argument.Expression))
+            if (!IsAtom(argument.Expression))
             {
                 return false;
             }
@@ -48,10 +47,8 @@ internal static class Atoms
                 memberAccess.Expression),
             ConditionalAccessExpressionSyntax conditionalAccess => IsHead(
                 conditionalAccess.Expression)
-                && IsAtomConditionalTail(
-                    conditionalAccess.WhenNotNull),
-            InvocationExpressionSyntax invocation => IsAtomCall(
-                invocation),
+                && IsAtomConditionalTail(conditionalAccess.WhenNotNull),
+            InvocationExpressionSyntax invocation => IsAtomCall(invocation),
             BaseObjectCreationExpressionSyntax
             {
                 ArgumentList: null
@@ -67,30 +64,21 @@ internal static class Atoms
             } => true,
             ElementAccessExpressionSyntax elementAccess => IsAtom(
                 elementAccess.Expression)
-                && EveryIndexIsAnAtom(
-                    elementAccess.ArgumentList),
+                && EveryIndexIsAnAtom(elementAccess.ArgumentList),
             DeclarationExpressionSyntax
             {
                 Designation: SingleVariableDesignationSyntax or DiscardDesignationSyntax,
             } => true,
-            PrefixUnaryExpressionSyntax prefix => IsAtom(
-                prefix.Operand),
-            PostfixUnaryExpressionSyntax postfix => IsAtom(
-                postfix.Operand),
-            CastExpressionSyntax cast => IsAtom(
-                cast.Expression),
-            AwaitExpressionSyntax @await => IsAtom(
-                @await.Expression),
-            RefExpressionSyntax @ref => IsAtom(
-                @ref.Expression),
-            CheckedExpressionSyntax @checked => IsAtom(
-                @checked.Expression),
+            PrefixUnaryExpressionSyntax prefix => IsAtom(prefix.Operand),
+            PostfixUnaryExpressionSyntax postfix => IsAtom(postfix.Operand),
+            CastExpressionSyntax cast => IsAtom(cast.Expression),
+            AwaitExpressionSyntax @await => IsAtom(@await.Expression),
+            RefExpressionSyntax @ref => IsAtom(@ref.Expression),
+            CheckedExpressionSyntax @checked => IsAtom(@checked.Expression),
             // A range's ends cannot break apart from its `..`, so a range of atoms (`1..^1`,
             // `2..`, `..`) is one index as `^1` is.
-            RangeExpressionSyntax range => IsAtomOrAbsent(
-                range.LeftOperand)
-                && IsAtomOrAbsent(
-                    range.RightOperand),
+            RangeExpressionSyntax range => IsAtomOrAbsent(range.LeftOperand)
+                && IsAtomOrAbsent(range.RightOperand),
             // `x is int[] [1, 2]` parses as an `is` with an array-type right operand; its
             // elements chop, so it is the one type test with parts.
             BinaryExpressionSyntax
@@ -98,14 +86,10 @@ internal static class Atoms
                 RawKind: (int)SyntaxKind.AsExpression or (int)SyntaxKind.IsExpression,
                 Left: var tested,
                 Right: TypeSyntax type,
-            } => IsAtom(
-                tested)
-                && !ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
-                    type),
-            IsPatternExpressionSyntax isPattern => IsAtom(
-                isPattern.Expression)
-                && IsAtomPattern(
-                    isPattern.Pattern),
+            } => IsAtom(tested)
+                && !ArrayTypeListPatternVisitor.IsArrayTypeListPattern(type),
+            IsPatternExpressionSyntax isPattern => IsAtom(isPattern.Expression)
+                && IsAtomPattern(isPattern.Pattern),
             _ => false,
         };
 
@@ -123,8 +107,7 @@ internal static class Atoms
             {
                 Expression: MemberBindingExpressionSyntax,
                 ArgumentList: var indexes,
-            } => EveryIndexIsAnAtom(
-                indexes),
+            } => EveryIndexIsAnAtom(indexes),
             InvocationExpressionSyntax
             {
                 Expression: MemberBindingExpressionSyntax,
@@ -139,8 +122,7 @@ internal static class Atoms
     // and `this.Items.Clear()` are chains (spec § 3, § 4).
     private static bool IsAtomCall(
         InvocationExpressionSyntax invocation)
-        => InvocationVisitor.IsCompileTimeOperator(
-            invocation)
+        => InvocationVisitor.IsCompileTimeOperator(invocation)
         || invocation
             .ArgumentList
             .Arguments
@@ -172,12 +154,10 @@ internal static class Atoms
                 or QualifiedNameSyntax
                 or AliasQualifiedNameSyntax
                 or GenericNameSyntax => true,
-            MemberAccessExpressionSyntax => IsTypeOrNamespace(
-                receiver),
+            MemberAccessExpressionSyntax => IsTypeOrNamespace(receiver),
             ElementAccessExpressionSyntax elementAccess => IsHead(
                 elementAccess.Expression)
-                && EveryIndexIsAnAtom(
-                    elementAccess.ArgumentList),
+                && EveryIndexIsAnAtom(elementAccess.ArgumentList),
             InvocationExpressionSyntax
             {
                 Expression: IdentifierNameSyntax or GenericNameSyntax,
@@ -188,14 +168,12 @@ internal static class Atoms
 
     private static bool IsTypeOrNamespace(
         ExpressionSyntax receiver)
-        => !ReceiverClassifier.ReceiverChops(
-            receiver);
+        => !ReceiverClassifier.ReceiverChops(receiver);
 
     private static bool IsAtomOrAbsent(
         ExpressionSyntax? operand)
         => operand is null
-        || IsAtom(
-            operand);
+        || IsAtom(operand);
 
     /// <summary>
     /// A pattern with no sub-pattern: <c>null</c>, <c>not null</c>, <c>&gt; 0</c>,
@@ -205,12 +183,9 @@ internal static class Atoms
         PatternSyntax pattern)
         => pattern switch
         {
-            ConstantPatternSyntax constant => IsAtom(
-                constant.Expression),
-            RelationalPatternSyntax relational => IsAtom(
-                relational.Expression),
-            UnaryPatternSyntax unary => IsAtomPattern(
-                unary.Pattern),
+            ConstantPatternSyntax constant => IsAtom(constant.Expression),
+            RelationalPatternSyntax relational => IsAtom(relational.Expression),
+            UnaryPatternSyntax unary => IsAtomPattern(unary.Pattern),
             DeclarationPatternSyntax
                 or DiscardPatternSyntax
                 or TypePatternSyntax => true,
@@ -230,9 +205,7 @@ internal static class Atoms
         => new(
             [
                 new DocText(
-                    NormalizedText.SafeFlatText(
-                        atom)),
-                CommentVisitor.OwnedTrailingComment(
-                    atom),
+                    NormalizedText.SafeFlatText(atom)),
+                CommentVisitor.OwnedTrailingComment(atom),
             ]);
 }

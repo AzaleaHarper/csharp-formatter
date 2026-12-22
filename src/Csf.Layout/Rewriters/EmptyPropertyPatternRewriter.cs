@@ -37,15 +37,13 @@ public sealed class EmptyPropertyPatternRewriter
 
         node
             = (RecursivePatternSyntax)base
-                .VisitRecursivePattern(
-                    node)!;
+                .VisitRecursivePattern(node)!;
 
         if (node.PropertyPatternClause is not
         {
             Subpatterns.Count: 0,
         } propertyClause
-            || HoldsACommentOrDirective(
-                propertyClause))
+            || HoldsACommentOrDirective(propertyClause))
         {
             return node;
         }
@@ -68,13 +66,11 @@ public sealed class EmptyPropertyPatternRewriter
         {
             var positional
                 = node
-                    .WithPropertyPatternClause(
-                        null);
+                    .WithPropertyPatternClause(null);
 
             return node.Designation is null
                 ? positional
-                    .WithTrailingTrivia(
-                        trailingTrivia)
+                    .WithTrailingTrivia(trailingTrivia)
                 : positional;
         }
 
@@ -97,8 +93,7 @@ public sealed class EmptyPropertyPatternRewriter
 
         return SyntaxFactory.TypePattern(
             type
-                .WithTrailingTrivia(
-                    trailingTrivia));
+                .WithTrailingTrivia(trailingTrivia));
     }
 
     private static bool HoldsACommentOrDirective(
@@ -106,7 +101,6 @@ public sealed class EmptyPropertyPatternRewriter
         => propertyClause
             .DescendantTrivia()
             .Any(
-                static trivia => CommentTrivia.IsAny(
-                    trivia)
+                static trivia => CommentTrivia.IsAny(trivia)
                     || trivia.IsDirective);
 }

@@ -55,8 +55,7 @@ public class TypeArgumentListDocTests
     {
         Assert.Equal(
             "Resolve<IRepository, Row>()",
-            Render(
-                "Resolve<IRepository, Row>()"));
+            Render("Resolve<IRepository, Row>()"));
     }
 
     [Fact]
@@ -95,8 +94,7 @@ public class TypeArgumentListDocTests
                     [
                         TypeReferenceVisitor.Build(
                             (TypeSyntax)syntax.Expression),
-                        new DocText(
-                            "()"),
+                        new DocText("()"),
                     ]));
     }
 
@@ -107,11 +105,9 @@ public class TypeArgumentListDocTests
         string name)
     {
         var generic
-            = (GenericNameSyntax)SyntaxFactory.ParseExpression(
-                name);
+            = (GenericNameSyntax)SyntaxFactory.ParseExpression(name);
 
         Assert.False(
-            TypeArgumentListDoc.CanChop(
-                generic.TypeArgumentList));
+            TypeArgumentListDoc.CanChop(generic.TypeArgumentList));
     }
 }

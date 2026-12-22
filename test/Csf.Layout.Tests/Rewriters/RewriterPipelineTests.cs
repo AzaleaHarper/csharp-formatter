@@ -12,8 +12,7 @@ public sealed class RewriterPipelineTests
     public void Array_Initializer_Rewrite_Needs_C_Sharp_12_And_Its_Rule_Enabled()
     {
         Assert.Contains(
-            RewriterPipeline.For(
-                fileScopedNamespacesAllowed: true)
+            RewriterPipeline.For(fileScopedNamespacesAllowed: true)
                 .Rewriters,
             rewriter => rewriter is ArrayInitializerToCollectionRewriter);
 
@@ -39,8 +38,7 @@ public sealed class RewriterPipelineTests
     public void Default_Pipeline_Includes_Both_Rewriters()
     {
         var rewriterPipeline
-            = RewriterPipeline.For(
-                fileScopedNamespacesAllowed: true);
+            = RewriterPipeline.For(fileScopedNamespacesAllowed: true);
 
         Assert.Contains(
             rewriterPipeline.Rewriters,
@@ -57,8 +55,7 @@ public sealed class RewriterPipelineTests
         // The rewriter itself keeps the one form that needs C# 9 (a bare type pattern
         // outside an `is`), so the pipeline carries it whatever the version.
         Assert.Contains(
-            RewriterPipeline.For(
-                fileScopedNamespacesAllowed: true)
+            RewriterPipeline.For(fileScopedNamespacesAllowed: true)
                 .Rewriters,
             rewriter => rewriter is EmptyPropertyPatternRewriter);
 
@@ -81,10 +78,8 @@ public sealed class RewriterPipelineTests
                 .GetRoot();
 
         var rewritten
-            = RewriterPipeline.For(
-                fileScopedNamespacesAllowed: true)
-                .Run(
-                    compilationUnit)
+            = RewriterPipeline.For(fileScopedNamespacesAllowed: true)
+                .Run(compilationUnit)
                 .ToFullString();
 
         Assert.Contains(
@@ -111,14 +106,12 @@ public sealed class RewriterPipelineTests
         var firstPass
             = RewriterPipeline.Default
                 .Run(
-                    (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                        source)
+                    (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                         .GetRoot());
 
         var secondPass
             = RewriterPipeline.Default
-                .Run(
-                    firstPass);
+                .Run(firstPass);
 
         Assert.Equal(
             firstPass.ToFullString(),
@@ -139,8 +132,7 @@ public sealed class RewriterPipelineTests
                     [
                         new CommentDroppingRewriter(),
                     ])
-                    .Run(
-                        compilationUnit));
+                    .Run(compilationUnit));
 
         Assert.Contains(
             "CommentDroppingRewriter would drop 1 ('// keep me')",
@@ -157,8 +149,7 @@ public sealed class RewriterPipelineTests
 
         var result
             = RewriterPipeline.Default
-                .Run(
-                    compilationUnitSyntax);
+                .Run(compilationUnitSyntax);
 
         var classDeclarationSyntax
             = (ClassDeclarationSyntax)result.Members[0];
@@ -174,18 +165,15 @@ public sealed class RewriterPipelineTests
     public void Run_With_No_Rewriters_Is_Identity()
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                "class C { }")
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText("class C { }")
                 .GetRoot();
 
         RewriterPipeline rewriterPipeline
-            = new(
-                Array.Empty<CSharpSyntaxRewriter>());
+            = new(Array.Empty<CSharpSyntaxRewriter>());
 
         var result
             = rewriterPipeline
-                .Run(
-                    compilationUnitSyntax);
+                .Run(compilationUnitSyntax);
 
         Assert.Equal(
             compilationUnitSyntax.ToFullString(),
@@ -196,8 +184,7 @@ public sealed class RewriterPipelineTests
     public void Skips_ExplicitAccessRewriter_When_Disabled_By_Rule_Id()
     {
         HashSet<string> disabledRuleIds
-            = new(
-                StringComparer.Ordinal)
+            = new(StringComparer.Ordinal)
             {
                 "explicit_access",
             };
@@ -220,8 +207,7 @@ public sealed class RewriterPipelineTests
     public void Skips_ModifierOrderRewriter_When_Disabled_By_Rule_Id()
     {
         HashSet<string> disabledRuleIds
-            = new(
-                StringComparer.Ordinal)
+            = new(StringComparer.Ordinal)
             {
                 "modifier_order",
             };
@@ -246,11 +232,9 @@ public sealed class RewriterPipelineTests
         public override SyntaxTrivia VisitTrivia(
             SyntaxTrivia trivia)
             => trivia
-                .IsKind(
-                    SyntaxKind.SingleLineCommentTrivia)
+                .IsKind(SyntaxKind.SingleLineCommentTrivia)
             ? default
             : base
-                .VisitTrivia(
-                    trivia);
+                .VisitTrivia(trivia);
     }
 }

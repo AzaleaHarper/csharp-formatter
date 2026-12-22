@@ -46,8 +46,7 @@ public sealed class CanonicalTodoRewriterTests
             """;
 
         var compilationUnitSyntax
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             expected,
@@ -82,8 +81,7 @@ public sealed class CanonicalTodoRewriterTests
             """;
 
         var compilationUnitSyntax
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             expected,
@@ -94,7 +92,6 @@ public sealed class CanonicalTodoRewriterTests
         string source)
         => (CompilationUnitSyntax)new CanonicalTodoRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot());
 }

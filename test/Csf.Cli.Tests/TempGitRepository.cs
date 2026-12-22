@@ -27,8 +27,7 @@ internal sealed class TempGitRepository
     public TempGitRepository()
     {
         Root
-            = Directory.CreateTempSubdirectory(
-                "csf-git-")
+            = Directory.CreateTempSubdirectory("csf-git-")
                 .FullName;
 
         Git(
@@ -69,8 +68,7 @@ internal sealed class TempGitRepository
         params string[] arguments)
     {
         ProcessStartInfo startInfo
-            = new(
-                "git")
+            = new("git")
             {
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
@@ -85,20 +83,16 @@ internal sealed class TempGitRepository
         }
 
         foreach (var argument in Configuration
-            .Concat(
-                arguments))
+            .Concat(arguments))
         {
             startInfo
                 .ArgumentList
-                .Add(
-                    argument);
+                .Add(argument);
         }
 
         using var process
-            = Process.Start(
-                startInfo)
-            ?? throw new InvalidOperationException(
-                "git did not start");
+            = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("git did not start");
 
         var standardOutput
             = process
@@ -140,12 +134,10 @@ internal sealed class TempGitRepository
         string text)
     {
         var path
-            = Path(
-                relative);
+            = Path(relative);
 
         Directory.CreateDirectory(
-            System.IO.Path.GetDirectoryName(
-                path)!);
+            System.IO.Path.GetDirectoryName(path)!);
 
         File.WriteAllText(
             path,

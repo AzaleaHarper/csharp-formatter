@@ -31,8 +31,7 @@ public class Grid
 
         var d
             = _arr[
-                Compute(
-                    1)];
+                Compute(1)];
 
         var e
             = o
@@ -61,16 +60,13 @@ public class Grid
         var p
             = o
                 .Items[
-                    Compute(
-                        i)]
+                    Compute(i)]
                 .Id;
 
         var q
             = m[
-                Compute(
-                    i),
-                Compute(
-                    j)];
+                Compute(i),
+                Compute(j)];
 
         var r
             = o

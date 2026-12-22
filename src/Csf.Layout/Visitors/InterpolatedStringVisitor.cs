@@ -26,8 +26,7 @@ internal static class InterpolatedStringVisitor
             = new Doc[contents.Count + 2];
 
         items[0]
-            = new DocText(
-                startTokenText);
+            = new DocText(startTokenText);
 
         for (var contentIndex = 0;
              contentIndex < contents.Count;
@@ -36,8 +35,7 @@ internal static class InterpolatedStringVisitor
             items[
                 contentIndex + 1]
                 = Content(
-                    InterpolationBraceCount(
-                        startTokenText),
+                    InterpolationBraceCount(startTokenText),
                     contents[contentIndex]);
         }
 
@@ -47,8 +45,7 @@ internal static class InterpolatedStringVisitor
                     .StringEndToken
                     .Text);
 
-        return new DocConcat(
-            items);
+        return new DocConcat(items);
     }
 
     private static Doc Content(
@@ -78,12 +75,9 @@ internal static class InterpolatedStringVisitor
                         '{',
                         braceCount),
                     interpolation.OpenBraceToken,
-                    HoleExpression(
-                        interpolation)),
-                Clause(
-                    interpolation.AlignmentClause),
-                Clause(
-                    interpolation.FormatClause),
+                    HoleExpression(interpolation)),
+                Clause(interpolation.AlignmentClause),
+                Clause(interpolation.FormatClause),
                 new DocText(
                     new string(
                         '}',
@@ -99,11 +93,9 @@ internal static class InterpolatedStringVisitor
         if (SemanticContext.NewlinesInInterpolationsAllowed
             && interpolation
                 .ToString()
-                .Contains(
-                    '\n'))
+                .Contains('\n'))
         {
-            return ExpressionVisitor.Build(
-                interpolation.Expression);
+            return ExpressionVisitor.Build(interpolation.Expression);
         }
 
         // The flat-hole scope makes the build-time breakers (chain chop, argument lists)
@@ -111,8 +103,7 @@ internal static class InterpolatedStringVisitor
         using var flatHoleScope = SemanticContext.EnterFlatInterpolationHole();
 
         return Flatten(
-            ExpressionVisitor.Build(
-                interpolation.Expression));
+            ExpressionVisitor.Build(interpolation.Expression));
     }
 
     /// <summary>
@@ -129,15 +120,11 @@ internal static class InterpolatedStringVisitor
             DocConcat docConcat => new DocConcat(
                 docConcat
                     .Items
-                    .Select(
-                        Flatten)
+                    .Select(Flatten)
                     .ToArray()),
-            DocGroup docGroup => Flatten(
-                docGroup.Inner),
-            DocIfBreak docIfBreak => Flatten(
-                docIfBreak.WhenFlat),
-            DocIndent docIndent => Flatten(
-                docIndent.Inner),
+            DocGroup docGroup => Flatten(docGroup.Inner),
+            DocIfBreak docIfBreak => Flatten(docIfBreak.WhenFlat),
+            DocIndent docIndent => Flatten(docIndent.Inner),
             DocLine docLine => docLine.Mode switch
             {
                 // SoftLine is zero-width when flat; Soft and Hard collapse to a single
@@ -147,12 +134,9 @@ internal static class InterpolatedStringVisitor
                 _ => throw new NotSupportedException(
                     $"Unknown line mode: {docLine.Mode}"),
             },
-            DocOutdent docOutdent => Flatten(
-                docOutdent.Inner),
-            DocAlign docAlign => Flatten(
-                docAlign.Inner),
-            DocFirstFit docFirstFit => Flatten(
-                docFirstFit.Preferred),
+            DocOutdent docOutdent => Flatten(docOutdent.Inner),
+            DocAlign docAlign => Flatten(docAlign.Inner),
+            DocFirstFit docFirstFit => Flatten(docFirstFit.Preferred),
             _ => doc,
         };
 
@@ -160,8 +144,7 @@ internal static class InterpolatedStringVisitor
         SyntaxNode? clause)
         => clause is null
         ? DocEmpty.Instance
-        : new DocText(
-            clause.ToString());
+        : new DocText(clause.ToString());
 
     /// <summary>
     /// Returns the hole delimiter width: one brace per leading <c>$</c> in the start

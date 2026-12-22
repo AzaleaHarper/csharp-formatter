@@ -49,8 +49,7 @@ public sealed class ProjectLoaderEvaluationTests
                     gatedPath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         var workspaceModel
             = loadResult.Model;
@@ -68,8 +67,7 @@ public sealed class ProjectLoaderEvaluationTests
             CompilationFor(
                 "net9.0",
                 workspaceModel)
-                .GetTypeByMetadataName(
-                    "App.ModernOnly")
+                .GetTypeByMetadataName("App.ModernOnly")
                 ?.TypeKind
                 ?? TypeKind.Error);
 
@@ -78,8 +76,7 @@ public sealed class ProjectLoaderEvaluationTests
             CompilationFor(
                 "netstandard2.0",
                 workspaceModel)
-                .GetTypeByMetadataName(
-                    "App.ModernOnly"));
+                .GetTypeByMetadataName("App.ModernOnly"));
     }
 
     [Fact]
@@ -120,8 +117,7 @@ public sealed class ProjectLoaderEvaluationTests
                 ]);
 
         // The model is still built (from the shallow parse) — no crash, no null model.
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         var workspaceModel
             = loadResult.Model;
@@ -129,8 +125,7 @@ public sealed class ProjectLoaderEvaluationTests
         // The shallow parse resolved net9.0 and compiled the source file.
         Assert.Equal(
             [
-                new TargetFramework(
-                    "net9.0"),
+                new TargetFramework("net9.0"),
             ],
             workspaceModel
                 .Compilations
@@ -186,8 +181,7 @@ public sealed class ProjectLoaderEvaluationTests
                     sourcePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         // IMPORTED_FLAG is defined, so the import and the expansion both resolved.
         Assert.NotEqual(
@@ -195,8 +189,7 @@ public sealed class ProjectLoaderEvaluationTests
             CompilationFor(
                 "net9.0",
                 loadResult.Model)
-                .GetTypeByMetadataName(
-                    "App.Imported")
+                .GetTypeByMetadataName("App.Imported")
                 ?.TypeKind
                 ?? TypeKind.Error);
     }
@@ -220,8 +213,7 @@ public sealed class ProjectLoaderEvaluationTests
         : System.IDisposable
     {
         private readonly DirectoryInfo directoryInfo
-            = Directory.CreateTempSubdirectory(
-                "csf-loader-eval-");
+            = Directory.CreateTempSubdirectory("csf-loader-eval-");
 
         public string ProjectPath
             => Path.Combine(
@@ -230,8 +222,7 @@ public sealed class ProjectLoaderEvaluationTests
 
         public void Dispose()
             => directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
 
         public string WriteFile(
             string content,
@@ -246,8 +237,7 @@ public sealed class ProjectLoaderEvaluationTests
                 path,
                 content);
 
-            return Path.GetFullPath(
-                path);
+            return Path.GetFullPath(path);
         }
 
         // Writes a non-stale obj/project.assets.json (newer than the .csproj) so the loader
@@ -273,10 +263,8 @@ public sealed class ProjectLoaderEvaluationTests
 
             File.SetLastWriteTimeUtc(
                 assetsPath,
-                File.GetLastWriteTimeUtc(
-                    ProjectPath)
-                    .AddMinutes(
-                        1));
+                File.GetLastWriteTimeUtc(ProjectPath)
+                    .AddMinutes(1));
         }
 
         public void WriteProject(

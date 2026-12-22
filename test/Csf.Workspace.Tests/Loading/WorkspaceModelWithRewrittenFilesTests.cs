@@ -66,8 +66,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         Assert.Same(
             workspaceModel,
             workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>()));
+                .WithRewrittenFiles(new Dictionary<string, string>()));
     }
 
     [Fact]
@@ -81,8 +80,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
 
         var rewritten
             = workspaceModel
-                .WithRewrittenFiles(
-                    ReorderRewrites());
+                .WithRewrittenFiles(ReorderRewrites());
 
         Assert.Same(
             workspaceModel.Compilations[2],
@@ -142,16 +140,14 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
             Assert.Equal(
                 CalleeRewrittenSource,
                 projectCompilation
-                    .SyntaxTreeFor(
-                        CalleePath)!
+                    .SyntaxTreeFor(CalleePath)!
                     .GetText()
                     .ToString());
 
             Assert.Equal(
                 CallerSource,
                 projectCompilation
-                    .SyntaxTreeFor(
-                        CallerPath)!
+                    .SyntaxTreeFor(CallerPath)!
                     .GetText()
                     .ToString());
         }
@@ -170,13 +166,11 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         _
             = workspaceModel
                 .Compilations[0]
-                .SyntaxTreeFor(
-                    CalleePath);
+                .SyntaxTreeFor(CalleePath);
 
         _
             = workspaceModel
-                .ProjectCompilationsContaining(
-                    CalleePath);
+                .ProjectCompilationsContaining(CalleePath);
 
         var rewritten
             = workspaceModel
@@ -190,16 +184,14 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
             CalleeRewrittenSource,
             rewritten
                 .Compilations[0]
-                .SyntaxTreeFor(
-                    CalleePath)!
+                .SyntaxTreeFor(CalleePath)!
                 .GetText()
                 .ToString());
 
         Assert.Equal(
             2,
             rewritten
-                .ProjectCompilationsContaining(
-                    CalleePath)
+                .ProjectCompilationsContaining(CalleePath)
                 .Count);
     }
 
@@ -213,8 +205,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         // the rebuilt B.
         var workspaceModel
             = CrossProjectWorkspace()
-                .WithRewrittenFiles(
-                    ReorderRewrites());
+                .WithRewrittenFiles(ReorderRewrites());
 
         Assert.Empty(
             workspaceModel
@@ -238,8 +229,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         UtilSource,
                         path: UtilPath),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -252,11 +242,9 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         UtilCallerSource,
                         path: UtilCallerPath),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        utilCompilation.ToMetadataReference()),
+                    .Append(utilCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -268,8 +256,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         UnrelatedSource,
                         path: UnrelatedPath),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -279,18 +266,15 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 ProjectCompilationFactory.Of(
                     utilCallerCompilation,
                     "/repo/A/A.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     utilCompilation,
                     "/repo/B/B.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     unrelatedCompilation,
                     "/repo/C/C.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
             ],
             FormattingScope: [],
             Universe: []);
@@ -311,8 +295,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         var originalOptions
             = TwoTfmWorkspace()
                 .Compilations[0]
-                .SyntaxTreeFor(
-                    CalleePath)!
+                .SyntaxTreeFor(CalleePath)!
                 .Options;
 
         var rewrittenTree
@@ -323,8 +306,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         [CalleePath] = CalleeRewrittenSource,
                     })
                 .Compilations[0]
-                .SyntaxTreeFor(
-                    CalleePath)!;
+                .SyntaxTreeFor(CalleePath)!;
 
         Assert.Equal(
             CalleePath,
@@ -387,7 +369,6 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         path: CalleePath),
                 ]),
             "/repo/P.csproj",
-            new TargetFramework(
-                moniker),
+            new TargetFramework(moniker),
             referencesAreApproximate);
 }

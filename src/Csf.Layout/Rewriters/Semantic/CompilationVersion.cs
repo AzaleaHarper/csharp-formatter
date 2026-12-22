@@ -62,8 +62,7 @@ public static class CompilationVersion
                 .ReplaceSyntaxTree(
                     replacedTree,
                     syntaxTree))
-            .GetSemanticModel(
-                syntaxTree);
+            .GetSemanticModel(syntaxTree);
     }
 
     /// <summary>
@@ -88,8 +87,7 @@ public static class CompilationVersion
 
         if (!root
             .FullSpan
-            .Contains(
-                node.Span))
+            .Contains(node.Span))
         {
             return null;
         }
@@ -149,8 +147,7 @@ public static class CompilationVersion
                         source) => CSharpSyntaxTree.ParseText(
                             source.GetText(),
                             ((CSharpParseOptions)source.Options)
-                                .WithLanguageVersion(
-                                    version),
+                                .WithLanguageVersion(version),
                             source.FilePath),
                 tree);
     }

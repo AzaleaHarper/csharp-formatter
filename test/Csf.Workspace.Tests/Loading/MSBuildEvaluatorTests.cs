@@ -94,8 +94,7 @@ public sealed class MSBuildEvaluatorTests
             ];
 
         var batchEvaluation
-            = MSBuildEvaluator.EvaluateAll(
-                projectPaths);
+            = MSBuildEvaluator.EvaluateAll(projectPaths);
 
         Assert.Equal(
             1,
@@ -110,8 +109,7 @@ public sealed class MSBuildEvaluatorTests
         foreach (var projectPath in projectPaths)
         {
             var single
-                = MSBuildEvaluator.Evaluate(
-                    projectPath);
+                = MSBuildEvaluator.Evaluate(projectPath);
 
             Assert.True(
                 single.IsSuccess,
@@ -195,19 +193,16 @@ public sealed class MSBuildEvaluatorTests
         Assert.True(
             batchEvaluation
                 .Evaluations
-                .ContainsKey(
-                    projectFixture.ProjectPath));
+                .ContainsKey(projectFixture.ProjectPath));
 
         Assert.False(
             batchEvaluation
                 .Evaluations
-                .ContainsKey(
-                    brokenPath));
+                .ContainsKey(brokenPath));
 
         // Left to Evaluate, which reports the failure.
         Assert.False(
-            MSBuildEvaluator.Evaluate(
-                brokenPath)
+            MSBuildEvaluator.Evaluate(brokenPath)
                 .IsSuccess);
     }
 
@@ -240,12 +235,10 @@ public sealed class MSBuildEvaluatorTests
                     projectFixture.ProjectPath,
                 ]);
 
-        Assert.Empty(
-            batchEvaluation.Evaluations);
+        Assert.Empty(batchEvaluation.Evaluations);
 
         Assert.True(
-            MSBuildEvaluator.Evaluate(
-                projectFixture.ProjectPath)
+            MSBuildEvaluator.Evaluate(projectFixture.ProjectPath)
                 .IsSuccess);
     }
 
@@ -281,12 +274,10 @@ public sealed class MSBuildEvaluatorTests
                     projectFixture.ProjectPath,
                 ]);
 
-        Assert.Empty(
-            batchEvaluation.Evaluations);
+        Assert.Empty(batchEvaluation.Evaluations);
 
         var single
-            = MSBuildEvaluator.Evaluate(
-                projectFixture.ProjectPath);
+            = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
 
         Assert.Equal(
             [
@@ -367,8 +358,7 @@ public sealed class MSBuildEvaluatorTests
                 .RootNamespace);
 
         AssertSameEvaluation(
-            MSBuildEvaluator.Evaluate(
-                pinnedPath)
+            MSBuildEvaluator.Evaluate(pinnedPath)
                 .Evaluation!,
             batchEvaluation.Evaluations[pinnedPath]);
     }
@@ -472,17 +462,13 @@ public sealed class MSBuildEvaluatorTests
                 "Program.cs");
 
         var evaluationResult
-            = MSBuildEvaluator.Evaluate(
-                projectFixture.ProjectPath);
+            = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
 
-        Assert.False(
-            evaluationResult.IsSuccess);
+        Assert.False(evaluationResult.IsSuccess);
 
-        Assert.Null(
-            evaluationResult.Evaluation);
+        Assert.Null(evaluationResult.Evaluation);
 
-        Assert.NotNull(
-            evaluationResult.FailureReason);
+        Assert.NotNull(evaluationResult.FailureReason);
     }
 
     [Fact]
@@ -511,8 +497,7 @@ public sealed class MSBuildEvaluatorTests
                 "Program.cs");
 
         var evaluationResult
-            = MSBuildEvaluator.Evaluate(
-                projectFixture.ProjectPath);
+            = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
 
         Assert.True(
             evaluationResult.IsSuccess,
@@ -579,8 +564,7 @@ public sealed class MSBuildEvaluatorTests
                 "Program.cs");
 
         var evaluationResult
-            = MSBuildEvaluator.Evaluate(
-                projectFixture.ProjectPath);
+            = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
 
         Assert.True(
             evaluationResult.IsSuccess,
@@ -629,8 +613,7 @@ public sealed class MSBuildEvaluatorTests
                 "Program.cs");
 
         var evaluationResult
-            = MSBuildEvaluator.Evaluate(
-                projectFixture.ProjectPath);
+            = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
 
         Assert.True(
             evaluationResult.IsSuccess,
@@ -653,8 +636,7 @@ public sealed class MSBuildEvaluatorTests
         Assert.DoesNotContain(
             projectEvaluation.TargetFrameworks,
             targetFramework => targetFramework
-                .Contains(
-                    '$'));
+                .Contains('$'));
     }
 
     [Fact]
@@ -682,8 +664,7 @@ public sealed class MSBuildEvaluatorTests
                     "Program.cs");
 
         var evaluationResult
-            = MSBuildEvaluator.Evaluate(
-                projectFixture.ProjectPath);
+            = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
 
         Assert.True(
             evaluationResult.IsSuccess,
@@ -705,8 +686,7 @@ public sealed class MSBuildEvaluatorTests
             "FixtureAssembly",
             tfmEvaluation.AssemblyName);
 
-        Assert.True(
-            tfmEvaluation.ImplicitUsings);
+        Assert.True(tfmEvaluation.ImplicitUsings);
 
         Assert.Equal(
             "enable",
@@ -749,8 +729,7 @@ public sealed class MSBuildEvaluatorTests
                     "Program.cs");
 
         var evaluationResult
-            = MSBuildEvaluator.Evaluate(
-                projectFixture.ProjectPath);
+            = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
 
         Assert.True(
             evaluationResult.IsSuccess,
@@ -782,8 +761,7 @@ public sealed class MSBuildEvaluatorTests
         : System.IDisposable
     {
         private readonly DirectoryInfo directoryInfo
-            = Directory.CreateTempSubdirectory(
-                "csf-msbuild-eval-");
+            = Directory.CreateTempSubdirectory("csf-msbuild-eval-");
 
         public string ProjectPath
             => Path.Combine(
@@ -792,8 +770,7 @@ public sealed class MSBuildEvaluatorTests
 
         public void Dispose()
             => directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
 
         public string WriteFile(
             string content,
@@ -805,15 +782,13 @@ public sealed class MSBuildEvaluatorTests
                     fileName);
 
             Directory.CreateDirectory(
-                Path.GetDirectoryName(
-                    path)!);
+                Path.GetDirectoryName(path)!);
 
             File.WriteAllText(
                 path,
                 content);
 
-            return Path.GetFullPath(
-                path);
+            return Path.GetFullPath(path);
         }
 
         public void WriteProject(

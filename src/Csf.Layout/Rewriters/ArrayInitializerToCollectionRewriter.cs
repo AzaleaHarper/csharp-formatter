@@ -24,23 +24,19 @@ public sealed class ArrayInitializerToCollectionRewriter
     {
         node
             = (EqualsValueClauseSyntax)base
-                .VisitEqualsValueClause(
-                    node)!;
+                .VisitEqualsValueClause(node)!;
 
         if (node.Value is not InitializerExpressionSyntax initializer
             || !initializer
-                .IsKind(
-                    SyntaxKind.ArrayInitializerExpression)
-            || !DeclaresASingleDimensionArray(
-                node))
+                .IsKind(SyntaxKind.ArrayInitializerExpression)
+            || !DeclaresASingleDimensionArray(node))
         {
             return node;
         }
 
         return node
             .WithValue(
-                ToCollectionExpression(
-                    initializer));
+                ToCollectionExpression(initializer));
     }
 
     // Only a declaration with an explicit array type takes a bare `{ }` value: a variable
@@ -99,14 +95,12 @@ public sealed class ArrayInitializerToCollectionRewriter
                 nodeOrToken
                     = nodeOrToken
                         .WithTrailingTrivia(
-                            WithoutPadding(
-                                nodeOrToken.GetTrailingTrivia()));
+                            WithoutPadding(nodeOrToken.GetTrailingTrivia()));
             }
 
             elements[index]
                 = nodeOrToken.IsNode
-                ? ExpressionElement(
-                    (ExpressionSyntax)nodeOrToken.AsNode()!)
+                ? ExpressionElement((ExpressionSyntax)nodeOrToken.AsNode()!)
                 : nodeOrToken;
         }
 
@@ -133,8 +127,7 @@ public sealed class ArrayInitializerToCollectionRewriter
 
         return CollectionExpression(
             openBracket,
-            SeparatedList<CollectionElementSyntax>(
-                elements),
+            SeparatedList<CollectionElementSyntax>(elements),
             closeBracket);
     }
 
@@ -143,8 +136,7 @@ public sealed class ArrayInitializerToCollectionRewriter
         => trivia
             .All(
                 static item => item
-                    .IsKind(
-                        SyntaxKind.WhitespaceTrivia))
+                    .IsKind(SyntaxKind.WhitespaceTrivia))
         ? SyntaxTriviaList.Empty
         : trivia;
 }

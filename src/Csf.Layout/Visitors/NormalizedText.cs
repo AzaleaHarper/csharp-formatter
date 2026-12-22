@@ -25,8 +25,7 @@ internal static class NormalizedText
     /// </summary>
     public static string FlatText(
         SyntaxNode node)
-        => PlainNormalizedText(
-            node)
+        => PlainNormalizedText(node)
             .Trim();
 
     /// <summary>
@@ -38,21 +37,18 @@ internal static class NormalizedText
         InterpolatedStringExpressionSyntax interpolatedString)
         => interpolatedString
             .StringStartToken
-            .IsKind(
-                SyntaxKind.InterpolatedVerbatimStringStartToken)
+            .IsKind(SyntaxKind.InterpolatedVerbatimStringStartToken)
         && interpolatedString
             .Contents
             .OfType<InterpolatedStringTextSyntax>()
-            .Any(
-                HasEscapedQuote);
+            .Any(HasEscapedQuote);
 
     private static bool HasEscapedQuote(
         InterpolatedStringTextSyntax text)
         => text
             .TextToken
             .Text
-            .Contains(
-                "\"\"");
+            .Contains("\"\"");
 
     /// <summary>
     /// <see cref="SafeNormalizedText"/>, trimmed: the one-line text of an expression or
@@ -60,8 +56,7 @@ internal static class NormalizedText
     /// </summary>
     public static string SafeFlatText(
         SyntaxNode node)
-        => SafeNormalizedText(
-            node)
+        => SafeNormalizedText(node)
             .Trim();
 
     /// <summary>
@@ -76,24 +71,19 @@ internal static class NormalizedText
         SyntaxNode node)
     {
         var text
-            = SafeNormalizedText(
-                node)
+            = SafeNormalizedText(node)
                 .Trim();
 
         if (!text
-            .Contains(
-                '\n')
-            || HasMultiLineTokenOrBlockComment(
-                node))
+            .Contains('\n')
+            || HasMultiLineTokenOrBlockComment(node))
         {
-            return new DocText(
-                text);
+            return new DocText(text);
         }
 
         var lines
             = text
-                .Split(
-                    '\n');
+                .Split('\n');
 
         List<Doc> docList
             = new(
@@ -106,18 +96,15 @@ internal static class NormalizedText
             if (index > 0)
             {
                 docList
-                    .Add(
-                        DocLine.Hard);
+                    .Add(DocLine.Hard);
             }
 
             docList
                 .Add(
-                    new DocText(
-                        lines[index].Trim()));
+                    new DocText(lines[index].Trim()));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static bool HasMultiLineTokenOrBlockComment(
@@ -127,19 +114,16 @@ internal static class NormalizedText
             .Any(
                 static token => token
                     .Text
-                    .Contains(
-                        '\n'))
+                    .Contains('\n'))
         || node
-            .DescendantTrivia(
-                descendIntoTrivia: true)
+            .DescendantTrivia(descendIntoTrivia: true)
             .Any(
                 static trivia => trivia.Kind() is not (SyntaxKind.SingleLineCommentTrivia
                     or SyntaxKind.EndOfLineTrivia
                     or SyntaxKind.WhitespaceTrivia)
                     && trivia
                         .ToFullString()
-                        .Contains(
-                            '\n'));
+                        .Contains('\n'));
 
     /// <summary>
     /// <paramref name="node"/>'s normalized text, each corrupting verbatim interpolated string
@@ -152,14 +136,12 @@ internal static class NormalizedText
             = node
                 .DescendantNodesAndSelf()
                 .OfType<InterpolatedStringExpressionSyntax>()
-                .Where(
-                    IsCorruptingVerbatimInterpolatedString)
+                .Where(IsCorruptingVerbatimInterpolatedString)
                 .ToList();
 
         if (corrupting.Count == 0)
         {
-            return PlainNormalizedText(
-                node);
+            return PlainNormalizedText(node);
         }
 
         return RestoredNormalizedText(
@@ -172,12 +154,10 @@ internal static class NormalizedText
         SyntaxNode node)
     {
         var placeholderBase
-            = PlaceholderBase(
-                node);
+            = PlaceholderBase(node);
 
         Dictionary<string, string> substitutions
-            = new(
-                corrupting.Count);
+            = new(corrupting.Count);
 
         var counter
             = 0;
@@ -194,8 +174,7 @@ internal static class NormalizedText
                          substitutions));
 
         var text
-            = PlainNormalizedText(
-                syntaxNode);
+            = PlainNormalizedText(syntaxNode);
 
         // Longest key first: the placeholders share a base, so `{base}1` is a prefix of
         // `{base}10` and replacing it first would corrupt the eleventh string.
@@ -229,8 +208,7 @@ internal static class NormalizedText
             = "__CsfInterpolationPlaceholder__";
 
         while (sourceText
-            .Contains(
-                placeholderBase))
+            .Contains(placeholderBase))
         {
             placeholderBase
                 += "9";
@@ -253,10 +231,8 @@ internal static class NormalizedText
                 .WithoutTrivia()
                 .ToFullString();
 
-        return SyntaxFactory.IdentifierName(
-            placeholder)
-            .WithTriviaFrom(
-                original);
+        return SyntaxFactory.IdentifierName(placeholder)
+            .WithTriviaFrom(original);
     }
 
     private static string PlainNormalizedText(

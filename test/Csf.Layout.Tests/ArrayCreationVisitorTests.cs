@@ -28,8 +28,7 @@ public class ArrayCreationVisitorTests
             "new int[]\n{\n    1,\n    2\n}",
             _renderer
                 .Render(
-                    ArrayCreationVisitor.Build(
-                        arrayCreationExpressionSyntax)));
+                    ArrayCreationVisitor.Build(arrayCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -43,8 +42,7 @@ public class ArrayCreationVisitorTests
             "new int[3]",
             _renderer
                 .Render(
-                    ArrayCreationVisitor.Build(
-                        arrayCreationExpressionSyntax)));
+                    ArrayCreationVisitor.Build(arrayCreationExpressionSyntax)));
     }
 
     [Fact]

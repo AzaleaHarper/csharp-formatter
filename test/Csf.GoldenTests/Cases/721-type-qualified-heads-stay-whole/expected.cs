@@ -22,14 +22,11 @@ public class Ids
                 "{0}",
                 name);
 
-        await Task.Delay(
-            1);
+        await Task.Delay(1);
 
-        Console.WriteLine(
-            name);
+        Console.WriteLine(name);
 
-        System.Console.WriteLine(
-            name);
+        System.Console.WriteLine(name);
 
         var id
             = Guid.NewGuid()
@@ -37,17 +34,14 @@ public class Ids
 
         var text
             = new Text.StringBuilder()
-                .Append(
-                    name)
+                .Append(name)
                 .ToString();
 
         Console.Out
-            .WriteLine(
-                name);
+            .WriteLine(name);
 
         var result
-            = await Task.FromResult(
-                name.ToUpperInvariant());
+            = await Task.FromResult(name.ToUpperInvariant());
 
         var joined
             = string.Join(
@@ -57,8 +51,7 @@ public class Ids
 
         var bytes
             = Encoding.UTF8
-                .GetBytes(
-                    name);
+                .GetBytes(name);
 
         var locale
             = Locale.EnGb;

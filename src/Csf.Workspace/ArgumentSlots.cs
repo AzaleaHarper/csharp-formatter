@@ -15,8 +15,7 @@ internal sealed class ArgumentSlots
     // otherwise scan the parameter list.
     private readonly Dictionary<IMethodSymbol, Dictionary<string, int>>
         _parameterIndexByName
-            = new(
-                SymbolEqualityComparer.Default);
+            = new(SymbolEqualityComparer.Default);
 
     /// <summary>
     /// Maps every written argument to its parameter index, or <c>null</c> when one cannot be
@@ -288,8 +287,7 @@ internal sealed class ArgumentSlots
                 = newArgIndex;
         }
 
-        return IsPermutation(
-            argumentPermutation)
+        return IsPermutation(argumentPermutation)
             ? argumentPermutation
             : null;
     }

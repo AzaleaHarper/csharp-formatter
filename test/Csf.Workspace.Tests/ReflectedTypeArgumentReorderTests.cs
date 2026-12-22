@@ -63,8 +63,7 @@ public sealed class ReflectedTypeArgumentReorderTests
 
         Assert.Contains(
             "hands 'Gate'",
-            Assert.Single(
-                warnings)
+            Assert.Single(warnings)
                 .Message);
     }
 
@@ -79,8 +78,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                     public Point(int y, int x) { }
                 }
                 """,
-                Marked(
-                    "PublicConstructors")
+                Marked("PublicConstructors")
                     + """
 
                     class Startup
@@ -118,8 +116,7 @@ public sealed class ReflectedTypeArgumentReorderTests
         var output
             = Reordered(
                 Gate,
-                Marked(
-                    "PublicFields")
+                Marked("PublicFields")
                     + """
 
                     class Startup
@@ -139,8 +136,7 @@ public sealed class ReflectedTypeArgumentReorderTests
         var output
             = Reordered(
                 Gate,
-                Marked(
-                    "PublicMethods")
+                Marked("PublicMethods")
                     + """
 
                     class Startup
@@ -170,8 +166,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                     {
                     }
                     """,
-                Marked(
-                    "PublicMethods")
+                Marked("PublicMethods")
                     + """
 
                     class Startup
@@ -221,8 +216,7 @@ public sealed class ReflectedTypeArgumentReorderTests
         var output
             = Reordered(
                 Gate,
-                Marked(
-                    "PublicMethods")
+                Marked("PublicMethods")
                     + """
 
                     class Startup
@@ -265,8 +259,7 @@ public sealed class ReflectedTypeArgumentReorderTests
     {
         Assert.True(
             PlanAcrossProjects(
-                Marked(
-                    "PublicMethods")
+                Marked("PublicMethods")
                     + """
 
                         public static class Startup
@@ -311,8 +304,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                         Gate,
                         path: "/repo/Lib/Gate.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -325,11 +317,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                         appSource,
                         path: "/repo/App/Startup.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -338,13 +328,11 @@ public sealed class ReflectedTypeArgumentReorderTests
                 ProjectCompilationFactory.Of(
                     libCompilation,
                     "/repo/Lib/Lib.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     appCompilation,
                     "/repo/App/App.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
             ],
             []);
     }
@@ -403,8 +391,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                     public int this[string row, int column] => 0;
                 }
                 """,
-                Marked(
-                    "PublicProperties")
+                Marked("PublicProperties")
                     + """
 
                     class Startup

@@ -75,22 +75,19 @@ public static class Gates
         {
             case Shut:
             {
-                Console.WriteLine(
-                    "shut");
+                Console.WriteLine("shut");
 
                 break;
             }
             case Open open:
             {
-                Console.WriteLine(
-                    open.Width);
+                Console.WriteLine(open.Width);
 
                 break;
             }
             case Jammed jammed:
             {
-                Console.WriteLine(
-                    jammed.Reason);
+                Console.WriteLine(jammed.Reason);
 
                 break;
             }

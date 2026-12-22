@@ -23,8 +23,7 @@ public sealed class BranchConfigurationsTests
                     "NET9",
                 ]);
 
-        Assert.Empty(
-            sets);
+        Assert.Empty(sets);
     }
 
     [Fact]
@@ -38,8 +37,7 @@ public sealed class BranchConfigurationsTests
                 ]);
 
         Assert.Empty(
-            Assert.Single(
-                sets));
+            Assert.Single(sets));
     }
 
     [Fact]
@@ -59,16 +57,14 @@ public sealed class BranchConfigurationsTests
                 "QA",
                 "TRACE",
             ],
-            Assert.Single(
-                sets));
+            Assert.Single(sets));
     }
 
     private static IReadOnlyList<IReadOnlyList<string>> SetsFor(
         string source,
         params string[][] compiledUnder)
         => BranchConfigurations.For(
-            CSharpSyntaxTree.ParseText(
-                source)
+            CSharpSyntaxTree.ParseText(source)
                 .GetRoot(),
             compiledUnder
                 .Select(
@@ -120,8 +116,7 @@ public sealed class BranchConfigurationsTests
     {
         var sets
             = BranchConfigurations.For(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot());
 
         Assert.Equal(

@@ -14,10 +14,8 @@ public static class SourceFileWriter
         string text)
         => Encode(
             SourceEncodingPolicy.CanonicalForExtension(
-                Path.GetExtension(
-                    path)),
-            NormalizeNewlines(
-                text));
+                Path.GetExtension(path)),
+            NormalizeNewlines(text));
 
     private static string NormalizeNewlines(
         string text)
@@ -32,8 +30,7 @@ public static class SourceFileWriter
                     "\n");
 
         if (!lf
-            .EndsWith(
-                '\n'))
+            .EndsWith('\n'))
         {
             lf
                 += "\n";
@@ -118,8 +115,7 @@ public static class SourceFileWriter
             = utf8Bom
             ? SourceEncoding.Utf8Bom
             : SourceEncodingPolicy.CanonicalForExtension(
-                Path.GetExtension(
-                    path));
+                Path.GetExtension(path));
 
         await File.WriteAllBytesAsync(
             path,
@@ -137,20 +133,17 @@ public static class SourceFileWriter
         {
             SourceEncoding.Utf16Be => PrependBytes(
                 Encoding.BigEndianUnicode
-                    .GetBytes(
-                        text),
+                    .GetBytes(text),
                 Encoding.BigEndianUnicode
                     .GetPreamble()),
             SourceEncoding.Utf16Le => PrependBytes(
                 Encoding.Unicode
-                    .GetBytes(
-                        text),
+                    .GetBytes(text),
                 Encoding.Unicode
                     .GetPreamble()),
             SourceEncoding.Utf8Bom => PrependBytes(
                 Encoding.UTF8
-                    .GetBytes(
-                        text),
+                    .GetBytes(text),
                 new byte[]
                 {
                     0xEF,
@@ -158,8 +151,7 @@ public static class SourceFileWriter
                     0xBF,
                 }),
             SourceEncoding.Utf8NoBom => Encoding.UTF8
-                .GetBytes(
-                    text),
+                .GetBytes(text),
             _ => throw new InvalidOperationException(
                 $"Unsupported encoding: {sourceEncoding}"),
         };

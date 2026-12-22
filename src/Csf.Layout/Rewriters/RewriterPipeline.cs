@@ -37,13 +37,11 @@ public sealed class RewriterPipeline
         => _rewriters;
 
     public static RewriterPipeline Default { get; }
-        = Build(
-            fileScopedNamespacesAllowed: true);
+        = Build(fileScopedNamespacesAllowed: true);
 
     // Below C# 10 `namespace X;` does not compile (CS8370).
     private static readonly RewriterPipeline WithoutFileScopedNamespaces
-        = Build(
-            fileScopedNamespacesAllowed: false);
+        = Build(fileScopedNamespacesAllowed: false);
 
     /// <summary>
     /// The pipeline for a file, given its project's language version and its run-level
@@ -69,8 +67,7 @@ public sealed class RewriterPipeline
             || !memberReorderAllowed
             || !sortSystemDirectivesFirst
             || !typePatternsAllowed
-            || AnySyntacticRuleDisabled(
-                disabledRuleIds))
+            || AnySyntacticRuleDisabled(disabledRuleIds))
         {
             return Build(
                 fileScopedNamespacesAllowed,
@@ -91,8 +88,7 @@ public sealed class RewriterPipeline
         IReadOnlySet<string>? disabledRuleIds)
         => disabledRuleIds is not null
         && SyntacticRuleIds
-            .Any(
-                disabledRuleIds.Contains);
+            .Any(disabledRuleIds.Contains);
 
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,
@@ -113,8 +109,7 @@ public sealed class RewriterPipeline
         if (fileScopedNamespacesAllowed && codeMovesAllowed)
         {
             rewriters
-                .Add(
-                    new FileScopedNamespaceRewriter());
+                .Add(new FileScopedNamespaceRewriter());
         }
 
         if (RuleEnabled(
@@ -122,8 +117,7 @@ public sealed class RewriterPipeline
             "explicit_access"))
         {
             rewriters
-                .Add(
-                    new ExplicitAccessRewriter());
+                .Add(new ExplicitAccessRewriter());
         }
 
         if (RuleEnabled(
@@ -131,8 +125,7 @@ public sealed class RewriterPipeline
             "modifier_order"))
         {
             rewriters
-                .Add(
-                    new ModifierOrderRewriter());
+                .Add(new ModifierOrderRewriter());
         }
 
         if (codeMovesAllowed)
@@ -149,8 +142,7 @@ public sealed class RewriterPipeline
         if (memberReorderAllowed && codeMovesAllowed)
         {
             rewriters
-                .Add(
-                    new MemberReorderRewriter());
+                .Add(new MemberReorderRewriter());
         }
 
         rewriters
@@ -165,8 +157,7 @@ public sealed class RewriterPipeline
         if (codeMovesAllowed)
         {
             rewriters
-                .Add(
-                    new LocalFunctionPlacementRewriter());
+                .Add(new LocalFunctionPlacementRewriter());
         }
 
         rewriters
@@ -174,8 +165,7 @@ public sealed class RewriterPipeline
                 [
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
-                    new EmptyPropertyPatternRewriter(
-                        typePatternsAllowed),
+                    new EmptyPropertyPatternRewriter(typePatternsAllowed),
                     new RedundantEmptyStatementRewriter(),
                     new RedundantLambdaParenthesesRewriter(),
                 ]);
@@ -188,16 +178,13 @@ public sealed class RewriterPipeline
                 "array_initializer_to_collection"))
         {
             rewriters
-                .Add(
-                    new ArrayInitializerToCollectionRewriter());
+                .Add(new ArrayInitializerToCollectionRewriter());
         }
 
         rewriters
-            .Add(
-                new TrailingCommaRewriter());
+            .Add(new TrailingCommaRewriter());
 
-        return new RewriterPipeline(
-            rewriters);
+        return new RewriterPipeline(rewriters);
     }
 
     private static bool RuleEnabled(
@@ -205,8 +192,7 @@ public sealed class RewriterPipeline
         string ruleId)
         => disabledRuleIds is null
         || !disabledRuleIds
-            .Contains(
-                ruleId);
+            .Contains(ruleId);
 
     /// <summary>
     /// Runs every rewriter in order, then checks that no comment was dropped or duplicated:
@@ -222,8 +208,7 @@ public sealed class RewriterPipeline
         {
             syntaxNode
                 = rewriter
-                    .Visit(
-                        syntaxNode);
+                    .Visit(syntaxNode);
         }
 
         var rewritten

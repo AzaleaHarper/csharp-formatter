@@ -34,8 +34,7 @@ partial class Widget
             name
                 = value;
 
-            OnChanged(
-                value);
+            OnChanged(value);
         }
     }
 

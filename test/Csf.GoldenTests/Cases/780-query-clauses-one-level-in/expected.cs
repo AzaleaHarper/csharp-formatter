@@ -109,8 +109,7 @@ public class Queries
                 };
 
         return joined
-            .Concat(
-                assigned);
+            .Concat(assigned);
     }
 
     public IEnumerable<int> Grouped(

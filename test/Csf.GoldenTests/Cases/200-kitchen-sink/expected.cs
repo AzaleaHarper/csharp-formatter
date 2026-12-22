@@ -161,8 +161,7 @@ public sealed class KitchenSink<TValue, TError>
         object? obj)
     {
         return obj is KitchenSink<TValue, TError> other
-            && Equals(
-                other);
+            && Equals(other);
     }
 
     public override int GetHashCode()

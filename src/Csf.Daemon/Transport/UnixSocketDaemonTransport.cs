@@ -17,8 +17,7 @@ public sealed class UnixSocketDaemonListener
     : IDaemonListener
 {
     private static readonly TimeSpan BindLockWait
-        = TimeSpan.FromSeconds(
-            5);
+        = TimeSpan.FromSeconds(5);
 
     private bool _isBound;
 
@@ -32,8 +31,7 @@ public sealed class UnixSocketDaemonListener
     public UnixSocketDaemonListener(
         string socketPath)
         => _socketPath
-            = UnixSocketPathLimit.Check(
-                socketPath);
+            = UnixSocketPathLimit.Check(socketPath);
 
     /// <inheritdoc/>
     public async Task<Stream> AcceptAsync(
@@ -46,8 +44,7 @@ public sealed class UnixSocketDaemonListener
 
         var connection
             = await socket
-                .AcceptAsync(
-                    cancellationToken);
+                .AcceptAsync(cancellationToken);
 
         return new NetworkStream(
             connection,
@@ -86,8 +83,7 @@ public sealed class UnixSocketDaemonListener
     public static bool SomeoneAnswers(
         string socketPath)
         => DaemonEndpointProbe.IsListeningAsync(
-            new UnixSocketDaemonConnector(
-                socketPath),
+            new UnixSocketDaemonConnector(socketPath),
             CancellationToken.None)
             .GetAwaiter()
             .GetResult();
@@ -98,18 +94,14 @@ public sealed class UnixSocketDaemonListener
     {
         using var bindLock
             = EndpointLock.Acquire(
-                EndpointLock.BindLockPath(
-                    _socketPath),
+                EndpointLock.BindLockPath(_socketPath),
                 BindLockWait);
 
-        if (File.Exists(
-            _socketPath))
+        if (File.Exists(_socketPath))
         {
-            if (SomeoneAnswers(
-                _socketPath))
+            if (SomeoneAnswers(_socketPath))
             {
-                throw new DaemonEndpointInUseException(
-                    _socketPath);
+                throw new DaemonEndpointInUseException(_socketPath);
             }
 
             DeleteSocketFile();
@@ -125,8 +117,7 @@ public sealed class UnixSocketDaemonListener
         {
             socket
                 .Bind(
-                    new UnixDomainSocketEndPoint(
-                        _socketPath));
+                    new UnixDomainSocketEndPoint(_socketPath));
 
             socket.Listen();
         }
@@ -153,11 +144,9 @@ public sealed class UnixSocketDaemonListener
 
     private void DeleteSocketFile()
     {
-        if (File.Exists(
-            _socketPath))
+        if (File.Exists(_socketPath))
         {
-            File.Delete(
-                _socketPath);
+            File.Delete(_socketPath);
         }
     }
 }
@@ -193,8 +182,7 @@ public sealed class UnixSocketDaemonConnector
         {
             await socket
                 .ConnectAsync(
-                    new UnixDomainSocketEndPoint(
-                        _socketPath),
+                    new UnixDomainSocketEndPoint(_socketPath),
                     cancellationToken);
         }
         catch
@@ -220,21 +208,18 @@ public sealed class UnixSocketDaemonTransportFactory
     /// <inheritdoc/>
     public IDaemonConnector CreateConnector(
         string endpoint)
-        => new UnixSocketDaemonConnector(
-            endpoint);
+        => new UnixSocketDaemonConnector(endpoint);
 
     /// <inheritdoc/>
     public IDaemonListener CreateListener(
         string endpoint)
-        => new UnixSocketDaemonListener(
-            endpoint);
+        => new UnixSocketDaemonListener(endpoint);
 
     /// <inheritdoc/>
     public Task<bool> IsListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
         => DaemonEndpointProbe.IsListeningAsync(
-            CreateConnector(
-                endpoint),
+            CreateConnector(endpoint),
             cancellationToken);
 }

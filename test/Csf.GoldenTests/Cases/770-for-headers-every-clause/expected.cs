@@ -36,8 +36,7 @@ public class Loops
         }
 
         for (var i
-                 = Compute(
-                     n);
+                 = Compute(n);
              i < n;
              i++)
         {
@@ -45,8 +44,7 @@ public class Loops
 
         for (var i
                  = list.Count
-                 - Compute(
-                     n);
+                 - Compute(n);
              i < n;
              i++)
         {
@@ -62,8 +60,7 @@ public class Loops
 
         for (i = 0,
              j
-                 = Compute(
-                     n);
+                 = Compute(n);
              i < j;
              i++)
         {
@@ -72,8 +69,7 @@ public class Loops
         for (i = 0;
              i < n;
              i
-                 += Step(
-                     n))
+                 += Step(n))
         {
         }
 
@@ -85,8 +81,7 @@ public class Loops
         for (var i = 0;
              i < n
                  && j
-                     < Compute(
-                         n);
+                     < Compute(n);
              i++)
         {
         }

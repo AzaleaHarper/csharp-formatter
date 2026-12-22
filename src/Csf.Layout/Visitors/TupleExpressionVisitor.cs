@@ -17,8 +17,7 @@ internal static class TupleExpressionVisitor
             .Count
             < 2)
         {
-            return BuildInline(
-                tuple);
+            return BuildInline(tuple);
         }
 
         // A tuple chops hugged to its parentheses, the first element beside `(` and each
@@ -50,6 +49,5 @@ internal static class TupleExpressionVisitor
     private static DocText BuildInline(
         TupleExpressionSyntax tuple)
         => new DocText(
-            NormalizedText.SafeFlatText(
-                tuple));
+            NormalizedText.SafeFlatText(tuple));
 }

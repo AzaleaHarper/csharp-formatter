@@ -21,16 +21,14 @@ public class CSharpDocBuilderTests
             = """public class C { int M(System.Collections.Generic.Dictionary<int, int> map, Holder holder) { return map.TryGetValue(holder.Id, out var v) ? v : 0; } }""";
 
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         var output
             = _renderer
                 .Render(
                     CSharpDocBuilder.Build(
-                        CSharpDocBuilder.Rewrite(
-                            compilationUnitSyntax)));
+                        CSharpDocBuilder.Rewrite(compilationUnitSyntax)));
 
         Assert.Contains(
             "                holder.Id,",
@@ -48,8 +46,7 @@ public class CSharpDocBuilderTests
             "namespace Foo;\n\npublic class Bar { }\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -62,22 +59,19 @@ public class CSharpDocBuilderTests
             "namespace Foo;\n\npublic delegate void D();\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
     public void Empty_File_Produces_Empty_Output()
     {
         var doc
-            = CSharpDocBuilder.BuildFromSource(
-                "");
+            = CSharpDocBuilder.BuildFromSource("");
 
         Assert.Equal(
             "",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 
     [Fact]
@@ -90,8 +84,7 @@ public class CSharpDocBuilderTests
             "namespace Foo;\n\npublic enum Color\n{\n    Red,\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -101,14 +94,12 @@ public class CSharpDocBuilderTests
             = "namespace Foo;\n\npublic class Bar { }\n";
 
         var doc
-            = CSharpDocBuilder.BuildFromSource(
-                source);
+            = CSharpDocBuilder.BuildFromSource(source);
 
         Assert.Equal(
             "namespace Foo;\n\npublic class Bar { }\n",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 
     // A hole the author wrote across lines (C# 11+) is laid out as code: its chain chops
@@ -120,16 +111,14 @@ public class CSharpDocBuilderTests
             = "class C { void M() { var s = $\"result is {someObject\n    .First().Second()}!\"; } }";
 
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         var output
             = _renderer
                 .Render(
                     CSharpDocBuilder.Build(
-                        CSharpDocBuilder.Rewrite(
-                            compilationUnitSyntax),
+                        CSharpDocBuilder.Rewrite(compilationUnitSyntax),
                         model: null,
                         newlinesInInterpolationsAllowed: true));
 
@@ -148,16 +137,14 @@ public class CSharpDocBuilderTests
             = """class C { void M() { var s = $"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!"; } }""";
 
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         var output
             = _renderer
                 .Render(
                     CSharpDocBuilder.Build(
-                        CSharpDocBuilder.Rewrite(
-                            compilationUnitSyntax),
+                        CSharpDocBuilder.Rewrite(compilationUnitSyntax),
                         model: null,
                         newlinesInInterpolationsAllowed: true));
 
@@ -175,16 +162,14 @@ public class CSharpDocBuilderTests
             = """class C { void M() { var s = $"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!"; } }""";
 
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         var output
             = _renderer
                 .Render(
                     CSharpDocBuilder.Build(
-                        CSharpDocBuilder.Rewrite(
-                            compilationUnitSyntax),
+                        CSharpDocBuilder.Rewrite(compilationUnitSyntax),
                         model: null,
                         newlinesInInterpolationsAllowed: false));
 
@@ -208,14 +193,12 @@ public class CSharpDocBuilderTests
             """;
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var rewritten
             = CSharpDocBuilder.Rewrite(
                 (CompilationUnitSyntax)syntaxTree.GetRoot(),
-                model: SemanticModelProvider.ForSingleTree(
-                    syntaxTree));
+                model: SemanticModelProvider.ForSingleTree(syntaxTree));
 
         Assert.Equal(
             [
@@ -228,8 +211,7 @@ public class CSharpDocBuilderTests
                 .Select(arm => arm.ToString()));
 
         Assert.Empty(
-            SemanticModelProvider.ForSingleTree(
-                rewritten.SyntaxTree)
+            SemanticModelProvider.ForSingleTree(rewritten.SyntaxTree)
                 .Compilation
                 .GetDiagnostics()
                 .Where(
@@ -240,14 +222,12 @@ public class CSharpDocBuilderTests
     public void Single_Using_Renders_With_Hard_Line_After()
     {
         var doc
-            = CSharpDocBuilder.BuildFromSource(
-                "using System;");
+            = CSharpDocBuilder.BuildFromSource("using System;");
 
         Assert.Equal(
             "using System;\n",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 
     [Fact]
@@ -260,8 +240,7 @@ public class CSharpDocBuilderTests
             "public delegate void D();\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -274,8 +253,7 @@ public class CSharpDocBuilderTests
             "public enum Color\n{\n    Red,\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -292,13 +270,11 @@ public class CSharpDocBuilderTests
             """;
 
         var doc
-            = CSharpDocBuilder.BuildFromSource(
-                source);
+            = CSharpDocBuilder.BuildFromSource(source);
 
         Assert.Equal(
             "using System;\n\nnamespace Foo;\n\npublic class Bar { }\n",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 }

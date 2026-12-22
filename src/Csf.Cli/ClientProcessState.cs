@@ -40,11 +40,9 @@ internal sealed class ClientProcessState
                 Current(),
                 Directory.GetCurrentDirectory());
 
-        Directory.SetCurrentDirectory(
-            workingDirectory);
+        Directory.SetCurrentDirectory(workingDirectory);
 
-        Replace(
-            environment);
+        Replace(environment);
 
         return clientProcessState;
     }
@@ -61,11 +59,9 @@ internal sealed class ClientProcessState
 
     public void Dispose()
     {
-        Replace(
-            _daemonEnvironment);
+        Replace(_daemonEnvironment);
 
-        Directory.SetCurrentDirectory(
-            _daemonWorkingDirectory);
+        Directory.SetCurrentDirectory(_daemonWorkingDirectory);
     }
 
     private static void Replace(
@@ -75,8 +71,7 @@ internal sealed class ClientProcessState
             .Keys
             .Where(
                 name => !environment
-                    .ContainsKey(
-                        name)))
+                    .ContainsKey(name)))
         {
             Environment.SetEnvironmentVariable(
                 name,

@@ -11,8 +11,7 @@ public sealed class DaemonSpawnProcessTests
     : IAsyncLifetime
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-spawn-")
+        = Directory.CreateTempSubdirectory("csf-spawn-")
             .FullName;
 
     private string RuntimeDirectory
@@ -37,8 +36,7 @@ public sealed class DaemonSpawnProcessTests
                 RuntimeDirectory,
                 "csf");
 
-        Directory.CreateDirectory(
-            socketDirectory);
+        Directory.CreateDirectory(socketDirectory);
 
         var socketPath
             = Path.Combine(
@@ -54,8 +52,7 @@ public sealed class DaemonSpawnProcessTests
                 Work,
                 [
                     "--check",
-                    WriteSource(
-                        "F.cs"),
+                    WriteSource("F.cs"),
                 ],
                 RuntimeDirectory);
 
@@ -69,8 +66,7 @@ public sealed class DaemonSpawnProcessTests
             StringComparison.Ordinal);
 
         var daemons
-            = DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory);
+            = DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory);
 
         Assert.True(
             daemons.Count == 1,
@@ -92,12 +88,10 @@ public sealed class DaemonSpawnProcessTests
         Assert.Empty(
             await DaemonProcesses.WaitUntilGoneAsync(
                 RuntimeDirectory,
-                TimeSpan.FromSeconds(
-                    10)));
+                TimeSpan.FromSeconds(10)));
 
         Assert.False(
-            File.Exists(
-                socketPath));
+            File.Exists(socketPath));
     }
 
     public async Task DisposeAsync()
@@ -117,8 +111,7 @@ public sealed class DaemonSpawnProcessTests
         }
 
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,
@@ -136,8 +129,7 @@ public sealed class DaemonSpawnProcessTests
                 1,
                 8)
                 .Select(
-                    index => WriteSource(
-                        $"F{index}.cs"))
+                    index => WriteSource($"F{index}.cs"))
                 .ToList();
 
         var runs
@@ -166,8 +158,7 @@ public sealed class DaemonSpawnProcessTests
         }
 
         var daemons
-            = DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory);
+            = DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory);
 
         Assert.True(
             daemons.Count == 1,
@@ -189,8 +180,7 @@ public sealed class DaemonSpawnProcessTests
         var left
             = await DaemonProcesses.WaitUntilGoneAsync(
                 RuntimeDirectory,
-                TimeSpan.FromSeconds(
-                    10));
+                TimeSpan.FromSeconds(10));
 
         Assert.True(
             left.Count == 0,
@@ -214,11 +204,9 @@ public sealed class DaemonSpawnProcessTests
 
     public Task InitializeAsync()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
 
         return Task.CompletedTask;
     }

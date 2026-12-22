@@ -24,38 +24,32 @@ public static class Dispatch
                 when count > 3
                     && shipment.IsReady:
             {
-                Log(
-                    count);
+                Log(count);
 
                 return 1;
             }
             case ShipmentState.Delayed
                 when shipment.EstimatedArrivalAtTheDepot
                     < today
-                        .AddDays(
-                            -3):
+                        .AddDays(-3):
             {
-                Log(
-                    count);
+                Log(count);
 
                 return 2;
             }
             case ShipmentState.Lost
                 when shipment.EstimatedArrivalAtTheDepot
                     < today
-                        .AddDays(
-                            -3)
+                        .AddDays(-3)
                     && shipment.Priority > 2:
             {
-                Log(
-                    count);
+                Log(count);
 
                 return 3;
             }
             default:
             {
-                Log(
-                    count);
+                Log(count);
 
                 return 0;
             }
@@ -76,8 +70,7 @@ public static class Dispatch
                 when item
                     .Owner
                     .Name
-                    .StartsWith(
-                        "x")
+                    .StartsWith("x")
                 => 2,
             ShipmentState.Ready
                 when item.Count > 3
@@ -86,33 +79,28 @@ public static class Dispatch
             ShipmentState.Delayed
                 when shipment.EstimatedArrival
                     < today
-                        .AddDays(
-                            -3)
+                        .AddDays(-3)
                 => 4,
             ShipmentState.Delayed
                 when shipment.EstimatedArrivalAtTheDepot
                     < today
-                        .AddDays(
-                            -3)
+                        .AddDays(-3)
                     && shipment.Priority > 2
                 => 5,
             ShipmentState.Lost
                 when shipment
-                    .IsOverdue(
-                        today)
+                    .IsOverdue(today)
                 => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
             ShipmentState.Damaged
                 when shipment.EstimatedArrivalAtTheDepot
                     < today
-                        .AddDays(
-                            -3)
+                        .AddDays(-3)
                 => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
             ShipmentState.Returned
                 or ShipmentState.Refused
                 or ShipmentState.ReturnedToSender
                 when shipment
-                    .IsOverdueSince(
-                        today)
+                    .IsOverdueSince(today)
                 => 6,
             ShipmentState.Held
                 when shipment

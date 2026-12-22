@@ -31,8 +31,7 @@ internal readonly struct Square
         => 4;
 
     public static Square Zero
-        => new Square(
-            0);
+        => new Square(0);
 
     public static Square operator +(
         Square left,

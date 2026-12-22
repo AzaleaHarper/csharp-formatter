@@ -14,8 +14,7 @@ public sealed class ProjectLoaderSccTests
         // A -> B -> C, plus an independent D -> C: no cycle, so every node is a singleton component
         // and the SCC code never groups acyclic projects.
         Dictionary<string, List<string>> outEdges
-            = new(
-                System.StringComparer.Ordinal)
+            = new(System.StringComparer.Ordinal)
             {
                 ["A"]
                     =
@@ -51,8 +50,7 @@ public sealed class ProjectLoaderSccTests
 
         Assert.All(
             components,
-            component => Assert.Single(
-                component));
+            component => Assert.Single(component));
     }
 
     [Fact]
@@ -61,8 +59,7 @@ public sealed class ProjectLoaderSccTests
         // A -> B -> C -> A is a single 3-cycle; D -> A is an acyclic consumer. The cycle's
         // three members form ONE component; D stays its own singleton.
         Dictionary<string, List<string>> outEdges
-            = new(
-                System.StringComparer.Ordinal)
+            = new(System.StringComparer.Ordinal)
             {
                 ["A"]
                     =
@@ -121,8 +118,7 @@ public sealed class ProjectLoaderSccTests
         // A <-> B is a 2-cycle; C is standalone. The two cycle members share one component;
         // C is its own singleton. Mirrors the WithTwoProjectCycle integration fixture.
         Dictionary<string, List<string>> outEdges
-            = new(
-                System.StringComparer.Ordinal)
+            = new(System.StringComparer.Ordinal)
             {
                 ["A"]
                     =
@@ -171,8 +167,7 @@ public sealed class ProjectLoaderSccTests
         => components
             .Single(
                 component => component
-                    .Contains(
-                        node));
+                    .Contains(node));
 
     [Fact]
     public void Components_Are_Emitted_In_Reverse_Topological_Order()
@@ -181,8 +176,7 @@ public sealed class ProjectLoaderSccTests
         // A -> B -> C, that means C's component precedes B's, which precedes A's — the
         // reverse-topological order CondensationLevels relies on being able to re-level.
         Dictionary<string, List<string>> outEdges
-            = new(
-                System.StringComparer.Ordinal)
+            = new(System.StringComparer.Ordinal)
             {
                 ["A"]
                     =

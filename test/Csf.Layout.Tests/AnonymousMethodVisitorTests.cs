@@ -28,30 +28,26 @@ public class AnonymousMethodVisitorTests
             "public class C\n{\n    public System.Action Noop\n        => delegate { /* nothing yet */ };\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
     public void A_Populated_Body_Keeps_The_Allman_Shape()
         => Assert.Equal(
             "delegate (\n    int x)\n{\n    x++;\n}",
-            Render(
-                "delegate (int x) { x++; }"));
+            Render("delegate (int x) { x++; }"));
 
     [Fact]
     public void An_Empty_Body_Collapses_Onto_The_Keyword()
         => Assert.Equal(
             "delegate { }",
-            Render(
-                "delegate { }"));
+            Render("delegate { }"));
 
     [Fact]
     public void An_Empty_Body_With_A_Parameter_List_Collapses_Too()
         => Assert.Equal(
             "delegate (\n    int x) { }",
-            Render(
-                "delegate (int x) { }"));
+            Render("delegate (int x) { }"));
 
     [Fact]
     public void An_Expression_Bodied_Members_Empty_Delegate_Stays_On_The_Arrows_Line()
@@ -65,23 +61,20 @@ public class AnonymousMethodVisitorTests
             "public class C\n{\n    public System.Action Noop\n        => delegate { };\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
     public void Several_Parameters_Chop_One_Per_Line()
         => Assert.Equal(
             "delegate (\n    int x,\n    int y)\n{\n    return x + y;\n}",
-            Render(
-                "delegate (int x, int y) { return x + y; }"));
+            Render("delegate (int x, int y) { return x + y; }"));
 
     [Fact]
     public void The_Modifiers_Lead_The_Keyword()
         => Assert.Equal(
             "async delegate\n{\n    await Run();\n}",
-            Render(
-                "async delegate { await Run(); }"));
+            Render("async delegate { await Run(); }"));
 
     private string Render(
         string source)

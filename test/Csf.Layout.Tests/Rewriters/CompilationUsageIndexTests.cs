@@ -34,8 +34,7 @@ public sealed class CompilationUsageIndexTests
 
         Assert.False(
             index
-                .IsNamedInDisabledText(
-                    "M"));
+                .IsNamedInDisabledText("M"));
     }
 
     [Fact]
@@ -51,13 +50,11 @@ public sealed class CompilationUsageIndexTests
 
         Assert.True(
             index
-                .IsNamedByAString(
-                    "_count"));
+                .IsNamedByAString("_count"));
 
         Assert.False(
             index
-                .IsNamedByAString(
-                    "_other"));
+                .IsNamedByAString("_other"));
     }
 
     [Fact]
@@ -156,8 +153,7 @@ public sealed class CompilationUsageIndexTests
 
         Assert.True(
             index
-                .IsNamedByAString(
-                    "Secret"));
+                .IsNamedByAString("Secret"));
 
         Assert.True(
             index
@@ -211,8 +207,7 @@ public sealed class CompilationUsageIndexTests
 
         Assert.True(
             index
-                .IsNamedInDisabledText(
-                    "Hidden"));
+                .IsNamedInDisabledText("Hidden"));
 
         Assert.True(
             index
@@ -354,8 +349,7 @@ public sealed class CompilationUsageIndexTests
              type)
             = IndexForTypeWithTheRun(
                 """class C { private void Secret(){} public void Use(){} }""",
-                new HashSet<string>(
-                    StringComparer.Ordinal)
+                new HashSet<string>(StringComparer.Ordinal)
                 {
                     "Secret",
                 },
@@ -363,8 +357,7 @@ public sealed class CompilationUsageIndexTests
 
         Assert.True(
             index
-                .IsNamedByAString(
-                    "Secret"));
+                .IsNamedByAString("Secret"));
 
         Assert.True(
             index
@@ -385,8 +378,7 @@ public sealed class CompilationUsageIndexTests
                 options: DocCommentParseOptions());
 
         var cSharpCompilation
-            = CompilationOf(
-                syntaxTree);
+            = CompilationOf(syntaxTree);
 
         return (CompilationUsageIndex.ForCompilation(
                     cSharpCompilation,
@@ -409,8 +401,7 @@ public sealed class CompilationUsageIndexTests
 
         Assert.False(
             index
-                .IsNamedByAString(
-                    "Secret"));
+                .IsNamedByAString("Secret"));
 
         Assert.False(
             index
@@ -443,18 +434,15 @@ public sealed class CompilationUsageIndexTests
 
         Assert.True(
             index
-                .IsNamedInDisabledText(
-                    "HiddenHelper"));
+                .IsNamedInDisabledText("HiddenHelper"));
 
         Assert.False(
             index
-                .IsNamedInDisabledText(
-                    "Hidden"));
+                .IsNamedInDisabledText("Hidden"));
 
         Assert.False(
             index
-                .IsNamedInDisabledText(
-                    "Visible"));
+                .IsNamedInDisabledText("Visible"));
     }
 
     [Fact]
@@ -495,11 +483,9 @@ public sealed class CompilationUsageIndexTests
                 options: DocCommentParseOptions());
 
         var cSharpCompilation
-            = CompilationOf(
-                syntaxTree);
+            = CompilationOf(syntaxTree);
 
-        return (CompilationUsageIndex.ForCompilation(
-                    cSharpCompilation),
+        return (CompilationUsageIndex.ForCompilation(cSharpCompilation),
                 TypeNamedIn(
                     cSharpCompilation,
                     syntaxTree,
@@ -511,8 +497,7 @@ public sealed class CompilationUsageIndexTests
         string parameterTypeName,
         INamedTypeSymbol type)
         => type
-            .GetMembers(
-                name)
+            .GetMembers(name)
             .OfType<IMethodSymbol>()
             .Single(
                 method => method
@@ -546,8 +531,7 @@ public sealed class CompilationUsageIndexTests
 
         Assert.True(
             index
-                .IsNamedInDisabledText(
-                    "Hidden"));
+                .IsNamedInDisabledText("Hidden"));
 
         Assert.True(
             index
@@ -568,8 +552,7 @@ public sealed class CompilationUsageIndexTests
                 declaringSource: handWritten,
                 otherSource: generated);
 
-        return (CompilationUsageIndex.ForCompilation(
-                    compilation),
+        return (CompilationUsageIndex.ForCompilation(compilation),
                 TypeNamedIn(
                     compilation,
                     declaringTree,
@@ -586,10 +569,8 @@ public sealed class CompilationUsageIndexTests
             .OfType<TypeDeclarationSyntax>()
             .Select(
                 declaration => compilation
-                    .GetSemanticModel(
-                        syntaxTree)
-                    .GetDeclaredSymbol(
-                        declaration))
+                    .GetSemanticModel(syntaxTree)
+                    .GetDeclaredSymbol(declaration))
             .OfType<INamedTypeSymbol>()
             .First(
                 symbol => symbol.Name == typeName);
@@ -598,8 +579,7 @@ public sealed class CompilationUsageIndexTests
         string name,
         INamedTypeSymbol type)
         => type
-            .GetMembers(
-                name)
+            .GetMembers(name)
             .OfType<IMethodSymbol>()
             .Single();
 
@@ -615,10 +595,8 @@ public sealed class CompilationUsageIndexTests
                 "class D {}");
 
         Assert.Same(
-            CompilationUsageIndex.ForCompilation(
-                compilation),
-            CompilationUsageIndex.ForCompilation(
-                compilation));
+            CompilationUsageIndex.ForCompilation(compilation),
+            CompilationUsageIndex.ForCompilation(compilation));
     }
 
     [Fact]
@@ -633,8 +611,7 @@ public sealed class CompilationUsageIndexTests
                 "class D {}");
 
         HashSet<string> stringValuesOfTheRun
-            = new(
-                StringComparer.Ordinal)
+            = new(StringComparer.Ordinal)
             {
                 "M",
             };
@@ -653,8 +630,7 @@ public sealed class CompilationUsageIndexTests
                 stringValuesOfTheRun),
             CompilationUsageIndex.ForCompilation(
                 compilation,
-                new HashSet<string>(
-                    StringComparer.Ordinal)));
+                new HashSet<string>(StringComparer.Ordinal)));
     }
 
     private static (CSharpCompilation Compilation, SyntaxTree DeclaringTree) TwoTreeCompilation(
@@ -683,8 +659,7 @@ public sealed class CompilationUsageIndexTests
     // options strip them. This turns doc-comment parsing on so the cref test is real.
     private static CSharpParseOptions DocCommentParseOptions()
         => new CSharpParseOptions()
-            .WithDocumentationMode(
-                DocumentationMode.Parse);
+            .WithDocumentationMode(DocumentationMode.Parse);
 
     private static CSharpCompilation CompilationOf(
         params SyntaxTree[] syntaxTrees)

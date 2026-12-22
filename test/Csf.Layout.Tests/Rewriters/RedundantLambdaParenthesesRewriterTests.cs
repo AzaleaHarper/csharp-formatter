@@ -30,8 +30,7 @@ public sealed class RedundantLambdaParenthesesRewriterTests
         string expected)
         => Assert.Equal(
             expected,
-            Rewrite(
-                input));
+            Rewrite(input));
 
     [Theory]
     [InlineData("var f = (int x) => x;")]
@@ -49,15 +48,13 @@ public sealed class RedundantLambdaParenthesesRewriterTests
         string input)
         => Assert.Equal(
             input,
-            Rewrite(
-                input));
+            Rewrite(input));
 
     private static string Rewrite(
         string source)
         => new RedundantLambdaParenthesesRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

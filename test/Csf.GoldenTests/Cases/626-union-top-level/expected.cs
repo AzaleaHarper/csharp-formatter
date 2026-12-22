@@ -3,8 +3,7 @@
 Number number
     = 3;
 
-Console.WriteLine(
-    number.IsWhole);
+Console.WriteLine(number.IsWhole);
 
 internal union Number(
     int,

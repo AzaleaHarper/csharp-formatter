@@ -23,23 +23,20 @@ public class CommentVisitorTests
             "public class C\n{\n    public N D(\n        N node)\n        => first + second; // a note long enough to push this line past eighty columns\n}\n",
             _renderer
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source)));
+                    CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
     public void Block_Comment_Preserved()
     {
         var classDeclarationSyntax
-            = ParseClass(
-                "/* hello */\nclass C { }");
+            = ParseClass("/* hello */\nclass C { }");
 
         Assert.Equal(
             "/* hello */\n",
             _renderer
                 .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
@@ -49,23 +46,20 @@ public class CommentVisitorTests
         // comment of its own and one on its comma; the second pass must keep both, or the
         // round-trip check refuses the file.
         var token
-            = SyntaxFactory.ParseStatement(
-                "x++; /* x */ // y\n")
+            = SyntaxFactory.ParseStatement("x++; /* x */ // y\n")
                 .GetLastToken();
 
         Assert.Equal(
             " /* x */ // y",
             _renderer
                 .Render(
-                    CommentVisitor.BuildTrailing(
-                        token)));
+                    CommentVisitor.BuildTrailing(token)));
 
         Assert.Equal(
             " /* x */ // y",
             _renderer
                 .Render(
-                    CommentVisitor.BuildSameLineTrailing(
-                        token)));
+                    CommentVisitor.BuildSameLineTrailing(token)));
     }
 
     // The trivia inside the part set aside does not count; its first token's leading trivia
@@ -111,45 +105,39 @@ public class CommentVisitorTests
     public void Multiple_Single_Line_Comments_Stack()
     {
         var classDeclarationSyntax
-            = ParseClass(
-                "// first\n// second\nclass C { }");
+            = ParseClass("// first\n// second\nclass C { }");
 
         Assert.Equal(
             "// first\n// second\n",
             _renderer
                 .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
     public void Node_With_No_Leading_Trivia_Renders_Empty()
     {
         var classDeclarationSyntax
-            = ParseClass(
-                "class C { }");
+            = ParseClass("class C { }");
 
         Assert.Equal(
             "",
             _renderer
                 .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
     public void Single_Line_Comment_Emitted_On_Own_Line()
     {
         var classDeclarationSyntax
-            = ParseClass(
-                "// hello\nclass C { }");
+            = ParseClass("// hello\nclass C { }");
 
         Assert.Equal(
             "// hello\n",
             _renderer
                 .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
@@ -159,36 +147,31 @@ public class CommentVisitorTests
             = "/// <summary>\n/// Does the thing.\n/// </summary>\nclass C { }";
 
         var classDeclarationSyntax
-            = ParseClass(
-                source);
+            = ParseClass(source);
 
         Assert.Equal(
             "/// <summary>\n/// Does the thing.\n/// </summary>\n",
             _renderer
                 .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
     public void Xml_Doc_Single_Line_Preserved()
     {
         var classDeclarationSyntax
-            = ParseClass(
-                "/// <summary>Hi.</summary>\nclass C { }");
+            = ParseClass("/// <summary>Hi.</summary>\nclass C { }");
 
         Assert.Equal(
             "/// <summary>Hi.</summary>\n",
             _renderer
                 .Render(
-                    CommentVisitor.BuildLeading(
-                        classDeclarationSyntax)));
+                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     private static ClassDeclarationSyntax ParseClass(
         string source)
-        => CSharpSyntaxTree.ParseText(
-            source)
+        => CSharpSyntaxTree.ParseText(source)
             .GetRoot()
             .DescendantNodes()
             .OfType<ClassDeclarationSyntax>()

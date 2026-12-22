@@ -112,13 +112,11 @@ public static class WorkspacePhaseTimers
     }
 
     private static bool EnvironmentSaysOn()
-        => Loading.RunScope.SwitchIsOn(
-            "CSF_PHASE_TIMINGS");
+        => Loading.RunScope.SwitchIsOn("CSF_PHASE_TIMINGS");
 
     private static string Seconds(
         WorkspacePhase phase)
-        => (Interlocked.Read(
-            ref PhaseTicks[(int)phase])
+        => (Interlocked.Read(ref PhaseTicks[(int)phase])
             / (double)Stopwatch.Frequency)
             .ToString(
                 "F1",

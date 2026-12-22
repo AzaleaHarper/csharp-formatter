@@ -17,13 +17,11 @@ public sealed class DaemonRequestCapOverSocketTests
 {
     private static readonly byte[] RequestHead
         = Encoding.ASCII
-            .GetBytes(
-                "{\"op\":\"run\",\"workspace\":null,\"files\":[\"");
+            .GetBytes("{\"op\":\"run\",\"workspace\":null,\"files\":[\"");
 
     private static readonly byte[] RequestTail
         = Encoding.ASCII
-            .GetBytes(
-                "\"]}\n");
+            .GetBytes("\"]}\n");
 
     private int _runs;
 
@@ -41,8 +39,7 @@ public sealed class DaemonRequestCapOverSocketTests
     public DaemonRequestCapOverSocketTests()
     {
         _tempDir
-            = Directory.CreateTempSubdirectory(
-                "csf-cap-")
+            = Directory.CreateTempSubdirectory("csf-cap-")
                 .FullName;
 
         _socketPath
@@ -60,17 +57,14 @@ public sealed class DaemonRequestCapOverSocketTests
                              _,
                              _) =>
                 {
-                    Interlocked.Increment(
-                        ref _runs);
+                    Interlocked.Increment(ref _runs);
 
-                    return Task.FromResult(
-                        0);
+                    return Task.FromResult(0);
                 });
 
         _serving
             = _server
-                .RunAsync(
-                    _stop.Token);
+                .RunAsync(_stop.Token);
     }
 
     [Fact]
@@ -84,8 +78,7 @@ public sealed class DaemonRequestCapOverSocketTests
 
         await socket
             .ConnectAsync(
-                new UnixDomainSocketEndPoint(
-                    _socketPath));
+                new UnixDomainSocketEndPoint(_socketPath));
 
         await using NetworkStream stream
             = new(
@@ -115,15 +108,13 @@ public sealed class DaemonRequestCapOverSocketTests
         var line
             = await firstLine
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        30));
+                    TimeSpan.FromSeconds(30));
 
         var response
             = DaemonSerializer.DeserializeResponse(
                 line ?? string.Empty);
 
-        Assert.NotNull(
-            response);
+        Assert.NotNull(response);
 
         Assert.Equal(
             DaemonStatus.Errored,
@@ -136,8 +127,7 @@ public sealed class DaemonRequestCapOverSocketTests
 
         // The connection is closed on the daemon's side, and the request was not read whole.
         Assert.True(
-            await ClosedByPeerAsync(
-                reader),
+            await ClosedByPeerAsync(reader),
             "the daemon kept the connection open");
 
         Assert.True(
@@ -149,16 +139,13 @@ public sealed class DaemonRequestCapOverSocketTests
 
         Assert.Equal(
             0,
-            Volatile.Read(
-                ref _runs));
+            Volatile.Read(ref _runs));
 
         // The daemon is still there for the next client.
         var ping
-            = await DaemonClient.FromExplicitPath(
-                _socketPath)
+            = await DaemonClient.FromExplicitPath(_socketPath)
                 .SendAsync(
-                    DaemonRequest.Control(
-                        DaemonOp.Ping));
+                    DaemonRequest.Control(DaemonOp.Ping));
 
         Assert.Equal(
             DaemonStatus.Ok,
@@ -185,8 +172,7 @@ public sealed class DaemonRequestCapOverSocketTests
         {
             sent
                 += await socket
-                    .SendAsync(
-                        RequestHead);
+                    .SendAsync(RequestHead);
 
             var remaining
                 = fileNameLength;
@@ -212,8 +198,7 @@ public sealed class DaemonRequestCapOverSocketTests
 
             sent
                 += await socket
-                    .SendAsync(
-                        RequestTail);
+                    .SendAsync(RequestTail);
         }
         catch (SocketException)
         {
@@ -233,8 +218,7 @@ public sealed class DaemonRequestCapOverSocketTests
             return await reader
                 .ReadLineAsync()
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        30)) is null;
+                    TimeSpan.FromSeconds(30)) is null;
         }
         catch (IOException ioException)
         when (ioException.InnerException is SocketException
@@ -254,8 +238,7 @@ public sealed class DaemonRequestCapOverSocketTests
         {
             await _serving
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        30));
+                    TimeSpan.FromSeconds(30));
         }
         catch (OperationCanceledException)
         {

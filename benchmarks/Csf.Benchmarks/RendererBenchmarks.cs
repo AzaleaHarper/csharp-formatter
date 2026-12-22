@@ -19,14 +19,12 @@ public class RendererBenchmarks
     [Benchmark]
     public string RenderMedium()
         => _docRenderer
-            .Render(
-                _mediumDoc);
+            .Render(_mediumDoc);
 
     [Benchmark]
     public string RenderSmall()
         => _docRenderer
-            .Render(
-                _smallDoc);
+            .Render(_smallDoc);
 
     [GlobalSetup]
     public void Setup()
@@ -37,16 +35,11 @@ public class RendererBenchmarks
         _smallDoc
             = new DocConcat(
                 [
-                    new DocText(
-                        "namespace Foo;"),
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "public class Bar { }"),
-                    new DocLine(
-                        LineMode.Hard),
+                    new DocText("namespace Foo;"),
+                    new DocLine(LineMode.Hard),
+                    new DocLine(LineMode.Hard),
+                    new DocText("public class Bar { }"),
+                    new DocLine(LineMode.Hard),
                 ]);
 
         _mediumDoc
@@ -56,8 +49,7 @@ public class RendererBenchmarks
     private static DocConcat BuildMediumDoc()
     {
         List<Doc> items
-            = new(
-                200);
+            = new(200);
 
         for (int i = 0;
              i < 50;
@@ -68,8 +60,7 @@ public class RendererBenchmarks
                 i);
         }
 
-        return new DocConcat(
-            items);
+        return new DocConcat(items);
     }
 
     private static void AppendMethodDeclaration(
@@ -78,18 +69,15 @@ public class RendererBenchmarks
     {
         items
             .Add(
-                new DocText(
-                    $"public void Method{methodIndex}()"));
+                new DocText($"public void Method{methodIndex}()"));
 
         items
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                new DocLine(LineMode.Hard));
 
         items
             .Add(
-                new DocText(
-                    "{"));
+                new DocText("{"));
 
         items
             .Add(
@@ -97,30 +85,24 @@ public class RendererBenchmarks
                     1,
                     new DocConcat(
                         [
-                            new DocLine(
-                                LineMode.Hard),
-                            new DocText(
-                                "DoIt();"),
+                            new DocLine(LineMode.Hard),
+                            new DocText("DoIt();"),
                         ])));
 
         items
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                new DocLine(LineMode.Hard));
 
         items
             .Add(
-                new DocText(
-                    "}"));
+                new DocText("}"));
 
         items
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                new DocLine(LineMode.Hard));
 
         items
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                new DocLine(LineMode.Hard));
     }
 }

@@ -16,15 +16,12 @@ internal static class DeclarationExpressionVisitor
     public static Doc Build(
         DeclarationExpressionSyntax declaration)
     {
-        if (IsChoppedParenthesizedDesignation(
-            declaration))
+        if (IsChoppedParenthesizedDesignation(declaration))
         {
-            return BuildChoppedDesignation(
-                declaration);
+            return BuildChoppedDesignation(declaration);
         }
 
-        return BuildInline(
-            declaration);
+        return BuildInline(declaration);
     }
 
     private static bool IsChoppedParenthesizedDesignation(
@@ -39,8 +36,7 @@ internal static class DeclarationExpressionVisitor
         DeclarationExpressionSyntax declaration)
     {
         var typeText
-            = NormalizedText.FlatText(
-                declaration.Type);
+            = NormalizedText.FlatText(declaration.Type);
 
         var parenthesizedVariableDesignationSyntax
             = (ParenthesizedVariableDesignationSyntax)declaration.Designation;
@@ -48,15 +44,13 @@ internal static class DeclarationExpressionVisitor
         var designatorDocs
             = parenthesizedVariableDesignationSyntax
                 .Variables
-                .Select(
-                    BuildDesignator)
+                .Select(BuildDesignator)
                 .ToList();
 
         // Hugged like a tuple, or `(` ending the line where lining up would pass the width.
         return new DocConcat(
             [
-                new DocText(
-                    $"{typeText} ("),
+                new DocText($"{typeText} ("),
                 new DocFirstFit(
                     Preferred: new DocAlign(
                         BuildChoppedItems(
@@ -73,8 +67,7 @@ internal static class DeclarationExpressionVisitor
     private static Doc BuildDesignator(
         VariableDesignationSyntax designator)
         => new DocText(
-            NormalizedText.FlatText(
-                designator));
+            NormalizedText.FlatText(designator));
 
     private static DocConcat BuildChoppedItems(
         List<Doc> designatorDocs,
@@ -97,13 +90,11 @@ internal static class DeclarationExpressionVisitor
                 || !firstOnOpenLine)
             {
                 docList
-                    .Add(
-                        DocLine.Hard);
+                    .Add(DocLine.Hard);
             }
 
             docList
-                .Add(
-                    designatorDocs[index]);
+                .Add(designatorDocs[index]);
 
             docList
                 .Add(
@@ -113,13 +104,11 @@ internal static class DeclarationExpressionVisitor
                             : ","));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static DocText BuildInline(
         DeclarationExpressionSyntax declaration)
         => new DocText(
-            NormalizedText.FlatText(
-                declaration));
+            NormalizedText.FlatText(declaration));
 }

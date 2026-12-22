@@ -18,8 +18,7 @@ public sealed class DaemonEndpointProbeTests
         = new();
 
     private readonly string _tempDir
-        = Directory.CreateTempSubdirectory(
-            "csf-probe-")
+        = Directory.CreateTempSubdirectory("csf-probe-")
             .FullName;
 
     private static string PipeName
@@ -39,8 +38,7 @@ public sealed class DaemonEndpointProbeTests
     {
         using var listener
             = SocketFactory
-                .CreateListener(
-                    SocketPath);
+                .CreateListener(SocketPath);
 
         listener.Start();
 
@@ -98,8 +96,7 @@ public sealed class DaemonEndpointProbeTests
         Assert.True(
             await DaemonEndpointProbe.IsListeningAsync(
                 new StreamConnector(
-                    new RecordingStream(
-                        writeNeverCompletes: true)),
+                    new RecordingStream(writeNeverCompletes: true)),
                 CancellationToken.None));
 
         Assert.True(
@@ -137,14 +134,12 @@ public sealed class DaemonEndpointProbeTests
     {
         using var listener
             = factory
-                .CreateListener(
-                    endpoint);
+                .CreateListener(endpoint);
 
         listener.Start();
 
         var served
-            = ServeOneRequestAsync(
-                listener);
+            = ServeOneRequestAsync(listener);
 
         var listening
             = await factory
@@ -155,14 +150,11 @@ public sealed class DaemonEndpointProbeTests
         var request
             = await served
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan.FromSeconds(5));
 
-        Assert.True(
-            listening);
+        Assert.True(listening);
 
-        Assert.NotNull(
-            request);
+        Assert.NotNull(request);
 
         Assert.Equal(
             DaemonOp.Ping,
@@ -176,8 +168,7 @@ public sealed class DaemonEndpointProbeTests
     {
         await using var connection
             = await listener
-                .AcceptAsync(
-                    CancellationToken.None);
+                .AcceptAsync(CancellationToken.None);
 
         using StreamReader streamReader
             = new(
@@ -187,11 +178,9 @@ public sealed class DaemonEndpointProbeTests
         var line
             = await streamReader.ReadLineAsync();
 
-        await AnswerOkAsync(
-            connection);
+        await AnswerOkAsync(connection);
 
-        return DaemonSerializer.DeserializeRequest(
-            line);
+        return DaemonSerializer.DeserializeRequest(line);
     }
 
     // The probe gives the daemon DaemonEndpointProbe.AnswerWait for this answer and then
@@ -217,8 +206,7 @@ public sealed class DaemonEndpointProbeTests
             await streamWriter
                 .WriteLineAsync(
                     DaemonSerializer.SerializeResponse(
-                        DaemonResponse.OfStatus(
-                            DaemonStatus.Ok)));
+                        DaemonResponse.OfStatus(DaemonStatus.Ok)));
         }
         catch (Exception exception)
         when (exception is IOException or ObjectDisposedException)
@@ -239,8 +227,7 @@ public sealed class DaemonEndpointProbeTests
 
         Assert.True(
             await DaemonEndpointProbe.IsListeningAsync(
-                new StreamConnector(
-                    stream),
+                new StreamConnector(stream),
                 CancellationToken.None));
 
         Assert.Equal(
@@ -278,14 +265,12 @@ public sealed class DaemonEndpointProbeTests
                 .AsMemory(
                     _answered,
                     count)
-                .CopyTo(
-                    buffer);
+                .CopyTo(buffer);
 
             _answered
                 += count;
 
-            return ValueTask.FromResult(
-                count);
+            return ValueTask.FromResult(count);
         }
 
         public override async ValueTask WriteAsync(
@@ -293,8 +278,7 @@ public sealed class DaemonEndpointProbeTests
             CancellationToken cancellationToken = default)
         {
             WriteTokensCouldCancel
-                .Add(
-                    cancellationToken.CanBeCanceled);
+                .Add(cancellationToken.CanBeCanceled);
 
             if (writeNeverCompletes)
             {
@@ -311,7 +295,6 @@ public sealed class DaemonEndpointProbeTests
     {
         public Task<Stream> ConnectAsync(
             CancellationToken cancellationToken)
-            => Task.FromResult(
-                stream);
+            => Task.FromResult(stream);
     }
 }

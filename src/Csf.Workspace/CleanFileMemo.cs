@@ -30,8 +30,7 @@ namespace Csf.Workspace;
 public sealed class CleanFileMemo
 {
     private readonly ConcurrentDictionary<string, Entry> _byPath
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     // One token per compilation instance, given on first sight and gone with the instance: a
     // rebuilt compilation is a new instance and gets a new token.
@@ -63,8 +62,7 @@ public sealed class CleanFileMemo
                         .GetValue(
                             projectCompilation.Compilation,
                             _ => Guid.NewGuid()
-                                .ToString(
-                                    "N"))));
+                                .ToString("N"))));
 
     /// <summary>
     /// Names a file's bytes: a hash of its decoded <paramref name="text"/> with the
@@ -76,8 +74,7 @@ public sealed class CleanFileMemo
         string text)
         => $"{encoding}:{Convert.ToHexString(
             SHA256.HashData(
-                MemoryMarshal.AsBytes(
-                    text.AsSpan())))}";
+                MemoryMarshal.AsBytes(text.AsSpan())))}";
 
     /// <summary>
     /// Whether a formatted file may be recorded: not when it holds an
@@ -145,16 +142,13 @@ public sealed class CleanFileMemo
             = new();
 
         fingerprint
-            .Append(
-                "rules=")
+            .Append("rules=")
             .AppendJoin(
                 ',',
                 csfOptions
                     .DisabledRuleIds
-                    .Order(
-                        StringComparer.Ordinal))
-            .Append(
-                '\n');
+                    .Order(StringComparer.Ordinal))
+            .Append('\n');
 
         foreach (var (key, value) in csfOptions
             .RawKeys
@@ -163,16 +157,11 @@ public sealed class CleanFileMemo
                 StringComparer.Ordinal))
         {
             fingerprint
-                .Append(
-                    "key:")
-                .Append(
-                    key)
-                .Append(
-                    '=')
-                .Append(
-                    value)
-                .Append(
-                    '\n');
+                .Append("key:")
+                .Append(key)
+                .Append('=')
+                .Append(value)
+                .Append('\n');
         }
 
         fingerprint

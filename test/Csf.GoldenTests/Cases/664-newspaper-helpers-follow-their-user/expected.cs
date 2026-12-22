@@ -19,8 +19,7 @@ public sealed class Inventory
 
     public int CountEmpty()
         => _counts
-            .Count(
-                IsEmpty);
+            .Count(IsEmpty);
 
     private static bool IsEmpty(
         int count)
@@ -34,14 +33,12 @@ public sealed class Inventory
 
     public void Handle(
         Contoso.Orders.Order order)
-        => Log(
-            order.Id);
+        => Log(order.Id);
 
     private void Log(
         string id)
         => _counts
-            .Add(
-                id.Length);
+            .Add(id.Length);
 
     public string Name()
         => nameof(Unused);
@@ -53,12 +50,10 @@ public sealed class Inventory
         => $"{Header()}, {Footer()}";
 
     private string Header()
-        => Plural(
-            _counts.Count);
+        => Plural(_counts.Count);
 
     private string Footer()
-        => Plural(
-            _counts.Sum());
+        => Plural(_counts.Sum());
 
     private static string Plural(
         int count)
@@ -71,13 +66,11 @@ public sealed class Inventory
 
     private void OnEmptied()
         => _counts
-            .Add(
-                0);
+            .Add(0);
 
     private void Seed()
         => _counts
-            .AddRange(
-                Defaults());
+            .AddRange(Defaults());
 
     private static int[] Defaults()
         =>

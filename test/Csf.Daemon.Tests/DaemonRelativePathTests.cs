@@ -14,8 +14,7 @@ public sealed class DaemonRelativePathTests
         = [];
 
     private readonly string _folder
-        = Directory.CreateTempSubdirectory(
-            "csf-relative-")
+        = Directory.CreateTempSubdirectory("csf-relative-")
             .FullName;
 
     private DaemonServer? _server;
@@ -45,8 +44,7 @@ public sealed class DaemonRelativePathTests
             (response.Status,
              response.Error));
 
-        Assert.Empty(
-            _calls);
+        Assert.Empty(_calls);
     }
 
     [Fact]
@@ -91,8 +89,7 @@ public sealed class DaemonRelativePathTests
                     lock (_calls)
                     {
                         _calls
-                            .Add(
-                                $"add {root}");
+                            .Add($"add {root}");
                     }
 
                     return new WorkspaceSessionInfo(
@@ -108,8 +105,7 @@ public sealed class DaemonRelativePathTests
                     lock (_calls)
                     {
                         _calls
-                            .Add(
-                                "reload all");
+                            .Add("reload all");
                     }
                 },
                 sessionInvalidateOne: root =>
@@ -117,8 +113,7 @@ public sealed class DaemonRelativePathTests
                     lock (_calls)
                     {
                         _calls
-                            .Add(
-                                $"reload {root}");
+                            .Add($"reload {root}");
                     }
                 },
                 sessionRemove: root =>
@@ -126,8 +121,7 @@ public sealed class DaemonRelativePathTests
                     lock (_calls)
                     {
                         _calls
-                            .Add(
-                                $"remove {root}");
+                            .Add($"remove {root}");
                     }
 
                     return new RemoveOutcome(
@@ -138,11 +132,9 @@ public sealed class DaemonRelativePathTests
 
         _serving
             = _server
-                .RunAsync(
-                    _stop.Token);
+                .RunAsync(_stop.Token);
 
-        return DaemonClient.FromExplicitPath(
-            socketPath);
+        return DaemonClient.FromExplicitPath(socketPath);
     }
 
     public async ValueTask DisposeAsync()
@@ -155,8 +147,7 @@ public sealed class DaemonRelativePathTests
             {
                 await _serving
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            30));
+                        TimeSpan.FromSeconds(30));
             }
             catch (OperationCanceledException)
             {

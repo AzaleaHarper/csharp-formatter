@@ -57,31 +57,25 @@ public sealed partial class DiagnosticsVariablesTests
                 .SelectMany(
                     path => VariableName()
                         .Matches(
-                            File.ReadAllText(
-                                path))
+                            File.ReadAllText(path))
                         .Select(
                             match => match
                                 .Groups[1]
                                 .Value))
-                .ToHashSet(
-                    StringComparer.Ordinal);
+                .ToHashSet(StringComparer.Ordinal);
 
         Assert.Equal(
             read
-                .Order(
-                    StringComparer.Ordinal),
+                .Order(StringComparer.Ordinal),
             DiagnosticsVariables.Names
-                .Concat(
-                    NotDiagnostics)
-                .Order(
-                    StringComparer.Ordinal));
+                .Concat(NotDiagnostics)
+                .Order(StringComparer.Ordinal));
     }
 
     private static string RepoRoot()
     {
         var folder
-            = new DirectoryInfo(
-                AppContext.BaseDirectory);
+            = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (folder is not null
             && !File.Exists(

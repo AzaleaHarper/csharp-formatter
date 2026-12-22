@@ -33,26 +33,21 @@ internal sealed class ReorderCandidateNames
         = [];
 
     private readonly HashSet<string> _constructedTypeNames
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, HashSet<string>>
         _familyKeysByConstructedTypeName
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, HashSet<string>>
         _familyKeysByDeclaringTypeName
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, HashSet<string>> _familyKeysByMethodName
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     private readonly HashSet<string> _methodNames
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Every constructor family: the block set for a target-typed <c>new(...)</c> that binds
@@ -135,19 +130,16 @@ internal sealed class ReorderCandidateNames
 
         if (method.MethodKind == MethodKind.Constructor)
         {
-            AddConstructedTypeName(
-                method);
+            AddConstructedTypeName(method);
 
             return;
         }
 
         _methodNames
-            .Add(
-                method.Name);
+            .Add(method.Name);
 
         HasCollectionBuilderShapedCandidate
-            |= IsCollectionBuilderShaped(
-                method);
+            |= IsCollectionBuilderShaped(method);
 
         RecordFamilyKey(
             method,
@@ -167,8 +159,7 @@ internal sealed class ReorderCandidateNames
         }
 
         _constructedTypeNames
-            .Add(
-                containingType.Name);
+            .Add(containingType.Name);
 
         RecordFamilyKey(
             constructor,
@@ -187,8 +178,7 @@ internal sealed class ReorderCandidateNames
                 out var keys))
         {
             keys
-                = new(
-                    StringComparer.Ordinal);
+                = new(StringComparer.Ordinal);
 
             familyKeysByName[name]
                 = keys;
@@ -196,8 +186,7 @@ internal sealed class ReorderCandidateNames
 
         keys
             .Add(
-                FamilyKey.Of(
-                    candidate));
+                FamilyKey.Of(candidate));
     }
 
     /// <summary>The constructor analogue of <see cref="FamilyKeysForMethodName"/>.</summary>
@@ -296,8 +285,7 @@ internal sealed class ReorderCandidateNames
     {
         foreach (var name in familyKeysByName
             .Keys
-            .Order(
-                StringComparer.Ordinal))
+            .Order(StringComparer.Ordinal))
         {
             AppendSorted(
                 text,
@@ -312,25 +300,19 @@ internal sealed class ReorderCandidateNames
         HashSet<string> names)
     {
         text
-            .Append(
-                label)
-            .Append(
-                '=');
+            .Append(label)
+            .Append('=');
 
         foreach (var name in names
-            .Order(
-                StringComparer.Ordinal))
+            .Order(StringComparer.Ordinal))
         {
             text
-                .Append(
-                    name)
-                .Append(
-                    ',');
+                .Append(name)
+                .Append(',');
         }
 
         text
-            .Append(
-                '\n');
+            .Append('\n');
     }
 
     // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
@@ -349,18 +331,15 @@ internal sealed class ReorderCandidateNames
     public bool MatchesConstructedTypeName(
         string name)
         => _constructedTypeNames
-            .Contains(
-                name);
+            .Contains(name);
 
     public bool MatchesDeclaringTypeName(
         string name)
         => _familyKeysByDeclaringTypeName
-            .ContainsKey(
-                name);
+            .ContainsKey(name);
 
     public bool MatchesMethodName(
         string name)
         => _methodNames
-            .Contains(
-                name);
+            .Contains(name);
 }

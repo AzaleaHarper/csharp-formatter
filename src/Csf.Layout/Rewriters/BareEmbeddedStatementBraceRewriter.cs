@@ -22,13 +22,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (DoStatementSyntax)base
-                .VisitDoStatement(
-                    node)!;
+                .VisitDoStatement(node)!;
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitElseClause(
@@ -36,8 +34,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (ElseClauseSyntax)base
-                .VisitElseClause(
-                    node)!;
+                .VisitElseClause(node)!;
 
         if (node.Statement is IfStatementSyntax)
         {
@@ -46,8 +43,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitFixedStatement(
@@ -55,13 +51,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (FixedStatementSyntax)base
-                .VisitFixedStatement(
-                    node)!;
+                .VisitFixedStatement(node)!;
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitForEachStatement(
@@ -69,13 +63,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (ForEachStatementSyntax)base
-                .VisitForEachStatement(
-                    node)!;
+                .VisitForEachStatement(node)!;
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitForEachVariableStatement(
@@ -83,13 +75,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (ForEachVariableStatementSyntax)base
-                .VisitForEachVariableStatement(
-                    node)!;
+                .VisitForEachVariableStatement(node)!;
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitForStatement(
@@ -97,13 +87,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (ForStatementSyntax)base
-                .VisitForStatement(
-                    node)!;
+                .VisitForStatement(node)!;
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitIfStatement(
@@ -111,13 +99,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (IfStatementSyntax)base
-                .VisitIfStatement(
-                    node)!;
+                .VisitIfStatement(node)!;
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitLockStatement(
@@ -125,13 +111,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (LockStatementSyntax)base
-                .VisitLockStatement(
-                    node)!;
+                .VisitLockStatement(node)!;
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitUsingStatement(
@@ -139,8 +123,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (UsingStatementSyntax)base
-                .VisitUsingStatement(
-                    node)!;
+                .VisitUsingStatement(node)!;
 
         if (node.Statement is UsingStatementSyntax)
         {
@@ -149,8 +132,7 @@ public sealed class BareEmbeddedStatementBraceRewriter
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitWhileStatement(
@@ -158,13 +140,11 @@ public sealed class BareEmbeddedStatementBraceRewriter
     {
         node
             = (WhileStatementSyntax)base
-                .VisitWhileStatement(
-                    node)!;
+                .VisitWhileStatement(node)!;
 
         return node
             .WithStatement(
-                Brace(
-                    node.Statement));
+                Brace(node.Statement));
     }
 
     private static StatementSyntax Brace(
@@ -175,15 +155,13 @@ public sealed class BareEmbeddedStatementBraceRewriter
             return body;
         }
 
-        if (StraddlesConditionalDirective(
-            body))
+        if (StraddlesConditionalDirective(body))
         {
             return body;
         }
 
         return SyntaxFactory.Block(
-            SyntaxFactory.SingletonList(
-                body));
+            SyntaxFactory.SingletonList(body));
     }
 
     // csf parses one symbol configuration at a time, so a synthetic brace around a body
@@ -193,6 +171,5 @@ public sealed class BareEmbeddedStatementBraceRewriter
         StatementSyntax body)
         => body
             .DescendantTrivia()
-            .Any(
-                ConditionalDirectives.IsConditionalDirective);
+            .Any(ConditionalDirectives.IsConditionalDirective);
 }

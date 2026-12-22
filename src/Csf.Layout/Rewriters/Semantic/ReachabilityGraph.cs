@@ -15,12 +15,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 internal sealed class ReachabilityGraph
 {
     private readonly HashSet<IMethodSymbol> _anchors
-        = new(
-            SymbolEqualityComparer.Default);
+        = new(SymbolEqualityComparer.Default);
 
     private readonly Dictionary<IMethodSymbol, HashSet<IMethodSymbol>> _edges
-        = new(
-            SymbolEqualityComparer.Default);
+        = new(SymbolEqualityComparer.Default);
 
     /// <summary>
     /// Every candidate method reachable from an anchor (a breadth-first closure over the edges).
@@ -33,8 +31,7 @@ internal sealed class ReachabilityGraph
                 SymbolEqualityComparer.Default);
 
         Queue<IMethodSymbol> frontier
-            = new(
-                _anchors);
+            = new(_anchors);
 
         while (frontier.Count > 0)
         {
@@ -75,15 +72,13 @@ internal sealed class ReachabilityGraph
         IMethodSymbol target)
     {
         if (!live
-            .Add(
-                target))
+            .Add(target))
         {
             return;
         }
 
         frontier
-            .Enqueue(
-                target);
+            .Enqueue(target);
     }
 
     /// <summary>
@@ -98,16 +93,13 @@ internal sealed class ReachabilityGraph
         if (enclosingCandidate is null)
         {
             _anchors
-                .Add(
-                    referenced);
+                .Add(referenced);
 
             return;
         }
 
-        EdgesOf(
-            enclosingCandidate)
-            .Add(
-                referenced);
+        EdgesOf(enclosingCandidate)
+            .Add(referenced);
     }
 
     private HashSet<IMethodSymbol> EdgesOf(
@@ -119,8 +111,7 @@ internal sealed class ReachabilityGraph
                 out var targets))
         {
             targets
-                = new HashSet<IMethodSymbol>(
-                    SymbolEqualityComparer.Default);
+                = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
 
             _edges
                 .Add(

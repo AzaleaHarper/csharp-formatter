@@ -17,8 +17,7 @@ internal static class CastVisitor
                     "(",
                     cast.OpenParenToken,
                     new DocText(
-                        TypeReferenceVisitor.Render(
-                            cast.Type))),
+                        TypeReferenceVisitor.Render(cast.Type))),
                 CommentVisitor.TrailingCommentsBeforeCloser(
                     cast
                         .Type
@@ -26,7 +25,6 @@ internal static class CastVisitor
                 CommentVisitor.TokenThen(
                     ")",
                     cast.CloseParenToken,
-                    ExpressionVisitor.Build(
-                        cast.Expression)),
+                    ExpressionVisitor.Build(cast.Expression)),
             ]);
 }

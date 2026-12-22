@@ -14,8 +14,7 @@ public class SemanticModelProviderAsyncLocalTests
     public async Task Child_Task_Inherits_Parent_Workspace()
     {
         SemanticModelProvider.SetActiveWorkspace(
-            deadCandidateFiles: Files(
-                "PARENT"),
+            deadCandidateFiles: Files("PARENT"),
             workspace: null);
 
         var observedByChild
@@ -24,11 +23,9 @@ public class SemanticModelProviderAsyncLocalTests
 
         Assert.Equal(
             "PARENT",
-            Assert.Single(
-                observedByChild!));
+            Assert.Single(observedByChild!));
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
     }
 
     [Fact]
@@ -37,8 +34,7 @@ public class SemanticModelProviderAsyncLocalTests
         // The one-shot CLI's pattern: the pre-pass sets the workspace, then the parallel format
         // loop reads it across N Task.Run children. All children must see the parent's value.
         SemanticModelProvider.SetActiveWorkspace(
-            deadCandidateFiles: Files(
-                "ONE_SHOT"),
+            deadCandidateFiles: Files("ONE_SHOT"),
             workspace: null);
 
         var observed
@@ -54,11 +50,9 @@ public class SemanticModelProviderAsyncLocalTests
             observed,
             value => Assert.Equal(
                 "ONE_SHOT",
-                Assert.Single(
-                    value!)));
+                Assert.Single(value!)));
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
     }
 
     [Fact]
@@ -67,24 +61,19 @@ public class SemanticModelProviderAsyncLocalTests
         // Single-file / no-workspace default: not sound, so the unused_private_member rule no-ops.
         // Publishing a sound workspace flips it true; clearing flips it back, so nothing leaks into
         // a later context.
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
-        Assert.False(
-            SemanticModelProvider.CurrentWorkspaceIsFullySound);
+        Assert.False(SemanticModelProvider.CurrentWorkspaceIsFullySound);
 
         SemanticModelProvider.SetActiveWorkspace(
             isFullySound: true,
             workspace: null);
 
-        Assert.True(
-            SemanticModelProvider.CurrentWorkspaceIsFullySound);
+        Assert.True(SemanticModelProvider.CurrentWorkspaceIsFullySound);
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
-        Assert.False(
-            SemanticModelProvider.CurrentWorkspaceIsFullySound);
+        Assert.False(SemanticModelProvider.CurrentWorkspaceIsFullySound);
     }
 
     [Fact]
@@ -145,11 +134,9 @@ public class SemanticModelProviderAsyncLocalTests
             taskA,
             taskB);
 
-        Assert.True(
-            soundReadByA);
+        Assert.True(soundReadByA);
 
-        Assert.False(
-            soundReadByB);
+        Assert.False(soundReadByB);
     }
 
     [Fact]
@@ -178,8 +165,7 @@ public class SemanticModelProviderAsyncLocalTests
                 async () =>
                 {
                     SemanticModelProvider.SetActiveWorkspace(
-                        deadCandidateFiles: Files(
-                            "AAAAA"),
+                        deadCandidateFiles: Files("AAAAA"),
                         workspace: null);
 
                     aHasSet.Release();
@@ -198,8 +184,7 @@ public class SemanticModelProviderAsyncLocalTests
                     await aHasSet.WaitAsync();
 
                     SemanticModelProvider.SetActiveWorkspace(
-                        deadCandidateFiles: Files(
-                            "BBBBB"),
+                        deadCandidateFiles: Files("BBBBB"),
                         workspace: null);
 
                     bHasSet.Release();
@@ -226,13 +211,11 @@ public class SemanticModelProviderAsyncLocalTests
     public async Task Setting_To_Null_In_Child_Does_Not_Clear_Parent()
     {
         SemanticModelProvider.SetActiveWorkspace(
-            deadCandidateFiles: Files(
-                "PARENT"),
+            deadCandidateFiles: Files("PARENT"),
             workspace: null);
 
         await Task.Run(
-            () => SemanticModelProvider.SetActiveWorkspace(
-                workspace: null));
+            () => SemanticModelProvider.SetActiveWorkspace(workspace: null));
 
         // The parent context's value is unchanged by the child's clear — AsyncLocal
         // flow is one-way (parent → child) so child writes don't propagate back.
@@ -241,14 +224,12 @@ public class SemanticModelProviderAsyncLocalTests
             Assert.Single(
                 SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles!));
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
     }
 
     private static HashSet<string> Files(
         string name)
-        => new(
-            StringComparer.Ordinal)
+        => new(StringComparer.Ordinal)
         {
             name,
         };

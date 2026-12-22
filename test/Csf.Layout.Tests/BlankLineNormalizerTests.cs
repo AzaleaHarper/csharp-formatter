@@ -23,26 +23,21 @@ public class BlankLineNormalizerTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
+                    new DocText("a"),
                     DocBlankLine.Instance,
                     DocBlankLine.Instance,
                     DocBlankLine.Instance,
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "b"),
+                    new DocLine(LineMode.Hard),
+                    new DocText("b"),
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer.Normalize(docConcat);
 
         Assert.Equal(
             "a\n\nb",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 
     [Fact]
@@ -51,29 +46,22 @@ public class BlankLineNormalizerTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
+                    new DocText("a"),
                     DocBlankLine.Instance,
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "b"),
+                    new DocLine(LineMode.Hard),
+                    new DocText("b"),
                     DocBlankLine.Instance,
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "c"),
+                    new DocLine(LineMode.Hard),
+                    new DocText("c"),
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer.Normalize(docConcat);
 
         Assert.Equal(
             "a\n\nb\n\nc",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 
     [Fact]
@@ -82,26 +70,21 @@ public class BlankLineNormalizerTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
+                    new DocText("a"),
                     DocBlankLine.Instance,
                     DocEmpty.Instance,
                     DocBlankLine.Instance,
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "b"),
+                    new DocLine(LineMode.Hard),
+                    new DocText("b"),
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer.Normalize(docConcat);
 
         Assert.Equal(
             "a\n\nb",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 
     [Fact]
@@ -110,31 +93,25 @@ public class BlankLineNormalizerTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "("),
+                    new DocText("("),
                     new DocAlign(
                         new DocConcat(
                             [
-                                new DocText(
-                                    "a"),
+                                new DocText("a"),
                                 DocBlankLine.Instance,
                                 DocBlankLine.Instance,
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    "b"),
+                                new DocLine(LineMode.Hard),
+                                new DocText("b"),
                             ])),
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer.Normalize(docConcat);
 
         Assert.Equal(
             "(a\n\n b",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 
     [Fact]
@@ -145,25 +122,20 @@ public class BlankLineNormalizerTests
                 1,
                 new DocConcat(
                     [
-                        new DocText(
-                            "a"),
+                        new DocText("a"),
                         DocBlankLine.Instance,
                         DocBlankLine.Instance,
-                        new DocLine(
-                            LineMode.Hard),
-                        new DocText(
-                            "b"),
+                        new DocLine(LineMode.Hard),
+                        new DocText("b"),
                     ]));
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docIndent);
+            = BlankLineNormalizer.Normalize(docIndent);
 
         Assert.Equal(
             "a\n\n    b",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 
     [Fact]
@@ -172,23 +144,18 @@ public class BlankLineNormalizerTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
+                    new DocText("a"),
                     DocBlankLine.Instance,
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "b"),
+                    new DocLine(LineMode.Hard),
+                    new DocText("b"),
                 ]);
 
         var doc
-            = BlankLineNormalizer.Normalize(
-                docConcat);
+            = BlankLineNormalizer.Normalize(docConcat);
 
         Assert.Equal(
             "a\n\nb",
             _renderer
-                .Render(
-                    doc));
+                .Render(doc));
     }
 }

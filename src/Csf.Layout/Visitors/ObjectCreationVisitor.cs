@@ -13,12 +13,10 @@ internal static class ObjectCreationVisitor
         BaseObjectCreationExpressionSyntax creation)
     {
         List<Doc> docList
-            = new(
-                3)
+            = new(3)
             {
                 new DocText(
-                    HeaderText(
-                        creation)),
+                    HeaderText(creation)),
             };
 
         AppendArgumentList(
@@ -29,8 +27,7 @@ internal static class ObjectCreationVisitor
             docList,
             creation.Initializer);
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static string HeaderText(
@@ -55,8 +52,7 @@ internal static class ObjectCreationVisitor
 
         docList
             .Add(
-                ArgumentListVisitor.Build(
-                    argumentList));
+                ArgumentListVisitor.Build(argumentList));
     }
 
     private static void AppendInitializer(
@@ -70,7 +66,6 @@ internal static class ObjectCreationVisitor
 
         docList
             .Add(
-                InitializerVisitor.Build(
-                    initializer));
+                InitializerVisitor.Build(initializer));
     }
 }

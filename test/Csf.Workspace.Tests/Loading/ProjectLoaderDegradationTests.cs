@@ -20,8 +20,7 @@ public sealed class ProjectLoaderDegradationTests
                     degradationFixture.AppFilePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         Assert.Contains(
             degradationFixture.AppProjectPath,
@@ -46,8 +45,7 @@ public sealed class ProjectLoaderDegradationTests
                     degradationFixture.AppFilePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         var projectLoadOutcome
             = loadResult
@@ -80,8 +78,7 @@ public sealed class ProjectLoaderDegradationTests
                     degradationFixture.CFilePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         Assert.Equal(
             ProjectSoundness.Sound,
@@ -131,8 +128,7 @@ public sealed class ProjectLoaderDegradationTests
                     degradationFixture.SoloFilePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         var projectLoadOutcome
             = loadResult
@@ -166,8 +162,7 @@ public sealed class ProjectLoaderDegradationTests
                     degradationFixture.CoreFilePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         Assert.Equal(
             ProjectSoundness.Sound,
@@ -210,8 +205,7 @@ public sealed class ProjectLoaderDegradationTests
                     degradationFixture.AppFilePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         var projectLoadOutcome
             = loadResult
@@ -323,8 +317,7 @@ public sealed class ProjectLoaderDegradationTests
 
         public void Dispose()
             => _rootDirectory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
 
         // App.csproj (net9.0) whose only ProjectReference is an analyzer, build-only reference
         // (ReferenceOutputAssembly="false", OutputItemType="Analyzer") to a missing project. It
@@ -364,13 +357,11 @@ public sealed class ProjectLoaderDegradationTests
                 appFilePath,
                 "class Program { static void Main() { } }");
 
-            Restore(
-                appDirectory.FullName);
+            Restore(appDirectory.FullName);
 
             return new DegradationFixture(
                 appFilePath: appFilePath,
-                appProjectPath: Path.GetFullPath(
-                    appProjectPath),
+                appProjectPath: Path.GetFullPath(appProjectPath),
                 rootDirectory: rootDirectory);
         }
 
@@ -412,8 +403,7 @@ public sealed class ProjectLoaderDegradationTests
 
             return new DegradationFixture(
                 coreFilePath: Path.Combine(
-                    Path.GetDirectoryName(
-                        coreProjectPath)!,
+                    Path.GetDirectoryName(coreProjectPath)!,
                     "Core.cs"),
                 coreProjectPath: coreProjectPath,
                 rootDirectory: directoryInfo);
@@ -468,8 +458,7 @@ public sealed class ProjectLoaderDegradationTests
 
             // --no-dependencies keeps dotnet restore from parsing the not-yet-present Broken
             // project.
-            RestoreNoDependencies(
-                appDirectory.FullName);
+            RestoreNoDependencies(appDirectory.FullName);
 
             File.WriteAllText(
                 Path.Combine(
@@ -479,8 +468,7 @@ public sealed class ProjectLoaderDegradationTests
 
             return new DegradationFixture(
                 appFilePath: appFilePath,
-                appProjectPath: Path.GetFullPath(
-                    appProjectPath),
+                appProjectPath: Path.GetFullPath(appProjectPath),
                 rootDirectory: rootDirectory);
         }
 
@@ -527,13 +515,11 @@ public sealed class ProjectLoaderDegradationTests
                 "class Program { static void Main() { } }");
 
             // A real restore, so the missing ProjectReference is App's only unresolved edge.
-            Restore(
-                appDirectory.FullName);
+            Restore(appDirectory.FullName);
 
             return new DegradationFixture(
                 appFilePath: appFilePath,
-                appProjectPath: Path.GetFullPath(
-                    appProjectPath),
+                appProjectPath: Path.GetFullPath(appProjectPath),
                 rootDirectory: rootDirectory);
         }
 
@@ -564,8 +550,7 @@ public sealed class ProjectLoaderDegradationTests
                 = "/var/tmp";
 
             using var process
-                = Process.Start(
-                    processStartInfo)!;
+                = Process.Start(processStartInfo)!;
 
             process.WaitForExit();
         }
@@ -599,16 +584,14 @@ public sealed class ProjectLoaderDegradationTests
 
             return new DegradationFixture(
                 brokenFilePath: Path.Combine(
-                    Path.GetDirectoryName(
-                        brokenProjectPath)!,
+                    Path.GetDirectoryName(brokenProjectPath)!,
                     "Broken.cs"),
                 brokenProjectPath: brokenProjectPath,
                 rootDirectory: directoryInfo,
                 soundAssemblyName: Path.GetFileNameWithoutExtension(
                     soundProjectPath),
                 soundFilePath: Path.Combine(
-                    Path.GetDirectoryName(
-                        soundProjectPath)!,
+                    Path.GetDirectoryName(soundProjectPath)!,
                     "Sound.cs"),
                 soundProjectPath: soundProjectPath);
         }
@@ -664,13 +647,10 @@ public sealed class ProjectLoaderDegradationTests
             // instead of restoring.
             File.SetLastWriteTimeUtc(
                 assetsPath,
-                File.GetLastWriteTimeUtc(
-                    projectPath)
-                    .AddMinutes(
-                        1));
+                File.GetLastWriteTimeUtc(projectPath)
+                    .AddMinutes(1));
 
-            return Path.GetFullPath(
-                projectPath);
+            return Path.GetFullPath(projectPath);
         }
 
         // Lays out a single project whose ProjectReference points at its own .csproj (a self-loop):
@@ -727,15 +707,12 @@ public sealed class ProjectLoaderDegradationTests
                 """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
 
             soloProjectPath
-                = Path.GetFullPath(
-                    soloProjectPath);
+                = Path.GetFullPath(soloProjectPath);
 
             File.SetLastWriteTimeUtc(
                 assetsPath,
-                File.GetLastWriteTimeUtc(
-                    soloProjectPath)
-                    .AddMinutes(
-                        1));
+                File.GetLastWriteTimeUtc(soloProjectPath)
+                    .AddMinutes(1));
 
             WriteSolution(
                 directoryInfo,
@@ -787,8 +764,7 @@ public sealed class ProjectLoaderDegradationTests
 
             return new DegradationFixture(
                 cFilePath: Path.Combine(
-                    Path.GetDirectoryName(
-                        cProjectPath)!,
+                    Path.GetDirectoryName(cProjectPath)!,
                     "C.cs"),
                 cProjectPath: cProjectPath,
                 rootDirectory: directoryInfo);
@@ -861,13 +837,10 @@ public sealed class ProjectLoaderDegradationTests
             // Newer than the .csproj, so the loader never fires a (cycle-refusing) restore.
             File.SetLastWriteTimeUtc(
                 assetsPath,
-                File.GetLastWriteTimeUtc(
-                    projectPath)
-                    .AddMinutes(
-                        1));
+                File.GetLastWriteTimeUtc(projectPath)
+                    .AddMinutes(1));
 
-            return Path.GetFullPath(
-                projectPath);
+            return Path.GetFullPath(projectPath);
         }
 
         // Writes Cycle.sln at the workspace root listing every project in
@@ -905,8 +878,7 @@ public sealed class ProjectLoaderDegradationTests
                     projectPath);
 
             var projectName
-                = Path.GetFileNameWithoutExtension(
-                    projectPath);
+                = Path.GetFileNameWithoutExtension(projectPath);
 
             // Explicit braces rather than a raw string, so the .sln line's {GUID} braces never
             // collide with interpolation escaping. SolutionFile.ProjectPaths reads only the
@@ -940,8 +912,7 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
                     degradationFixture.BrokenFilePath,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         AssertBrokenProjectFailed(
             degradationFixture,
@@ -951,19 +922,16 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
             degradationFixture,
             loadResult);
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: loadResult.Model);
+        SemanticModelProvider.SetActiveWorkspace(workspace: loadResult.Model);
 
         try
         {
-            AssertSoundFileBindsToProjectModel(
-                degradationFixture);
+            AssertSoundFileBindsToProjectModel(degradationFixture);
         }
         finally
         {
             // Always reset: this global must not leak into other tests.
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(workspace: null);
         }
     }
 
@@ -1006,13 +974,11 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
     {
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
-                File.ReadAllText(
-                    degradationFixture.SoundFilePath),
+                File.ReadAllText(degradationFixture.SoundFilePath),
                 path: degradationFixture.SoundFilePath);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
         Assert.Equal(
             degradationFixture.SoundAssemblyName,

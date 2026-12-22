@@ -21,45 +21,39 @@ public class InitializerVisitorTests
         // `A = 1 /* x */, // y`: both comments follow the comma, the entry's own first; losing
         // either makes the round-trip check refuse the file.
         var initializerExpressionSyntax
-            = ParseInitializer(
-                "new Widget { A = 1 /* x */, // y\n B = 2 }");
+            = ParseInitializer("new Widget { A = 1 /* x */, // y\n B = 2 }");
 
         Assert.Equal(
             "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
             _renderer
                 .Render(
-                    InitializerVisitor.Build(
-                        initializerExpressionSyntax)));
+                    InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
     public void Collection_Initializer_Chops()
     {
         var initializerExpressionSyntax
-            = ParseInitializer(
-                """new List<int> { 1, 2, 3 }""");
+            = ParseInitializer("""new List<int> { 1, 2, 3 }""");
 
         Assert.Equal(
             "\n{\n    1,\n    2,\n    3\n}",
             _renderer
                 .Render(
-                    InitializerVisitor.Build(
-                        initializerExpressionSyntax)));
+                    InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
     public void Empty_Initializer_Renders_Inline_Braces()
     {
         var initializerExpressionSyntax
-            = ParseInitializer(
-                "new Point { }");
+            = ParseInitializer("new Point { }");
 
         Assert.Equal(
             " { }",
             _renderer
                 .Render(
-                    InitializerVisitor.Build(
-                        initializerExpressionSyntax)));
+                    InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -68,60 +62,52 @@ public class InitializerVisitorTests
         // The inner brace aligns with the element line it sits on, its elements one level deeper.
         // The trailing comma stays as authored.
         var initializerExpressionSyntax
-            = ParseInitializer(
-                """new Outer { Inner = new Inner { X = 1 } }""");
+            = ParseInitializer("""new Outer { Inner = new Inner { X = 1 } }""");
 
         Assert.Equal(
             "\n{\n    Inner\n        = new Inner\n        {\n            X = 1\n        }\n}",
             _renderer
                 .Render(
-                    InitializerVisitor.Build(
-                        initializerExpressionSyntax)));
+                    InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
     public void Object_Initializer_With_Author_Trailing_Comma_Preserved()
     {
         var initializerExpressionSyntax
-            = ParseInitializer(
-                """new Point { X = 1, Y = 2, }""");
+            = ParseInitializer("""new Point { X = 1, Y = 2, }""");
 
         Assert.Equal(
             "\n{\n    X = 1,\n    Y = 2,\n}",
             _renderer
                 .Render(
-                    InitializerVisitor.Build(
-                        initializerExpressionSyntax)));
+                    InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
     public void Object_Initializer_Without_Trailing_Comma_Preserved()
     {
         var initializerExpressionSyntax
-            = ParseInitializer(
-                """new Point { X = 1, Y = 2 }""");
+            = ParseInitializer("""new Point { X = 1, Y = 2 }""");
 
         Assert.Equal(
             "\n{\n    X = 1,\n    Y = 2\n}",
             _renderer
                 .Render(
-                    InitializerVisitor.Build(
-                        initializerExpressionSyntax)));
+                    InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
     public void Single_Element_Initializer_Still_Chops()
     {
         var initializerExpressionSyntax
-            = ParseInitializer(
-                "new Point { X = 1 }");
+            = ParseInitializer("new Point { X = 1 }");
 
         Assert.Equal(
             "\n{\n    X = 1\n}",
             _renderer
                 .Render(
-                    InitializerVisitor.Build(
-                        initializerExpressionSyntax)));
+                    InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -130,15 +116,13 @@ public class InitializerVisitorTests
         // The shape the first pass makes of `A = 1 /* x */, // y`; the second pass must keep
         // both, or the fixed point is never reached and the file is refused.
         var initializerExpressionSyntax
-            = ParseInitializer(
-                "new Widget { A = 1, /* x */ // y\n B = 2 }");
+            = ParseInitializer("new Widget { A = 1, /* x */ // y\n B = 2 }");
 
         Assert.Equal(
             "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
             _renderer
                 .Render(
-                    InitializerVisitor.Build(
-                        initializerExpressionSyntax)));
+                    InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     private static InitializerExpressionSyntax ParseInitializer(

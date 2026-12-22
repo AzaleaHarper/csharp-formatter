@@ -58,8 +58,7 @@ internal static class WholeSetReorderPlanBuilder
         // parallel. CSF_REORDER_SEQ overrides for diagnosis: `1` serializes both phases,
         // `gate` just the gate, `0` neither.
         var sequentialMode
-            = Environment.GetEnvironmentVariable(
-                "CSF_REORDER_SEQ");
+            = Environment.GetEnvironmentVariable("CSF_REORDER_SEQ");
 
         var collectOptions
             = PhaseOptions(
@@ -91,8 +90,7 @@ internal static class WholeSetReorderPlanBuilder
         // Workspace-wide, because a compilation's gate must recognise references to
         // candidates other compilations own.
         var candidateNames
-            = WorkspaceCandidateNames(
-                planners);
+            = WorkspaceCandidateNames(planners);
 
         var namesFingerprint
             = planCache is null
@@ -124,8 +122,7 @@ internal static class WholeSetReorderPlanBuilder
                     }
                 });
 
-            Array.Clear(
-                cached);
+            Array.Clear(cached);
         }
 
         WorkspacePhaseTimers.Add(
@@ -144,8 +141,7 @@ internal static class WholeSetReorderPlanBuilder
         // Single-threaded, before the parallel gates bind calls against the signatures
         // (ReorderPlanner.PrewarmCandidateSignatures).
         foreach (var planner in planners
-            .Concat(
-                variantPlanners))
+            .Concat(variantPlanners))
         {
             planner.PrewarmCandidateSignatures();
         }
@@ -217,8 +213,7 @@ internal static class WholeSetReorderPlanBuilder
         var wholeSetReorderPlan
             = WithoutFamiliesUncompiledCodeCouldCall(
                 everyPlan,
-                BuildFromPerCompilationPlans(
-                    everyPlan),
+                BuildFromPerCompilationPlans(everyPlan),
                 compilations
                     .SelectMany(
                         projectCompilation => projectCompilation
@@ -245,8 +240,7 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         var reorderSafeProjectPaths
-            = ReorderEligibility.ReorderSafeProjectPaths(
-                loadOutcomes);
+            = ReorderEligibility.ReorderSafeProjectPaths(loadOutcomes);
 
         // With every project sound, a family is reorderable whichever project declares it,
         // so the family-to-project attribution and its ambiguities are skipped.
@@ -287,8 +281,7 @@ internal static class WholeSetReorderPlanBuilder
         {
             cached[index]
                 = planCache
-                    .Lookup(
-                        compilations[index].Compilation);
+                    .Lookup(compilations[index].Compilation);
         }
 
         return cached;
@@ -317,8 +310,7 @@ internal static class WholeSetReorderPlanBuilder
         foreach (var planner in planners)
         {
             planner
-                .ContributeCandidateNamesTo(
-                    reorderCandidateNames);
+                .ContributeCandidateNamesTo(reorderCandidateNames);
         }
 
         return reorderCandidateNames;
@@ -385,8 +377,7 @@ internal static class WholeSetReorderPlanBuilder
 
     private static bool IsPlanVerificationRequested()
         => string.Equals(
-            Environment.GetEnvironmentVariable(
-                "CSF_VERIFY_PLAN"),
+            Environment.GetEnvironmentVariable("CSF_VERIFY_PLAN"),
             "1",
             StringComparison.Ordinal);
 
@@ -397,12 +388,10 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
         Dictionary<string, string> projectPathByAssemblyName
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         HashSet<string> ambiguousAssemblyNames
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var projectCompilation in compilations)
         {
@@ -431,8 +420,7 @@ internal static class WholeSetReorderPlanBuilder
                     // Two projects share an assembly name, so neither can be proven to
                     // declare a family: no attribution, and the prune freezes the family.
                     ambiguousAssemblyNames
-                        .Add(
-                            assemblyName);
+                        .Add(assemblyName);
                 }
 
                 continue;
@@ -445,16 +433,14 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         Dictionary<string, string> declaringProjectPathByFamilyKey
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var plan in perCompilationPlans)
         {
             foreach (var (familyKey, member) in plan.MemberByFamilyKey)
             {
                 if (declaringProjectPathByFamilyKey
-                    .ContainsKey(
-                        familyKey))
+                    .ContainsKey(familyKey))
                 {
                     continue;
                 }
@@ -464,8 +450,7 @@ internal static class WholeSetReorderPlanBuilder
 
                 if (assemblyName is not null
                     && !ambiguousAssemblyNames
-                        .Contains(
-                            assemblyName)
+                        .Contains(assemblyName)
                     && projectPathByAssemblyName
                         .TryGetValue(
                             assemblyName,
@@ -487,8 +472,7 @@ internal static class WholeSetReorderPlanBuilder
         ICollection<UnboundReference>? unboundReferences = null)
     {
         var isGenerated
-            = GeneratedTrees.Test(
-                compilation.SyntaxTrees);
+            = GeneratedTrees.Test(compilation.SyntaxTrees);
 
         ReorderPlanner planner
             = new(
@@ -501,16 +485,14 @@ internal static class WholeSetReorderPlanBuilder
             = new();
 
         planner
-            .ContributeCandidateNamesTo(
-                candidateNames);
+            .ContributeCandidateNamesTo(candidateNames);
 
         var variantPlanners
             = VariantPlanners(
                 inactiveCode?.Variants ?? [],
                 isGenerated,
                 planner.HasCandidates,
-                PhaseOptions(
-                    sequential: true));
+                PhaseOptions(sequential: true));
 
         foreach (var variantPlanner in variantPlanners)
         {
@@ -544,8 +526,7 @@ internal static class WholeSetReorderPlanBuilder
 
         return WithoutFamiliesUncompiledCodeCouldCall(
             perCompilationPlans,
-            BuildFromPerCompilationPlans(
-                perCompilationPlans),
+            BuildFromPerCompilationPlans(perCompilationPlans),
             compilation.SyntaxTrees);
     }
 
@@ -600,8 +581,7 @@ internal static class WholeSetReorderPlanBuilder
             .SelectMany(planner => planner.UnboundReferences))
         {
             unboundReferences
-                .Add(
-                    unboundReference);
+                .Add(unboundReference);
         }
     }
 
@@ -626,8 +606,7 @@ internal static class WholeSetReorderPlanBuilder
                 .ToList();
 
         var aliasTargets
-            = UncompiledCode.AliasTargets(
-                trees.ToList());
+            = UncompiledCode.AliasTargets(trees.ToList());
 
         foreach (var code in unreached)
         {
@@ -640,8 +619,7 @@ internal static class WholeSetReorderPlanBuilder
             foreach (var (familyKey, member) in members)
             {
                 if (references
-                    .CouldReach(
-                        member))
+                    .CouldReach(member))
                 {
                     unboundReferences
                         .Add(
@@ -677,12 +655,10 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         var references
-            = UncompiledCode.In(
-                trees);
+            = UncompiledCode.In(trees);
 
         HashSet<string> called
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var familyKey in plan.FamilyKeys)
         {
@@ -691,18 +667,15 @@ internal static class WholeSetReorderPlanBuilder
                     .Select(
                         perCompilationPlan => perCompilationPlan
                             .MemberByFamilyKey
-                            .GetValueOrDefault(
-                                familyKey))
+                            .GetValueOrDefault(familyKey))
                     .FirstOrDefault(member => member is not null);
 
             if (representative is null
                 || references
-                    .CouldReach(
-                        representative))
+                    .CouldReach(representative))
             {
                 called
-                    .Add(
-                        familyKey);
+                    .Add(familyKey);
             }
         }
 
@@ -718,22 +691,19 @@ internal static class WholeSetReorderPlanBuilder
         WholeSetReorderPlan plan)
     {
         Dictionary<string, int[]> keptPermutations
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var familyKey in plan.FamilyKeys)
         {
             if (blockedFamilyKeys
-                .Contains(
-                    familyKey))
+                .Contains(familyKey))
             {
                 continue;
             }
 
             var permutation
                 = plan
-                    .PermutationForFamilyKey(
-                        familyKey);
+                    .PermutationForFamilyKey(familyKey);
 
             if (permutation is null)
             {
@@ -744,16 +714,14 @@ internal static class WholeSetReorderPlanBuilder
                 = permutation;
         }
 
-        return new WholeSetReorderPlan(
-            keptPermutations);
+        return new WholeSetReorderPlan(keptPermutations);
     }
 
     private static WholeSetReorderPlan BuildFromPerCompilationPlans(
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
         var universalConsidered
-            = UniversalConsidered(
-                perCompilationPlans);
+            = UniversalConsidered(perCompilationPlans);
 
         if (universalConsidered.Count == 0)
         {
@@ -766,8 +734,7 @@ internal static class WholeSetReorderPlanBuilder
                 universalConsidered);
 
         Dictionary<string, int[]> keptPermutations
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (string familyKey in universalConsidered)
         {
@@ -778,22 +745,19 @@ internal static class WholeSetReorderPlanBuilder
                 perCompilationPlans);
         }
 
-        return new WholeSetReorderPlan(
-            keptPermutations);
+        return new WholeSetReorderPlan(keptPermutations);
     }
 
     private static HashSet<string> UniversalConsidered(
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
         HashSet<string> considered
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var plan in perCompilationPlans)
         {
             considered
-                .UnionWith(
-                    plan.ConsideredFamilyKeys);
+                .UnionWith(plan.ConsideredFamilyKeys);
         }
 
         return considered;
@@ -806,31 +770,27 @@ internal static class WholeSetReorderPlanBuilder
         HashSet<string> universalConsidered)
     {
         HashSet<string> blocked
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var plan in perCompilationPlans)
         {
             foreach (var familyKey in plan.UnrewritableReferenceFamilyKeys)
             {
                 if (!universalConsidered
-                    .Contains(
-                        familyKey))
+                    .Contains(familyKey))
                 {
                     continue;
                 }
 
                 if (plan
                     .ConsideredFamilyKeys
-                    .Contains(
-                        familyKey))
+                    .Contains(familyKey))
                 {
                     continue;
                 }
 
                 blocked
-                    .Add(
-                        familyKey);
+                    .Add(familyKey);
             }
         }
 
@@ -844,12 +804,10 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
         var diagMatch
-            = ReorderPlanner.DiagMatchesText(
-                familyKey);
+            = ReorderPlanner.DiagMatchesText(familyKey);
 
         if (crossCompilationBlocked
-            .Contains(
-                familyKey))
+            .Contains(familyKey))
         {
             if (diagMatch)
             {
@@ -891,8 +849,7 @@ internal static class WholeSetReorderPlanBuilder
     private static void DiagLine(
         string message)
         => Console.Error
-            .WriteLine(
-                $"[reorder-diag] (intersection): {message}");
+            .WriteLine($"[reorder-diag] (intersection): {message}");
 
     // Every compilation that considered the family must have kept it, with one permutation.
     private static bool TryConsensusPermutation(
@@ -907,8 +864,7 @@ internal static class WholeSetReorderPlanBuilder
         {
             if (!plan
                 .ConsideredFamilyKeys
-                .Contains(
-                    familyKey))
+                .Contains(familyKey))
             {
                 continue;
             }
@@ -937,8 +893,7 @@ internal static class WholeSetReorderPlanBuilder
             }
 
             if (!agreed
-                .SequenceEqual(
-                    planPermutation))
+                .SequenceEqual(planPermutation))
             {
                 permutation
                     = [];

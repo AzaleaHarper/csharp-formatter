@@ -22,8 +22,7 @@ public class SemanticKitchenSink
             = new();
 
         x
-            .Append(
-                "a");
+            .Append("a");
 
         return x.ToString();
     }
@@ -80,8 +79,7 @@ public class SemanticKitchenSink
             1,
             2);
 
-        Echo(
-            3);
+        Echo(3);
     }
 
     public IEnumerable<int> Positives(
@@ -116,8 +114,7 @@ public class SemanticKitchenSink
             = new();
 
         b
-            .Append(
-                "t");
+            .Append("t");
     }
 
     private Task Load()

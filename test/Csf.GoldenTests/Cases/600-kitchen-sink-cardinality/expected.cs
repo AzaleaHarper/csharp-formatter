@@ -164,8 +164,7 @@ public sealed class FullSample
     public FullSample(
         int count,
         int seed)
-        : this(
-            count)
+        : this(count)
     {
         _count
             = count + seed;
@@ -294,8 +293,7 @@ public sealed class FullSample
         NoParams();
 
         // 1 positional argument
-        OneParam(
-            1);
+        OneParam(1);
 
         // 2+ positional arguments
         ManyParams(
@@ -329,19 +327,15 @@ public sealed class FullSample
         // 2 links
         var twoLinks
             = new Text.StringBuilder()
-                .Append(
-                    "a")
+                .Append("a")
                 .ToString();
 
         // 3+ links (fluent chain)
         var threeLinks
             = new Text.StringBuilder()
-                .Append(
-                    "a")
-                .Append(
-                    "b")
-                .Append(
-                    "c")
+                .Append("a")
+                .Append("b")
+                .Append("c")
                 .ToString();
 
         // static-type receiver
@@ -456,8 +450,7 @@ public sealed class FullSample
 
     public static explicit operator FullSample(
         int value)
-        => new FullSample(
-            value);
+        => new FullSample(value);
 
     // return / throw / yield / local function / local decl / goto / labeled
     // / checked / unchecked / empty statement
@@ -479,8 +472,7 @@ public sealed class FullSample
             return;
         }
 
-        OneParam(
-            1);
+        OneParam(1);
 
         ManyParams(
             1,
@@ -597,8 +589,7 @@ public sealed class FullSample
     {
         // 0 parameters
         NoParamDelegate zero
-            = () => OneParam(
-                0);
+            = () => OneParam(0);
 
         // 1 parameter, no parens, expression body
         Func<int, int> one
@@ -662,8 +653,7 @@ public sealed class FullSample
              i < 3;
              i++)
         {
-            OneParam(
-                i);
+            OneParam(i);
         }
 
         var sequence
@@ -675,8 +665,7 @@ public sealed class FullSample
 
         foreach (var item in sequence)
         {
-            OneParam(
-                item);
+            OneParam(item);
         }
 
         var w
@@ -746,8 +735,7 @@ public sealed class FullSample
             goto start;
         }
 
-        throw new InvalidOperationException(
-            "unreachable but exercises throw");
+        throw new InvalidOperationException("unreachable but exercises throw");
 
         int Helper(
             int seed)
@@ -843,15 +831,13 @@ public sealed class FullSample
     {
         using (FullSample disposable = new())
         {
-            OneParam(
-                disposable);
+            OneParam(disposable);
         }
 
         // try / finally (0 catch)
         try
         {
-            OneParam(
-                1);
+            OneParam(1);
         }
         finally
         {
@@ -862,8 +848,7 @@ public sealed class FullSample
         // try / 1 catch
         try
         {
-            OneParam(
-                2);
+            OneParam(2);
         }
         catch (InvalidOperationException)
         {
@@ -874,8 +859,7 @@ public sealed class FullSample
         // try / 2+ catch / catch-when filter
         try
         {
-            OneParam(
-                3);
+            OneParam(3);
         }
         catch (InvalidOperationException ex)
         when (ex

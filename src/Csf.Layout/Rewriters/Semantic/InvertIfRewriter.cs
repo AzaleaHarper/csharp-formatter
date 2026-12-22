@@ -34,8 +34,7 @@ public sealed class InvertIfRewriter
     public InvertIfRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -46,11 +45,9 @@ public sealed class InvertIfRewriter
     {
         var blockSyntax
             = (BlockSyntax)base
-                .VisitBlock(
-                    node)!;
+                .VisitBlock(node)!;
 
-        if (!IsInvertibleMethodBody(
-            node))
+        if (!IsInvertibleMethodBody(node))
         {
             return blockSyntax;
         }
@@ -58,28 +55,23 @@ public sealed class InvertIfRewriter
         return Invert(
             blockSyntax,
             IsBooleanNot(
-                TrailingIf(
-                    node)!
-                    .Condition));
+                TrailingIf(node)!.Condition));
     }
 
     private bool IsInvertibleMethodBody(
         BlockSyntax originalBlock)
     {
-        if (!IsMethodOrLocalFunctionBody(
-            originalBlock))
+        if (!IsMethodOrLocalFunctionBody(originalBlock))
         {
             return false;
         }
 
-        if (TrailingIf(
-            originalBlock) is not IfStatementSyntax trailingIf)
+        if (TrailingIf(originalBlock) is not IfStatementSyntax trailingIf)
         {
             return false;
         }
 
-        if (!IsInvertibleIf(
-            trailingIf))
+        if (!IsInvertibleIf(trailingIf))
         {
             return false;
         }
@@ -92,8 +84,7 @@ public sealed class InvertIfRewriter
             return false;
         }
 
-        return ReturnsVoid(
-            originalBlock.Parent);
+        return ReturnsVoid(originalBlock.Parent);
     }
 
     private static bool IsMethodOrLocalFunctionBody(
@@ -109,12 +100,9 @@ public sealed class InvertIfRewriter
     private static bool IsInvertibleIf(
         IfStatementSyntax ifStatement)
         => ifStatement.Else is null
-        && HasNonEmptyBlockBody(
-            ifStatement)
-        && !ConditionHasSideEffects(
-            ifStatement.Condition)
-        && !DiscardsCommentOrDirective(
-            ifStatement);
+        && HasNonEmptyBlockBody(ifStatement)
+        && !ConditionHasSideEffects(ifStatement.Condition)
+        && !DiscardsCommentOrDirective(ifStatement);
 
     // An empty body has no remainder to de-nest; inverting it would leave a guard with nothing
     // after it.
@@ -129,8 +117,7 @@ public sealed class InvertIfRewriter
         ExpressionSyntax condition)
         => condition
             .DescendantNodesAndSelf()
-            .Any(
-                IsSideEffectingNode);
+            .Any(IsSideEffectingNode);
 
     private static bool IsSideEffectingNode(
         SyntaxNode node)
@@ -140,17 +127,14 @@ public sealed class InvertIfRewriter
         or AwaitExpressionSyntax
         or PostfixUnaryExpressionSyntax
         || node is PrefixUnaryExpressionSyntax prefixUnary
-            && IsMutatingPrefix(
-                prefixUnary);
+            && IsMutatingPrefix(prefixUnary);
 
     private static bool IsMutatingPrefix(
         PrefixUnaryExpressionSyntax prefixUnary)
         => prefixUnary
-            .IsKind(
-                SyntaxKind.PreIncrementExpression)
+            .IsKind(SyntaxKind.PreIncrementExpression)
         || prefixUnary
-            .IsKind(
-                SyntaxKind.PreDecrementExpression);
+            .IsKind(SyntaxKind.PreDecrementExpression);
 
     // The header is rebuilt and the body's braces dissolve, so a comment on those tokens would
     // be lost, and a lost comment makes CommentConservation refuse the whole file.
@@ -172,28 +156,23 @@ public sealed class InvertIfRewriter
         return ifStatement
             .IfKeyword
             .TrailingTrivia
-            .Any(
-                CommentTrivia.IsPlainOrDirective)
+            .Any(CommentTrivia.IsPlainOrDirective)
             || ifStatement
                 .Condition
                 .GetLeadingTrivia()
-                .Any(
-                    CommentTrivia.IsPlainOrDirective)
+                .Any(CommentTrivia.IsPlainOrDirective)
             || ifStatement
                 .Condition
                 .GetTrailingTrivia()
-                .Any(
-                    CommentTrivia.IsPlainOrDirective)
+                .Any(CommentTrivia.IsPlainOrDirective)
             || rebuiltTokens
                 .Any(
                     static token => token
                         .LeadingTrivia
-                        .Any(
-                            CommentTrivia.IsPlainOrDirective)
+                        .Any(CommentTrivia.IsPlainOrDirective)
                         || token
                             .TrailingTrivia
-                            .Any(
-                                CommentTrivia.IsPlainOrDirective));
+                            .Any(CommentTrivia.IsPlainOrDirective));
     }
 
     private bool ReturnsVoid(
@@ -206,8 +185,7 @@ public sealed class InvertIfRewriter
 
         var iSymbol
             = _model
-                .GetDeclaredSymbol(
-                    methodOrLocalFunction);
+                .GetDeclaredSymbol(methodOrLocalFunction);
 
         return iSymbol is IMethodSymbol
         {
@@ -241,14 +219,11 @@ public sealed class InvertIfRewriter
                         .Statements
                         .Count
                         - 1)
-                .Add(
-                    guard)
-                .AddRange(
-                    liftedBody);
+                .Add(guard)
+                .AddRange(liftedBody);
 
         return block
-            .WithStatements(
-                rewrittenStatements);
+            .WithStatements(rewrittenStatements);
     }
 
     private static IfStatementSyntax BuildGuard(
@@ -259,20 +234,15 @@ public sealed class InvertIfRewriter
         // mis-spaces relational patterns (`is >` becomes `is>`).
         var expressionSyntax
             = conditionIsBooleanNot && trailingIf.Condition is PrefixUnaryExpressionSyntax logicalNot
-            ? WithoutNot(
-                logicalNot)
-            : Negate(
-                trailingIf.Condition);
+            ? WithoutNot(logicalNot)
+            : Negate(trailingIf.Condition);
 
         var ifStatementSyntax
-            = (IfStatementSyntax)ParseStatement(
-                """if (x) { return; }""");
+            = (IfStatementSyntax)ParseStatement("""if (x) { return; }""");
 
         return ifStatementSyntax
-            .WithCondition(
-                expressionSyntax)
-            .WithLeadingTrivia(
-                trailingIf.GetLeadingTrivia());
+            .WithCondition(expressionSyntax)
+            .WithLeadingTrivia(trailingIf.GetLeadingTrivia());
     }
 
     // The operand's own parentheses go too: the guard of `if (!(a && b))` is `if (a && b)`.
@@ -300,10 +270,8 @@ public sealed class InvertIfRewriter
             = condition.WithoutTrivia();
 
         var operand
-            = NeedsParenthesesUnderNot(
-                condition)
-            ? ParenthesizedExpression(
-                bareCondition)
+            = NeedsParenthesesUnderNot(condition)
+            ? ParenthesizedExpression(bareCondition)
             : bareCondition;
 
         return PrefixUnaryExpression(
@@ -328,11 +296,9 @@ public sealed class InvertIfRewriter
         ExpressionSyntax condition)
         => condition is PrefixUnaryExpressionSyntax logicalNot
         && logicalNot
-            .IsKind(
-                SyntaxKind.LogicalNotExpression)
+            .IsKind(SyntaxKind.LogicalNotExpression)
         && _model
-            .GetTypeInfo(
-                logicalNot.Operand)
+            .GetTypeInfo(logicalNot.Operand)
             .Type
             ?.SpecialType
             == SpecialType.System_Boolean;

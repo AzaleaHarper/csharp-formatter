@@ -29,8 +29,7 @@ public class Choices
 
         var y
             = name
-            ?? Fallback(
-                1);
+            ?? Fallback(1);
 
         Use(
             ok

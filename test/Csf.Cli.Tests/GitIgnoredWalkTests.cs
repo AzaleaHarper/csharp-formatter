@@ -18,8 +18,7 @@ public sealed class GitIgnoredWalkTests
     public GitIgnoredWalkTests()
     {
         _root
-            = Directory.CreateTempSubdirectory(
-                "csf-git-walk-")
+            = Directory.CreateTempSubdirectory("csf-git-walk-")
                 .FullName;
     }
 
@@ -27,8 +26,7 @@ public sealed class GitIgnoredWalkTests
     public void A_Clone_In_A_Folder_The_Repository_Ignores_Is_Skipped_Whole()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -41,8 +39,7 @@ public sealed class GitIgnoredWalkTests
                 "src/Harvest.cs");
 
         var clone
-            = Repository(
-                "orchard/vendor/pruning");
+            = Repository("orchard/vendor/pruning");
 
         Write(
             clone,
@@ -52,16 +49,14 @@ public sealed class GitIgnoredWalkTests
             [
                 harvest,
             ],
-            Walk(
-                orchard));
+            Walk(orchard));
     }
 
     [Fact]
     public void A_File_Named_On_The_Command_Line_Is_Taken_Though_Git_Ignores_It()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -77,16 +72,14 @@ public sealed class GitIgnoredWalkTests
             [
                 scratch,
             ],
-            Walk(
-                scratch));
+            Walk(scratch));
     }
 
     [Fact]
     public void A_Nested_Repository_Answers_For_Its_Own_Files()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -94,8 +87,7 @@ public sealed class GitIgnoredWalkTests
             "*.Scratch.cs\n");
 
         var clone
-            = Repository(
-                "orchard/pruning");
+            = Repository("orchard/pruning");
 
         Write(
             clone,
@@ -128,8 +120,7 @@ public sealed class GitIgnoredWalkTests
                 clonesScratch,
             }
                 .Order(),
-            Walk(
-                orchard)
+            Walk(orchard)
                 .Order());
     }
 
@@ -173,13 +164,11 @@ public sealed class GitIgnoredWalkTests
                 scratch,
             }
                 .Order(),
-            Walk(
-                orchard)
+            Walk(orchard)
                 .Order());
 
         var warning
-            = Assert.Single(
-                _warnings);
+            = Assert.Single(_warnings);
 
         Assert.Contains(
             orchard,
@@ -190,8 +179,7 @@ public sealed class GitIgnoredWalkTests
     public void A_Submodule_Answers_For_Its_Own_Files_And_Its_Repository_For_The_Rest()
     {
         var library
-            = Repository(
-                "pruning");
+            = Repository("pruning");
 
         Write(
             library,
@@ -207,12 +195,10 @@ public sealed class GitIgnoredWalkTests
             "add",
             ".");
 
-        Commit(
-            library);
+        Commit(library);
 
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -253,12 +239,10 @@ public sealed class GitIgnoredWalkTests
                     "Pruning.cs"),
             }
                 .Order(),
-            Walk(
-                orchard)
+            Walk(orchard)
                 .Order());
 
-        Assert.Empty(
-            _warnings);
+        Assert.Empty(_warnings);
     }
 
     private static void Commit(
@@ -278,8 +262,7 @@ public sealed class GitIgnoredWalkTests
     public void A_Walk_Never_Enters_The_Git_Folder()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         var harvest
             = Write(
@@ -294,8 +277,7 @@ public sealed class GitIgnoredWalkTests
             [
                 harvest,
             ],
-            Walk(
-                orchard));
+            Walk(orchard));
     }
 
     // Named, the clone is walked by its own rules, though the repository around it ignores its
@@ -304,8 +286,7 @@ public sealed class GitIgnoredWalkTests
     public void A_Walk_Of_A_Clone_In_A_Folder_The_Repository_Ignores_Takes_Its_Files()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -313,8 +294,7 @@ public sealed class GitIgnoredWalkTests
             "vendor/\n");
 
         var clone
-            = Repository(
-                "orchard/vendor/pruning");
+            = Repository("orchard/vendor/pruning");
 
         var pruning
             = Write(
@@ -325,19 +305,16 @@ public sealed class GitIgnoredWalkTests
             [
                 pruning,
             ],
-            Walk(
-                clone));
+            Walk(clone));
 
-        Assert.Empty(
-            _warnings);
+        Assert.Empty(_warnings);
     }
 
     [Fact]
     public void A_Walk_Of_A_Folder_Git_Ignores_Takes_Its_Files()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -372,8 +349,7 @@ public sealed class GitIgnoredWalkTests
     public void A_Walk_Of_A_Subfolder_Skips_What_The_Repository_Ignores()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -403,8 +379,7 @@ public sealed class GitIgnoredWalkTests
     public void A_Walk_Skips_A_File_Git_Ignores()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -424,19 +399,16 @@ public sealed class GitIgnoredWalkTests
             [
                 harvest,
             ],
-            Walk(
-                orchard));
+            Walk(orchard));
 
-        Assert.Empty(
-            _warnings);
+        Assert.Empty(_warnings);
     }
 
     [Fact]
     public void A_Walk_Takes_A_File_Git_Tracks_Though_An_Ignore_Pattern_Matches_It()
     {
         var orchard
-            = Repository(
-                "orchard");
+            = Repository("orchard");
 
         Write(
             orchard,
@@ -462,8 +434,7 @@ public sealed class GitIgnoredWalkTests
             [
                 tracked,
             ],
-            Walk(
-                orchard));
+            Walk(orchard));
     }
 
     private string Repository(
@@ -474,8 +445,7 @@ public sealed class GitIgnoredWalkTests
                 _root,
                 relative);
 
-        Directory.CreateDirectory(
-            directory);
+        Directory.CreateDirectory(directory);
 
         Git(
             directory,
@@ -498,8 +468,7 @@ public sealed class GitIgnoredWalkTests
                     relative));
 
         Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                path)!);
+            Path.GetDirectoryName(path)!);
 
         File.WriteAllText(
             path,
@@ -539,8 +508,7 @@ public sealed class GitIgnoredWalkTests
         params string[] arguments)
     {
         ProcessStartInfo processStartInfo
-            = new(
-                "git")
+            = new("git")
             {
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
@@ -551,13 +519,11 @@ public sealed class GitIgnoredWalkTests
         {
             processStartInfo
                 .ArgumentList
-                .Add(
-                    argument);
+                .Add(argument);
         }
 
         using var process
-            = Process.Start(
-                processStartInfo)!;
+            = Process.Start(processStartInfo)!;
 
         var standardError
             = process

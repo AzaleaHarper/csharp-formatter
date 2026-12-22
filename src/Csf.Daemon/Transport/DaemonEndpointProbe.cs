@@ -19,8 +19,7 @@ public static class DaemonEndpointProbe
     /// before the probe closes the connection.
     /// </summary>
     public static readonly TimeSpan AnswerWait
-        = TimeSpan.FromSeconds(
-            1);
+        = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// Whether something accepts connections through <paramref name="connector"/>.
@@ -35,8 +34,7 @@ public static class DaemonEndpointProbe
         {
             stream
                 = await connector
-                    .ConnectAsync(
-                        cancellationToken);
+                    .ConnectAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         when (cancellationToken.IsCancellationRequested)
@@ -90,8 +88,7 @@ public static class DaemonEndpointProbe
             await streamWriter
                 .WriteLineAsync(
                     DaemonSerializer.SerializeRequest(
-                        DaemonRequest.Control(
-                            DaemonOp.Ping))
+                        DaemonRequest.Control(DaemonOp.Ping))
                         .AsMemory(),
                     cancellationToken)
                 .WaitAsync(
@@ -99,8 +96,7 @@ public static class DaemonEndpointProbe
                     cancellationToken);
 
             await streamReader
-                .ReadLineAsync(
-                    cancellationToken)
+                .ReadLineAsync(cancellationToken)
                 .AsTask()
                 .WaitAsync(
                     AnswerWait,

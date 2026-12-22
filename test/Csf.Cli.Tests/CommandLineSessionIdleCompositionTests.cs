@@ -22,8 +22,7 @@ public sealed class CommandLineSessionIdleCompositionTests
                 Path.GetTempPath(),
                 $"csf-session-idle-comp-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempRoot);
+        Directory.CreateDirectory(_tempRoot);
     }
 
     [Fact]
@@ -33,8 +32,7 @@ public sealed class CommandLineSessionIdleCompositionTests
         // without waiting an hour.
         var poolSessionIdle
             = Program.ResolvePoolSessionIdle(
-                TimeSpan.FromMilliseconds(
-                    100));
+                TimeSpan.FromMilliseconds(100));
 
         ManualClock manualClock
             = new();
@@ -46,23 +44,20 @@ public sealed class CommandLineSessionIdleCompositionTests
 
         workspaceSessionPool
             .Acquire(
-                MakeDir(
-                    "ws-a"))
+                MakeDir("ws-a"))
             .Dispose();
 
         // The idle passes on the test's own clock, and the sweep runs when asked: a real
         // timer on a loaded machine may not have fired yet, and a real sleep proves nothing.
         manualClock
             .Advance(
-                TimeSpan.FromMilliseconds(
-                    300));
+                TimeSpan.FromMilliseconds(300));
 
         workspaceSessionPool.SweepIdleNow();
 
         workspaceSessionPool
             .Acquire(
-                MakeDir(
-                    "ws-b"))
+                MakeDir("ws-b"))
             .Dispose();
 
         var poolSnapshot
@@ -85,19 +80,16 @@ public sealed class CommandLineSessionIdleCompositionTests
                 _tempRoot,
                 relativePath);
 
-        Directory.CreateDirectory(
-            directoryPath);
+        Directory.CreateDirectory(directoryPath);
 
         return directoryPath;
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
-        if (Directory.Exists(
-            _tempRoot))
+        if (Directory.Exists(_tempRoot))
         {
             Directory.Delete(
                 _tempRoot,
@@ -108,17 +100,14 @@ public sealed class CommandLineSessionIdleCompositionTests
     [Fact]
     public void ResolvePoolSessionIdle_Maps_Positive_Duration_To_Itself()
         => Assert.Equal(
-            TimeSpan.FromMinutes(
-                30),
+            TimeSpan.FromMinutes(30),
             Program.ResolvePoolSessionIdle(
-                TimeSpan.FromMinutes(
-                    30)));
+                TimeSpan.FromMinutes(30)));
 
     [Fact]
     public void ResolvePoolSessionIdle_Maps_Zero_To_Null_Disabling_Eviction()
         => Assert.Null(
-            Program.ResolvePoolSessionIdle(
-                TimeSpan.Zero));
+            Program.ResolvePoolSessionIdle(TimeSpan.Zero));
 
     [Fact]
     public void Unspecified_Daemon_Composes_To_Enabled_Eviction()
@@ -131,12 +120,10 @@ public sealed class CommandLineSessionIdleCompositionTests
                 ]);
 
         var poolSessionIdle
-            = Program.ResolvePoolSessionIdle(
-                commandLineOptions.SessionIdle);
+            = Program.ResolvePoolSessionIdle(commandLineOptions.SessionIdle);
 
         Assert.Equal(
-            TimeSpan.FromHours(
-                1),
+            TimeSpan.FromHours(1),
             poolSessionIdle);
     }
 
@@ -154,11 +141,9 @@ public sealed class CommandLineSessionIdleCompositionTests
                 ]);
 
         var poolSessionIdle
-            = Program.ResolvePoolSessionIdle(
-                commandLineOptions.SessionIdle);
+            = Program.ResolvePoolSessionIdle(commandLineOptions.SessionIdle);
 
-        Assert.Null(
-            poolSessionIdle);
+        Assert.Null(poolSessionIdle);
     }
 
     // A clock the test moves by hand; the pool's own sweep timer is a no-op under it.

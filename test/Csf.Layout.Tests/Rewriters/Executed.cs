@@ -54,8 +54,7 @@ internal static class Executed
             return Invoke(
                 RunMethod(
                     assemblyLoadContext
-                        .LoadFromStream(
-                            image)));
+                        .LoadFromStream(image)));
         }
         finally
         {
@@ -70,11 +69,9 @@ internal static class Executed
         var emitResult
             = FileSetCompilation.Create(
                 [
-                    CSharpSyntaxTree.ParseText(
-                        source),
+                    CSharpSyntaxTree.ParseText(source),
                 ])
-                .Emit(
-                    image);
+                .Emit(image);
 
         if (emitResult.Success)
         {
@@ -130,8 +127,7 @@ internal static class Executed
                 .SingleOrDefault(
                     type => type.Name == "Probe");
 
-        Assert.NotNull(
-            probe);
+        Assert.NotNull(probe);
 
         var run
             = probe
@@ -140,8 +136,7 @@ internal static class Executed
                     BindingFlags.Public | BindingFlags.Static,
                     Type.EmptyTypes);
 
-        Assert.NotNull(
-            run);
+        Assert.NotNull(run);
 
         Assert.Equal(
             typeof(string),

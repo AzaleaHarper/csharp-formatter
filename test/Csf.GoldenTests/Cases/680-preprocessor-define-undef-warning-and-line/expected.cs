@@ -9,14 +9,12 @@ internal class Directives
         int n)
     {
 #if TRACE
-        Console.WriteLine(
-            "trace"); // active
+        Console.WriteLine("trace"); // active
 #endif
 #if VERBOSE
         Console.WriteLine("verbose");
 #elif FEATURE
-        Console.WriteLine(
-            "feature");
+        Console.WriteLine("feature");
 #else
         Console.WriteLine("plain");
 #endif
@@ -26,8 +24,7 @@ internal class Directives
             = n * 2;
 #line default
 #line hidden
-        Console.WriteLine(
-            doubled);
+        Console.WriteLine(doubled);
 #line default
     }
 }

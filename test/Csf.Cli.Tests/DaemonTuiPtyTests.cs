@@ -39,8 +39,7 @@ public sealed class DaemonTuiPtyTests
             = PtyTuiTestHelpers.CreateFakeWorkspace();
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -74,8 +73,7 @@ public sealed class DaemonTuiPtyTests
                     0x7F, // DEL = backspace on most PTYs
                     process);
 
-                await Task.Delay(
-                    PtyTuiTestHelpers.PerKeyDelay);
+                await Task.Delay(PtyTuiTestHelpers.PerKeyDelay);
             }
 
             await PtyTuiTestHelpers.TypeStringAsync(
@@ -98,8 +96,7 @@ public sealed class DaemonTuiPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -122,11 +119,9 @@ public sealed class DaemonTuiPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
 
-            PtyTuiTestHelpers.DeleteFakeWorkspace(
-                workspaceDir);
+            PtyTuiTestHelpers.DeleteFakeWorkspace(workspaceDir);
         }
     }
 
@@ -139,8 +134,7 @@ public sealed class DaemonTuiPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -169,8 +163,7 @@ public sealed class DaemonTuiPtyTests
             // Wait for the next poll-tick refresh so the modal is gone and any
             // (incorrect) add-workspace line would have been flushed by now.
             await Task.Delay(
-                TimeSpan.FromMilliseconds(
-                    700));
+                TimeSpan.FromMilliseconds(700));
 
             await PtyTuiTestHelpers.WriteKeyAsync(
                 (byte)'q',
@@ -178,8 +171,7 @@ public sealed class DaemonTuiPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -199,8 +191,7 @@ public sealed class DaemonTuiPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -213,8 +204,7 @@ public sealed class DaemonTuiPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -240,8 +230,7 @@ public sealed class DaemonTuiPtyTests
                 process);
 
             await Task.Delay(
-                TimeSpan.FromMilliseconds(
-                    700));
+                TimeSpan.FromMilliseconds(700));
 
             await PtyTuiTestHelpers.WriteKeyAsync(
                 (byte)'q',
@@ -249,8 +238,7 @@ public sealed class DaemonTuiPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -270,8 +258,7 @@ public sealed class DaemonTuiPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -284,8 +271,7 @@ public sealed class DaemonTuiPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -313,8 +299,7 @@ public sealed class DaemonTuiPtyTests
             // The modal close + main view refresh is driven by the next poll tick
             // (1 s) or the next keystroke. Give it a moment.
             await Task.Delay(
-                TimeSpan.FromMilliseconds(
-                    500));
+                TimeSpan.FromMilliseconds(500));
 
             await PtyTuiTestHelpers.WriteKeyAsync(
                 (byte)'q',
@@ -322,8 +307,7 @@ public sealed class DaemonTuiPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -350,8 +334,7 @@ public sealed class DaemonTuiPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -367,8 +350,7 @@ public sealed class DaemonTuiPtyTests
             = PtyTuiTestHelpers.CreateFakeWorkspace();
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -411,8 +393,7 @@ public sealed class DaemonTuiPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -432,11 +413,9 @@ public sealed class DaemonTuiPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
 
-            PtyTuiTestHelpers.DeleteFakeWorkspace(
-                workspaceDir);
+            PtyTuiTestHelpers.DeleteFakeWorkspace(workspaceDir);
         }
     }
 
@@ -449,8 +428,7 @@ public sealed class DaemonTuiPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -468,8 +446,7 @@ public sealed class DaemonTuiPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -485,8 +462,7 @@ public sealed class DaemonTuiPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -499,8 +475,7 @@ public sealed class DaemonTuiPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -518,8 +493,7 @@ public sealed class DaemonTuiPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -535,8 +509,7 @@ public sealed class DaemonTuiPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -549,8 +522,7 @@ public sealed class DaemonTuiPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -578,8 +550,7 @@ public sealed class DaemonTuiPtyTests
                 process);
 
             await Task.Delay(
-                TimeSpan.FromMilliseconds(
-                    300));
+                TimeSpan.FromMilliseconds(300));
 
             await PtyTuiTestHelpers.WriteKeyAsync(
                 (byte)'q',
@@ -587,8 +558,7 @@ public sealed class DaemonTuiPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -604,8 +574,7 @@ public sealed class DaemonTuiPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 }
@@ -638,8 +607,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -673,8 +641,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -690,8 +657,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -704,8 +670,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -724,8 +689,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
                 process);
 
             await Task.Delay(
-                TimeSpan.FromMilliseconds(
-                    300));
+                TimeSpan.FromMilliseconds(300));
 
             await PtyTuiTestHelpers.WriteKeyAsync(
                 (byte)'q',
@@ -733,8 +697,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -761,8 +724,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -775,8 +737,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -808,8 +769,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -825,8 +785,7 @@ public sealed class DaemonTuiNoSessionsPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 }
@@ -860,8 +819,7 @@ public sealed class DaemonTuiDisconnectionPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -889,8 +847,7 @@ public sealed class DaemonTuiDisconnectionPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -906,8 +863,7 @@ public sealed class DaemonTuiDisconnectionPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 }
@@ -931,12 +887,10 @@ public sealed class DaemonTuiAutoSpawnPtyTests
         }
 
         var xdgRuntimeDir
-            = PtyTuiTestHelpers.CreateShortRuntimeDir(
-                "csf-tui-as");
+            = PtyTuiTestHelpers.CreateShortRuntimeDir("csf-tui-as");
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                xdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(xdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -956,8 +910,7 @@ public sealed class DaemonTuiAutoSpawnPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -973,14 +926,12 @@ public sealed class DaemonTuiAutoSpawnPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
 
             // The auto-spawned daemon is detached from the TUI, so killing the
             // TUI does not stop it. Find its PID via the socket directory and
             // best-effort kill it before removing the runtime dir.
-            PtyTuiTestHelpers.KillDetachedDaemons(
-                xdgRuntimeDir);
+            PtyTuiTestHelpers.KillDetachedDaemons(xdgRuntimeDir);
 
             try
             {
@@ -1017,8 +968,7 @@ internal static class PtyTuiTestHelpers
         = 107;
 
     public static readonly TimeSpan PerKeyDelay
-        = TimeSpan.FromMilliseconds(
-            30);
+        = TimeSpan.FromMilliseconds(30);
 
     // One reader per TUI process, started with it (StartTuiInPty), drains the terminal output
     // from the first byte to the process's exit, whatever the test is doing in between. A test
@@ -1041,8 +991,7 @@ internal static class PtyTuiTestHelpers
                 Path.GetTempPath(),
                 $"csf-tui-pty-ws-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            workspaceDir);
+        Directory.CreateDirectory(workspaceDir);
 
         File.WriteAllText(
             Path.Combine(
@@ -1064,8 +1013,7 @@ internal static class PtyTuiTestHelpers
     {
         var suffix
             = Guid.NewGuid()
-                .ToString(
-                    "N")[..8];
+                .ToString("N")[..8];
 
         string[] baseDirs
             =
@@ -1079,12 +1027,10 @@ internal static class PtyTuiTestHelpers
             = new();
 
         foreach (var baseDir in baseDirs
-            .Select(
-                Path.GetFullPath)
+            .Select(Path.GetFullPath)
             .Distinct())
         {
-            if (!Directory.Exists(
-                baseDir))
+            if (!Directory.Exists(baseDir))
             {
                 continue;
             }
@@ -1105,14 +1051,12 @@ internal static class PtyTuiTestHelpers
             if (socketPathBytes > SocketPathByteLimit)
             {
                 tooLong
-                    .Add(
-                        $"{runtimeDir} ({socketPathBytes} bytes)");
+                    .Add($"{runtimeDir} ({socketPathBytes} bytes)");
 
                 continue;
             }
 
-            Directory.CreateDirectory(
-                runtimeDir);
+            Directory.CreateDirectory(runtimeDir);
 
             return runtimeDir;
         }
@@ -1150,16 +1094,14 @@ internal static class PtyTuiTestHelpers
         Process tuiProcess)
     {
         var ptyOutput
-            = OutputOf(
-                tuiProcess);
+            = OutputOf(tuiProcess);
 
         try
         {
             await ptyOutput
                 .Completed
                 .WaitAsync(
-                    TimeSpan.FromMilliseconds(
-                        ReadDeadlineMs));
+                    TimeSpan.FromMilliseconds(ReadDeadlineMs));
         }
         catch (TimeoutException)
         {
@@ -1167,8 +1109,7 @@ internal static class PtyTuiTestHelpers
         }
 
         ptyOutput
-            .CopyNewTo(
-                stdoutBuffer);
+            .CopyNewTo(stdoutBuffer);
     }
 
     /// <summary>
@@ -1187,12 +1128,10 @@ internal static class PtyTuiTestHelpers
             }
 
             tuiProcess
-                .Kill(
-                    entireProcessTree: true);
+                .Kill(entireProcessTree: true);
 
             tuiProcess
-                .WaitForExit(
-                    2000);
+                .WaitForExit(2000);
         }
         catch
         {
@@ -1208,14 +1147,12 @@ internal static class PtyTuiTestHelpers
     /// </summary>
     public static bool IsPtyHostSupported()
     {
-        if (!RuntimeInformation.IsOSPlatform(
-            OSPlatform.Linux))
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
             return false;
         }
 
-        if (!File.Exists(
-            ScriptBinaryPath))
+        if (!File.Exists(ScriptBinaryPath))
         {
             throw new InvalidOperationException(
                 $"The PtyTests need script(1) at {ScriptBinaryPath} (package util-linux or bsdutils). " + """Install it, or exclude the PtyTests explicitly with --filter "FullyQualifiedName!~PtyTests".""");
@@ -1256,8 +1193,7 @@ internal static class PtyTuiTestHelpers
                     .ReadToEnd();
 
             process
-                .WaitForExit(
-                    1000);
+                .WaitForExit(1000);
 
             foreach (var pidLine in pgrepOutput
                 .Split(
@@ -1293,34 +1229,28 @@ internal static class PtyTuiTestHelpers
             var environPath
                 = $"/proc/{pid}/environ";
 
-            if (!File.Exists(
-                environPath))
+            if (!File.Exists(environPath))
             {
                 return;
             }
 
             var environContent
-                = File.ReadAllText(
-                    environPath);
+                = File.ReadAllText(environPath);
 
             if (!environContent
-                .Contains(
-                    $"XDG_RUNTIME_DIR={xdgRuntimeDir}"))
+                .Contains($"XDG_RUNTIME_DIR={xdgRuntimeDir}"))
             {
                 return;
             }
 
             using var process
-                = Process.GetProcessById(
-                    pid);
+                = Process.GetProcessById(pid);
 
             process
-                .Kill(
-                    entireProcessTree: true);
+                .Kill(entireProcessTree: true);
 
             process
-                .WaitForExit(
-                    2000);
+                .WaitForExit(2000);
         }
         catch
         {
@@ -1370,8 +1300,7 @@ internal static class PtyTuiTestHelpers
             = CsfBinaryPath.Resolve();
 
         ProcessStartInfo processStartInfo
-            = new(
-                ScriptBinaryPath)
+            = new(ScriptBinaryPath)
             {
                 CreateNoWindow = true,
                 RedirectStandardError = true,
@@ -1382,48 +1311,40 @@ internal static class PtyTuiTestHelpers
 
         processStartInfo
             .ArgumentList
-            .Add(
-                "-q"); // suppress script's own banner
+            .Add("-q"); // suppress script's own banner
 
         processStartInfo
             .ArgumentList
-            .Add(
-                "-e"); // propagate child exit code
+            .Add("-e"); // propagate child exit code
 
         processStartInfo
             .ArgumentList
-            .Add(
-                "-f"); // flush after each write — critical for our PTY reads
+            .Add("-f"); // flush after each write — critical for our PTY reads
 
         processStartInfo
             .ArgumentList
-            .Add(
-                "-c");
+            .Add("-c");
 
         processStartInfo
             .ArgumentList
-            .Add(
-                $"{csfPath} {arguments}");
+            .Add($"{csfPath} {arguments}");
 
         processStartInfo
             .ArgumentList
-            .Add(
-                "/dev/null"); // typescript output discarded
+            .Add("/dev/null"); // typescript output discarded
 
         processStartInfo.EnvironmentVariables["XDG_RUNTIME_DIR"]
             = xdgRuntimeDir;
 
         var process
-            = Process.Start(
-                processStartInfo)
+            = Process.Start(processStartInfo)
             ?? throw new InvalidOperationException(
                 "Failed to start TUI process via script(1)");
 
         Outputs
             .Add(
                 process,
-                new PtyOutput(
-                    process));
+                new PtyOutput(process));
 
         return process;
     }
@@ -1444,8 +1365,7 @@ internal static class PtyTuiTestHelpers
                 (byte)character,
                 tuiProcess);
 
-            await Task.Delay(
-                PerKeyDelay);
+            await Task.Delay(PerKeyDelay);
         }
     }
 
@@ -1467,12 +1387,10 @@ internal static class PtyTuiTestHelpers
 
         var deadline
             = DateTime.UtcNow
-                .AddMilliseconds(
-                    effectiveDeadlineMs);
+                .AddMilliseconds(effectiveDeadlineMs);
 
         var ptyOutput
-            = OutputOf(
-                tuiProcess);
+            = OutputOf(tuiProcess);
 
         while (true)
         {
@@ -1482,8 +1400,7 @@ internal static class PtyTuiTestHelpers
                     .IsCompleted;
 
             ptyOutput
-                .CopyNewTo(
-                    stdoutBuffer);
+                .CopyNewTo(stdoutBuffer);
 
             // fromIndex: only output after that point counts (a second look for text that was
             // on the first screen too).
@@ -1497,13 +1414,11 @@ internal static class PtyTuiTestHelpers
 
             var haystack
                 = normalizeVisibleText
-                ? NormalizeVisibleText(
-                    captured)
+                ? NormalizeVisibleText(captured)
                 : captured;
 
             if (haystack
-                .Contains(
-                    expectedSubstring))
+                .Contains(expectedSubstring))
             {
                 return;
             }
@@ -1511,8 +1426,7 @@ internal static class PtyTuiTestHelpers
             if (outputEnded)
             {
                 tuiProcess
-                    .WaitForExit(
-                        1000);
+                    .WaitForExit(1000);
 
                 throw new InvalidOperationException(
                     $"TUI exited (code {(tuiProcess.HasExited ? tuiProcess.ExitCode : -1)}) before '{expectedSubstring}' appeared. " + $"Captured: {stdoutBuffer}");
@@ -1525,8 +1439,7 @@ internal static class PtyTuiTestHelpers
             }
 
             await Task.Delay(
-                TimeSpan.FromMilliseconds(
-                    25));
+                TimeSpan.FromMilliseconds(25));
         }
     }
 
@@ -1551,8 +1464,7 @@ internal static class PtyTuiTestHelpers
         await tuiProcess
             .StandardInput
             .BaseStream
-            .WriteAsync(
-                bytes);
+            .WriteAsync(bytes);
 
         await tuiProcess
             .StandardInput
@@ -1604,8 +1516,7 @@ internal static class PtyTuiTestHelpers
         {
             Completed
                 = Task.Run(
-                    () => ReadToEndAsync(
-                        process.StandardOutput));
+                    () => ReadToEndAsync(process.StandardOutput));
 
             _
                 = Task.Run(

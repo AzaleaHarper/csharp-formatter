@@ -43,8 +43,7 @@ internal static class AttributeVisitor
             {
                 docList
                     .Add(
-                        CommentVisitor.BuildLeading(
-                            attributeLists[index]));
+                        CommentVisitor.BuildLeading(attributeLists[index]));
             }
 
             AppendAttributeList(
@@ -73,8 +72,7 @@ internal static class AttributeVisitor
                             .GetNextToken()));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static void AppendAttributeList(
@@ -82,8 +80,7 @@ internal static class AttributeVisitor
         List<Doc> docList)
     {
         var target
-            = TargetPrefix(
-                attributeList.Target);
+            = TargetPrefix(attributeList.Target);
 
         var attributes
             = attributeList.Attributes;
@@ -117,16 +114,14 @@ internal static class AttributeVisitor
             }
 
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
         }
 
         // The `]` glues to the `)`, so a comment on its own line before the `]` takes its
         // line after the list instead, keeping its order.
         docList
             .Add(
-                CommentVisitor.BuildLeading(
-                    attributeList.CloseBracketToken));
+                CommentVisitor.BuildLeading(attributeList.CloseBracketToken));
     }
 
     private static string TargetPrefix(
@@ -142,15 +137,12 @@ internal static class AttributeVisitor
         string target)
     {
         var nameText
-            = NormalizedText.FlatText(
-                attribute.Name);
+            = NormalizedText.FlatText(attribute.Name);
 
         List<Doc> docList
-            = new(
-                3)
+            = new(3)
             {
-                new DocText(
-                    $"[{target}{nameText}"),
+                new DocText($"[{target}{nameText}"),
             };
 
         AppendAttributeArguments(
@@ -159,11 +151,9 @@ internal static class AttributeVisitor
 
         docList
             .Add(
-                new DocText(
-                    "]"));
+                new DocText("]"));
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static void AppendAttributeArguments(
@@ -177,7 +167,6 @@ internal static class AttributeVisitor
 
         docList
             .Add(
-                ArgumentListVisitor.Build(
-                    argumentList));
+                ArgumentListVisitor.Build(argumentList));
     }
 }

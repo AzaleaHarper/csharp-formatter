@@ -11,6 +11,5 @@ public sealed class ReorderConflictException
 {
     public ReorderConflictException(
         string message)
-        : base(
-            message) { }
+        : base(message) { }
 }

@@ -88,8 +88,7 @@ public static partial class RoundTripCheck
         SyntaxTree formattedTree)
     {
         var diagnostics
-            = MalformedTreeDiagnostics.In(
-                formattedTree);
+            = MalformedTreeDiagnostics.In(formattedTree);
 
         if (diagnostics.Count == 0)
         {
@@ -112,12 +111,10 @@ public static partial class RoundTripCheck
         SyntaxTree originalTree)
     {
         var originalTokens
-            = SignificantTokens(
-                originalTree);
+            = SignificantTokens(originalTree);
 
         var formattedTokens
-            = SignificantTokens(
-                formattedTree);
+            = SignificantTokens(formattedTree);
 
         if (originalTokens.Count != formattedTokens.Count)
         {
@@ -138,8 +135,7 @@ public static partial class RoundTripCheck
                 = formattedTokens[index];
 
             if (!formattedToken
-                .IsKind(
-                    originalToken.Kind())
+                .IsKind(originalToken.Kind())
                 || originalToken.Text != formattedToken.Text)
             {
                 failureReason
@@ -159,12 +155,10 @@ public static partial class RoundTripCheck
         SyntaxTree syntaxTree)
         => syntaxTree
             .GetRoot()
-            .DescendantTokens(
-                descendIntoTrivia: true)
+            .DescendantTokens(descendIntoTrivia: true)
             .Where(
                 token => !token
-                    .IsKind(
-                        SyntaxKind.EndOfFileToken))
+                    .IsKind(SyntaxKind.EndOfFileToken))
             .ToList();
 
     // Bodies are compared with their whitespace collapsed: the renderer may re-indent a
@@ -175,12 +169,10 @@ public static partial class RoundTripCheck
         SyntaxTree originalTree)
     {
         var originalBodies
-            = SignificantTriviaBodies(
-                originalTree);
+            = SignificantTriviaBodies(originalTree);
 
         var formattedBodies
-            = SignificantTriviaBodies(
-                formattedTree);
+            = SignificantTriviaBodies(formattedTree);
 
         if (originalBodies.Count != formattedBodies.Count)
         {
@@ -215,17 +207,13 @@ public static partial class RoundTripCheck
         SyntaxTree syntaxTree)
         => syntaxTree
             .GetRoot()
-            .DescendantTrivia(
-                descendIntoTrivia: true)
-            .Where(
-                IsSignificant)
+            .DescendantTrivia(descendIntoTrivia: true)
+            .Where(IsSignificant)
             .Select(
                 static trivia => trivia
-                    .IsKind(
-                        SyntaxKind.DisabledTextTrivia)
+                    .IsKind(SyntaxKind.DisabledTextTrivia)
                     ? trivia.ToFullString()
-                    : CollapseWhitespace(
-                        trivia.ToFullString()))
+                    : CollapseWhitespace(trivia.ToFullString()))
             .ToList();
 
     // What csf must preserve: everything but the whitespace and line breaks it lays out.
@@ -260,6 +248,5 @@ public static partial class RoundTripCheck
         => IsSafe(
             out failureReason,
             formattedSource,
-            CSharpSyntaxTree.ParseText(
-                originalSource));
+            CSharpSyntaxTree.ParseText(originalSource));
 }

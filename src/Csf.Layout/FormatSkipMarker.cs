@@ -25,28 +25,23 @@ public static class FormatSkipMarker
             .Contains(
                 Marker,
                 StringComparison.Ordinal)
-        && SyntaxFactory.ParseLeadingTrivia(
-            text)
-            .Any(
-                IsMarkerComment);
+        && SyntaxFactory.ParseLeadingTrivia(text)
+            .Any(IsMarkerComment);
 
     /// <summary>True when the tree's leading trivia holds the marker comment.</summary>
     public static bool IsPresent(
         SyntaxTree tree)
         => tree
             .GetRoot()
-            .GetFirstToken(
-                includeZeroWidth: true)
+            .GetFirstToken(includeZeroWidth: true)
             .LeadingTrivia
-            .Any(
-                IsMarkerComment);
+            .Any(IsMarkerComment);
 
     private static bool IsMarkerComment(
         SyntaxTrivia trivia)
     {
         if (!trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia))
+            .IsKind(SyntaxKind.SingleLineCommentTrivia))
         {
             return false;
         }
@@ -54,8 +49,7 @@ public static class FormatSkipMarker
         var body
             = trivia
                 .ToString()
-                .AsSpan(
-                    2)
+                .AsSpan(2)
                 .TrimStart();
 
         if (!body
@@ -70,8 +64,7 @@ public static class FormatSkipMarker
             = body[Marker.Length..];
 
         return rest.IsEmpty
-            || !(char.IsLetterOrDigit(
-                rest[0])
+            || !(char.IsLetterOrDigit(rest[0])
                 || rest[0] is '-' or '_');
     }
 }

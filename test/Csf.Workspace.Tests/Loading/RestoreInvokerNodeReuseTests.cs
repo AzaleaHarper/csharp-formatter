@@ -18,13 +18,11 @@ public sealed class RestoreInvokerNodeReuseTests
     public async Task Restoring_A_Solution_From_A_Build_Started_Process_Returns()
     {
         var root
-            = Directory.CreateTempSubdirectory(
-                "csf-restore-node-reuse-")
+            = Directory.CreateTempSubdirectory("csf-restore-node-reuse-")
                 .FullName;
 
         var previous
-            = Environment.GetEnvironmentVariable(
-                Variable);
+            = Environment.GetEnvironmentVariable(Variable);
 
         Environment.SetEnvironmentVariable(
             Variable,
@@ -50,8 +48,7 @@ public sealed class RestoreInvokerNodeReuseTests
 
             var restore
                 = Task.Run(
-                    () => RestoreInvoker.Restore(
-                        solution)
+                    () => RestoreInvoker.Restore(solution)
                         .Succeeded);
 
             bool restored;
@@ -61,19 +58,16 @@ public sealed class RestoreInvokerNodeReuseTests
                 restored
                     = await restore
                         .WaitAsync(
-                            TimeSpan.FromSeconds(
-                                90));
+                            TimeSpan.FromSeconds(90));
             }
             catch (TimeoutException)
             {
-                Assert.Fail(
-                    "the restore did not return within 90 seconds");
+                Assert.Fail("the restore did not return within 90 seconds");
 
                 throw;
             }
 
-            Assert.True(
-                restored);
+            Assert.True(restored);
         }
         finally
         {
@@ -98,8 +92,7 @@ public sealed class RestoreInvokerNodeReuseTests
                 relativePath);
 
         Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                path)!);
+            Path.GetDirectoryName(path)!);
 
         File.WriteAllText(
             path,

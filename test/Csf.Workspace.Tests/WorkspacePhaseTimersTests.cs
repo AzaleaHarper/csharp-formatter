@@ -15,8 +15,7 @@ public sealed class WorkspacePhaseTimersTests
     [Fact]
     public void When_Off_Now_Returns_Zero()
     {
-        Assert.False(
-            WorkspacePhaseTimers.Enabled);
+        Assert.False(WorkspacePhaseTimers.Enabled);
 
         Assert.Equal(
             0L,
@@ -37,8 +36,7 @@ public sealed class WorkspacePhaseTimersTests
             WorkspacePhase.MsBuildEval,
             startTimestamp: -1L);
 
-        WorkspacePhaseTimers.Report(
-            stringWriter);
+        WorkspacePhaseTimers.Report(stringWriter);
 
         Assert.Equal(
             "",

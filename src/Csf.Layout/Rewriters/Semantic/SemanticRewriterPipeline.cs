@@ -35,8 +35,7 @@ public sealed class SemanticRewriterPipeline
             "unused_private_member",
             "unused_using",
         }
-            .ToFrozenSet(
-                StringComparer.Ordinal);
+            .ToFrozenSet(StringComparer.Ordinal);
 
     private readonly SemanticModel _initialModel;
 
@@ -51,11 +50,9 @@ public sealed class SemanticRewriterPipeline
         SemanticModel initialModel,
         IReadOnlyList<RuleFactory> ruleFactories)
     {
-        ArgumentNullException.ThrowIfNull(
-            initialModel);
+        ArgumentNullException.ThrowIfNull(initialModel);
 
-        ArgumentNullException.ThrowIfNull(
-            ruleFactories);
+        ArgumentNullException.ThrowIfNull(ruleFactories);
 
         _initialModel
             = initialModel;
@@ -276,11 +273,9 @@ public sealed class SemanticRewriterPipeline
         bool targetTypedNewAllowed = true,
         bool workspaceIsFullySound = false)
     {
-        ArgumentNullException.ThrowIfNull(
-            disabledRuleIds);
+        ArgumentNullException.ThrowIfNull(disabledRuleIds);
 
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         var ruleFactories
             = AllRuleFactories(
@@ -297,8 +292,7 @@ public sealed class SemanticRewriterPipeline
                 workspaceIsFullySound: workspaceIsFullySound)
                 .Where(
                     ruleFactory => !disabledRuleIds
-                        .Contains(
-                            ruleFactory.Id))
+                        .Contains(ruleFactory.Id))
                 .ToList();
 
         return new SemanticRewriterPipeline(
@@ -320,8 +314,7 @@ public sealed class SemanticRewriterPipeline
             targetTypedNewAllowed: true)
             .Where(
                 ruleFactory => !disabledRuleIds
-                    .Contains(
-                        ruleFactory.Id))
+                    .Contains(ruleFactory.Id))
             .Select(ruleFactory => ruleFactory.Id)
             .ToList();
 
@@ -338,8 +331,7 @@ public sealed class SemanticRewriterPipeline
         // A rule whose PrefilterKind is absent from the tree has nothing to do, so skipping it
         // saves its rebind, construction and visit.
         var kindsPresent
-            = CollectSyntaxKinds(
-                syntaxNode);
+            = CollectSyntaxKinds(syntaxNode);
 
         List<CommentConservation.RewriteStep> steps
             = [];
@@ -364,13 +356,11 @@ public sealed class SemanticRewriterPipeline
 
             var cSharpSyntaxRewriter
                 = ruleFactory
-                    .Create(
-                        semanticModel);
+                    .Create(semanticModel);
 
             var rewritten
                 = cSharpSyntaxRewriter
-                    .Visit(
-                        syntaxNode);
+                    .Visit(syntaxNode);
 
             if (!ReferenceEquals(
                 rewritten,
@@ -380,8 +370,7 @@ public sealed class SemanticRewriterPipeline
                     .Add(
                         new CommentConservation.RewriteStep(
                             MayDropComments: CommentDroppingRuleIds
-                                .Contains(
-                                    ruleFactory.Id),
+                                .Contains(ruleFactory.Id),
                             Name: $"the {ruleFactory.Id} rewrite",
                             Output: rewritten));
             }
@@ -393,18 +382,15 @@ public sealed class SemanticRewriterPipeline
                 ruleFactory.Id,
                 tsRule);
 
-            CollectWarnings(
-                cSharpSyntaxRewriter);
+            CollectWarnings(cSharpSyntaxRewriter);
         }
 
         // The later, syntactic case-brace rule may hoist a local shared by switch sections only
         // when splitting its declaration cannot change what compiles; for a named type that
         // means knowing it is not a ref struct, which only binding tells.
         if (kindsPresent
-            .Contains(
-                SyntaxKind.SwitchStatement)
-            && CaseBodyBraceRewriter.HasLocalsToProve(
-                syntaxNode))
+            .Contains(SyntaxKind.SwitchStatement)
+            && CaseBodyBraceRewriter.HasLocalsToProve(syntaxNode))
         {
             (semanticModel,
              syntaxNode)
@@ -439,8 +425,7 @@ public sealed class SemanticRewriterPipeline
         foreach (var node in root.DescendantNodesAndSelf())
         {
             kindsPresent
-                .Add(
-                    node.Kind());
+                .Add(node.Kind());
         }
 
         return kindsPresent;
@@ -451,8 +436,7 @@ public sealed class SemanticRewriterPipeline
         RuleFactory ruleFactory)
         => ruleFactory.PrefilterKind is { } prefilterKind
         && !kindsPresent
-            .Contains(
-                prefilterKind);
+            .Contains(prefilterKind);
 
     private void CollectWarnings(
         CSharpSyntaxRewriter rewriter)
@@ -463,8 +447,7 @@ public sealed class SemanticRewriterPipeline
         }
 
         _warnings
-            .AddRange(
-                warningSource.Warnings);
+            .AddRange(warningSource.Warnings);
     }
 
     /// <summary>
@@ -477,16 +460,13 @@ public sealed class SemanticRewriterPipeline
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
-        ArgumentNullException.ThrowIfNull(
-            modelForOriginalTree);
+        ArgumentNullException.ThrowIfNull(modelForOriginalTree);
 
-        ArgumentNullException.ThrowIfNull(
-            syntacticallyRewritten);
+        ArgumentNullException.ThrowIfNull(syntacticallyRewritten);
 
         // The rule reorders only a type with two or more methods; with none the costly rebind
         // is skipped.
-        if (!HasReorderableMethodSection(
-            syntacticallyRewritten))
+        if (!HasReorderableMethodSection(syntacticallyRewritten))
         {
             finalModel
                 = null;
@@ -503,10 +483,8 @@ public sealed class SemanticRewriterPipeline
         finalModel
             = semanticModel;
 
-        return (CompilationUnitSyntax)new NewspaperOrderRewriter(
-            semanticModel)
-            .Visit(
-                root);
+        return (CompilationUnitSyntax)new NewspaperOrderRewriter(semanticModel)
+            .Visit(root);
     }
 
     private static bool HasReorderableMethodSection(
@@ -538,16 +516,13 @@ public sealed class SemanticRewriterPipeline
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
-        ArgumentNullException.ThrowIfNull(
-            modelForOriginalTree);
+        ArgumentNullException.ThrowIfNull(modelForOriginalTree);
 
-        ArgumentNullException.ThrowIfNull(
-            syntacticallyRewritten);
+        ArgumentNullException.ThrowIfNull(syntacticallyRewritten);
 
         // Only a switch statement can have produced a section-protected local; with none the
         // costly rebind is skipped.
-        if (!HasSwitchStatement(
-            syntacticallyRewritten))
+        if (!HasSwitchStatement(syntacticallyRewritten))
         {
             finalModel
                 = null;
@@ -564,10 +539,8 @@ public sealed class SemanticRewriterPipeline
         finalModel
             = semanticModel;
 
-        return (CompilationUnitSyntax)new VarVsExplicitRewriter(
-            semanticModel)
-            .Visit(
-                root);
+        return (CompilationUnitSyntax)new VarVsExplicitRewriter(semanticModel)
+            .Visit(root);
     }
 
     private static bool HasSwitchStatement(
@@ -607,8 +580,7 @@ public sealed class SemanticRewriterPipeline
                     root.SyntaxTree);
 
         return (compilation
-                    .GetSemanticModel(
-                        root.SyntaxTree),
+                    .GetSemanticModel(root.SyntaxTree),
                 root);
     }
 }

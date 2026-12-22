@@ -70,11 +70,9 @@ public sealed class ProjectLoaderRestoreFallbackTests
 
             Assert.True(
                 File.Exists(
-                    RestoreInvoker.AssetsPathFor(
-                        appProjectPath)));
+                    RestoreInvoker.AssetsPathFor(appProjectPath)));
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             Assert.Equal(
                 ProjectSoundness.Sound,
@@ -85,15 +83,13 @@ public sealed class ProjectLoaderRestoreFallbackTests
                         outcome => outcome
                             .Project
                             .ProjectFilePath
-                            == Path.GetFullPath(
-                                appProjectPath))
+                            == Path.GetFullPath(appProjectPath))
                     .Soundness);
         }
         finally
         {
             rootDirectory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

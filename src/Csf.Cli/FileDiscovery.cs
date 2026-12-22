@@ -97,8 +97,7 @@ public static class FileDiscovery
                 warn))
             {
                 if (realPaths
-                    .IsFirst(
-                        file))
+                    .IsFirst(file))
                 {
                     yield return file;
                 }
@@ -110,27 +109,22 @@ public static class FileDiscovery
         string path,
         Action<string>? warn)
     {
-        if (File.Exists(
-            path))
+        if (File.Exists(path))
         {
             // A file named on the command line is always taken (spec § 15), even under bin or
             // through a link.
-            if (IsSupported(
-                path))
+            if (IsSupported(path))
             {
-                yield return Path.GetFullPath(
-                    path);
+                yield return Path.GetFullPath(path);
             }
 
             yield break;
         }
 
-        if (Directory.Exists(
-            path))
+        if (Directory.Exists(path))
         {
             var found
-                = SupportedFilesUnder(
-                    path)
+                = SupportedFilesUnder(path)
                     .ToList();
 
             var ignored
@@ -142,8 +136,7 @@ public static class FileDiscovery
             foreach (var file in found)
             {
                 if (!ignored
-                    .Contains(
-                        file))
+                    .Contains(file))
                 {
                     yield return file;
                 }
@@ -152,8 +145,7 @@ public static class FileDiscovery
             yield break;
         }
 
-        if (IsGlob(
-            path))
+        if (IsGlob(path))
         {
             foreach (var file in FilesMatching(
                 path,
@@ -165,8 +157,7 @@ public static class FileDiscovery
             yield break;
         }
 
-        throw new FileNotFoundException(
-            $"Path not found: {path}");
+        throw new FileNotFoundException($"Path not found: {path}");
     }
 
     /// <summary>Whether <paramref name="path"/> names a file csf formats (by extension).</summary>
@@ -223,24 +214,19 @@ public static class FileDiscovery
             = normalized[
                 (lastSeparatorBefore + 1)..];
 
-        if (!Directory.Exists(
-            root))
+        if (!Directory.Exists(root))
         {
-            throw new FileNotFoundException(
-                $"No files match: {glob}");
+            throw new FileNotFoundException($"No files match: {glob}");
         }
 
         var rootFullPath
-            = Path.GetFullPath(
-                root);
+            = Path.GetFullPath(root);
 
         var regex
-            = GlobRegex(
-                pattern);
+            = GlobRegex(pattern);
 
         var found
-            = SupportedFilesUnder(
-                root)
+            = SupportedFilesUnder(root)
                 .Where(
                     file => regex
                         .IsMatch(
@@ -254,8 +240,7 @@ public static class FileDiscovery
 
         if (found.Count == 0)
         {
-            throw new FileNotFoundException(
-                $"No files match: {glob}");
+            throw new FileNotFoundException($"No files match: {glob}");
         }
 
         var ignored
@@ -267,8 +252,7 @@ public static class FileDiscovery
         return found
             .Where(
                 file => !ignored
-                    .Contains(
-                        file));
+                    .Contains(file));
     }
 
     // The folder the walk starts in: the literal folders before the glob's first wildcard,
@@ -293,8 +277,7 @@ public static class FileDiscovery
         string pattern)
     {
         StringBuilder regex
-            = new(
-                "^");
+            = new("^");
 
         for (var index = 0;
              index < pattern.Length;
@@ -336,16 +319,14 @@ public static class FileDiscovery
                         {
                             '*' => "[^/]*",
                             '?' => "[^/]",
-                            _ => Regex.Escape(
-                                c.ToString()),
+                            _ => Regex.Escape(c.ToString()),
                         });
             }
         }
 
         return new Regex(
             regex
-                .Append(
-                    '$')
+                .Append('$')
                 .ToString(),
             PlatformIgnoresCase
                 ? RegexOptions.IgnoreCase
@@ -361,15 +342,12 @@ public static class FileDiscovery
         {
             ShouldIncludePredicate
                 = static (ref FileSystemEntry entry) => !entry.IsDirectory
-                    && IsWalkedSourceName(
-                        entry.FileName)
-                    && !IsLink(
-                        ref entry),
+                    && IsWalkedSourceName(entry.FileName)
+                    && !IsLink(ref entry),
             ShouldRecursePredicate
                 = static (ref FileSystemEntry entry) => !IsExcludedDirectoryName(
                     entry.FileName)
-                    && !IsLink(
-                        ref entry),
+                    && !IsLink(ref entry),
         };
 
     private static bool IsWalkedSourceName(
@@ -431,12 +409,10 @@ public static class FileDiscovery
             = 40;
 
         private readonly Dictionary<string, string> _realDirectories
-            = new(
-                PathComparer);
+            = new(PathComparer);
 
         private readonly HashSet<string> _seen
-            = new(
-                PathComparer);
+            = new(PathComparer);
 
         public bool IsFirst(
             string fullPath)
@@ -451,8 +427,7 @@ public static class FileDiscovery
             string fullPath)
         {
             var parent
-                = Path.GetDirectoryName(
-                    fullPath);
+                = Path.GetDirectoryName(fullPath);
 
             if (parent is null)
             {
@@ -464,8 +439,7 @@ public static class FileDiscovery
                     RealDirectory(
                         depth,
                         parent),
-                    Path.GetFileName(
-                        fullPath));
+                    Path.GetFileName(fullPath));
 
             return LinkTarget(
                 depth,
@@ -510,12 +484,9 @@ public static class FileDiscovery
             try
             {
                 FileSystemInfo info
-                    = Directory.Exists(
-                        path)
-                    ? new DirectoryInfo(
-                        path)
-                    : new FileInfo(
-                        path);
+                    = Directory.Exists(path)
+                    ? new DirectoryInfo(path)
+                    : new FileInfo(path);
 
                 if (info.LinkTarget is null)
                 {
@@ -524,15 +495,13 @@ public static class FileDiscovery
 
                 var target
                     = info
-                        .ResolveLinkTarget(
-                            returnFinalTarget: true);
+                        .ResolveLinkTarget(returnFinalTarget: true);
 
                 return target is null
                     ? null
                     : RealPath(
                         depth + 1,
-                        Path.GetFullPath(
-                            target.FullName));
+                        Path.GetFullPath(target.FullName));
             }
             catch (IOException)
             {

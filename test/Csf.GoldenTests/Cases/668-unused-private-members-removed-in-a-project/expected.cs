@@ -11,8 +11,7 @@ public class Harvest
     public int Weigh(
         int apples)
     {
-        return Scale(
-            apples)
+        return Scale(apples)
             + _baskets;
     }
 

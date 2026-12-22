@@ -33,8 +33,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
     public WorkspaceSessionCleanFileMemoTests()
     {
         _root
-            = Directory.CreateTempSubdirectory(
-                "csf-session-clean-")
+            = Directory.CreateTempSubdirectory("csf-session-clean-")
                 .FullName;
 
         _projectFolder
@@ -42,8 +41,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                 _root,
                 "App");
 
-        Directory.CreateDirectory(
-            _projectFolder);
+        Directory.CreateDirectory(_projectFolder);
 
         _projectPath
             = Path.Combine(
@@ -71,8 +69,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
     [Fact]
     public void A_Changed_Source_Keeps_The_Clean_Files()
     {
-        RecordThrough(
-            Use());
+        RecordThrough(Use());
 
         Write(
             "A.cs",
@@ -105,8 +102,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
     [Fact]
     public void A_Load_Clears_The_Clean_Files()
     {
-        RecordThrough(
-            Use());
+        RecordThrough(Use());
 
         File.WriteAllText(
             _projectPath,
@@ -142,8 +138,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         var first
             = Use();
 
-        RecordThrough(
-            first);
+        RecordThrough(first);
 
         var second
             = Use();
@@ -195,13 +190,11 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                 _projectFolder,
                 "*.cs",
                 SearchOption.AllDirectories)
-                .Order(
-                    StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
                 .ToList();
 
         TargetFramework targetFramework
-            = new(
-                "net9.0");
+            = new("net9.0");
 
         ProjectFile projectFile
             = new(
@@ -224,8 +217,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                 files
                     .Select(
                         file => CSharpSyntaxTree.ParseText(
-                            File.ReadAllText(
-                                file),
+                            File.ReadAllText(file),
                             path: file)));
 
         return new LoadResult(

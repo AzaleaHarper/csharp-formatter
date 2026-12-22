@@ -16,8 +16,7 @@ public enum SourceEncoding
 public static class SourceEncodingPolicy
 {
     private static readonly HashSet<string> BomExtensions
-        = new(
-            StringComparer.OrdinalIgnoreCase)
+        = new(StringComparer.OrdinalIgnoreCase)
         {
             ".cs",
             ".csx",
@@ -32,8 +31,7 @@ public static class SourceEncodingPolicy
     public static SourceEncoding CanonicalForExtension(
         string extension)
         => BomExtensions
-            .Contains(
-                extension)
+            .Contains(extension)
         ? SourceEncoding.Utf8Bom
         : SourceEncoding.Utf8NoBom;
 }

@@ -8,8 +8,7 @@
             return;
         }
 
-        Use(
-            x);
+        Use(x);
     }
 
     public void Use(

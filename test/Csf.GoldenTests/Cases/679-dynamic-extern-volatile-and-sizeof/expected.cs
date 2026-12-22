@@ -20,8 +20,7 @@ internal static class Interop
 
         return doubled.ToString()
             + GetPid()
-            + strlen(
-                "x")
+            + strlen("x")
             + stopping
             + ticks;
     }

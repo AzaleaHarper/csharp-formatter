@@ -25,8 +25,7 @@ public sealed class NullCheckToPatternRewriterTests
         // `d == null` binds at run time and calls the runtime type's `==`, if it has one.
         Assert.Contains(
             "d == null",
-            Rewrite(
-                "class C { bool F(dynamic d) { return d == null; } }"),
+            Rewrite("class C { bool F(dynamic d) { return d == null; } }"),
             System.StringComparison.Ordinal);
     }
 
@@ -83,8 +82,7 @@ public sealed class NullCheckToPatternRewriterTests
         // calls it while `h is null` would not.
         Assert.Contains(
             kept,
-            Rewrite(
-                source),
+            Rewrite(source),
             System.StringComparison.Ordinal);
     }
 
@@ -106,8 +104,7 @@ public sealed class NullCheckToPatternRewriterTests
 
         Assert.Contains(
             "o == null",
-            Rewrite(
-                source),
+            Rewrite(source),
             System.StringComparison.Ordinal);
     }
 
@@ -149,8 +146,7 @@ public sealed class NullCheckToPatternRewriterTests
     {
         Assert.Contains(
             "s is null",
-            Rewrite(
-                "class C { bool F(string s) { return s == null; } }"),
+            Rewrite("class C { bool F(string s) { return s == null; } }"),
             System.StringComparison.Ordinal);
     }
 
@@ -159,8 +155,7 @@ public sealed class NullCheckToPatternRewriterTests
     {
         Assert.Contains(
             "s is not null",
-            Rewrite(
-                "class C { bool F(string s) { return s != null; } }"),
+            Rewrite("class C { bool F(string s) { return s != null; } }"),
             System.StringComparison.Ordinal);
     }
 
@@ -169,8 +164,7 @@ public sealed class NullCheckToPatternRewriterTests
     {
         Assert.Contains(
             "s is null",
-            Rewrite(
-                "class C { bool F(string s) { return null == s; } }"),
+            Rewrite("class C { bool F(string s) { return null == s; } }"),
             System.StringComparison.Ordinal);
     }
 
@@ -185,18 +179,15 @@ public sealed class NullCheckToPatternRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
         return new NullCheckToPatternRewriter(
             semanticModel,
             notPatternAllowed)
-            .Visit(
-                syntaxTree.GetRoot())
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

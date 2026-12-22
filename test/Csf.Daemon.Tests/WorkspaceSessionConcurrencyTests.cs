@@ -18,14 +18,12 @@ public class WorkspaceSessionConcurrencyTests
                 Path.GetTempPath(),
                 $"csf-session-concurrency-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
         try
         {
@@ -43,16 +41,13 @@ public class WorkspaceSessionConcurrencyTests
     public async Task Dispose_DuringInFlightSnapshot_Drains()
     {
         WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         using ManualResetEventSlim loadGate
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         using ManualResetEventSlim loadStarted
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         workspaceSession.OnBeforeLoadForTesting
             = () =>
@@ -61,8 +56,7 @@ public class WorkspaceSessionConcurrencyTests
 
                 loadGate
                     .Wait(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan.FromSeconds(5));
             };
 
         var snapshotTask
@@ -71,16 +65,13 @@ public class WorkspaceSessionConcurrencyTests
         Assert.True(
             loadStarted
                 .Wait(
-                    TimeSpan.FromSeconds(
-                        2)),
+                    TimeSpan.FromSeconds(2)),
             "LoadSession should have started");
 
         var task
-            = Task.Run(
-                workspaceSession.Dispose);
+            = Task.Run(workspaceSession.Dispose);
 
-        Thread.Sleep(
-            100);
+        Thread.Sleep(100);
 
         Assert.False(
             task.IsCompleted,
@@ -90,13 +81,11 @@ public class WorkspaceSessionConcurrencyTests
 
         await snapshotTask
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    2));
+                TimeSpan.FromSeconds(2));
 
         await task
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    2));
+                TimeSpan.FromSeconds(2));
 
         Assert.Throws<ObjectDisposedException>(
             () => workspaceSession.Snapshot());
@@ -106,16 +95,13 @@ public class WorkspaceSessionConcurrencyTests
     public async Task FswEvent_DuringLoad_QueuesBehindWriter()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         using ManualResetEventSlim loadGate
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         using ManualResetEventSlim loadStarted
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         workspaceSession.OnBeforeLoadForTesting
             = () =>
@@ -124,8 +110,7 @@ public class WorkspaceSessionConcurrencyTests
 
                 loadGate
                     .Wait(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan.FromSeconds(5));
             };
 
         var snapshotTask
@@ -134,8 +119,7 @@ public class WorkspaceSessionConcurrencyTests
         Assert.True(
             loadStarted
                 .Wait(
-                    TimeSpan.FromSeconds(
-                        2)),
+                    TimeSpan.FromSeconds(2)),
             "LoadSession should have started");
 
         // FSW callback runs on a thread-pool thread; it will block on
@@ -143,12 +127,10 @@ public class WorkspaceSessionConcurrencyTests
         // internal test hook to drive the FSW code path directly rather than
         // relying on inotify timing.
         var task
-            = Task.Run(
-                workspaceSession.InvokeWatcherCallbackForTesting);
+            = Task.Run(workspaceSession.InvokeWatcherCallbackForTesting);
 
         // Give the watcher task a chance to actually contend for the lock.
-        Thread.Sleep(
-            100);
+        Thread.Sleep(100);
 
         Assert.False(
             task.IsCompleted,
@@ -158,13 +140,11 @@ public class WorkspaceSessionConcurrencyTests
 
         await snapshotTask
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    2));
+                TimeSpan.FromSeconds(2));
 
         await task
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    2));
+                TimeSpan.FromSeconds(2));
 
         Assert.Equal(
             1,
@@ -185,15 +165,13 @@ public class WorkspaceSessionConcurrencyTests
     public async Task Invalidate_DuringConcurrentSnapshots_DoesNotTear()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         workspaceSession.Snapshot(); // warm
 
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan.FromSeconds(
-                    2));
+                TimeSpan.FromSeconds(2));
 
         var task
             = Task.Run(
@@ -205,8 +183,7 @@ public class WorkspaceSessionConcurrencyTests
                     {
                         workspaceSession.Invalidate();
 
-                        Thread.Sleep(
-                            10);
+                        Thread.Sleep(10);
                     }
                 });
 
@@ -237,8 +214,7 @@ public class WorkspaceSessionConcurrencyTests
     public void Snapshot_NoRecursion_OnDoubleEnter()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         workspaceSession.OnAfterReadLockEnteredForTesting
             = () =>
@@ -256,8 +232,7 @@ public class WorkspaceSessionConcurrencyTests
     public void Snapshot_OnFreshSession_TakesOnlyReadLock()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         workspaceSession.Snapshot(); // warm the session once
 
@@ -275,8 +250,7 @@ public class WorkspaceSessionConcurrencyTests
     public void Snapshot_OnNullState_LoadsExactlyOnce()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         Parallel.For(
             0,

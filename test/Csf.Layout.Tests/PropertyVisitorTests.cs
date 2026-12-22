@@ -21,8 +21,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int X { get; set; }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -33,8 +32,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int X { get; init; }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -45,8 +43,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int X { get; set; }\n        = 42;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -59,8 +56,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    private Guid Id\n        => Guid.Empty;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -72,8 +68,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public Guid Id\n        => Guid.Empty;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -84,8 +79,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    private int X { get; set; }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -96,8 +90,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    [Required]\n    public int X { get; set; }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -109,8 +102,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int Foo\n    {\n        get\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -122,8 +114,7 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int Foo\n    {\n        get\n            => 0;\n        set\n            => _ = value;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -135,14 +126,12 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int Foo\n    {\n        get\n        {\n            return 0;\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

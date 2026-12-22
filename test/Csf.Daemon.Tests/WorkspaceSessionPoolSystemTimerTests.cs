@@ -13,8 +13,7 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
     : IDisposable
 {
     private readonly string _tempRoot
-        = Directory.CreateTempSubdirectory(
-            "csf-pool-clock-")
+        = Directory.CreateTempSubdirectory("csf-pool-clock-")
             .FullName;
 
     public void Dispose()
@@ -28,36 +27,30 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
     public async Task The_Real_Timer_Evicts_An_Idle_Session_With_No_Call_From_Anyone()
     {
         TaskCompletionSource<EvictionEvent> evicted
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         using WorkspaceSessionPool pool
             = new(
                 onEvict: evictionEvent => evicted
-                    .TrySetResult(
-                        evictionEvent),
-                sessionIdle: TimeSpan.FromMilliseconds(
-                    100));
+                    .TrySetResult(evictionEvent),
+                sessionIdle: TimeSpan.FromMilliseconds(100));
 
         var root
             = Path.Combine(
                 _tempRoot,
                 "ws-a");
 
-        Directory.CreateDirectory(
-            root);
+        Directory.CreateDirectory(root);
 
         pool
-            .Acquire(
-                root)
+            .Acquire(root)
             .Dispose();
 
         var eviction
             = await evicted
                 .Task
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        30));
+                    TimeSpan.FromSeconds(30));
 
         Assert.Equal(
             "idle",
@@ -67,7 +60,6 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
             root,
             eviction.WorkspaceRoot);
 
-        Assert.Empty(
-            pool.Internal_LruOrderForTesting());
+        Assert.Empty(pool.Internal_LruOrderForTesting());
     }
 }

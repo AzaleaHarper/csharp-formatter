@@ -19,8 +19,7 @@ namespace Csf.Cli;
 internal static class ChangedFiles
 {
     private static readonly TimeSpan Timeout
-        = TimeSpan.FromMinutes(
-            2);
+        = TimeSpan.FromMinutes(2);
 
     /// <summary>
     /// The full paths to format, in git's order. Throws <see cref="FileNotFoundException"/>
@@ -36,21 +35,17 @@ internal static class ChangedFiles
                 path ?? ".");
 
         var scopeIsFile
-            = File.Exists(
-                scope);
+            = File.Exists(scope);
 
         if (!scopeIsFile
-            && !Directory.Exists(
-                scope))
+            && !Directory.Exists(scope))
         {
-            throw new FileNotFoundException(
-                $"Path not found: {path}");
+            throw new FileNotFoundException($"Path not found: {path}");
         }
 
         var folder
             = scopeIsFile
-            ? Path.GetDirectoryName(
-                scope)
+            ? Path.GetDirectoryName(scope)
                 ?? scope
             : scope;
 
@@ -72,18 +67,15 @@ internal static class ChangedFiles
                         root,
                         relative));
 
-            if (FileDiscovery.IsSupported(
-                file)
+            if (FileDiscovery.IsSupported(file)
                 && IsWithin(
                     file,
                     scope,
                     scopeIsFile)
-                && File.Exists(
-                    file))
+                && File.Exists(file))
             {
                 files
-                    .Add(
-                        file);
+                    .Add(file);
             }
         }
 
@@ -190,8 +182,7 @@ internal static class ChangedFiles
                 .Split(
                     '\n',
                     2)[0]
-                .TrimEnd(
-                    '\r');
+                .TrimEnd('\r');
 
         return line.Length == 0
             ? null
@@ -213,8 +204,7 @@ internal static class ChangedFiles
 
         var folder
             = scope
-                .EndsWith(
-                    Path.DirectorySeparatorChar)
+                .EndsWith(Path.DirectorySeparatorChar)
             ? scope
             : $"{scope}{Path.DirectorySeparatorChar}";
 

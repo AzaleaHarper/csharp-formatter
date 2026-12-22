@@ -30,8 +30,7 @@ public static class UnixSocketPathLimit
 
         var byteCount
             = Encoding.UTF8
-                .GetByteCount(
-                    socketPath);
+                .GetByteCount(socketPath);
 
         if (byteCount <= MaxBytes)
         {

@@ -5,8 +5,7 @@ public class Bodies
 {
     public int this[
         int index]
-        => Lines.ElementAt(
-            index);
+        => Lines.ElementAt(index);
 
     public int Count
         => Lines.Count;
@@ -36,8 +35,7 @@ public class Bodies
             2);
 
     public void Print()
-        => Console.WriteLine(
-            Total);
+        => Console.WriteLine(Total);
 
     public int Twice(
         int x)

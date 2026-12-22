@@ -105,8 +105,7 @@ public class Pairs
 
         var fallback
             = name
-            ?? Fallback(
-                1);
+            ?? Fallback(1);
 
         var pattern
             = o is int
@@ -120,10 +119,8 @@ public class Pairs
             + a;
 
         var calls
-            = Make(
-                1)
-            + Make(
-                2);
+            = Make(1)
+            + Make(2);
 
         var length
             = settings
@@ -158,8 +155,7 @@ public class Pairs
             or short)
         {
             return name
-                ?? Fallback(
-                    1);
+                ?? Fallback(1);
         }
 
         Use(

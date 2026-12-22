@@ -27,8 +27,7 @@ public sealed class RunScope
 
     // The keys of what the run has already said on stderr, so a thing is said once.
     private readonly ConcurrentDictionary<string, byte> _said
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     private RunScope(
         RunScope? outer)
@@ -37,12 +36,10 @@ public sealed class RunScope
             = outer;
 
         DotnetExecutable
-            = new Lazy<string>(
-                DotnetInstallation.ResolveExecutable);
+            = new Lazy<string>(DotnetInstallation.ResolveExecutable);
 
         DebugReferences
-            = SwitchIsOn(
-                "CSF_DEBUG_REFS");
+            = SwitchIsOn("CSF_DEBUG_REFS");
     }
 
     internal static RunScope? Active
@@ -58,12 +55,10 @@ public sealed class RunScope
 
     // A file's last-write time, or null when it did not exist when first asked about.
     internal ConcurrentDictionary<string, DateTime?> LastWriteTimes { get; }
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     internal ConcurrentDictionary<string, ProjectFile> ParsedProjects { get; }
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Begins the scope of a run in this async flow; disposing it ends the scope. The run's
@@ -74,8 +69,7 @@ public sealed class RunScope
     public static RunScope Begin()
     {
         RunScope scope
-            = new(
-                Current.Value);
+            = new(Current.Value);
 
         Current.Value
             = scope;
@@ -108,8 +102,7 @@ public sealed class RunScope
     internal static bool SwitchIsOn(
         string name)
         => string.Equals(
-            Environment.GetEnvironmentVariable(
-                name),
+            Environment.GetEnvironmentVariable(name),
             "1",
             StringComparison.Ordinal);
 }

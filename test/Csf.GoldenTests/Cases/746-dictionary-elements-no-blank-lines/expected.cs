@@ -46,8 +46,7 @@ public class Lookup
                 // the second
                 {
                     2,
-                    Make(
-                        x)
+                    Make(x)
                 },
                 {
                     3,

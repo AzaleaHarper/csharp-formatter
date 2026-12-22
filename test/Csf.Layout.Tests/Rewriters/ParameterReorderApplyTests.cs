@@ -76,8 +76,7 @@ public sealed class ParameterReorderApplyTests
         string expected)
     {
         var list
-            = SyntaxFactory.ParseParameterList(
-                parameterList);
+            = SyntaxFactory.ParseParameterList(parameterList);
 
         Assert.Equal(
             expected,

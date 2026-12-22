@@ -19,12 +19,10 @@ public static class StringLiteralValues
     public static HashSet<string> In(
         IEnumerable<SyntaxTree> syntaxTrees)
     {
-        ArgumentNullException.ThrowIfNull(
-            syntaxTrees);
+        ArgumentNullException.ThrowIfNull(syntaxTrees);
 
         HashSet<string> stringValues
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var syntaxTree in syntaxTrees)
         {
@@ -32,12 +30,10 @@ public static class StringLiteralValues
                 .GetRoot()
                 .DescendantNodes())
             {
-                if (ValueOf(
-                    node) is { } stringValue)
+                if (ValueOf(node) is { } stringValue)
                 {
                     stringValues
-                        .Add(
-                            stringValue);
+                        .Add(stringValue);
                 }
             }
         }
@@ -51,11 +47,9 @@ public static class StringLiteralValues
         {
             LiteralExpressionSyntax literal
                 when literal
-                    .IsKind(
-                        SyntaxKind.StringLiteralExpression)
+                    .IsKind(SyntaxKind.StringLiteralExpression)
                     || literal
-                        .IsKind(
-                            SyntaxKind.Utf8StringLiteralExpression)
+                        .IsKind(SyntaxKind.Utf8StringLiteralExpression)
                 => literal
                     .Token
                     .ValueText,

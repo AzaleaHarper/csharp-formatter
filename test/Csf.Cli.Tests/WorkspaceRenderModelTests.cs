@@ -44,9 +44,8 @@ public sealed class WorkspaceRenderModelTests
                 ]);
 
         Assert.Contains(
-            "factory.Create(\n",
+            "return factory.Create(1);\n",
             formatted
-                .ReplaceLineEndings(
-                    "\n"));
+                .ReplaceLineEndings("\n"));
     }
 }

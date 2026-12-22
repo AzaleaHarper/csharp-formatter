@@ -15,8 +15,7 @@ public sealed class DaemonClient
     /// client, <c>--stop</c> included.
     /// </summary>
     public static readonly TimeSpan DefaultResponseTimeout
-        = TimeSpan.FromSeconds(
-            10);
+        = TimeSpan.FromSeconds(10);
 
     private TimeSpan _responseTimeout
         = DefaultResponseTimeout;
@@ -78,8 +77,7 @@ public sealed class DaemonClient
         try
         {
             await using var stream
-                = await ConnectAsync(
-                    cancellationToken);
+                = await ConnectAsync(cancellationToken);
 
             using StreamReader streamReader
                 = new(
@@ -97,8 +95,7 @@ public sealed class DaemonClient
 
             await streamWriter
                 .WriteLineAsync(
-                    DaemonSerializer.SerializeRequest(
-                        daemonRequest));
+                    DaemonSerializer.SerializeRequest(daemonRequest));
 
             // The first response is awaited for the response timeout; once the run has
             // begun, its output comes for as long as the run takes.
@@ -108,8 +105,7 @@ public sealed class DaemonClient
                 cancellationToken) is { } line)
             {
                 var response
-                    = DaemonSerializer.DeserializeResponse(
-                        line);
+                    = DaemonSerializer.DeserializeResponse(line);
 
                 switch (response?.Status)
                 {
@@ -225,8 +221,7 @@ public sealed class DaemonClient
         catch (ResponseTimedOutException responseTimedOutException)
         {
             return new DaemonContact(
-                DaemonResponse.Errored(
-                    responseTimedOutException.Message),
+                DaemonResponse.Errored(responseTimedOutException.Message),
                 TimedOut: true,
                 Unreachable: false);
         }
@@ -235,8 +230,7 @@ public sealed class DaemonClient
             // A cancellation ends here too; DaemonAutoSpawn checks its token again before
             // spawning, so a cancelled ping does not leave an orphaned daemon.
             return new DaemonContact(
-                DaemonResponse.Errored(
-                    $"daemon connect failed: {ex.Message}"),
+                DaemonResponse.Errored($"daemon connect failed: {ex.Message}"),
                 TimedOut: false,
                 Unreachable: true);
         }
@@ -247,8 +241,7 @@ public sealed class DaemonClient
         CancellationToken cancellationToken)
     {
         await using var stream
-            = await ConnectAsync(
-                cancellationToken);
+            = await ConnectAsync(cancellationToken);
 
         using StreamReader streamReader
             = new(
@@ -266,8 +259,7 @@ public sealed class DaemonClient
 
         await streamWriter
             .WriteLineAsync(
-                DaemonSerializer.SerializeRequest(
-                    daemonRequest));
+                DaemonSerializer.SerializeRequest(daemonRequest));
 
         var responseLine
             = await ReadFirstLineAsync(
@@ -275,10 +267,8 @@ public sealed class DaemonClient
                 cancellationToken);
 
         var daemonResponse
-            = DaemonSerializer.DeserializeResponse(
-                responseLine)
-            ?? MalformedResponseError(
-                responseLine);
+            = DaemonSerializer.DeserializeResponse(responseLine)
+            ?? MalformedResponseError(responseLine);
 
         // A daemon that has started on a long request (an add-workspace's load) answers when it
         // ends: the response timeout bounds the wait for a daemon to answer at all, not for its
@@ -290,16 +280,13 @@ public sealed class DaemonClient
 
         var answerLine
             = await streamReader
-                .ReadLineAsync(
-                    cancellationToken);
+                .ReadLineAsync(cancellationToken);
 
         return answerLine is null
             ? DaemonResponse.Errored(
                 $"the daemon at '{_socketPath}' stopped before it answered")
-            : DaemonSerializer.DeserializeResponse(
-                answerLine)
-                ?? MalformedResponseError(
-                    answerLine);
+            : DaemonSerializer.DeserializeResponse(answerLine)
+                ?? MalformedResponseError(answerLine);
     }
 
     // The connect, bounded by the response timeout.
@@ -311,22 +298,18 @@ public sealed class DaemonClient
                 cancellationToken);
 
         timeout
-            .CancelAfter(
-                _responseTimeout);
+            .CancelAfter(_responseTimeout);
 
         try
         {
             return await _transportFactory
-                .CreateConnector(
-                    _socketPath)
-                .ConnectAsync(
-                    timeout.Token);
+                .CreateConnector(_socketPath)
+                .ConnectAsync(timeout.Token);
         }
         catch (OperationCanceledException)
         when (!cancellationToken.IsCancellationRequested)
         {
-            throw new ResponseTimedOutException(
-                DidNotAnswer());
+            throw new ResponseTimedOutException(DidNotAnswer());
         }
     }
 
@@ -341,20 +324,17 @@ public sealed class DaemonClient
                 cancellationToken);
 
         timeout
-            .CancelAfter(
-                _responseTimeout);
+            .CancelAfter(_responseTimeout);
 
         try
         {
             return await streamReader
-                .ReadLineAsync(
-                    timeout.Token);
+                .ReadLineAsync(timeout.Token);
         }
         catch (OperationCanceledException)
         when (!cancellationToken.IsCancellationRequested)
         {
-            throw new ResponseTimedOutException(
-                DidNotAnswer());
+            throw new ResponseTimedOutException(DidNotAnswer());
         }
     }
 
@@ -364,8 +344,7 @@ public sealed class DaemonClient
         CancellationToken cancellationToken)
         => started
         ? await streamReader
-            .ReadLineAsync(
-                cancellationToken)
+            .ReadLineAsync(cancellationToken)
         : await ReadFirstLineAsync(
             streamReader,
             cancellationToken);
@@ -374,8 +353,7 @@ public sealed class DaemonClient
     // reports a missing pipe that way), which is a connect failure.
     private sealed class ResponseTimedOutException(
         string message)
-        : Exception(
-            message);
+        : Exception(message);
 
     private string DidNotAnswer()
         => $"the daemon at '{_socketPath}' did not answer within {Describe(_responseTimeout)}";

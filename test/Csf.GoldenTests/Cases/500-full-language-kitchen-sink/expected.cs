@@ -128,8 +128,7 @@ public sealed class FullSample
     public FullSample(
         int count,
         int seed)
-        : this(
-            count)
+        : this(count)
     {
         _count
             = count + seed;
@@ -191,8 +190,7 @@ public sealed class FullSample
     {
         NoArgs();
 
-        OneArg(
-            1);
+        OneArg(1);
 
         ManyArgs(
             1,
@@ -219,12 +217,9 @@ public sealed class FullSample
 
         var fluent
             = new Text.StringBuilder()
-                .Append(
-                    "a")
-                .Append(
-                    "b")
-                .Append(
-                    "c")
+                .Append("a")
+                .Append("b")
+                .Append("c")
                 .ToString();
 
         return $"{single}{fluent}";
@@ -295,8 +290,7 @@ public sealed class FullSample
     {
         try
         {
-            OneArg(
-                1);
+            OneArg(1);
         }
         finally
         {
@@ -306,8 +300,7 @@ public sealed class FullSample
 
         try
         {
-            OneArg(
-                2);
+            OneArg(2);
         }
         catch (InvalidOperationException)
         {
@@ -317,8 +310,7 @@ public sealed class FullSample
 
         try
         {
-            OneArg(
-                3);
+            OneArg(3);
         }
         catch (InvalidOperationException ex)
         when (ex
@@ -348,8 +340,7 @@ public sealed class FullSample
 
     public static explicit operator FullSample(
         int value)
-        => new FullSample(
-            value);
+        => new FullSample(value);
 
     // Type argument lists: <T> vs <T, U>.
     public void Generics()
@@ -376,8 +367,7 @@ public sealed class FullSample
             return;
         }
 
-        OneArg(
-            1);
+        OneArg(1);
 
         ManyArgs(
             1,
@@ -458,8 +448,7 @@ public sealed class FullSample
     public void Lambdas()
     {
         Noop zero
-            = () => OneArg(
-                0);
+            = () => OneArg(0);
 
         Func<int, int> one
             = x => x + 1;
@@ -506,8 +495,7 @@ public sealed class FullSample
              i < 3;
              i++)
         {
-            OneArg(
-                i);
+            OneArg(i);
         }
 
         var sequence
@@ -519,8 +507,7 @@ public sealed class FullSample
 
         foreach (var item in sequence)
         {
-            OneArg(
-                item);
+            OneArg(item);
         }
 
         var w
@@ -558,8 +545,7 @@ public sealed class FullSample
     {
         using (FullSample disposable = new())
         {
-            OneArg(
-                disposable);
+            OneArg(disposable);
         }
 
         lock (this)
@@ -591,8 +577,7 @@ public sealed class FullSample
             return seed * 2;
         }
 
-        return Helper(
-            total);
+        return Helper(total);
     }
 
     // Parameter lists: 0, 1, 2+.

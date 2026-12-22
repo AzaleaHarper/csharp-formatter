@@ -145,8 +145,7 @@ public sealed class InitializerProofTests
     public void Does_Not_Prove_An_Initializer_That_May_Run_Code(
         string member)
         => Assert.False(
-            Proves(
-                member));
+            Proves(member));
 
     [Theory]
     [InlineData("nullIntoClass")]
@@ -168,8 +167,7 @@ public sealed class InitializerProofTests
     public void Proves_An_Initializer_That_Runs_No_Code(
         string member)
         => Assert.True(
-            Proves(
-                member));
+            Proves(member));
 
     private static bool Proves(
         string member)
@@ -203,8 +201,7 @@ public sealed class InitializerProofTests
 
         return InitializerProof.RunsNoCode(
             compilation
-                .GetSemanticModel(
-                    tree),
+                .GetSemanticModel(tree),
             declaration);
     }
 
@@ -227,8 +224,7 @@ public sealed class InitializerProofTests
     private static (CSharpCompilation Compilation, SyntaxTree Tree) Compilation()
     {
         var tree
-            = CSharpSyntaxTree.ParseText(
-                Source);
+            = CSharpSyntaxTree.ParseText(Source);
 
         return (CSharpCompilation.Create(
                     assemblyName: "InitializerProofProbe",

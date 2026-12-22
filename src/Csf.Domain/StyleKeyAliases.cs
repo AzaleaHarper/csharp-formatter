@@ -146,8 +146,7 @@ public static class StyleKeyAliases
         IReadOnlyDictionary<string, string> resolvedKeys)
     {
         HashSet<string> disabledRuleIds
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var alias in Aliases)
         {
@@ -156,8 +155,7 @@ public static class StyleKeyAliases
                 resolvedKeys))
             {
                 disabledRuleIds
-                    .Add(
-                        alias.RuleId);
+                    .Add(alias.RuleId);
             }
         }
 
@@ -168,17 +166,14 @@ public static class StyleKeyAliases
                 resolvedKeys))
             {
                 disabledRuleIds
-                    .Add(
-                        enumAlias.RuleId);
+                    .Add(enumAlias.RuleId);
             }
         }
 
-        if (ModifierOrderKeyDisablesRule(
-            resolvedKeys))
+        if (ModifierOrderKeyDisablesRule(resolvedKeys))
         {
             disabledRuleIds
-                .Add(
-                    "modifier_order");
+                .Add("modifier_order");
         }
 
         foreach (var (ruleId, severityKey) in DiagnosticSeverityAliases)
@@ -188,8 +183,7 @@ public static class StyleKeyAliases
                 severityKey))
             {
                 disabledRuleIds
-                    .Add(
-                        ruleId);
+                    .Add(ruleId);
             }
         }
 
@@ -216,8 +210,7 @@ public static class StyleKeyAliases
         IReadOnlySet<string> suppressedDiagnosticIds)
     {
         HashSet<string> disabledRuleIds
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var suppressedDiagnosticId in suppressedDiagnosticIds)
         {
@@ -241,8 +234,7 @@ public static class StyleKeyAliases
                 out var ruleId))
         {
             disabledRuleIds
-                .Add(
-                    ruleId);
+                .Add(ruleId);
         }
     }
 
@@ -250,14 +242,12 @@ public static class StyleKeyAliases
     private static Dictionary<string, string> BuildRuleIdByDiagnosticId()
     {
         Dictionary<string, string> ruleIdByDiagnosticId
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var (ruleId, severityKey) in DiagnosticSeverityAliases)
         {
             ruleIdByDiagnosticId[
-                DiagnosticIdFromSeverityKey(
-                    severityKey)]
+                DiagnosticIdFromSeverityKey(severityKey)]
                 = ruleId;
         }
 
@@ -298,18 +288,15 @@ public static class StyleKeyAliases
 
         var (value,
              severity)
-            = SplitValueAndSeverity(
-                rawValue);
+            = SplitValueAndSeverity(rawValue);
 
-        if (SeverityDisables(
-            severity))
+        if (SeverityDisables(severity))
         {
             return true;
         }
 
         var parsedBool
-            = ParseBool(
-                value);
+            = ParseBool(value);
 
         if (parsedBool is null)
         {
@@ -325,8 +312,7 @@ public static class StyleKeyAliases
     {
         var colonIndex
             = rawValue
-                .IndexOf(
-                    ':');
+                .IndexOf(':');
 
         if (colonIndex < 0)
         {
@@ -417,11 +403,9 @@ public static class StyleKeyAliases
 
         var (value,
              severity)
-            = SplitValueAndSeverity(
-                rawValue);
+            = SplitValueAndSeverity(rawValue);
 
-        if (SeverityDisables(
-            severity))
+        if (SeverityDisables(severity))
         {
             return false;
         }
@@ -453,17 +437,14 @@ public static class StyleKeyAliases
 
         var (value,
              severity)
-            = SplitValueAndSeverity(
-                rawValue);
+            = SplitValueAndSeverity(rawValue);
 
-        if (SeverityDisables(
-            severity))
+        if (SeverityDisables(severity))
         {
             return true;
         }
 
-        return !CsfOrderSatisfies(
-            value);
+        return !CsfOrderSatisfies(value);
     }
 
     // True when csf's own order, ranked by the configured list, never steps back: each csf
@@ -473,11 +454,9 @@ public static class StyleKeyAliases
         string configuredOrder)
     {
         Dictionary<string, int> rankByModifier
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
-        foreach (var modifier in ModifierTokens(
-            configuredOrder))
+        foreach (var modifier in ModifierTokens(configuredOrder))
         {
             rankByModifier
                 .TryAdd(
@@ -488,8 +467,7 @@ public static class StyleKeyAliases
         var previousRank
             = -1;
 
-        foreach (var modifier in ModifierTokens(
-            CsfDefaultModifierOrder))
+        foreach (var modifier in ModifierTokens(CsfDefaultModifierOrder))
         {
             var rank
                 = rankByModifier
@@ -516,8 +494,7 @@ public static class StyleKeyAliases
     private static IEnumerable<string> ModifierTokens(
         string value)
         => value
-            .Split(
-                ',')
+            .Split(',')
             .Select(
                 token => token
                     .Trim()
@@ -539,8 +516,7 @@ public static class StyleKeyAliases
             return false;
         }
 
-        return SeverityDisables(
-            severity.Trim());
+        return SeverityDisables(severity.Trim());
     }
 
     // One csf rule and the standard keys that feed it. TransformValue is the boolean value at

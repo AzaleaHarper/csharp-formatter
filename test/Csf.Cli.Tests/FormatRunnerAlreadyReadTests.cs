@@ -60,8 +60,7 @@ public sealed class FormatRunnerAlreadyReadTests
         }
         finally
         {
-            File.Delete(
-                path);
+            File.Delete(path);
         }
     }
 }

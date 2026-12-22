@@ -13,8 +13,7 @@ public sealed class EmptyObjectInitializerRewriterTests
             = """class C { void F() { var c = new Coordinate(1, 2, 3) { }; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "new Coordinate(1, 2, 3);",
@@ -32,8 +31,7 @@ public sealed class EmptyObjectInitializerRewriterTests
             = """class C { void F() { var c = new Coordinate() { }; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "new Coordinate();",
@@ -51,8 +49,7 @@ public sealed class EmptyObjectInitializerRewriterTests
             = """class C { void F() { Coordinate c = new(1, 2) { }; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "new(1, 2);",
@@ -72,8 +69,7 @@ public sealed class EmptyObjectInitializerRewriterTests
             = """class C { void F() { var c = new Coordinate { }; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "new Coordinate { }",
@@ -87,8 +83,7 @@ public sealed class EmptyObjectInitializerRewriterTests
             = """class C { void F() { var c = new Coordinate(1) { X = 2 }; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "{ X = 2 }",
@@ -99,13 +94,11 @@ public sealed class EmptyObjectInitializerRewriterTests
         string source)
     {
         var syntaxNode
-            = CSharpSyntaxTree.ParseText(
-                source)
+            = CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         return new EmptyObjectInitializerRewriter()
-            .Visit(
-                syntaxNode)
+            .Visit(syntaxNode)
             .ToFullString();
     }
 }

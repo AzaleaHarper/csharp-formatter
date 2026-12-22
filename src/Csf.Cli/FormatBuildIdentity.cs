@@ -18,8 +18,7 @@ public static class FormatBuildIdentity
     /// content-derived, so it changes only when an assembly's content does.
     /// </summary>
     public static Guid Current { get; }
-        = IdentityOf(
-            FormattingAssemblies);
+        = IdentityOf(FormattingAssemblies);
 
     /// <summary>
     /// Every csf assembly, one type from each: one list, one identity. A project left out
@@ -43,8 +42,7 @@ public static class FormatBuildIdentity
         IReadOnlyList<Assembly> formattingAssemblies)
     {
         using var incrementalHash
-            = IncrementalHash.CreateHash(
-                HashAlgorithmName.SHA1);
+            = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
 
         foreach (var moduleVersionId in formattingAssemblies
             .Select(
@@ -54,8 +52,7 @@ public static class FormatBuildIdentity
             .OrderBy(guid => guid))
         {
             incrementalHash
-                .AppendData(
-                    moduleVersionId.ToByteArray());
+                .AppendData(moduleVersionId.ToByteArray());
         }
 
         return new Guid(

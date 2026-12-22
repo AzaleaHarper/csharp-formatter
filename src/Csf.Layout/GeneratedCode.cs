@@ -62,24 +62,20 @@ public static class GeneratedCode
                     .Contains(
                         marker,
                         StringComparison.OrdinalIgnoreCase))
-        && SyntaxFactory.ParseLeadingTrivia(
-            text)
-            .Any(
-                IsHeaderComment);
+        && SyntaxFactory.ParseLeadingTrivia(text)
+            .Any(IsHeaderComment);
 
     /// <summary>True when the file's name is one Roslyn treats as generated.</summary>
     public static bool HasGeneratedName(
         string? path)
     {
-        if (string.IsNullOrEmpty(
-            path))
+        if (string.IsNullOrEmpty(path))
         {
             return false;
         }
 
         var fileName
-            = Path.GetFileName(
-                path);
+            = Path.GetFileName(path);
 
         if (fileName
             .StartsWith(
@@ -89,15 +85,13 @@ public static class GeneratedCode
             return true;
         }
 
-        if (!Path.HasExtension(
-            fileName))
+        if (!Path.HasExtension(fileName))
         {
             return false;
         }
 
         var stem
-            = Path.GetFileNameWithoutExtension(
-                fileName);
+            = Path.GetFileNameWithoutExtension(fileName);
 
         return GeneratedNameEndings
             .Any(
@@ -116,12 +110,9 @@ public static class GeneratedCode
         IReadOnlyDictionary<string, string>? editorConfig,
         string? path,
         string text)
-        => FromEditorConfig(
-            editorConfig)
-        ?? HasGeneratedName(
-            path)
-            || HasGeneratedHeader(
-                text);
+        => FromEditorConfig(editorConfig)
+        ?? HasGeneratedName(path)
+            || HasGeneratedHeader(text);
 
     /// <summary>
     /// True when the file <paramref name="tree"/> was parsed from is generated, by the
@@ -130,22 +121,17 @@ public static class GeneratedCode
     public static bool IsGenerated(
         IReadOnlyDictionary<string, string>? editorConfig,
         SyntaxTree tree)
-        => FromEditorConfig(
-            editorConfig)
-        ?? HasGeneratedName(
-            tree.FilePath)
+        => FromEditorConfig(editorConfig)
+        ?? HasGeneratedName(tree.FilePath)
             || tree
                 .GetRoot()
-                .GetFirstToken(
-                    includeZeroWidth: true)
+                .GetFirstToken(includeZeroWidth: true)
                 .LeadingTrivia
-                .Any(
-                    IsHeaderComment);
+                .Any(IsHeaderComment);
 
     private static bool IsHeaderComment(
         SyntaxTrivia trivia)
-        => CommentTrivia.IsAny(
-            trivia)
+        => CommentTrivia.IsAny(trivia)
         && HeaderMarkers
             .Any(
                 marker => trivia

@@ -49,8 +49,7 @@ public sealed record CsfOptions(
             DisabledRuleIds: new HashSet<string>(
                 DefaultDisabledRules.Ids,
                 StringComparer.Ordinal),
-            RawKeys: new Dictionary<string, string>(
-                StringComparer.Ordinal),
+            RawKeys: new Dictionary<string, string>(StringComparer.Ordinal),
             ReorderMembers: true,
             ReorderParameters: true,
             SeparateImportDirectiveGroups: false,
@@ -61,6 +60,5 @@ public sealed record CsfOptions(
     public bool RuleEnabled(
         string ruleId)
         => !DisabledRuleIds
-            .Contains(
-                ruleId);
+            .Contains(ruleId);
 }

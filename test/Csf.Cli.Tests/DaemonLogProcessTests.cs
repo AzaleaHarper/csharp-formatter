@@ -12,17 +12,14 @@ public sealed class DaemonLogProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-log-")
+        = Directory.CreateTempSubdirectory("csf-log-")
             .FullName;
 
     public DaemonLogProcessTests()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
     }
 
     private string LogPath
@@ -44,8 +41,7 @@ public sealed class DaemonLogProcessTests
     public void Dispose()
     {
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,
@@ -83,8 +79,7 @@ public sealed class DaemonLogProcessTests
             StringComparison.Ordinal);
 
         var log
-            = await File.ReadAllTextAsync(
-                LogPath);
+            = await File.ReadAllTextAsync(LogPath);
 
         Assert.Matches(
             @"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z csf daemon: socket=",

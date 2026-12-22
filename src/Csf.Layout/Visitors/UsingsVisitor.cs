@@ -33,8 +33,7 @@ internal static class UsingsVisitor
         foreach (var usingDirective in usings)
         {
             var groupKey
-                = GroupKeyOf(
-                    usingDirective);
+                = GroupKeyOf(usingDirective);
 
             if (GroupBoundaryRequiresBlankLine(
                 groupKey,
@@ -42,14 +41,12 @@ internal static class UsingsVisitor
                 separateGroups))
             {
                 items
-                    .Add(
-                        LayoutConstants.BlankLine());
+                    .Add(LayoutConstants.BlankLine());
             }
 
             items
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        usingDirective));
+                    CommentVisitor.BuildLeading(usingDirective));
 
             // WithoutTrivia first: the leading comments were emitted above, and NormalizeSpacing
             // would keep them in the text, rendering every file-top comment twice. TrimEnd
@@ -64,15 +61,13 @@ internal static class UsingsVisitor
                             .TrimEnd()));
 
             items
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             previousGroupKey
                 = groupKey;
         }
 
-        return new DocConcat(
-            items);
+        return new DocConcat(items);
     }
 
     // The kind is part of the key: `dotnet format` groups `using static` and alias directives

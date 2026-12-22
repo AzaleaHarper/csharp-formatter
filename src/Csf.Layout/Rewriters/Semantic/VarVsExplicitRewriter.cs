@@ -32,8 +32,7 @@ public sealed class VarVsExplicitRewriter
     public VarVsExplicitRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -44,11 +43,9 @@ public sealed class VarVsExplicitRewriter
     {
         var variableDeclarationSyntax
             = (VariableDeclarationSyntax)base
-                .VisitVariableDeclaration(
-                    node)!;
+                .VisitVariableDeclaration(node)!;
 
-        if (!IsConvertibleLocalDeclaration(
-            node))
+        if (!IsConvertibleLocalDeclaration(node))
         {
             return variableDeclarationSyntax;
         }
@@ -71,8 +68,7 @@ public sealed class VarVsExplicitRewriter
             return false;
         }
 
-        if (IsConstDeclaration(
-            localDeclaration))
+        if (IsConstDeclaration(localDeclaration))
         {
             return false;
         }
@@ -87,8 +83,7 @@ public sealed class VarVsExplicitRewriter
 
         if (variableDeclaration
             .Type
-            .IsKind(
-                SyntaxKind.RefType))
+            .IsKind(SyntaxKind.RefType))
         {
             return false;
         }
@@ -103,8 +98,7 @@ public sealed class VarVsExplicitRewriter
         LocalDeclarationStatementSyntax localDeclaration)
         => localDeclaration
             .Modifiers
-            .Any(
-                SyntaxKind.ConstKeyword);
+            .Any(SyntaxKind.ConstKeyword);
 
     private VariableDeclarationSyntax ConvertToVarIfTypeMatches(
         VariableDeclarationSyntax originalDeclaration,
@@ -117,16 +111,14 @@ public sealed class VarVsExplicitRewriter
             return visitedDeclaration;
         }
 
-        if (!InitializerTypeEqualsDeclaredType(
-            originalDeclaration))
+        if (!InitializerTypeEqualsDeclaredType(originalDeclaration))
         {
             return visitedDeclaration;
         }
 
         return visitedDeclaration
             .WithType(
-                BuildVarType(
-                    visitedDeclaration.Type));
+                BuildVarType(visitedDeclaration.Type));
     }
 
     private bool InitializerTypeEqualsDeclaredType(
@@ -134,12 +126,10 @@ public sealed class VarVsExplicitRewriter
     {
         var declaredType
             = _model
-                .GetTypeInfo(
-                    variableDeclaration.Type)
+                .GetTypeInfo(variableDeclaration.Type)
                 .Type;
 
-        if (!IsInferableType(
-            declaredType))
+        if (!IsInferableType(declaredType))
         {
             return false;
         }
@@ -150,20 +140,17 @@ public sealed class VarVsExplicitRewriter
                 .Initializer!
                 .Value;
 
-        if (IsTargetTypedInitializer(
-            expressionSyntax))
+        if (IsTargetTypedInitializer(expressionSyntax))
         {
             return false;
         }
 
         var initializerType
             = _model
-                .GetTypeInfo(
-                    expressionSyntax)
+                .GetTypeInfo(expressionSyntax)
                 .Type;
 
-        if (!IsInferableType(
-            initializerType))
+        if (!IsInferableType(initializerType))
         {
             return false;
         }
@@ -211,10 +198,7 @@ public sealed class VarVsExplicitRewriter
     private static IdentifierNameSyntax BuildVarType(
         TypeSyntax existingType)
         => IdentifierName(
-            Identifier(
-                "var")
-                .WithLeadingTrivia(
-                    existingType.GetLeadingTrivia())
-                .WithTrailingTrivia(
-                    existingType.GetTrailingTrivia()));
+            Identifier("var")
+                .WithLeadingTrivia(existingType.GetLeadingTrivia())
+                .WithTrailingTrivia(existingType.GetTrailingTrivia()));
 }

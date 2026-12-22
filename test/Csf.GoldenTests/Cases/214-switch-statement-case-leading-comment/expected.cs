@@ -8,8 +8,7 @@ public class C
             // a string node
             case string s:
             {
-                Use(
-                    s);
+                Use(s);
 
                 return s.Length;
             }

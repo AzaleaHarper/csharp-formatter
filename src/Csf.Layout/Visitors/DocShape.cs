@@ -167,16 +167,14 @@ internal static class DocShape
                     LeadingTabs
                         += text
                             .Value
-                            .Take(
-                                blank)
+                            .Take(blank)
                             .Count(
                                 character => character == '\t');
 
                     LeadingSpaces
                         += text
                             .Value
-                            .Take(
-                                blank)
+                            .Take(blank)
                             .Count(
                                 character => character == ' ');
 

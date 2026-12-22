@@ -34,8 +34,7 @@ public sealed class LinqQueryToMethodRewriter
     public LinqQueryToMethodRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -46,22 +45,17 @@ public sealed class LinqQueryToMethodRewriter
     {
         var queryExpressionSyntax
             = (QueryExpressionSyntax)base
-                .VisitQueryExpression(
-                    node)!;
+                .VisitQueryExpression(node)!;
 
         // Binding reads the original node: the model is bound to the pre-pass tree.
-        if (!IsMechanicallyTranslatable(
-            node))
+        if (!IsMechanicallyTranslatable(node))
         {
             return queryExpressionSyntax;
         }
 
-        return BuildMethodChain(
-            queryExpressionSyntax)
-            .WithLeadingTrivia(
-                queryExpressionSyntax.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                queryExpressionSyntax.GetTrailingTrivia());
+        return BuildMethodChain(queryExpressionSyntax)
+            .WithLeadingTrivia(queryExpressionSyntax.GetLeadingTrivia())
+            .WithTrailingTrivia(queryExpressionSyntax.GetTrailingTrivia());
     }
 
     private bool IsMechanicallyTranslatable(
@@ -105,20 +99,17 @@ public sealed class LinqQueryToMethodRewriter
 
         if (!queryBodySyntax
             .Clauses
-            .All(
-                IsTranslatableClause))
+            .All(IsTranslatableClause))
         {
             return false;
         }
 
-        if (CarriesUnconstrainedGenericDefault(
-            queryExpression))
+        if (CarriesUnconstrainedGenericDefault(queryExpression))
         {
             return false;
         }
 
-        return BindsToQueryOperators(
-            queryExpression);
+        return BindsToQueryOperators(queryExpression);
     }
 
     private static bool IsTranslatableClause(
@@ -134,23 +125,20 @@ public sealed class LinqQueryToMethodRewriter
         QueryExpressionSyntax queryExpression)
         => queryExpression
             .DescendantNodes()
-            .Any(
-                IsUnconstrainedGenericDefault);
+            .Any(IsUnconstrainedGenericDefault);
 
     private bool IsUnconstrainedGenericDefault(
         SyntaxNode node)
     {
         if (node is not DefaultExpressionSyntax
             && !node
-                .IsKind(
-                    SyntaxKind.DefaultLiteralExpression))
+                .IsKind(SyntaxKind.DefaultLiteralExpression))
         {
             return false;
         }
 
         return _model
-            .GetTypeInfo(
-                node)
+            .GetTypeInfo(node)
             .Type is ITypeParameterSymbol
         {
             HasNotNullConstraint: false,
@@ -179,8 +167,7 @@ public sealed class LinqQueryToMethodRewriter
         return queryExpression
             .Body
             .Clauses
-            .All(
-                ClauseBindsToOperator);
+            .All(ClauseBindsToOperator);
     }
 
     private bool ClauseBindsToOperator(
@@ -189,11 +176,9 @@ public sealed class LinqQueryToMethodRewriter
         {
             OrderByClauseSyntax orderByClause => orderByClause
                 .Orderings
-                .All(
-                    OrderingBindsToOperator),
+                .All(OrderingBindsToOperator),
             _ => _model
-                .GetQueryClauseInfo(
-                    clause)
+                .GetQueryClauseInfo(clause)
                 .OperationInfo
                 .Symbol is not null,
         };
@@ -201,8 +186,7 @@ public sealed class LinqQueryToMethodRewriter
     private bool OrderingBindsToOperator(
         OrderingSyntax ordering)
         => _model
-            .GetSymbolInfo(
-                ordering)
+            .GetSymbolInfo(ordering)
             .Symbol is not null;
 
     private static ExpressionSyntax BuildMethodChain(
@@ -257,11 +241,9 @@ public sealed class LinqQueryToMethodRewriter
         var expressionSyntax
             = expression.WithoutTrivia();
 
-        return BindsTighterThanMemberAccess(
-            expressionSyntax)
+        return BindsTighterThanMemberAccess(expressionSyntax)
             ? expressionSyntax
-            : ParenthesizedExpression(
-                expressionSyntax);
+            : ParenthesizedExpression(expressionSyntax);
     }
 
     private static bool BindsTighterThanMemberAccess(
@@ -321,8 +303,7 @@ public sealed class LinqQueryToMethodRewriter
     {
         var isDescending
             = ordering
-                .IsKind(
-                    SyntaxKind.DescendingOrdering);
+                .IsKind(SyntaxKind.DescendingOrdering);
 
         return (isFirstKey,
                 isDescending) switch
@@ -377,18 +358,15 @@ public sealed class LinqQueryToMethodRewriter
             MemberAccessExpression(
                 SyntaxKind.SimpleMemberAccessExpression,
                 receiver,
-                IdentifierName(
-                    methodName)),
+                IdentifierName(methodName)),
             ArgumentList(
                 SingletonSeparatedList(
-                    Argument(
-                        lambda))));
+                    Argument(lambda))));
 
     private static SimpleLambdaExpressionSyntax Lambda(
         ExpressionSyntax body,
         SyntaxToken rangeVariable)
         => SimpleLambdaExpression(
-            Parameter(
-                rangeVariable.WithoutTrivia()),
+            Parameter(rangeVariable.WithoutTrivia()),
             body.WithoutTrivia());
 }

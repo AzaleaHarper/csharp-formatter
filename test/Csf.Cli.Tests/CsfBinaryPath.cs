@@ -19,17 +19,12 @@ internal static class CsfBinaryPath
                 "Cannot resolve test assembly directory.");
 
         var configuration
-            = new DirectoryInfo(
-                thisAssemblyDir)
-                .Parent
-                ?.Name
+            = new DirectoryInfo(thisAssemblyDir).Parent?.Name
             ?? throw new InvalidOperationException(
                 "Cannot resolve build configuration from test assembly directory.");
 
         var repoRoot
-            = new DirectoryInfo(
-                thisAssemblyDir)
-                .Parent
+            = new DirectoryInfo(thisAssemblyDir).Parent
                 ?.Parent
                 ?.Parent
                 ?.Parent

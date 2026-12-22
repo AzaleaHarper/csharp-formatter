@@ -28,8 +28,7 @@ public sealed class RunConsoleTests
                 isError: true);
 
         TaskCompletionSource bothStarted
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var started
             = 0;
@@ -47,8 +46,7 @@ public sealed class RunConsoleTests
                 runError,
                 runOutput))
             {
-                if (Interlocked.Increment(
-                    ref started)
+                if (Interlocked.Increment(ref started)
                     == 2)
                 {
                     bothStarted.SetResult();
@@ -61,12 +59,10 @@ public sealed class RunConsoleTests
                     () =>
                     {
                         output
-                            .WriteLine(
-                                $"{name} out");
+                            .WriteLine($"{name} out");
 
                         error
-                            .Write(
-                                $"{name} err");
+                            .Write($"{name} err");
                     });
             }
 
@@ -75,16 +71,13 @@ public sealed class RunConsoleTests
         }
 
         var first
-            = RunAsync(
-                "first");
+            = RunAsync("first");
 
         var second
-            = RunAsync(
-                "second");
+            = RunAsync("second");
 
         output
-            .Write(
-                "daemon");
+            .Write("daemon");
 
         Assert.Equal(
             ("first err",

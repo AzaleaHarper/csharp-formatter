@@ -28,8 +28,7 @@ public sealed class NullCheckToPatternRewriter
         SemanticModel model,
         bool notPatternAllowed = true)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -43,68 +42,56 @@ public sealed class NullCheckToPatternRewriter
     {
         var binaryExpressionSyntax
             = (BinaryExpressionSyntax)base
-                .VisitBinaryExpression(
-                    node)!;
+                .VisitBinaryExpression(node)!;
 
-        if (!IsRewritableNullComparison(
-            node))
+        if (!IsRewritableNullComparison(node))
         {
             return binaryExpressionSyntax;
         }
 
         // The `not` pattern needs C# 9 (CS8370 below); the constant pattern only C# 7.
         if (node
-            .IsKind(
-                SyntaxKind.NotEqualsExpression)
+            .IsKind(SyntaxKind.NotEqualsExpression)
             && !_isNotPatternAllowed)
         {
             return binaryExpressionSyntax;
         }
 
-        return BuildNullPattern(
-            binaryExpressionSyntax);
+        return BuildNullPattern(binaryExpressionSyntax);
     }
 
     private bool IsRewritableNullComparison(
         BinaryExpressionSyntax binaryExpression)
     {
-        if (!IsEqualityComparison(
-            binaryExpression))
+        if (!IsEqualityComparison(binaryExpression))
         {
             return false;
         }
 
-        if (!HasNullOperand(
-            binaryExpression))
+        if (!HasNullOperand(binaryExpression))
         {
             return false;
         }
 
-        if (IsInsideExpressionTree(
-            binaryExpression))
+        if (IsInsideExpressionTree(binaryExpression))
         {
             return false;
         }
 
-        return ResolvesToBuiltinOperator(
-            binaryExpression);
+        return ResolvesToBuiltinOperator(binaryExpression);
     }
 
     private static bool IsEqualityComparison(
         BinaryExpressionSyntax binaryExpression)
         => binaryExpression
-            .IsKind(
-                SyntaxKind.EqualsExpression)
+            .IsKind(SyntaxKind.EqualsExpression)
         || binaryExpression
-            .IsKind(
-                SyntaxKind.NotEqualsExpression);
+            .IsKind(SyntaxKind.NotEqualsExpression);
 
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
-        => IsNullLiteral(
-            binaryExpression.Left)
-        || IsNullLiteral(
-            binaryExpression.Right);
+        => IsNullLiteral(binaryExpression.Left)
+        || IsNullLiteral(binaryExpression.Right);
 
     // An expression tree cannot contain an `is` pattern (CS8122).
     private bool IsInsideExpressionTree(
@@ -115,8 +102,7 @@ public sealed class NullCheckToPatternRewriter
              syntaxNode = syntaxNode.Parent)
         {
             if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
-                && IsConvertedToExpressionTree(
-                    lambdaExpressionSyntax))
+                && IsConvertedToExpressionTree(lambdaExpressionSyntax))
             {
                 return true;
             }
@@ -130,8 +116,7 @@ public sealed class NullCheckToPatternRewriter
     {
         var iTypeSymbol
             = _model
-                .GetTypeInfo(
-                    lambda)
+                .GetTypeInfo(lambda)
                 .ConvertedType;
 
         // An expression-tree target is a class and an unresolved one is null or an error type,
@@ -145,8 +130,7 @@ public sealed class NullCheckToPatternRewriter
         // csf's compilation can resolve an overload set differently from the full build: a
         // method group with both `Foo(Predicate<T>)` and `Foo(Expression<Predicate<T>>)` binds
         // to either, so any overload taking an Expression at the lambda's position counts.
-        return LambdaArgumentHasExpressionOverload(
-            lambda);
+        return LambdaArgumentHasExpressionOverload(lambda);
     }
 
     private bool LambdaArgumentHasExpressionOverload(
@@ -162,19 +146,16 @@ public sealed class NullCheckToPatternRewriter
         var argumentIndex
             = argumentList
                 .Arguments
-                .IndexOf(
-                    argument);
+                .IndexOf(argument);
 
         return _model
-            .GetMemberGroup(
-                invocation.Expression)
+            .GetMemberGroup(invocation.Expression)
             .OfType<IMethodSymbol>()
             .Any(
                 overload => ParameterTypeAt(
                     argumentIndex,
                     overload) is { } parameterType
-                    && IsExpressionType(
-                        parameterType));
+                    && IsExpressionType(parameterType));
     }
 
     private static ITypeSymbol? ParameterTypeAt(
@@ -219,8 +200,7 @@ public sealed class NullCheckToPatternRewriter
     {
         var iSymbol
             = _model
-                .GetSymbolInfo(
-                    binaryExpression)
+                .GetSymbolInfo(binaryExpression)
                 .Symbol;
 
         // A user-defined operator: `x == null` calls it, and `x is null` would not.
@@ -238,8 +218,7 @@ public sealed class NullCheckToPatternRewriter
         return SeesEveryEqualityOperatorOf(
             _model
                 .GetTypeInfo(
-                    IsNullLiteral(
-                        binaryExpression.Left)
+                    IsNullLiteral(binaryExpression.Left)
                         ? binaryExpression.Right
                         : binaryExpression.Left)
                 .Type);
@@ -263,8 +242,7 @@ public sealed class NullCheckToPatternRewriter
         {
             return typeParameter
                 .ConstraintTypes
-                .All(
-                    SeesEveryEqualityOperatorOf);
+                .All(SeesEveryEqualityOperatorOf);
         }
 
         for (ITypeSymbol? current = type;
@@ -272,8 +250,7 @@ public sealed class NullCheckToPatternRewriter
              current = current.BaseType)
         {
             if (current.TypeKind == TypeKind.Error
-                || IsPartialTypeOfAOneFileCompilation(
-                    current))
+                || IsPartialTypeOfAOneFileCompilation(current))
             {
                 return false;
             }
@@ -294,8 +271,7 @@ public sealed class NullCheckToPatternRewriter
                 {
                     Members.Count: > 0,
                 })
-            .Skip(
-                1)
+            .Skip(1)
             .Any()
         && type
             .DeclaringSyntaxReferences
@@ -303,55 +279,45 @@ public sealed class NullCheckToPatternRewriter
                 reference => reference.GetSyntax() is TypeDeclarationSyntax declaration
                     && declaration
                         .Modifiers
-                        .Any(
-                            SyntaxKind.PartialKeyword));
+                        .Any(SyntaxKind.PartialKeyword));
 
     private static IsPatternExpressionSyntax BuildNullPattern(
         BinaryExpressionSyntax binaryExpression)
     {
         var expressionSyntax
-            = IsNullLiteral(
-                binaryExpression.Left)
+            = IsNullLiteral(binaryExpression.Left)
             ? binaryExpression.Right
             : binaryExpression.Left;
 
         var patternSyntax
             = BuildPattern(
                 negated: binaryExpression
-                    .IsKind(
-                        SyntaxKind.NotEqualsExpression));
+                    .IsKind(SyntaxKind.NotEqualsExpression));
 
         var syntaxToken
-            = Token(
-                SyntaxKind.IsKeyword)
-                .WithLeadingTrivia(
-                    Space)
-                .WithTrailingTrivia(
-                    Space);
+            = Token(SyntaxKind.IsKeyword)
+                .WithLeadingTrivia(Space)
+                .WithTrailingTrivia(Space);
 
         return IsPatternExpression(
             expressionSyntax.WithoutTrivia(),
             syntaxToken,
             patternSyntax)
-            .WithLeadingTrivia(
-                binaryExpression.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                binaryExpression.GetTrailingTrivia());
+            .WithLeadingTrivia(binaryExpression.GetLeadingTrivia())
+            .WithTrailingTrivia(binaryExpression.GetTrailingTrivia());
     }
 
     private static bool IsNullLiteral(
         ExpressionSyntax expression)
         => expression
-            .IsKind(
-                SyntaxKind.NullLiteralExpression);
+            .IsKind(SyntaxKind.NullLiteralExpression);
 
     private static PatternSyntax BuildPattern(
         bool negated)
     {
         var constantPatternSyntax
             = ConstantPattern(
-                LiteralExpression(
-                    SyntaxKind.NullLiteralExpression));
+                LiteralExpression(SyntaxKind.NullLiteralExpression));
 
         if (!negated)
         {
@@ -359,10 +325,8 @@ public sealed class NullCheckToPatternRewriter
         }
 
         return UnaryPattern(
-            Token(
-                SyntaxKind.NotKeyword)
-                .WithTrailingTrivia(
-                    Space),
+            Token(SyntaxKind.NotKeyword)
+                .WithTrailingTrivia(Space),
             constantPatternSyntax);
     }
 }

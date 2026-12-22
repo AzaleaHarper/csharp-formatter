@@ -18,6 +18,5 @@ internal static class SimpleNameRendering
         ? identifierName
             .Identifier
             .Text
-        : NormalizedText.FlatText(
-            simpleName);
+        : NormalizedText.FlatText(simpleName);
 }

@@ -34,12 +34,10 @@ public static class ProjectDeadCandidateAnalysis
     public static IReadOnlySet<string> FilesWithDeadCandidates(
         Compilation compilation)
     {
-        ArgumentNullException.ThrowIfNull(
-            compilation);
+        ArgumentNullException.ThrowIfNull(compilation);
 
         HashSet<string> filesWithDeadCandidates
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         CollectUnusedFieldFiles(
             compilation,
@@ -58,8 +56,7 @@ public static class ProjectDeadCandidateAnalysis
     {
         foreach (var diagnostic in compilation.GetDiagnostics())
         {
-            if (!IsUnusedFieldDiagnostic(
-                diagnostic))
+            if (!IsUnusedFieldDiagnostic(diagnostic))
             {
                 continue;
             }
@@ -78,8 +75,7 @@ public static class ProjectDeadCandidateAnalysis
             }
 
             filesWithDeadCandidates
-                .Add(
-                    filePath);
+                .Add(filePath);
         }
     }
 
@@ -94,14 +90,12 @@ public static class ProjectDeadCandidateAnalysis
         HashSet<string> filesWithDeadCandidates)
     {
         var compilationUsageIndex
-            = CompilationUsageIndex.ForCompilation(
-                compilation);
+            = CompilationUsageIndex.ForCompilation(compilation);
 
         foreach (var syntaxTree in compilation.SyntaxTrees)
         {
             if (filesWithDeadCandidates
-                .Contains(
-                    syntaxTree.FilePath))
+                .Contains(syntaxTree.FilePath))
             {
                 continue;
             }
@@ -112,8 +106,7 @@ public static class ProjectDeadCandidateAnalysis
                 syntaxTree))
             {
                 filesWithDeadCandidates
-                    .Add(
-                        syntaxTree.FilePath);
+                    .Add(syntaxTree.FilePath);
             }
         }
     }
@@ -125,8 +118,7 @@ public static class ProjectDeadCandidateAnalysis
     {
         var semanticModel
             = compilation
-                .GetSemanticModel(
-                    syntaxTree);
+                .GetSemanticModel(syntaxTree);
 
         return syntaxTree
             .GetRoot()
@@ -145,15 +137,13 @@ public static class ProjectDeadCandidateAnalysis
         SemanticModel semanticModel)
     {
         if (semanticModel
-            .GetDeclaredSymbol(
-                method) is not { } methodSymbol)
+            .GetDeclaredSymbol(method) is not { } methodSymbol)
         {
             return false;
         }
 
         if (compilationUsageIndex
-            .IsLive(
-                methodSymbol))
+            .IsLive(methodSymbol))
         {
             return false;
         }
@@ -165,7 +155,6 @@ public static class ProjectDeadCandidateAnalysis
             return false;
         }
 
-        return !UnusedMemberSafety.IsProtectedByAttribute(
-            methodSymbol);
+        return !UnusedMemberSafety.IsProtectedByAttribute(methodSymbol);
     }
 }

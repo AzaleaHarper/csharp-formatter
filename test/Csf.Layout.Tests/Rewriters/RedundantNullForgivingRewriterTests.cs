@@ -69,8 +69,7 @@ public sealed class RedundantNullForgivingRewriterTests
         // A field initializer is analyzed WITH the constructors, not member-isolated, so the
         // candidate takes the exact whole-tree strip-diff instead of the fast path.
         var output
-            = Rewrite(
-                """class C { string s = "x"!; }""");
+            = Rewrite("""class C { string s = "x"!; }""");
 
         Assert.Contains(
             """string s = "x";""",
@@ -212,8 +211,7 @@ public sealed class RedundantNullForgivingRewriterTests
         // The `!` on a `string?` parameter flows into a non-null return type; removing it
         // re-introduces CS8603.
         var output
-            = Rewrite(
-                "class C { string N(string? s) => s!; }");
+            = Rewrite("class C { string N(string? s) => s!; }");
 
         Assert.Contains(
             "s!",
@@ -285,8 +283,7 @@ public sealed class RedundantNullForgivingRewriterTests
         // `undefined` is unresolved (error type) — positive proof of non-nullness is
         // impossible, so the `!` is kept rather than guessed at.
         var output
-            = Rewrite(
-                "class C { void M() { var y = undefined!; } }");
+            = Rewrite("class C { void M() { var y = undefined!; } }");
 
         Assert.Contains(
             "undefined!",
@@ -314,8 +311,7 @@ public sealed class RedundantNullForgivingRewriterTests
                 {
                     semanticModel,
                 })
-                .Visit(
-                    syntaxTree.GetRoot())
+                .Visit(syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(
@@ -349,8 +345,7 @@ public sealed class RedundantNullForgivingRewriterTests
                     semanticModel,
                 },
                 referencesAreApproximate: true)
-                .Visit(
-                    syntaxTree.GetRoot())
+                .Visit(syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(
@@ -393,8 +388,7 @@ public sealed class RedundantNullForgivingRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var cSharpCompilation
             = FileSetCompilation.Create(
@@ -409,10 +403,8 @@ public sealed class RedundantNullForgivingRewriterTests
 
         return new RedundantNullForgivingRewriter(
             cSharpCompilation
-                .GetSemanticModel(
-                    syntaxTree))
-            .Visit(
-                syntaxTree.GetRoot())
+                .GetSemanticModel(syntaxTree))
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -460,18 +452,15 @@ public sealed class RedundantNullForgivingRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
             = SemanticModelProvider.ForSingleTree(
                 nullableContextOptions,
                 syntaxTree);
 
-        return new RedundantNullForgivingRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new RedundantNullForgivingRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -532,8 +521,7 @@ public sealed class RedundantNullForgivingRewriterTests
                 olderModel,
             },
             referencesAreApproximate)
-            .Visit(
-                syntaxTree.GetRoot())
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -557,8 +545,7 @@ public sealed class RedundantNullForgivingRewriterTests
                 ]);
 
         return cSharpCompilation
-            .GetSemanticModel(
-                boundTree);
+            .GetSemanticModel(boundTree);
     }
 
     [Fact]
@@ -583,8 +570,7 @@ public sealed class RedundantNullForgivingRewriterTests
                     semanticModel,
                 },
                 referencesAreApproximate: false)
-                .Visit(
-                    syntaxTree.GetRoot())
+                .Visit(syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(
@@ -618,8 +604,7 @@ public sealed class RedundantNullForgivingRewriterTests
                     semanticModel,
                 },
                 referencesAreApproximate: true)
-                .Visit(
-                    syntaxTree.GetRoot())
+                .Visit(syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(

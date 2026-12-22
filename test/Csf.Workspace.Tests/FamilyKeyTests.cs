@@ -10,10 +10,8 @@ public sealed class FamilyKeyTests
     public void Of_Differs_For_Methods_With_Different_Signatures()
     {
         Assert.NotEqual(
-            KeyOfFirstMethod(
-                "class C { void M(int a) { } }"),
-            KeyOfFirstMethod(
-                "class C { void M(string a) { } }"));
+            KeyOfFirstMethod("class C { void M(int a) { } }"),
+            KeyOfFirstMethod("class C { void M(string a) { } }"));
     }
 
     [Fact]
@@ -23,18 +21,15 @@ public sealed class FamilyKeyTests
             = "class C { void M(int a, string b) { } }";
 
         Assert.Equal(
-            KeyOfFirstMethod(
-                source),
-            KeyOfFirstMethod(
-                source));
+            KeyOfFirstMethod(source),
+            KeyOfFirstMethod(source));
     }
 
     private static string KeyOfFirstMethod(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var cSharpCompilation
             = FileSetCompilation.Create(
@@ -44,8 +39,7 @@ public sealed class FamilyKeyTests
 
         var iMethodSymbol
             = cSharpCompilation
-                .GetSemanticModel(
-                    syntaxTree)
+                .GetSemanticModel(syntaxTree)
                 .GetDeclaredSymbol(
                     syntaxTree
                         .GetRoot()
@@ -53,7 +47,6 @@ public sealed class FamilyKeyTests
                         .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>()
                         .First())!;
 
-        return FamilyKey.Of(
-            iMethodSymbol);
+        return FamilyKey.Of(iMethodSymbol);
     }
 }

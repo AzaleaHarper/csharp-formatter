@@ -20,42 +20,33 @@ internal static class SplitTrivia
 
         foreach (var comment in separator
             .LeadingTrivia
-            .Where(
-                CommentTrivia.IsPlain))
+            .Where(CommentTrivia.IsPlain))
         {
             trivia
-                .Add(
-                    SyntaxFactory.Space);
+                .Add(SyntaxFactory.Space);
 
             trivia
-                .Add(
-                    comment);
+                .Add(comment);
         }
 
-        if (EndsLine(
-            separator.TrailingTrivia))
+        if (EndsLine(separator.TrailingTrivia))
         {
             foreach (var comment in separator
                 .TrailingTrivia
-                .Where(
-                    CommentTrivia.IsPlain))
+                .Where(CommentTrivia.IsPlain))
             {
                 trivia
-                    .Add(
-                        SyntaxFactory.Space);
+                    .Add(SyntaxFactory.Space);
 
                 trivia
-                    .Add(
-                        comment);
+                    .Add(comment);
             }
         }
 
         trivia
-            .Add(
-                SyntaxFactory.ElasticLineFeed);
+            .Add(SyntaxFactory.ElasticLineFeed);
 
-        return SyntaxFactory.TriviaList(
-            trivia);
+        return SyntaxFactory.TriviaList(trivia);
     }
 
     /// <summary>
@@ -69,21 +60,17 @@ internal static class SplitTrivia
         List<SyntaxTrivia> trivia
             = new();
 
-        if (!EndsLine(
-            separator.TrailingTrivia))
+        if (!EndsLine(separator.TrailingTrivia))
         {
             foreach (var comment in separator
                 .TrailingTrivia
-                .Where(
-                    CommentTrivia.IsPlain))
+                .Where(CommentTrivia.IsPlain))
             {
                 trivia
-                    .Add(
-                        comment);
+                    .Add(comment);
 
                 trivia
-                    .Add(
-                        SyntaxFactory.Space);
+                    .Add(SyntaxFactory.Space);
             }
         }
 
@@ -93,11 +80,9 @@ internal static class SplitTrivia
                     .GetLeadingTrivia()
                     .Where(
                         static trivia => !trivia
-                            .IsKind(
-                                SyntaxKind.WhitespaceTrivia)));
+                            .IsKind(SyntaxKind.WhitespaceTrivia)));
 
-        return SyntaxFactory.TriviaList(
-            trivia);
+        return SyntaxFactory.TriviaList(trivia);
     }
 
     private static bool EndsLine(
@@ -105,8 +90,7 @@ internal static class SplitTrivia
         => trailingTrivia
             .Any(
                 static trivia => trivia
-                    .IsKind(
-                        SyntaxKind.EndOfLineTrivia));
+                    .IsKind(SyntaxKind.EndOfLineTrivia));
 
     /// <summary>
     /// <paramref name="node"/> without its comments: a part repeated on every piece (a
@@ -119,8 +103,7 @@ internal static class SplitTrivia
             ?.ReplaceTokens(
                 node.DescendantTokens(),
                 static (_,
-                        token) => WithoutComments(
-                            token));
+                        token) => WithoutComments(token));
 
     public static SyntaxToken WithoutComments(
         SyntaxToken token)
@@ -129,12 +112,10 @@ internal static class SplitTrivia
                 token
                     .LeadingTrivia
                     .Where(
-                        static trivia => !CommentTrivia.IsAny(
-                            trivia)))
+                        static trivia => !CommentTrivia.IsAny(trivia)))
             .WithTrailingTrivia(
                 token
                     .TrailingTrivia
                     .Where(
-                        static trivia => !CommentTrivia.IsAny(
-                            trivia)));
+                        static trivia => !CommentTrivia.IsAny(trivia)));
 }

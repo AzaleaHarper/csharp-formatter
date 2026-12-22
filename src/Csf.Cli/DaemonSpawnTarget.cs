@@ -34,17 +34,14 @@ public sealed record DaemonSpawnTarget(
                 "Could not resolve the running csf executable path (Environment.ProcessPath is null).");
         }
 
-        return IsDotnetHost(
-            processPath)
-            && !string.IsNullOrEmpty(
-                entryAssemblyLocation)
+        return IsDotnetHost(processPath)
+            && !string.IsNullOrEmpty(entryAssemblyLocation)
             ? new DaemonSpawnTarget(
                 processPath,
                 [
                     entryAssemblyLocation,
                 ])
-            : Executable(
-                processPath);
+            : Executable(processPath);
     }
 
     // The file name after the last separator of either kind, so a Windows path is read the
@@ -96,8 +93,7 @@ public sealed record DaemonSpawnTarget(
                 .EndsWith(
                     ".dll",
                     StringComparison.OrdinalIgnoreCase)
-            ? Path.GetFullPath(
-                commandLine[0])
+            ? Path.GetFullPath(commandLine[0])
             : null;
     }
 
@@ -106,6 +102,5 @@ public sealed record DaemonSpawnTarget(
         => string.Join(
             ' ',
             LeadingArguments
-                .Prepend(
-                    FileName));
+                .Prepend(FileName));
 }

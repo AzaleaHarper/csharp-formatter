@@ -64,8 +64,7 @@ public class LocalDeclarationVisitorTests
                 "public class C { public async Task M() { "
                     + statement
                     + " } }")
-                .Contains(
-                    expected),
+                .Contains(expected),
             because);
 
     [Fact]
@@ -79,8 +78,7 @@ public class LocalDeclarationVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int[] x\n            =\n            [\n                1,\n                2,\n                3,\n            ];\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -93,8 +91,7 @@ public class LocalDeclarationVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            // note\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -106,8 +103,7 @@ public class LocalDeclarationVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        const int X\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -118,8 +114,7 @@ public class LocalDeclarationVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -130,8 +125,7 @@ public class LocalDeclarationVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int x\n            = 0;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -143,8 +137,7 @@ public class LocalDeclarationVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        int a;\n\n        int b;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -164,8 +157,7 @@ public class LocalDeclarationVisitorTests
         Assert.Equal(
             "OrchardHarvestPredictionContainer firstOrchardHarvestPrediction, secondOrchardHarvest;",
             Assert.IsType<DocText>(
-                LocalDeclarationVisitor.Build(
-                    local))
+                LocalDeclarationVisitor.Build(local))
                 .Value);
     }
 
@@ -178,8 +170,7 @@ public class LocalDeclarationVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -201,6 +192,5 @@ public class LocalDeclarationVisitorTests
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

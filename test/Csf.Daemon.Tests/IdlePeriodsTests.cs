@@ -41,16 +41,13 @@ public sealed class IdlePeriodsTests
         int maxMilliseconds)
     {
         var whole
-            = TimeSpan.FromMilliseconds(
-                wholeMilliseconds);
+            = TimeSpan.FromMilliseconds(wholeMilliseconds);
 
         var min
-            = TimeSpan.FromMilliseconds(
-                minMilliseconds);
+            = TimeSpan.FromMilliseconds(minMilliseconds);
 
         var max
-            = TimeSpan.FromMilliseconds(
-                maxMilliseconds);
+            = TimeSpan.FromMilliseconds(maxMilliseconds);
 
         var actual
             = IdlePeriods.TenthClamped(

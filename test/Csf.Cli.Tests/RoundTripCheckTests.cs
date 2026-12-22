@@ -33,8 +33,7 @@ public class RoundTripCheckTests
                 formatted,
                 src);
 
-        Assert.False(
-            safe);
+        Assert.False(safe);
 
         Assert.Contains(
             "trivia body changed",
@@ -53,11 +52,9 @@ public class RoundTripCheckTests
                 src,
                 src);
 
-        Assert.True(
-            safe);
+        Assert.True(safe);
 
-        Assert.Null(
-            reason);
+        Assert.Null(reason);
     }
 
     [Fact]
@@ -67,8 +64,7 @@ public class RoundTripCheckTests
             = "namespace Foo;\n\npublic class Bar { }\n";
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var safe
             = RoundTripCheck.IsSafe(
@@ -76,11 +72,9 @@ public class RoundTripCheckTests
                 source,
                 syntaxTree);
 
-        Assert.True(
-            safe);
+        Assert.True(safe);
 
-        Assert.Null(
-            reason);
+        Assert.Null(reason);
     }
 
     [Fact]
@@ -120,11 +114,9 @@ public class RoundTripCheckTests
                 broken,
                 src);
 
-        Assert.False(
-            safe);
+        Assert.False(safe);
 
-        Assert.NotNull(
-            reason);
+        Assert.NotNull(reason);
 
         Assert.Contains(
             "parse error",
@@ -146,11 +138,9 @@ public class RoundTripCheckTests
                 formatted,
                 src);
 
-        Assert.True(
-            safe);
+        Assert.True(safe);
 
-        Assert.Null(
-            reason);
+        Assert.Null(reason);
     }
 
     [Fact]
@@ -168,11 +158,9 @@ public class RoundTripCheckTests
                 different,
                 src);
 
-        Assert.False(
-            safe);
+        Assert.False(safe);
 
-        Assert.NotNull(
-            reason);
+        Assert.NotNull(reason);
 
         // A token-stream divergence is reported as "token #N changed: <kind>/<text>".
         Assert.Contains(
@@ -203,7 +191,6 @@ public class RoundTripCheckTests
             safe,
             reason);
 
-        Assert.Null(
-            reason);
+        Assert.Null(reason);
     }
 }

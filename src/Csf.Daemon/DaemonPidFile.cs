@@ -14,8 +14,7 @@ public static class DaemonPidFile
         try
         {
             File.Delete(
-                PathFor(
-                    endpoint));
+                PathFor(endpoint));
         }
         catch (IOException)
         {
@@ -28,8 +27,7 @@ public static class DaemonPidFile
     /// <summary>The pid file's path for <paramref name="endpoint"/>.</summary>
     public static string PathFor(
         string endpoint)
-        => Path.IsPathRooted(
-            endpoint)
+        => Path.IsPathRooted(endpoint)
         ? $"{endpoint}.pid"
         : Path.Combine(
             Path.GetTempPath(),
@@ -43,8 +41,7 @@ public static class DaemonPidFile
         {
             return int.TryParse(
                 File.ReadAllText(
-                    PathFor(
-                        endpoint))
+                    PathFor(endpoint))
                     .Trim(),
                 out var pid)
                 ? pid
@@ -64,9 +61,7 @@ public static class DaemonPidFile
     public static void Write(
         string endpoint)
         => File.WriteAllText(
-            PathFor(
-                endpoint),
+            PathFor(endpoint),
             Environment.ProcessId
-                .ToString(
-                    System.Globalization.CultureInfo.InvariantCulture));
+                .ToString(System.Globalization.CultureInfo.InvariantCulture));
 }

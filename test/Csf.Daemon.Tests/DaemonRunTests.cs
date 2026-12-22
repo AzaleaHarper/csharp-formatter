@@ -31,8 +31,7 @@ public sealed class DaemonRunTests
     public async Task A_Daemon_That_Serves_No_Runs_Starts_None()
     {
         await using var daemon
-            = TestDaemon.Start(
-                runHandler: null);
+            = TestDaemon.Start(runHandler: null);
 
         var result
             = await daemon
@@ -51,12 +50,10 @@ public sealed class DaemonRunTests
     public async Task A_Daemon_Told_To_Stop_Finishes_The_Run_It_Serves_First()
     {
         TaskCompletionSource entered
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         TaskCompletionSource release
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await using var daemon
             = TestDaemon.Start(
@@ -84,15 +81,13 @@ public sealed class DaemonRunTests
         await entered
             .Task
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    30));
+                TimeSpan.FromSeconds(30));
 
         await daemon
             .Stop
             .CancelAsync();
 
-        await Task.Delay(
-            300);
+        await Task.Delay(300);
 
         Assert.False(
             daemon
@@ -109,20 +104,17 @@ public sealed class DaemonRunTests
         await daemon
             .Server
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    30));
+                TimeSpan.FromSeconds(30));
     }
 
     [Fact]
     public async Task A_Run_Is_Turned_Away_While_Another_Is_Served()
     {
         TaskCompletionSource entered
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         TaskCompletionSource release
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await using var daemon
             = TestDaemon.Start(
@@ -150,8 +142,7 @@ public sealed class DaemonRunTests
         await entered
             .Task
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    30));
+                TimeSpan.FromSeconds(30));
 
         Assert.Equal(
             DaemonRunOutcome.Busy,
@@ -170,8 +161,7 @@ public sealed class DaemonRunTests
             (await first).Outcome);
 
         entered
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         Assert.Equal(
             DaemonRunOutcome.Completed,
@@ -201,8 +191,7 @@ public sealed class DaemonRunTests
 
                     return 0;
                 },
-                idleTimeout: TimeSpan.FromSeconds(
-                    1));
+                idleTimeout: TimeSpan.FromSeconds(1));
 
         Assert.Equal(
             DaemonRunOutcome.Completed,
@@ -281,12 +270,10 @@ public sealed class DaemonRunTests
                  _) =>
                 {
                     output
-                        .Write(
-                            "1");
+                        .Write("1");
 
                     error
-                        .WriteLine(
-                            "2");
+                        .WriteLine("2");
 
                     output
                         .WriteLine(
@@ -294,8 +281,7 @@ public sealed class DaemonRunTests
                                 ',',
                                 request.Files!));
 
-                    return Task.FromResult(
-                        3);
+                    return Task.FromResult(3);
                 });
 
         List<string> writes
@@ -342,8 +328,7 @@ public sealed class DaemonRunTests
                 {
                     started();
 
-                    throw new InvalidOperationException(
-                        "the run broke");
+                    throw new InvalidOperationException("the run broke");
                 });
 
         Assert.Equal(
@@ -366,8 +351,7 @@ public sealed class DaemonRunTests
                  _,
                  _,
                  _,
-                 _) => throw new DirectoryNotFoundException(
-                     "no such folder"));
+                 _) => throw new DirectoryNotFoundException("no such folder"));
 
         var result
             = await daemon
@@ -397,11 +381,9 @@ public sealed class DaemonRunTests
                  _) =>
                 {
                     output
-                        .Write(
-                            "written");
+                        .Write("written");
 
-                    throw new InvalidOperationException(
-                        "the run broke");
+                    throw new InvalidOperationException("the run broke");
                 });
 
         StringWriter output
@@ -437,8 +419,7 @@ public sealed class DaemonRunTests
                  _,
                  _,
                  _,
-                 _) => Task.FromResult(
-                     4));
+                 _) => Task.FromResult(4));
 
         Assert.Equal(
             new DaemonRunResult(
@@ -461,12 +442,10 @@ public sealed class DaemonRunTests
         // so instead of the busy answer and its own run at once, it waited the response
         // timeout out and was told the daemon did not answer.
         using ManualResetEventSlim release
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         using ManualResetEventSlim working
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         await using var daemon
             = TestDaemon.Start(
@@ -480,12 +459,10 @@ public sealed class DaemonRunTests
 
                     release
                         .Wait(
-                            TimeSpan.FromSeconds(
-                                30),
+                            TimeSpan.FromSeconds(30),
                             CancellationToken.None);
 
-                    return Task.FromResult(
-                        0);
+                    return Task.FromResult(0);
                 });
 
         // Several at once, so the one that takes the run is likely to have its request waiting
@@ -506,15 +483,13 @@ public sealed class DaemonRunTests
         Assert.True(
             working
                 .Wait(
-                    TimeSpan.FromSeconds(
-                        30)),
+                    TimeSpan.FromSeconds(30)),
             "a run should have started");
 
         var contact
             = await DaemonClient.FromExplicitPath(
                 daemon.SocketPath,
-                responseTimeout: TimeSpan.FromSeconds(
-                    2))
+                responseTimeout: TimeSpan.FromSeconds(2))
                 .ContactAsync(
                     new DaemonRequest(
                         Op: DaemonOp.Ping,
@@ -529,8 +504,7 @@ public sealed class DaemonRunTests
                 .Error);
 
         Assert.Single(
-            await Task.WhenAll(
-                runs),
+            await Task.WhenAll(runs),
             run => run.Outcome == DaemonRunOutcome.Completed);
     }
 
@@ -564,15 +538,13 @@ public sealed class DaemonRunTests
         public override void Write(
             string? value)
             => writes
-                .Add(
-                    $"{stream}:{value}");
+                .Add($"{stream}:{value}");
 
         public override Task WriteAsync(
             ReadOnlyMemory<char> buffer,
             CancellationToken cancellationToken = default)
         {
-            Write(
-                buffer.ToString());
+            Write(buffer.ToString());
 
             return Task.CompletedTask;
         }
@@ -629,8 +601,7 @@ public sealed class DaemonRunTests
             {
                 await Server
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            30));
+                        TimeSpan.FromSeconds(30));
             }
             catch (OperationCanceledException)
             {
@@ -651,8 +622,7 @@ public sealed class DaemonRunTests
             TimeSpan? idleTimeout = null)
         {
             var folder
-                = Directory.CreateTempSubdirectory(
-                    "csf-run-")
+                = Directory.CreateTempSubdirectory("csf-run-")
                     .FullName;
 
             var socketPath
@@ -676,10 +646,8 @@ public sealed class DaemonRunTests
                 server,
                 stop,
                 server
-                    .RunAsync(
-                        stop.Token),
-                DaemonClient.FromExplicitPath(
-                    socketPath));
+                    .RunAsync(stop.Token),
+                DaemonClient.FromExplicitPath(socketPath));
         }
     }
 }

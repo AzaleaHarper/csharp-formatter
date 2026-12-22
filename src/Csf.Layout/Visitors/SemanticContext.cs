@@ -165,8 +165,7 @@ internal static class SemanticContext
             IndentUnitWidthSlot.Value
                 = indentUnit is null
                 ? null
-                : WidthOf(
-                    indentUnit);
+                : WidthOf(indentUnit);
 
             _isPreviousForbidNewlines
                 = ForbidNewlinesInInterpolationsSlot.Value;

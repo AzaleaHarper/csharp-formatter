@@ -14,8 +14,7 @@ public sealed class DaemonTuiProcessTests
     public async Task Tui_WithoutATerminal_ExitsTwoWithAMessage_AndSpawnsNoDaemon()
     {
         var xdgRuntimeDir
-            = PtyTuiTestHelpers.CreateShortRuntimeDir(
-                "csf-tui-nt");
+            = PtyTuiTestHelpers.CreateShortRuntimeDir("csf-tui-nt");
 
         try
         {
@@ -34,10 +33,8 @@ public sealed class DaemonTuiProcessTests
                 = xdgRuntimeDir;
 
             using var process
-                = Process.Start(
-                    processStartInfo)
-                ?? throw new InvalidOperationException(
-                    "csf did not start");
+                = Process.Start(processStartInfo)
+                ?? throw new InvalidOperationException("csf did not start");
 
             process
                 .StandardInput
@@ -55,8 +52,7 @@ public sealed class DaemonTuiProcessTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        15000);
+                    .WaitForExit(15000);
 
             Assert.True(
                 exited,
@@ -75,8 +71,7 @@ public sealed class DaemonTuiProcessTests
                 await stdout);
 
             // Nothing was spawned: no socket appears, now or a moment later.
-            await Task.Delay(
-                1000);
+            await Task.Delay(1000);
 
             Assert.False(
                 File.Exists(
@@ -88,8 +83,7 @@ public sealed class DaemonTuiProcessTests
         }
         finally
         {
-            PtyTuiTestHelpers.KillDetachedDaemons(
-                xdgRuntimeDir);
+            PtyTuiTestHelpers.KillDetachedDaemons(xdgRuntimeDir);
 
             try
             {

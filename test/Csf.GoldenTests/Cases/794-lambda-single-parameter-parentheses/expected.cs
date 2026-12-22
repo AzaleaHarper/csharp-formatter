@@ -27,8 +27,7 @@ public class Lists
         var blocked
             = x =>
             {
-                Use(
-                    x);
+                Use(x);
             };
 
         var typed

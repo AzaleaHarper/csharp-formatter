@@ -21,8 +21,7 @@ public class IndexerVisitorTests
 
         Assert.Equal(
             "public abstract class C\n{\n    public abstract int this[\n        int i] { get; set; }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -34,8 +33,7 @@ public class IndexerVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int this[\n        int i]\n        => 0;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -46,8 +44,7 @@ public class IndexerVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    [Test]\n    public int this[\n        int i]\n        => 0;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -58,8 +55,7 @@ public class IndexerVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int this[\n        int i]\n    {\n        get\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -70,8 +66,7 @@ public class IndexerVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int this[\n        int i,\n        int j]\n        => 0;\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -83,14 +78,12 @@ public class IndexerVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int this[\n        int i]\n    {\n        get\n        {\n            return 0;\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }
