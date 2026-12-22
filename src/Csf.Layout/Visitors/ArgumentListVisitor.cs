@@ -139,7 +139,7 @@ internal static class ArgumentListVisitor
         => expression is LambdaExpressionSyntax lambda
         ? IsAtomLambda(lambda)
         : Atoms.IsAtom(expression)
-            && !SpansLines(expression);
+            && !NormalizedText.HasMultiLineToken(expression);
 
     // At most one parameter, as a list of two or more hugs its parentheses over lines of
     // its own (§ 3), and nothing on the lambda or its parameter beyond a type and a
@@ -168,16 +168,7 @@ internal static class ArgumentListVisitor
             _ => false,
         }
         && Atoms.IsAtom(body)
-        && !SpansLines(body);
-
-    private static bool SpansLines(
-        SyntaxNode node)
-        => node
-            .DescendantTokens()
-            .Any(
-                token => token
-                    .Text
-                    .Contains('\n'));
+        && !NormalizedText.HasMultiLineToken(body);
 
     public static Doc Build(
         AttributeArgumentListSyntax argumentList)

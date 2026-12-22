@@ -1,4 +1,6 @@
 ﻿using Csf.Domain;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -37,6 +39,17 @@ internal static class InitializerVisitor
 
         var block
             = BuildPopulated(initializer);
+
+        // A dictionary entry of two atoms (`{ "Accept", accept }`) reads as one row: it stays
+        // on its element line while that line fits in 80 columns, and past it takes the
+        // block form (spec § 3, exception 10).
+        if (IsAtomEntry(initializer))
+        {
+            return new DocGroup(
+                new DocIfBreak(
+                    WhenBroken: block,
+                    WhenFlat: BuildRow(initializer)));
+        }
 
         return isAnElement
             ? block
@@ -175,4 +188,45 @@ internal static class InitializerVisitor
 
         return CommentVisitor.BuildTrailing(expressions[index]);
     }
+
+    // Two atoms, nothing spanning lines, and no comment or directive inside the braces: one
+    // before `{` or after `}` belongs to the enclosing list, which places it either way.
+    private static bool IsAtomEntry(
+        InitializerExpressionSyntax initializer)
+        => initializer.IsKind(SyntaxKind.ComplexElementInitializerExpression)
+        && initializer
+            .Expressions
+            .Count
+            == 2
+        && initializer
+            .Expressions
+            .All(Atoms.IsAtom)
+        && !NormalizedText.HasMultiLineToken(initializer)
+        && !initializer
+            .DescendantTokens()
+            .Any(
+                token => token != initializer.OpenBraceToken
+                    && token
+                        .LeadingTrivia
+                        .Any(IsCommentOrDirective)
+                    || token != initializer.CloseBraceToken
+                        && token
+                            .TrailingTrivia
+                            .Any(IsCommentOrDirective));
+
+    private static bool IsCommentOrDirective(
+        SyntaxTrivia trivia)
+        => CommentTrivia.IsAny(trivia)
+        || trivia.IsDirective;
+
+    private static DocConcat BuildRow(
+        InitializerExpressionSyntax initializer)
+        => new DocConcat(
+            [
+                new DocText("{ "),
+                ExpressionVisitor.Build(initializer.Expressions[0]),
+                new DocText(", "),
+                ExpressionVisitor.Build(initializer.Expressions[1]),
+                new DocText(" }"),
+            ]);
 }

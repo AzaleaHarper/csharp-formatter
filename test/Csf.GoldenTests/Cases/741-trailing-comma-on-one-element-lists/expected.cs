@@ -55,10 +55,7 @@ public class Catalogue
         Dictionary<int, string> map
             = new()
             {
-                {
-                    1,
-                    "a"
-                },
+                { 1, "a" },
             };
 
         var pattern

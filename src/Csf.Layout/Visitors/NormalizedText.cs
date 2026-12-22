@@ -29,6 +29,19 @@ internal static class NormalizedText
             .Trim();
 
     /// <summary>
+    /// Whether a token of <paramref name="node"/> spans lines (a verbatim or raw string): such
+    /// a node cannot be written on one line.
+    /// </summary>
+    public static bool HasMultiLineToken(
+        SyntaxNode node)
+        => node
+            .DescendantTokens()
+            .Any(
+                static token => token
+                    .Text
+                    .Contains('\n'));
+
+    /// <summary>
     /// The shape <c>NormalizeWhitespace</c> corrupts: a verbatim interpolated string whose text
     /// holds an escaped quote (<c>""</c>). A normal <c>$"..."</c> string, or a verbatim one
     /// without an escaped quote, normalizes correctly.
@@ -105,12 +118,7 @@ internal static class NormalizedText
 
     private static bool HasMultiLineTokenOrBlockComment(
         SyntaxNode node)
-        => node
-            .DescendantTokens()
-            .Any(
-                static token => token
-                    .Text
-                    .Contains('\n'))
+        => HasMultiLineToken(node)
         || node
             .DescendantTrivia(descendIntoTrivia: true)
             .Any(
