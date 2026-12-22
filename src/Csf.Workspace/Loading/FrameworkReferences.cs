@@ -302,10 +302,9 @@ public static class FrameworkReferences
         => Directory.EnumerateDirectories(
             refPackRoot)
             .Select(
-                directory => (
-                    Version: ParsedVersion(
-                        directory),
-                    Directory: directory))
+                directory => (Version: ParsedVersion(
+                                  directory),
+                              Directory: directory))
             .Where(
                 candidate => candidate.Version is not null)
             .OrderByDescending(

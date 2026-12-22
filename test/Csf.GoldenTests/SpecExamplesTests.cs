@@ -79,7 +79,13 @@ public sealed class SpecExamplesTests
                     id),
                 new UTF8Encoding(
                     encoderShouldEmitUTF8Identifier: File.ReadAllBytes(
-                        path) is [0xEF, 0xBB, 0xBF, ..]));
+                        path) is
+                    [
+                        0xEF,
+                        0xBB,
+                        0xBF,
+                        ..,
+                    ]));
         }
 
         Assert.Fail(

@@ -78,9 +78,8 @@ public sealed class SwitchToExpressionRewriter
 
             arms
                 .Add(
-                    (
-                        section,
-                        expression));
+                    (section,
+                     expression));
         }
 
         var switchExpressionSyntax
@@ -157,9 +156,8 @@ public sealed class SwitchToExpressionRewriter
 
             arms
                 .Add(
-                    (
-                        section,
-                        assignment.Right));
+                    (section,
+                     assignment.Right));
         }
 
         if (expressionSyntax is null)

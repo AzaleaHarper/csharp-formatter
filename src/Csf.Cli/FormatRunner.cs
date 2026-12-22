@@ -361,9 +361,8 @@ public sealed class FormatRunner
 
             if (!roundTripFailed && reachedFixedPoint)
             {
-                (
-                    formatted,
-                    warnings)
+                (formatted,
+                 warnings)
                     = WithEveryBranchFormatted(
                         checkDefault: !entirelyInactive,
                         defaultFormatted: formatted,
@@ -773,9 +772,8 @@ public sealed class FormatRunner
             .Count
             == 0)
         {
-            return (
-                defaultFormatted,
-                defaultWarnings);
+            return (defaultFormatted,
+                    defaultWarnings);
         }
 
         var current
@@ -867,21 +865,19 @@ public sealed class FormatRunner
                 current)
                 == roundStart)
             {
-                return (
-                    current,
-                    [
-                        ..defaultWarnings,
-                        ..skipped,
-                    ]);
+                return (current,
+                        [
+                            ..defaultWarnings,
+                            ..skipped,
+                        ]);
             }
         }
 
-        return (
-            defaultFormatted,
-            [
-                ..defaultWarnings,
-                """left the #if branches that are off with no symbols defined as written: formatting them did not settle""",
-            ]);
+        return (defaultFormatted,
+                [
+                    ..defaultWarnings,
+                    """left the #if branches that are off with no symbols defined as written: formatting them did not settle""",
+                ]);
     }
 
     /// <summary>
@@ -933,10 +929,9 @@ public sealed class FormatRunner
 
             do
             {
-                (
-                    passFormatted,
-                    passRewrittenRoot,
-                    passWarnings)
+                (passFormatted,
+                 passRewrittenRoot,
+                 passWarnings)
                     = FormatOnce(
                         branchPass: branchPass,
                         concatMergeLedger: concatMergeLedger,
@@ -1185,10 +1180,9 @@ public sealed class FormatRunner
             PerfPhase.Render,
             tsRender);
 
-        return (
-            passFormatted,
-            passRewrittenRoot,
-            passWarnings);
+        return (passFormatted,
+                passRewrittenRoot,
+                passWarnings);
     }
 
     /// <summary>

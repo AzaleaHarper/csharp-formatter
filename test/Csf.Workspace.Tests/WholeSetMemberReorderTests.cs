@@ -189,9 +189,8 @@ public sealed class WholeSetMemberReorderTests
             }
             """;
 
-        (
-            _,
-            string rewrittenImplementer)
+        (_,
+         string rewrittenImplementer)
             = RunTwo(
                 interfaceFile,
                 implementerFile);
@@ -238,9 +237,8 @@ public sealed class WholeSetMemberReorderTests
             }
             """;
 
-        (
-            string rewrittenA,
-            string rewrittenB)
+        (string rewrittenA,
+         string rewrittenB)
             = RunTwo(
                 fileA,
                 fileB);
@@ -269,9 +267,8 @@ public sealed class WholeSetMemberReorderTests
             = WholeSetMemberReorder.Run(
                 input);
 
-        return (
-            output[0].Source,
-            output[1].Source);
+        return (output[0].Source,
+                output[1].Source);
     }
 
     private static void AssertCompiles(

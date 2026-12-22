@@ -23,9 +23,8 @@ internal static class LambdaVisitor
             = Header(
                 lambda);
 
-        var (
-            headerDoc,
-            listHugs)
+        var (headerDoc,
+             listHugs)
             = HeaderDoc(
                 header);
 
@@ -129,29 +128,27 @@ internal static class LambdaVisitor
     {
         if (header.LaidOutList is not { } list)
         {
-            return (
-                new DocText(
-                    header.Text),
-                false);
+            return (new DocText(
+                        header.Text),
+                    false);
         }
 
         var hugged
             = ParameterListVisitor.BuildHugged(
                 list);
 
-        return (
-            new DocConcat(
-                [
-                    new DocText(
-                        header.Text[
-                            ..^header
-                                .LaidOutListText
-                                .Length]),
-                    hugged
-                    ?? ParameterListVisitor.Build(
-                        list),
-                ]),
-            hugged is not null);
+        return (new DocConcat(
+                    [
+                        new DocText(
+                            header.Text[
+                                ..^header
+                                    .LaidOutListText
+                                    .Length]),
+                        hugged
+                            ?? ParameterListVisitor.Build(
+                                list),
+                    ]),
+                hugged is not null);
     }
 
     private static DocConcat BuildBlockBodied(

@@ -58,12 +58,11 @@ public sealed class DaemonBusyProcessTests
                     "global.sock"),
                 identity: FormatBuildIdentity.Current
                     .ToString(),
-                runHandler: async (
-                    _,
-                    _,
-                    _,
-                    started,
-                    _) =>
+                runHandler: async (_,
+                                   _,
+                                   _,
+                                   started,
+                                   _) =>
                 {
                     started();
 

@@ -273,9 +273,8 @@ public static class StringPieceRecut
             [
                 ..run
                     .Select(
-                        (
-                            literal,
-                            index) => new Piece(
+                        (literal,
+                         index) => new Piece(
                             Prefix: lines[index].Prefix,
                             Regular: IsRegular(
                                 literal),
@@ -430,20 +429,18 @@ public static class StringPieceRecut
             return null;
         }
 
-        return (
-            TextSpan.FromBounds(
-                run[0].SpanStart,
-                run[^1]
-                    .Span
-                    .End),
-            string.Concat(
-                pieces
-                    .Select(
-                        (
-                            piece,
-                            index) => index == 0
-                            ? piece.Literal
-                            : $"\n{piece.Prefix}{piece.Literal}")));
+        return (TextSpan.FromBounds(
+                    run[0].SpanStart,
+                    run[^1]
+                        .Span
+                        .End),
+                string.Concat(
+                    pieces
+                        .Select(
+                            (piece,
+                             index) => index == 0
+                                ? piece.Literal
+                                : $"\n{piece.Prefix}{piece.Literal}")));
     }
 
     private static List<ExpressionSyntax> Operands(
@@ -736,9 +733,8 @@ public static class StringPieceRecut
         int roomAfter,
         string text)
     {
-        var (
-            lineCuts,
-            wordCuts)
+        var (lineCuts,
+             wordCuts)
             = CutsOf(
                 leadingLineBreaks: leadingLineBreaks,
                 text: text);
@@ -885,9 +881,8 @@ public static class StringPieceRecut
                     || !HasTextBesidesLineBreaks(
                         text[cut..]));
 
-        return (
-            lineCuts,
-            wordCuts);
+        return (lineCuts,
+                wordCuts);
     }
 
     private static int LineCutIndex(
@@ -1007,9 +1002,8 @@ public static class StringPieceRecut
                     length);
         }
 
-        return (
-            lines,
-            longest);
+        return (lines,
+                longest);
     }
 
     private static int LineLength(

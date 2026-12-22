@@ -999,9 +999,8 @@ public static class ParameterReorder
             return permutation;
         }
 
-        (
-            int start,
-            int end)
+        (int start,
+         int end)
             = ReorderableBlock(
                 rootMethod);
 
@@ -1059,9 +1058,8 @@ public static class ParameterReorder
             end--;
         }
 
-        return (
-            start,
-            end);
+        return (start,
+                end);
     }
 
     // A CancellationToken closes its own optionality group rather than the whole list: after an

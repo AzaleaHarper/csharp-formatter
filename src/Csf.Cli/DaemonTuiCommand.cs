@@ -49,8 +49,7 @@ public static class DaemonTuiCommand
                 cancellationToken);
 
         Console.CancelKeyPress
-            += (
-                sender,
+            += (sender,
                 args) =>
             {
                 args.Cancel

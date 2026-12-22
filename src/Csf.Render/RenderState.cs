@@ -5,16 +5,16 @@ namespace Csf.Render;
 /// <summary>Mutable walking state used by <see cref="DocRenderer"/> while rendering.</summary>
 internal sealed class RenderState
 {
-    public int CurrentColumn { get; set; }
-
-    public int CurrentIndentLevel { get; set; }
-
     /// <summary>
     /// The spaces a line break writes after the indent of
     /// <see cref="CurrentIndentLevel"/>: inside a <see cref="Csf.Domain.DocAlign"/>, the
     /// distance from that indent to the column the aligned doc starts at; 0 elsewhere.
     /// </summary>
     public int CurrentAlignSpaces { get; set; }
+
+    public int CurrentColumn { get; set; }
+
+    public int CurrentIndentLevel { get; set; }
 
     public StringBuilder Output { get; }
         = new();

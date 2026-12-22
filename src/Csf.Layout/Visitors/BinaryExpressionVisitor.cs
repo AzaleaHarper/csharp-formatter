@@ -376,9 +376,8 @@ internal static class BinaryExpressionVisitor
         {
             joints
                 .Add(
-                    (
-                        null,
-                        binary.Left));
+                    (null,
+                     binary.Left));
 
             var current
                 = binary;
@@ -390,9 +389,8 @@ internal static class BinaryExpressionVisitor
             {
                 joints
                     .Add(
-                        (
-                            current.OperatorToken,
-                            inner.Left));
+                        (current.OperatorToken,
+                         inner.Left));
 
                 current
                     = inner;
@@ -400,9 +398,8 @@ internal static class BinaryExpressionVisitor
 
             joints
                 .Add(
-                    (
-                        current.OperatorToken,
-                        current.Right));
+                    (current.OperatorToken,
+                     current.Right));
 
             return joints;
         }
@@ -417,9 +414,8 @@ internal static class BinaryExpressionVisitor
         {
             joints
                 .Add(
-                    (
-                        spine.OperatorToken,
-                        spine.Right));
+                    (spine.OperatorToken,
+                     spine.Right));
 
             expressionSyntax
                 = spine.Left;
@@ -427,9 +423,8 @@ internal static class BinaryExpressionVisitor
 
         joints
             .Add(
-                (
-                    null,
-                    expressionSyntax));
+                (null,
+                 expressionSyntax));
 
         joints.Reverse();
 

@@ -416,9 +416,8 @@ public static class ProjectLoader
                     solutionScope.ProjectPaths[index]);
 
                 perProjectResults[index]
-                    = (
-                        localLoaded,
-                        localFailures);
+                    = (localLoaded,
+                       localFailures);
             });
 
         List<LoadedProject> loadedProjects
@@ -716,9 +715,8 @@ public static class ProjectLoader
         IReadOnlyList<string> formattingScope,
         List<LoadedProject> loadedProjects)
     {
-        var (
-            buildLevels,
-            cyclicProjectPaths)
+        var (buildLevels,
+             cyclicProjectPaths)
             = BuildLevels(
                 loadedProjects);
 
@@ -831,14 +829,13 @@ public static class ProjectLoader
                     loadedProjects),
                 dependencyEdges);
 
-        return (
-            CondensationLevels(
-                byPath,
-                components,
-                dependencyEdges),
-            NonTrivialSccProjectPaths(
-                components,
-                dependencyEdges));
+        return (CondensationLevels(
+                    byPath,
+                    components,
+                    dependencyEdges),
+                NonTrivialSccProjectPaths(
+                    components,
+                    dependencyEdges));
     }
 
     // A reference to a project outside the set is a metadata reference, not an edge. Every
@@ -1007,9 +1004,8 @@ public static class ProjectLoader
 
         if (!seenEdges
             .Add(
-                (
-                    referencedComponentIndex,
-                    dependentComponentIndex)))
+                (referencedComponentIndex,
+                 dependentComponentIndex)))
         {
             return;
         }
@@ -1079,10 +1075,9 @@ public static class ProjectLoader
         foreach (var targetFramework in OrderedTargetFrameworks(
             loadedProject.Project))
         {
-            var (
-                allResolved,
-                cSharpCompilation,
-                referencesAreApproximate)
+            var (allResolved,
+                 cSharpCompilation,
+                 referencesAreApproximate)
                 = BuildCompilation(
                     alreadyBuilt,
                     inSetByPath,
@@ -1092,11 +1087,10 @@ public static class ProjectLoader
             everyTfmResolved
                 &= allResolved;
 
-            alreadyBuilt[(
-                loadedProject
-                    .Project
-                    .ProjectFilePath,
-                targetFramework.Moniker)]
+            alreadyBuilt[(loadedProject
+                              .Project
+                              .ProjectFilePath,
+                          targetFramework.Moniker)]
                 = cSharpCompilation;
 
             projectCompilations
@@ -1199,10 +1193,9 @@ public static class ProjectLoader
         var referenceResolveTimestamp
             = WorkspacePhaseTimers.Now();
 
-        var (
-            allResolved,
-            references,
-            referencesAreApproximate)
+        var (allResolved,
+             references,
+             referencesAreApproximate)
             = ReferencesFor(
                 alreadyBuilt,
                 inSetByPath,
@@ -1679,9 +1672,8 @@ public static class ProjectLoader
             if (matched is { } matchedTargetFramework
                 && alreadyBuilt
                     .TryGetValue(
-                        (
-                            referencedProjectPath,
-                            matchedTargetFramework.Moniker),
+                        (referencedProjectPath,
+                         matchedTargetFramework.Moniker),
                         out var referencedCompilation))
             {
                 references

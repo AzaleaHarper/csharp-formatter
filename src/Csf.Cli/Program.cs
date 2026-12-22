@@ -260,18 +260,17 @@ internal static class Program
                 identity: FormatBuildIdentity.Current
                     .ToString(),
                 idleTimeout: commandLineOptions.IdleTimeout,
-                runHandler: (
-                    error,
-                    output,
-                    daemonRequest,
-                    started,
-                    cancellationToken) => RunForClientAsync(
-                    error,
-                    output,
-                    daemonRequest,
-                    started,
-                    pooledWorkspaceLoader,
-                    cancellationToken),
+                runHandler: (error,
+                             output,
+                             daemonRequest,
+                             started,
+                             cancellationToken) => RunForClientAsync(
+                                error,
+                                output,
+                                daemonRequest,
+                                started,
+                                pooledWorkspaceLoader,
+                                cancellationToken),
                 sessionAddEager: pooledWorkspaceLoader.AddEagerly,
                 sessionInfo: () => workspaceSessionPool.Snapshot(),
                 sessionInvalidate: workspaceSessionPool.InvalidateAll,
@@ -295,8 +294,7 @@ internal static class Program
         using CancellationTokenSource cancellationTokenSource = new();
 
         Console.CancelKeyPress
-            += (
-                _,
+            += (_,
                 e) =>
             {
                 e.Cancel
@@ -718,9 +716,8 @@ internal static class Program
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
-            async (
-                file,
-                ct) =>
+            async (file,
+                   ct) =>
             {
                 reorderedSources
                     .TryGetValue(

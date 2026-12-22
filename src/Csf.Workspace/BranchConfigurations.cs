@@ -168,11 +168,10 @@ internal static class BranchConfigurations
                 {
                     chains
                         .Push(
-                            (
-                                [
-                                    ifDirective.Condition,
-                                ],
-                                current));
+                            ([
+                                 ifDirective.Condition,
+                             ],
+                             current));
 
                     current
                         = new Branch(
@@ -353,13 +352,12 @@ internal static class BranchConfigurations
             {
                 chains
                     .Push(
-                        (
-                            [
-                                condition!,
-                            ],
-                            directive
-                                .FullSpan
-                                .End));
+                        ([
+                             condition!,
+                         ],
+                         directive
+                             .FullSpan
+                             .End));
 
                 continue;
             }
@@ -376,9 +374,8 @@ internal static class BranchConfigurations
                 return null;
             }
 
-            var (
-                conditions,
-                start)
+            var (conditions,
+                 start)
                 = chains.Pop();
 
             regions
@@ -406,11 +403,10 @@ internal static class BranchConfigurations
 
             chains
                 .Push(
-                    (
-                        conditions,
-                        directive
-                            .FullSpan
-                            .End));
+                    (conditions,
+                     directive
+                         .FullSpan
+                         .End));
         }
 
         return chains.Count == 0

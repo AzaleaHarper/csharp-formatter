@@ -618,10 +618,9 @@ public sealed class BuildCheckScriptTests
             throw;
         }
 
-        return (
-            process.ExitCode,
-            await output,
-            await error);
+        return (process.ExitCode,
+                await output,
+                await error);
     }
 
     private static string ScriptsDirectory()

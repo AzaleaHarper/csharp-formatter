@@ -80,36 +80,26 @@ public static class StyleKeyAliases
         DiagnosticSeverityAliases
             =
             [
-                (
-                    "compound_assignment",
-                    "dotnet_diagnostic.ide0054.severity"),
-                (
-                    "compound_assignment",
-                    "dotnet_diagnostic.ide0074.severity"),
-                (
-                    "redundant_cast",
-                    "dotnet_diagnostic.ide0004.severity"),
-                (
-                    "switch_to_expression",
-                    "dotnet_diagnostic.ide0066.severity"),
-                (
-                    "target_typed_default",
-                    "dotnet_diagnostic.ide0034.severity"),
-                (
-                    "target_typed_new",
-                    "dotnet_diagnostic.ide0090.severity"),
-                (
-                    "this_qualifier_strip",
-                    "dotnet_diagnostic.ide0003.severity"),
-                (
-                    "unused_private_member",
-                    "dotnet_diagnostic.ide0051.severity"),
-                (
-                    "unused_using",
-                    "dotnet_diagnostic.ide0005.severity"),
-                (
-                    "var_vs_explicit",
-                    "dotnet_diagnostic.ide0007.severity"),
+                ("compound_assignment",
+                 "dotnet_diagnostic.ide0054.severity"),
+                ("compound_assignment",
+                 "dotnet_diagnostic.ide0074.severity"),
+                ("redundant_cast",
+                 "dotnet_diagnostic.ide0004.severity"),
+                ("switch_to_expression",
+                 "dotnet_diagnostic.ide0066.severity"),
+                ("target_typed_default",
+                 "dotnet_diagnostic.ide0034.severity"),
+                ("target_typed_new",
+                 "dotnet_diagnostic.ide0090.severity"),
+                ("this_qualifier_strip",
+                 "dotnet_diagnostic.ide0003.severity"),
+                ("unused_private_member",
+                 "dotnet_diagnostic.ide0051.severity"),
+                ("unused_using",
+                 "dotnet_diagnostic.ide0005.severity"),
+                ("var_vs_explicit",
+                 "dotnet_diagnostic.ide0007.severity"),
             ];
 
     // always_for_clarity means the user wants parens KEPT, incompatible with csf's strip rule;
@@ -306,9 +296,8 @@ public static class StyleKeyAliases
             return false;
         }
 
-        var (
-            value,
-            severity)
+        var (value,
+             severity)
             = SplitValueAndSeverity(
                 rawValue);
 
@@ -341,16 +330,14 @@ public static class StyleKeyAliases
 
         if (colonIndex < 0)
         {
-            return (
-                rawValue.Trim(),
-                null);
+            return (rawValue.Trim(),
+                    null);
         }
 
-        return (
-            rawValue[..colonIndex].Trim(),
-            rawValue[
-                (colonIndex + 1)..]
-                .Trim());
+        return (rawValue[..colonIndex].Trim(),
+                rawValue[
+                    (colonIndex + 1)..]
+                    .Trim());
     }
 
     // none/silent ⇒ the rule is not enforced, so csf must not auto-apply it (user's design choice).
@@ -428,9 +415,8 @@ public static class StyleKeyAliases
             return false;
         }
 
-        var (
-            value,
-            severity)
+        var (value,
+             severity)
             = SplitValueAndSeverity(
                 rawValue);
 
@@ -465,9 +451,8 @@ public static class StyleKeyAliases
             return false;
         }
 
-        var (
-            value,
-            severity)
+        var (value,
+             severity)
             = SplitValueAndSeverity(
                 rawValue);
 

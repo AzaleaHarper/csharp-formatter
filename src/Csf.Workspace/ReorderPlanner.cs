@@ -1556,9 +1556,8 @@ internal sealed class ReorderPlanner
                     member);
         }
 
-        var (
-            familyKeyOf,
-            memberByFamilyKey)
+        var (familyKeyOf,
+             memberByFamilyKey)
             = SurvivorFamilyMaps();
 
         return new ReorderPlan(
@@ -2336,23 +2335,19 @@ internal sealed class ReorderPlanner
 
         foreach (var generic in generics)
         {
-            var (
-                typeParameters,
-                typeArguments)
+            var (typeParameters,
+                 typeArguments)
                 = generic switch
                 {
                     // A reduced extension call (`app.UseMiddleware<T>()`) has type parameters of
                     // its own that carry no attributes: the marks are on the method it was
                     // reduced from, whose type parameters match the call's type arguments.
-                    IMethodSymbol method => (
-                        (method.ReducedFrom ?? method).TypeParameters,
-                        method.TypeArguments),
-                    INamedTypeSymbol type => (
-                        type.TypeParameters,
-                        type.TypeArguments),
-                    _ => (
-                        [],
-                        []),
+                    IMethodSymbol method => ((method.ReducedFrom ?? method).TypeParameters,
+                                             method.TypeArguments),
+                    INamedTypeSymbol type => (type.TypeParameters,
+                                              type.TypeArguments),
+                    _ => ([],
+                          []),
                 };
 
             for (
@@ -3486,9 +3481,8 @@ internal sealed class ReorderPlanner
                     member);
         }
 
-        return (
-            familyKeyOf,
-            memberByFamilyKey);
+        return (familyKeyOf,
+                memberByFamilyKey);
     }
 
     /// <summary>Adds this compilation's candidate names to the whole set's gate pre-filter.</summary>

@@ -14,129 +14,110 @@ public sealed class StyleKeyAliasesTests
         => Assert.DoesNotContain(
             "explicit_access",
             DisabledFrom(
-                (
-                    "dotnet_style_require_accessibility_modifiers",
-                    "always:warning")));
+                ("dotnet_style_require_accessibility_modifiers",
+                 "always:warning")));
 
     [Fact]
     public void Accessibility_Modifiers_For_Non_Interface_Members_With_Warning_Keeps_Explicit_Access_Enabled()
         => Assert.DoesNotContain(
             "explicit_access",
             DisabledFrom(
-                (
-                    "dotnet_style_require_accessibility_modifiers",
-                    "for_non_interface_members:warning")));
+                ("dotnet_style_require_accessibility_modifiers",
+                 "for_non_interface_members:warning")));
 
     [Fact]
     public void Accessibility_Modifiers_Never_With_Severity_None_Is_Neutral()
         => Assert.DoesNotContain(
             "explicit_access",
             DisabledFrom(
-                (
-                    "dotnet_style_require_accessibility_modifiers",
-                    "never:none")));
+                ("dotnet_style_require_accessibility_modifiers",
+                 "never:none")));
 
     [Fact]
     public void Accessibility_Modifiers_Never_With_Warning_Disables_Explicit_Access()
         => Assert.Contains(
             "explicit_access",
             DisabledFrom(
-                (
-                    "dotnet_style_require_accessibility_modifiers",
-                    "never:warning")));
+                ("dotnet_style_require_accessibility_modifiers",
+                 "never:warning")));
 
     [Fact]
     public void Accessibility_Modifiers_Omit_If_Default_With_Severity_None_Is_Neutral()
         => Assert.DoesNotContain(
             "explicit_access",
             DisabledFrom(
-                (
-                    "dotnet_style_require_accessibility_modifiers",
-                    "omit_if_default:none")));
+                ("dotnet_style_require_accessibility_modifiers",
+                 "omit_if_default:none")));
 
     [Fact]
     public void Accessibility_Modifiers_Omit_If_Default_With_Warning_Disables_Explicit_Access()
         => Assert.Contains(
             "explicit_access",
             DisabledFrom(
-                (
-                    "dotnet_style_require_accessibility_modifiers",
-                    "omit_if_default:warning")));
+                ("dotnet_style_require_accessibility_modifiers",
+                 "omit_if_default:warning")));
 
     [Fact]
     public void Accessibility_Modifiers_Value_Is_Case_Insensitive()
         => Assert.Contains(
             "explicit_access",
             DisabledFrom(
-                (
-                    "dotnet_style_require_accessibility_modifiers",
-                    "NEVER:warning")));
+                ("dotnet_style_require_accessibility_modifiers",
+                 "NEVER:warning")));
 
     [Fact]
     public void All_Var_Contexts_On_Keeps_The_Var_Rule_Enabled()
         => Assert.DoesNotContain(
             "var_vs_explicit",
             DisabledFrom(
-                (
-                    "csharp_style_var_elsewhere",
-                    "true"),
-                (
-                    "csharp_style_var_for_built_in_types",
-                    "true"),
-                (
-                    "csharp_style_var_when_type_is_apparent",
-                    "true")));
+                ("csharp_style_var_elsewhere",
+                 "true"),
+                ("csharp_style_var_for_built_in_types",
+                 "true"),
+                ("csharp_style_var_when_type_is_apparent",
+                 "true")));
 
     [Fact]
     public void Any_Parens_Key_Always_For_Clarity_Disables_Strip_Redundant_Parens()
         => Assert.Contains(
             "strip_redundant_parens",
             DisabledFrom(
-                (
-                    "dotnet_style_parentheses_in_arithmetic_binary_operators",
-                    "never_if_unnecessary"),
-                (
-                    "dotnet_style_parentheses_in_other_binary_operators",
-                    "always_for_clarity:suggestion"),
-                (
-                    "dotnet_style_parentheses_in_other_operators",
-                    "never_if_unnecessary"),
-                (
-                    "dotnet_style_parentheses_in_relational_binary_operators",
-                    "never_if_unnecessary")));
+                ("dotnet_style_parentheses_in_arithmetic_binary_operators",
+                 "never_if_unnecessary"),
+                ("dotnet_style_parentheses_in_other_binary_operators",
+                 "always_for_clarity:suggestion"),
+                ("dotnet_style_parentheses_in_other_operators",
+                 "never_if_unnecessary"),
+                ("dotnet_style_parentheses_in_relational_binary_operators",
+                 "never_if_unnecessary")));
 
     [Fact]
     public void Any_Var_Context_Off_Disables_The_Var_Rule()
         => Assert.Contains(
             "var_vs_explicit",
             DisabledFrom(
-                (
-                    "csharp_style_var_elsewhere",
-                    "true"),
-                (
-                    "csharp_style_var_for_built_in_types",
-                    "false"),
-                (
-                    "csharp_style_var_when_type_is_apparent",
-                    "true")));
+                ("csharp_style_var_elsewhere",
+                 "true"),
+                ("csharp_style_var_for_built_in_types",
+                 "false"),
+                ("csharp_style_var_when_type_is_apparent",
+                 "true")));
 
     [Fact]
     public void Compound_Assignment_Key_False_Disables_Rule()
         => Assert.Contains(
             "compound_assignment",
             DisabledFrom(
-                (
-                    "dotnet_style_prefer_compound_assignment",
-                    "false")));
+                ("dotnet_style_prefer_compound_assignment",
+                 "false")));
 
     [Fact]
     public void Diagnostic_Severity_Is_Case_Insensitive()
         => Assert.Contains(
             "switch_to_expression",
             DisabledFrom(
-                (
-                    "dotnet_diagnostic.ide0066.severity",
-                    "NONE")));
+                ("dotnet_diagnostic.ide0066.severity",
+                 "NONE")));
 
     [Theory]
     [InlineData(
@@ -175,9 +156,8 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             ruleId,
             DisabledFrom(
-                (
-                    severityKey,
-                    "none")));
+                (severityKey,
+                 "none")));
 
     [Theory]
     [InlineData(
@@ -192,53 +172,47 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             ruleId,
             DisabledFrom(
-                (
-                    severityKey,
-                    "silent")));
+                (severityKey,
+                 "silent")));
 
     [Fact]
     public void Diagnostic_Severity_Warning_Does_Not_Disable()
         => Assert.DoesNotContain(
             "unused_using",
             DisabledFrom(
-                (
-                    "dotnet_diagnostic.ide0005.severity",
-                    "warning")));
+                ("dotnet_diagnostic.ide0005.severity",
+                 "warning")));
 
     [Fact]
     public void Ide0074_Severity_Warning_Does_Not_Disable_Compound_Assignment()
         => Assert.DoesNotContain(
             "compound_assignment",
             DisabledFrom(
-                (
-                    "dotnet_diagnostic.ide0074.severity",
-                    "warning")));
+                ("dotnet_diagnostic.ide0074.severity",
+                 "warning")));
 
     [Fact]
     public void Inverted_Qualification_Key_False_Keeps_Strip_Enabled()
         => Assert.DoesNotContain(
             "this_qualifier_strip",
             DisabledFrom(
-                (
-                    "dotnet_style_qualification_for_field",
-                    "false")));
+                ("dotnet_style_qualification_for_field",
+                 "false")));
 
     [Fact]
     public void Inverted_Qualification_Key_True_Disables_Strip()
         => Assert.Contains(
             "this_qualifier_strip",
             DisabledFrom(
-                (
-                    "dotnet_style_qualification_for_field",
-                    "true")));
+                ("dotnet_style_qualification_for_field",
+                 "true")));
 
     [Fact]
     public void Malformed_Value_Is_Neutral()
         => Assert.Empty(
             DisabledFrom(
-                (
-                    "csharp_style_prefer_switch_expression",
-                    "banana")));
+                ("csharp_style_prefer_switch_expression",
+                 "banana")));
 
     [Fact]
     public void Modifier_Order_Absent_Key_Is_Neutral()
@@ -251,72 +225,64 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    "public, private:none")));
+                ("csharp_preferred_modifier_order",
+                 "public, private:none")));
 
     [Fact]
     public void Modifier_Order_Anything_With_Severity_Silent_Disables_Rule()
         => Assert.Contains(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    "public, private:silent")));
+                ("csharp_preferred_modifier_order",
+                 "public, private:silent")));
 
     [Fact]
     public void Modifier_Order_Csf_Order_Plus_A_Modifier_Csf_Does_Not_Sort_Keeps_Rule_Enabled()
         => Assert.DoesNotContain(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required, partial""")));
+                ("csharp_preferred_modifier_order",
+                 """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required, partial""")));
 
     [Fact]
     public void Modifier_Order_Default_Order_Case_Insensitive_Keeps_Rule_Enabled()
         => Assert.DoesNotContain(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    """PUBLIC, INTERNAL, PROTECTED, PRIVATE, VIRTUAL, EXTERN, OVERRIDE, ABSTRACT, NEW, STATIC, ASYNC, SEALED, UNSAFE, VOLATILE, READONLY, FILE, REQUIRED""")));
+                ("csharp_preferred_modifier_order",
+                 """PUBLIC, INTERNAL, PROTECTED, PRIVATE, VIRTUAL, EXTERN, OVERRIDE, ABSTRACT, NEW, STATIC, ASYNC, SEALED, UNSAFE, VOLATILE, READONLY, FILE, REQUIRED""")));
 
     [Fact]
     public void Modifier_Order_Default_Order_Compact_Whitespace_Keeps_Rule_Enabled()
         => Assert.DoesNotContain(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    """public,internal,protected,private,virtual,extern,override,abstract,new,static,async,sealed,unsafe,volatile,readonly,file,required""")));
+                ("csharp_preferred_modifier_order",
+                 """public,internal,protected,private,virtual,extern,override,abstract,new,static,async,sealed,unsafe,volatile,readonly,file,required""")));
 
     [Fact]
     public void Modifier_Order_Default_Order_With_Warning_Keeps_Rule_Enabled()
         => Assert.DoesNotContain(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required:warning""")));
+                ("csharp_preferred_modifier_order",
+                 """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed, unsafe, volatile, readonly, file, required:warning""")));
 
     [Fact]
     public void Modifier_Order_Different_Order_With_Warning_Disables_Rule()
         => Assert.Contains(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    """static, public, private, protected, internal, virtual, extern, override, abstract, new, async, sealed, unsafe, volatile, readonly, file, required:warning""")));
+                ("csharp_preferred_modifier_order",
+                 """static, public, private, protected, internal, virtual, extern, override, abstract, new, async, sealed, unsafe, volatile, readonly, file, required:warning""")));
 
     [Fact]
     public void Modifier_Order_Empty_List_Is_Neutral()
         => Assert.DoesNotContain(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    "")));
+                ("csharp_preferred_modifier_order",
+                 "")));
 
     // A modifier the list leaves out ranks after every listed one (as Roslyn's IDE0036 reads it), so
     // csf's first twelve modifiers are a list csf's own order already satisfies.
@@ -325,9 +291,8 @@ public sealed class StyleKeyAliasesTests
         => Assert.DoesNotContain(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed:warning""")));
+                ("csharp_preferred_modifier_order",
+                 """public, internal, protected, private, virtual, extern, override, abstract, new, static, async, sealed:warning""")));
 
     // `internal` and `protected` are left out, so they rank after `private`: csf's order puts them
     // before it.
@@ -336,18 +301,16 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    """public, private, static""")));
+                ("csharp_preferred_modifier_order",
+                 """public, private, static""")));
 
     [Fact]
     public void Modifier_Order_Two_Modifiers_Swapped_Disables_Rule()
         => Assert.Contains(
             "modifier_order",
             DisabledFrom(
-                (
-                    "csharp_preferred_modifier_order",
-                    """public, internal, protected, private, virtual, extern, override, abstract, new, async, static, sealed""")));
+                ("csharp_preferred_modifier_order",
+                 """public, internal, protected, private, virtual, extern, override, abstract, new, async, static, sealed""")));
 
     [Theory]
     [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
@@ -359,9 +322,8 @@ public sealed class StyleKeyAliasesTests
         => Assert.DoesNotContain(
             "strip_redundant_parens",
             DisabledFrom(
-                (
-                    key,
-                    "always_for_clarity:none")));
+                (key,
+                 "always_for_clarity:none")));
 
     [Theory]
     [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
@@ -373,9 +335,8 @@ public sealed class StyleKeyAliasesTests
         => Assert.DoesNotContain(
             "strip_redundant_parens",
             DisabledFrom(
-                (
-                    key,
-                    "always_for_clarity:silent")));
+                (key,
+                 "always_for_clarity:silent")));
 
     [Theory]
     [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
@@ -387,9 +348,8 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             "strip_redundant_parens",
             DisabledFrom(
-                (
-                    key,
-                    "always_for_clarity:warning")));
+                (key,
+                 "always_for_clarity:warning")));
 
     [Theory]
     [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
@@ -401,9 +361,8 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             "strip_redundant_parens",
             DisabledFrom(
-                (
-                    key,
-                    "always_for_clarity")));
+                (key,
+                 "always_for_clarity")));
 
     [Theory]
     [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
@@ -415,63 +374,56 @@ public sealed class StyleKeyAliasesTests
         => Assert.DoesNotContain(
             "strip_redundant_parens",
             DisabledFrom(
-                (
-                    key,
-                    "never_if_unnecessary:warning")));
+                (key,
+                 "never_if_unnecessary:warning")));
 
     [Fact]
     public void Pattern_Matching_Key_False_Disables_Null_Check_To_Pattern()
         => Assert.Contains(
             "null_check_to_pattern",
             DisabledFrom(
-                (
-                    "csharp_style_prefer_pattern_matching",
-                    "false")));
+                ("csharp_style_prefer_pattern_matching",
+                 "false")));
 
     [Fact]
     public void Pattern_Matching_Key_False_Severity_None_Disables_Via_Severity()
         => Assert.Contains(
             "null_check_to_pattern",
             DisabledFrom(
-                (
-                    "csharp_style_prefer_pattern_matching",
-                    "false:none")));
+                ("csharp_style_prefer_pattern_matching",
+                 "false:none")));
 
     [Fact]
     public void Pattern_Matching_Key_True_Keeps_Null_Check_To_Pattern_Enabled()
         => Assert.DoesNotContain(
             "null_check_to_pattern",
             DisabledFrom(
-                (
-                    "csharp_style_prefer_pattern_matching",
-                    "true")));
+                ("csharp_style_prefer_pattern_matching",
+                 "true")));
 
     [Fact]
     public void Severity_None_Disables_Regardless_Of_Value()
         => Assert.Contains(
             "switch_to_expression",
             DisabledFrom(
-                (
-                    "csharp_style_prefer_switch_expression",
-                    "true:none")));
+                ("csharp_style_prefer_switch_expression",
+                 "true:none")));
 
     [Fact]
     public void Severity_Silent_Disables_Regardless_Of_Value()
         => Assert.Contains(
             "var_vs_explicit",
             DisabledFrom(
-                (
-                    "csharp_style_var_elsewhere",
-                    "true:silent")));
+                ("csharp_style_var_elsewhere",
+                 "true:silent")));
 
     [Fact]
     public void Severity_Suggestion_Does_Not_Disable_A_True_Key()
         => Assert.DoesNotContain(
             "switch_to_expression",
             DisabledFrom(
-                (
-                    "csharp_style_prefer_switch_expression",
-                    "true:suggestion")));
+                ("csharp_style_prefer_switch_expression",
+                 "true:suggestion")));
 
     [Fact]
     public void Suppressed_Diagnostic_Id_Is_Case_Insensitive()
@@ -524,70 +476,62 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             "target_typed_default",
             DisabledFrom(
-                (
-                    "csharp_prefer_simple_default_expression",
-                    "false")));
+                ("csharp_prefer_simple_default_expression",
+                 "false")));
 
     [Fact]
     public void Target_Typed_New_Key_False_Disables_Rule()
         => Assert.Contains(
             "target_typed_new",
             DisabledFrom(
-                (
-                    "csharp_style_implicit_object_creation_when_type_is_apparent",
-                    "false")));
+                ("csharp_style_implicit_object_creation_when_type_is_apparent",
+                 "false")));
 
     [Fact]
     public void True_Aligned_Key_False_Disables_Rule()
         => Assert.Contains(
             "switch_to_expression",
             DisabledFrom(
-                (
-                    "csharp_style_prefer_switch_expression",
-                    "false")));
+                ("csharp_style_prefer_switch_expression",
+                 "false")));
 
     [Fact]
     public void True_Aligned_Key_True_Keeps_Rule_Enabled()
         => Assert.DoesNotContain(
             "switch_to_expression",
             DisabledFrom(
-                (
-                    "csharp_style_prefer_switch_expression",
-                    "true")));
+                ("csharp_style_prefer_switch_expression",
+                 "true")));
 
     [Fact]
     public void Unknown_Key_Is_Ignored()
         => Assert.Empty(
             DisabledFrom(
-                (
-                    "some_other_key",
-                    "false")));
+                ("some_other_key",
+                 "false")));
 
     [Fact]
     public void Unmapped_Diagnostic_Id_Disables_Nothing()
         => Assert.Empty(
             DisabledFrom(
-                (
-                    "dotnet_diagnostic.ide9999.severity",
-                    "none")));
+                ("dotnet_diagnostic.ide9999.severity",
+                 "none")));
 
     [Fact]
     public void Uppercase_Enum_Value_Is_Parsed_Case_Insensitively()
         => Assert.Contains(
             "strip_redundant_parens",
             DisabledFrom(
-                (
-                    "dotnet_style_parentheses_in_arithmetic_binary_operators",
-                    "ALWAYS_FOR_CLARITY:warning")));
+                ("dotnet_style_parentheses_in_arithmetic_binary_operators",
+                 "ALWAYS_FOR_CLARITY:warning")));
 
     [Fact]
     public void Uppercase_Value_Is_Parsed_Case_Insensitively()
         => Assert.Contains(
             "switch_to_expression",
             DisabledFrom(
-                (
-                    "csharp_style_prefer_switch_expression",
-                    "FALSE")));
+                ("csharp_style_prefer_switch_expression",
+                 "FALSE")));
 
     private static IReadOnlySet<string> DisabledFrom(
         params (string Key, string Value)[] keys)

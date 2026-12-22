@@ -51,8 +51,8 @@ internal static class TupleExpressionVisitor
             closeLeading: closeLeading,
             commentAtOpen: CommentVisitor.HasTrailingComment(
                 tuple.OpenParenToken)
-            || CommentVisitor.HasLeadingCommentOrDirective(
-                tuple.Arguments[0]),
+                || CommentVisitor.HasLeadingCommentOrDirective(
+                    tuple.Arguments[0]),
             openParenTrailing: openParenTrailing,
             separatorComments: separatorComments)
             ?? ArgumentListVisitor.BuildChopped(

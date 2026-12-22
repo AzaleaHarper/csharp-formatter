@@ -17,19 +17,16 @@ namespace Csf.Layout.Visitors;
 internal static class ArgumentListVisitor
 {
     internal static readonly (string Open, string Close) RoundBrackets
-        = (
-            Open: "(",
-            Close: ")");
+        = (Open: "(",
+           Close: ")");
 
     internal static readonly (string Open, string Close) AngleBrackets
-        = (
-            Open: "<",
-            Close: ">");
+        = (Open: "<",
+           Close: ">");
 
     internal static readonly (string Open, string Close) SquareBrackets
-        = (
-            Open: "[",
-            Close: "]");
+        = (Open: "[",
+           Close: "]");
 
     public static Doc Build(
         ArgumentListSyntax argumentList)

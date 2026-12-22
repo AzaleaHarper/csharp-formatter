@@ -56,11 +56,10 @@ internal static class ParameterReorderPrePass
 
         // The workspace-wide half: kept by a warm session per model instance and reorder
         // switch, so a run over an unchanged workspace, whatever its scope, plans nothing.
-        var (
-            reorderDisabledReason,
-            paramRewrites,
-            workspaceModel,
-            inactiveCodeWarnings)
+        var (reorderDisabledReason,
+             paramRewrites,
+             workspaceModel,
+             inactiveCodeWarnings)
             = ReorderAnalysis(
                 loadedWorkspace,
                 parameterReorderEnabled);
@@ -245,11 +244,10 @@ internal static class ParameterReorderPrePass
                 fullPath,
             ];
 
-        var (
-            reorderDisabledReason,
-            _,
-            workspaceModel,
-            _)
+        var (reorderDisabledReason,
+             _,
+             workspaceModel,
+             _)
             = ReorderAnalysis(
                 Load(
                     loader,
@@ -291,11 +289,10 @@ internal static class ParameterReorderPrePass
         {
             // True file-only mode: no project for the scope. No workspace model to publish;
             // per-file rules use the BCL fallback and reorder cannot run.
-            return (
-                null,
-                EmptyRewrites,
-                null,
-                []);
+            return (null,
+                    EmptyRewrites,
+                    null,
+                    []);
         }
 
         var analyses
@@ -319,11 +316,10 @@ internal static class ParameterReorderPrePass
                             .Count} files rewritten; analysis reused)");
             }
 
-            return (
-                keptAnalysis.DisabledReason,
-                keptAnalysis.Rewrites,
-                keptAnalysis.Model,
-                keptAnalysis.Warnings);
+            return (keptAnalysis.DisabledReason,
+                    keptAnalysis.Rewrites,
+                    keptAnalysis.Model,
+                    keptAnalysis.Warnings);
         }
 
         var analysisStopwatch
@@ -354,11 +350,10 @@ internal static class ParameterReorderPrePass
                         : "csf daemon: pre-pass kept (reorder_parameters off)");
         }
 
-        return (
-            analysis.DisabledReason,
-            analysis.Rewrites,
-            analysis.Model,
-            analysis.Warnings);
+        return (analysis.DisabledReason,
+                analysis.Rewrites,
+                analysis.Model,
+                analysis.Warnings);
     }
 
     // The parameter reorder over the whole loaded workspace: the changed files' text, why the

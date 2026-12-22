@@ -207,9 +207,8 @@ public static class WholeSetMemberReorder
         => root
             .ReplaceNodes(
                 members,
-                (
-                    _,
-                    member) => member
+                (_,
+                 member) => member
                     .WithAdditionalAnnotations(
                         MemberReorderRewriter.ProvenToRunNoCode));
 

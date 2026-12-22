@@ -513,9 +513,8 @@ public sealed partial record AssetsFile(
 
             errors
                 .Add(
-                    (
-                        code,
-                        message) switch
+                    (code,
+                     message) switch
                     {
                         (
                             null,

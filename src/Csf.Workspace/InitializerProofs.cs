@@ -57,9 +57,8 @@ public sealed class InitializerProofs(
 
             bindings
                 .Add(
-                    (
-                        projectCompilation.Compilation,
-                        syntaxTree));
+                    (projectCompilation.Compilation,
+                     syntaxTree));
         }
 
         return bindings.Count == 0

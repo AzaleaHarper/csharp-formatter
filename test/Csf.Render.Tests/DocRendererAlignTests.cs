@@ -15,6 +15,51 @@ public class DocRendererAlignTests
             maxLineLength: 80);
 
     [Fact]
+    public void A_Group_Inside_An_Align_Stays_Flat_While_It_Fits()
+    {
+        Assert.Equal(
+            "(a b)",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                "("),
+                            new DocAlign(
+                                new DocGroup(
+                                    new DocConcat(
+                                        [
+                                            new DocText(
+                                                "a"),
+                                            new DocLine(
+                                                LineMode.Soft),
+                                            new DocText(
+                                                "b)"),
+                                        ]))),
+                        ])));
+    }
+
+    [Fact]
+    public void A_Line_Break_After_The_Align_Returns_To_The_Levels_Indent()
+    {
+        Assert.Equal(
+            "(a,\n b)\nc",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                "("),
+                            Aligned(
+                                "a,",
+                                "b)"),
+                            DocLine.Hard,
+                            new DocText(
+                                "c"),
+                        ])));
+    }
+
+    [Fact]
     public void A_Line_Break_Inside_Starts_At_The_Column_Where_The_Align_Starts()
     {
         Assert.Equal(
@@ -36,26 +81,6 @@ public class DocRendererAlignTests
                                             "a,",
                                             "b)"),
                                     ])),
-                        ])));
-    }
-
-    [Fact]
-    public void A_Line_Break_After_The_Align_Returns_To_The_Levels_Indent()
-    {
-        Assert.Equal(
-            "(a,\n b)\nc",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                "("),
-                            Aligned(
-                                "a,",
-                                "b)"),
-                            DocLine.Hard,
-                            new DocText(
-                                "c"),
                         ])));
     }
 
@@ -108,31 +133,6 @@ public class DocRendererAlignTests
                                         new string(
                                             't',
                                             30)))),
-                        ])));
-    }
-
-    [Fact]
-    public void A_Group_Inside_An_Align_Stays_Flat_While_It_Fits()
-    {
-        Assert.Equal(
-            "(a b)",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                "("),
-                            new DocAlign(
-                                new DocGroup(
-                                    new DocConcat(
-                                        [
-                                            new DocText(
-                                                "a"),
-                                            new DocLine(
-                                                LineMode.Soft),
-                                            new DocText(
-                                                "b)"),
-                                        ]))),
                         ])));
     }
 

@@ -63,46 +63,42 @@ public static class SourceFileReader
         if (HasUtf8Bom(
             bytes))
         {
-            return (
-                SourceEncoding.Utf8Bom,
-                DecodeStrictly(
-                    bytes,
-                    StrictUtf8,
-                    "UTF-8",
-                    Utf8Bom.Length));
+            return (SourceEncoding.Utf8Bom,
+                    DecodeStrictly(
+                        bytes,
+                        StrictUtf8,
+                        "UTF-8",
+                        Utf8Bom.Length));
         }
 
         if (HasUtf16LeBom(
             bytes))
         {
-            return (
-                SourceEncoding.Utf16Le,
-                DecodeStrictly(
-                    bytes,
-                    StrictUtf16Le,
-                    "UTF-16",
-                    Utf16LeBom.Length));
+            return (SourceEncoding.Utf16Le,
+                    DecodeStrictly(
+                        bytes,
+                        StrictUtf16Le,
+                        "UTF-16",
+                        Utf16LeBom.Length));
         }
 
         if (HasUtf16BeBom(
             bytes))
         {
-            return (
-                SourceEncoding.Utf16Be,
-                DecodeStrictly(
-                    bytes,
-                    StrictUtf16Be,
-                    "UTF-16",
-                    Utf16BeBom.Length));
+            return (SourceEncoding.Utf16Be,
+                    DecodeStrictly(
+                        bytes,
+                        StrictUtf16Be,
+                        "UTF-16",
+                        Utf16BeBom.Length));
         }
 
-        return (
-            SourceEncoding.Utf8NoBom,
-            DecodeStrictly(
-                bytes,
-                StrictUtf8,
-                "UTF-8",
-                0));
+        return (SourceEncoding.Utf8NoBom,
+                DecodeStrictly(
+                    bytes,
+                    StrictUtf8,
+                    "UTF-8",
+                    0));
     }
 
     private static bool HasUtf8Bom(
@@ -130,9 +126,8 @@ public static class SourceFileReader
         }
         catch (DecoderFallbackException decoderFallbackException)
         {
-            var (
-                offset,
-                invalidBytes)
+            var (offset,
+                 invalidBytes)
                 = (encoding is UnicodeEncoding
                     ? FirstUnpairedUtf16Unit(
                         ReferenceEquals(
@@ -141,8 +136,7 @@ public static class SourceFileReader
                         bytes,
                         start)
                     : null)
-                ?? (
-                    start + decoderFallbackException.Index,
+                ?? (start + decoderFallbackException.Index,
                     decoderFallbackException.BytesUnknown ?? []);
 
             throw new SourceEncodingException(
@@ -199,10 +193,9 @@ public static class SourceFileReader
             if (char.IsSurrogate(
                 unit))
             {
-                return (
-                    offset,
-                    bytes[
-                        offset..(offset + Utf16UnitBytes)]);
+                return (offset,
+                        bytes[
+                            offset..(offset + Utf16UnitBytes)]);
             }
 
             offset
@@ -210,9 +203,8 @@ public static class SourceFileReader
         }
 
         return offset < bytes.Length
-            ? (
-                offset,
-                bytes[offset..])
+            ? (offset,
+               bytes[offset..])
             : null;
     }
 
@@ -237,9 +229,8 @@ public static class SourceFileReader
             = File.ReadAllBytes(
                 path);
 
-        var (
-            encoding,
-            text)
+        var (encoding,
+             text)
             = Decode(
                 bytes);
 
@@ -258,9 +249,8 @@ public static class SourceFileReader
                 path,
                 cancellationToken);
 
-        var (
-            encoding,
-            text)
+        var (encoding,
+             text)
             = Decode(
                 bytes);
 

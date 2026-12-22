@@ -198,24 +198,6 @@ public static class BlankLineNormalizer
             };
     }
 
-    private static DocAlign WithInner(
-        DocAlign docAlign,
-        Doc inner)
-    {
-        var doc
-            = Normalize(
-                inner);
-
-        return ReferenceEquals(
-            doc,
-            inner)
-            ? docAlign
-            : docAlign with
-            {
-                Inner = doc,
-            };
-    }
-
     private static DocOutdent WithInner(
         DocOutdent docOutdent,
         Doc inner)
@@ -229,6 +211,24 @@ public static class BlankLineNormalizer
             inner)
             ? docOutdent
             : docOutdent with
+            {
+                Inner = doc,
+            };
+    }
+
+    private static DocAlign WithInner(
+        DocAlign docAlign,
+        Doc inner)
+    {
+        var doc
+            = Normalize(
+                inner);
+
+        return ReferenceEquals(
+            doc,
+            inner)
+            ? docAlign
+            : docAlign with
             {
                 Inner = doc,
             };

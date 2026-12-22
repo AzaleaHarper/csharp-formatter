@@ -43,9 +43,8 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
                 "chainchop.cs",
                 "using s = System.String;\n\nnamespace Foo;\n\npublic class Bar\n{\n    public string LongMethodNameThatPushesThingsOut(int padArg1, int padArg2, int padArg3)\n        => s.Concat(\"aaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bbbbbbbbbbbbbbbbbbbbbbbbbb\");\n}\n");
 
-        var (
-            workspaceText,
-            noWorkspaceText)
+        var (workspaceText,
+             noWorkspaceText)
             = await FormatBothModesAsync(
                 fixturePath);
 
@@ -78,9 +77,8 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
                 "rewriter.cs",
                 "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n");
 
-        var (
-            workspaceText,
-            noWorkspaceText)
+        var (workspaceText,
+             noWorkspaceText)
             = await FormatBothModesAsync(
                 fixturePath);
 
@@ -141,8 +139,7 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
         Assert.NotNull(
             noWorkspaceResult.FormattedText);
 
-        return (
-            workspaceResult.FormattedText,
-            noWorkspaceResult.FormattedText);
+        return (workspaceResult.FormattedText,
+                noWorkspaceResult.FormattedText);
     }
 }

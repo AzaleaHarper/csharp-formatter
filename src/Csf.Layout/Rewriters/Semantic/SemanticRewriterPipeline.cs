@@ -357,9 +357,8 @@ public sealed class SemanticRewriterPipeline
             var tsRule
                 = PerfTimers.Now();
 
-            (
-                semanticModel,
-                syntaxNode)
+            (semanticModel,
+             syntaxNode)
                 = Rebind(
                     syntaxNode,
                     semanticModel);
@@ -408,9 +407,8 @@ public sealed class SemanticRewriterPipeline
             && CaseBodyBraceRewriter.HasLocalsToProve(
                 syntaxNode))
         {
-            (
-                semanticModel,
-                syntaxNode)
+            (semanticModel,
+             syntaxNode)
                 = Rebind(
                     syntaxNode,
                     semanticModel);
@@ -497,9 +495,8 @@ public sealed class SemanticRewriterPipeline
             return syntacticallyRewritten;
         }
 
-        var (
-            semanticModel,
-            root)
+        var (semanticModel,
+             root)
             = Rebind(
                 syntacticallyRewritten,
                 modelForOriginalTree);
@@ -559,9 +556,8 @@ public sealed class SemanticRewriterPipeline
             return syntacticallyRewritten;
         }
 
-        var (
-            semanticModel,
-            root)
+        var (semanticModel,
+             root)
             = Rebind(
                 syntacticallyRewritten,
                 modelForOriginalTree);
@@ -595,9 +591,8 @@ public sealed class SemanticRewriterPipeline
 
         if (currentRoot.SyntaxTree == previousTree)
         {
-            return (
-                model,
-                currentRoot);
+            return (model,
+                    currentRoot);
         }
 
         var root
@@ -612,10 +607,9 @@ public sealed class SemanticRewriterPipeline
                     previousTree,
                     root.SyntaxTree);
 
-        return (
-            compilation
-                .GetSemanticModel(
-                    root.SyntaxTree),
-            root);
+        return (compilation
+                    .GetSemanticModel(
+                        root.SyntaxTree),
+                root);
     }
 }

@@ -54,12 +54,11 @@ public sealed class DaemonRequestCapOverSocketTests
             = new DaemonServer(
                 _socketPath,
                 _tempDir,
-                runHandler: (
-                    _,
-                    _,
-                    _,
-                    _,
-                    _) =>
+                runHandler: (_,
+                             _,
+                             _,
+                             _,
+                             _) =>
                 {
                     Interlocked.Increment(
                         ref _runs);

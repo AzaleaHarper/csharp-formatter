@@ -302,9 +302,8 @@ public sealed class ConcatToInterpolationRewriterTests
                 .Split(
                     ';')
                 .Select(
-                    (
-                        _,
-                        index) => $"v{index}")
+                    (_,
+                     index) => $"v{index}")
                 .ToArray();
 
         var declarations
@@ -314,9 +313,8 @@ public sealed class ConcatToInterpolationRewriterTests
                     .Split(
                         ';')
                     .Select(
-                        (
-                            value,
-                            index) => $"{names[index]} = {value.Trim()}"));
+                        (value,
+                         index) => $"{names[index]} = {value.Trim()}"));
 
         var chain
             = string.Join(

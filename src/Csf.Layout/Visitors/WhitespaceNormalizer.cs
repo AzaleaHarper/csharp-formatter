@@ -97,9 +97,8 @@ internal static class WhitespaceNormalizer
                 : normalized
                     .ReplaceTokens(
                         respaced.Keys,
-                        (
-                            original,
-                            token) => token
+                        (original,
+                         token) => token
                             .WithTrailingTrivia(
                                 respaced[original])));
     }
@@ -517,9 +516,8 @@ internal static class WhitespaceNormalizer
                     .Concat(
                         unindented)
                     .Distinct(),
-                (
-                    original,
-                    token) =>
+                (original,
+                 token) =>
                 {
                     if (unindented
                         .Contains(
@@ -558,9 +556,8 @@ internal static class WhitespaceNormalizer
                                 .AttributeLists
                                 .Count
                                 > 0),
-                    static (
-                        _,
-                        rewritten) => rewritten
+                    static (_,
+                            rewritten) => rewritten
                         .WithAttributeLists(
                             default))
                 .NormalizeWhitespace();

@@ -60,12 +60,11 @@ public sealed class DaemonRunTests
 
         await using var daemon
             = TestDaemon.Start(
-                async (
-                    _,
-                    _,
-                    _,
-                    _,
-                    _) =>
+                async (_,
+                       _,
+                       _,
+                       _,
+                       _) =>
                 {
                     entered.TrySetResult();
 
@@ -127,12 +126,11 @@ public sealed class DaemonRunTests
 
         await using var daemon
             = TestDaemon.Start(
-                async (
-                    _,
-                    _,
-                    _,
-                    _,
-                    _) =>
+                async (_,
+                       _,
+                       _,
+                       _,
+                       _) =>
                 {
                     entered.TrySetResult();
 
@@ -191,12 +189,11 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                async (
-                    _,
-                    _,
-                    _,
-                    _,
-                    _) =>
+                async (_,
+                       _,
+                       _,
+                       _,
+                       _) =>
                 {
                     await Task.Delay(
                         2500,
@@ -229,12 +226,11 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                async (
-                    _,
-                    output,
-                    request,
-                    _,
-                    cancellationToken) =>
+                async (_,
+                       output,
+                       request,
+                       _,
+                       cancellationToken) =>
                 {
                     await output
                         .WriteAsync(
@@ -278,12 +274,11 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (
-                    error,
-                    output,
-                    request,
-                    _,
-                    _) =>
+                (error,
+                 output,
+                 request,
+                 _,
+                 _) =>
                 {
                     output
                         .Write(
@@ -339,12 +334,11 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (
-                    _,
-                    _,
-                    _,
-                    started,
-                    _) =>
+                (_,
+                 _,
+                 _,
+                 started,
+                 _) =>
                 {
                     started();
 
@@ -368,12 +362,11 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (
-                    _,
-                    _,
-                    _,
-                    _,
-                    _) => throw new DirectoryNotFoundException(
+                (_,
+                 _,
+                 _,
+                 _,
+                 _) => throw new DirectoryNotFoundException(
                     "no such folder"));
 
         var result
@@ -397,12 +390,11 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (
-                    _,
-                    output,
-                    _,
-                    _,
-                    _) =>
+                (_,
+                 output,
+                 _,
+                 _,
+                 _) =>
                 {
                     output
                         .Write(
@@ -441,12 +433,11 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (
-                    _,
-                    _,
-                    _,
-                    _,
-                    _) => Task.FromResult(
+                (_,
+                 _,
+                 _,
+                 _,
+                 _) => Task.FromResult(
                     4));
 
         Assert.Equal(

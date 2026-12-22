@@ -157,9 +157,8 @@ internal static class InactiveCodeVariants
             .Select(
                 mask => (IReadOnlyList<string>)symbols
                     .Where(
-                        (
-                            _,
-                            position) => (mask
+                        (_,
+                         position) => (mask
                             & 1 << position)
                             != 0)
                     .ToList())
@@ -225,9 +224,8 @@ internal static class InactiveCodeVariants
                             .ContainsKey(
                                 reference.Compilation))
                     .Select(
-                        reference => (
-                            reference,
-                            indexOf[reference.Compilation]))
+                        reference => (reference,
+                                      indexOf[reference.Compilation]))
                     .ToList())
             .ToArray();
     }
@@ -337,9 +335,8 @@ internal static class InactiveCodeVariants
 
                 parses
                     .Add(
-                        (
-                            index,
-                            tree));
+                        (index,
+                         tree));
             }
         }
 
@@ -578,13 +575,12 @@ internal static class InactiveCodeVariants
             {
                 _inactiveFiles
                     .Add(
-                        (
-                            [
-                                ..compiled
-                                    .Select(
-                                        parse => parse.Tree),
-                            ],
-                            inactive));
+                        ([
+                             ..compiled
+                                 .Select(
+                                     parse => parse.Tree),
+                         ],
+                         inactive));
 
                 foreach (var (_, tree) in compiled)
                 {
@@ -774,11 +770,10 @@ internal static class InactiveCodeVariants
             IReadOnlyList<string> switched)
         {
             var key
-                = (
-                    index,
-                    string.Join(
-                        ",",
-                        switched));
+                = (index,
+                   string.Join(
+                       ",",
+                       switched));
 
             if (_variants
                 .TryGetValue(

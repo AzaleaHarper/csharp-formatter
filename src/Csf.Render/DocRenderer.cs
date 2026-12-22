@@ -290,35 +290,6 @@ public sealed class DocRenderer
         }
     }
 
-    /// <summary>
-    /// Walks a <see cref="DocAlign"/>: its line breaks start at the column it starts at, the
-    /// indent of the current level plus the spaces that reach that column.
-    /// </summary>
-    private void WalkAligned(
-        DocAlign docAlign,
-        bool isFlat,
-        RenderState renderState)
-    {
-        var outerAlignSpaces
-            = renderState.CurrentAlignSpaces;
-
-        renderState.CurrentAlignSpaces
-            = Math.Max(
-                0,
-                renderState.CurrentColumn
-                - IndentStringFor(
-                    renderState.CurrentIndentLevel)
-                    .Length);
-
-        Walk(
-            docAlign.Inner,
-            isFlat,
-            renderState);
-
-        renderState.CurrentAlignSpaces
-            = outerAlignSpaces;
-    }
-
     private static void EmitNewlineAtColumnZero(
         RenderState renderState)
     {
@@ -462,6 +433,35 @@ public sealed class DocRenderer
 
         renderState.CurrentColumn
             = indentString.Length + renderState.CurrentAlignSpaces;
+    }
+
+    /// <summary>
+    /// Walks a <see cref="DocAlign"/>: its line breaks start at the column it starts at, the
+    /// indent of the current level plus the spaces that reach that column.
+    /// </summary>
+    private void WalkAligned(
+        DocAlign docAlign,
+        bool isFlat,
+        RenderState renderState)
+    {
+        var outerAlignSpaces
+            = renderState.CurrentAlignSpaces;
+
+        renderState.CurrentAlignSpaces
+            = Math.Max(
+                0,
+                renderState.CurrentColumn
+                    - IndentStringFor(
+                        renderState.CurrentIndentLevel)
+                        .Length);
+
+        Walk(
+            docAlign.Inner,
+            isFlat,
+            renderState);
+
+        renderState.CurrentAlignSpaces
+            = outerAlignSpaces;
     }
 
     private void EmitGroup(
@@ -1277,14 +1277,13 @@ public sealed class DocRenderer
 
             lines
                 .Add(
-                    (
-                        lineStart,
-                        lineLength,
-                        StartsDirective(
-                            span
-                                .Slice(
-                                    lineStart,
-                                    lineLength))));
+                    (lineStart,
+                     lineLength,
+                     StartsDirective(
+                         span
+                             .Slice(
+                                 lineStart,
+                                 lineLength))));
 
             lineStart
                 = i + 1;

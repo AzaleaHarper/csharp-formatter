@@ -206,9 +206,8 @@ internal static class ReorderEditExtractor
     {
         foreach (var realParse in realParses)
         {
-            yield return (
-                realParse.Compilation,
-                realParse.Tree);
+            yield return (realParse.Compilation,
+                          realParse.Tree);
         }
 
         foreach (var variant in variants)
@@ -217,11 +216,10 @@ internal static class ReorderEditExtractor
             {
                 if (realParse.Index == variant.Base)
                 {
-                    yield return (
-                        variant.Compilation,
-                        variant
-                            .VariantTreeOf(
-                                realParse.Tree));
+                    yield return (variant.Compilation,
+                                  variant
+                                      .VariantTreeOf(
+                                          realParse.Tree));
                 }
             }
         }
