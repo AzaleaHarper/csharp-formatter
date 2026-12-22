@@ -41,10 +41,9 @@ internal static class Pick
         var best
             = 0;
 
-        for (
-            int i = 1;
-            i < values.Length;
-            i++)
+        for (int i = 1;
+             i < values.Length;
+             i++)
         {
             if (values[i] > values[best])
             {

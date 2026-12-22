@@ -16,10 +16,9 @@ internal class Buffers
                 3,
             };
 
-        for (
-            int i = 0;
-            i < values.Length;
-            i++)
+        for (int i = 0;
+             i < values.Length;
+             i++)
         {
             values[i]
                 = i * 2;

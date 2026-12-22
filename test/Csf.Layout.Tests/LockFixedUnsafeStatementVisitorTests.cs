@@ -53,13 +53,13 @@ public class LockFixedUnsafeStatementVisitorTests
     }
 
     [Fact]
-    public void Fixed_Header_With_Several_Declarators_Chops_After_The_Parenthesis()
+    public void Fixed_Header_With_Several_Declarators_Hugs_The_Parenthesis()
     {
         var source
             = """public unsafe class C { public void M() { fixed (byte* p = a, q = b) { } } }""";
 
         Assert.Equal(
-            "public unsafe class C\n{\n    public void M()\n    {\n        fixed (\n            byte* p = a,\n            q = b)\n        {\n        }\n    }\n}\n",
+            "public unsafe class C\n{\n    public void M()\n    {\n        fixed (byte* p = a,\n               q = b)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

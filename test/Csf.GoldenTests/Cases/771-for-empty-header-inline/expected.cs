@@ -18,10 +18,9 @@ public class Forever
             Step();
         }
 
-        for (
-            ;
-            ;
-            i++)
+        for (;
+             ;
+             i++)
         {
         }
     }

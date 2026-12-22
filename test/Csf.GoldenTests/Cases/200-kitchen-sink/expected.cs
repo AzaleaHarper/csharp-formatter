@@ -114,10 +114,9 @@ public sealed class KitchenSink<TValue, TError>
             sum++;
         }
 
-        for (
-            var i = 0;
-            i < MaxAttempts;
-            i++)
+        for (var i = 0;
+             i < MaxAttempts;
+             i++)
         {
             sum
                 += i;

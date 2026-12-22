@@ -69,20 +69,20 @@ public class PatternVisitorTests
     [Theory]
     [InlineData(
         "(1, 2)",
-        "(\n    1,\n    2)")]
+        "(1,\n 2)")]
     [InlineData(
         "Point(1, 2) p",
-        "Point(\n    1,\n    2) p")]
+        "Point(1,\n      2) p")]
     [InlineData(
         "Point(1, 2) { }",
-        "Point(\n    1,\n    2) { }")]
+        "Point(1,\n      2) { }")]
     [InlineData(
         "((1, 2), 3)",
-        "(\n    (\n        1,\n        2),\n    3)")]
+        "((1,\n  2),\n 3)")]
     [InlineData(
         "Point(1, 2) { X: 3 }",
-        "Point(\n    1,\n    2)\n{\n    X: 3\n}")]
-    public void A_Positional_Pattern_Of_Two_Or_More_Items_Chops(
+        "Point(1,\n      2)\n{\n    X: 3\n}")]
+    public void A_Positional_Pattern_Of_Two_Or_More_Items_Hugs_Its_Parentheses(
         string pattern,
         string expected)
     {

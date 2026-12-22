@@ -11,14 +11,12 @@ public static class Arms
     {
         return o switch
         {
-            Point(
-                5,
-                6) r
+            Point(5,
+                  6) r
                 when r.Ok
                 => "ready",
-            Point(
-                7,
-                8) q
+            Point(7,
+                  8) q
                 when Check(
                     q)
                 => "checked",
@@ -52,9 +50,8 @@ public static class Arms
     {
         switch (o)
         {
-            case Point(
-                5,
-                6) r
+            case Point(5,
+                       6) r
                 when r.Ok:
             {
                 return "ready";

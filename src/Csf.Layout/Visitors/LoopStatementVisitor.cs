@@ -105,24 +105,60 @@ internal static class LoopStatementVisitor
                     @for.Statement),
             ]);
 
-    // `for (;;)` has no clause to give a line to (spec § 3).
+    // `for (;;)` has no clause to give a line to (spec § 3). The clauses hug `for (` as a
+    // tuple's items do, the first beside it and the others lined up under it; past 80 columns,
+    // where the old form fits, and after a comment on the `(`, `for (` ends its line instead.
     private static Doc ForHeaderDoc(
         ForStatementSyntax @for)
-        => HasNoClause(
-            @for)
-        ? new DocText(
-            "for (;;)")
-        : new DocConcat(
-            [
-                new DocText(
-                    "for ("),
-                new DocIndent(
-                    1,
-                    BuildForClauses(
-                        @for)),
-                new DocText(
-                    ")"),
-            ]);
+    {
+        if (HasNoClause(
+            @for))
+        {
+            return new DocText(
+                "for (;;)");
+        }
+
+        var openParenComments
+            = CommentVisitor.BuildTrailing(
+                @for.OpenParenToken);
+
+        DocConcat chopped
+            = new(
+                [
+                    new DocText(
+                        "for ("),
+                    openParenComments,
+                    new DocIndent(
+                        1,
+                        BuildForClauses(
+                            @for: @for,
+                            firstOnOpenLine: false)),
+                    new DocText(
+                        ")"),
+                ]);
+
+        if (openParenComments is not DocEmpty)
+        {
+            return chopped;
+        }
+
+        return new DocFirstFit(
+            Preferred: new DocConcat(
+                [
+                    new DocText(
+                        "for ("),
+                    new DocAlign(
+                        new DocConcat(
+                            [
+                                BuildForClauses(
+                                    @for: @for,
+                                    firstOnOpenLine: true),
+                                new DocText(
+                                    ")"),
+                            ])),
+                ]),
+            Fallback: chopped);
+    }
 
     private static bool HasNoClause(
         ForStatementSyntax @for)
@@ -139,15 +175,21 @@ internal static class LoopStatementVisitor
 
     // An empty clause is a bare `;` line, except an empty incrementor clause, which would be
     // a line of nothing but the caller's `)`: that `)` hugs the condition instead (spec § 3).
+    // A comment after a `;` stays after it; after the last `;` a `//` one sends `)` down.
     private static DocConcat BuildForClauses(
+        bool firstOnOpenLine,
         ForStatementSyntax @for)
         => new DocConcat(
             [
-                DocLine.Hard,
+                firstOnOpenLine
+                    ? DocEmpty.Instance
+                    : DocLine.Hard,
                 ForInitializerDoc(
                     @for),
                 new DocText(
                     ";"),
+                CommentVisitor.BuildTrailing(
+                    @for.FirstSemicolonToken),
                 DocLine.Hard,
                 ForConditionDoc(
                     @for),
@@ -157,9 +199,12 @@ internal static class LoopStatementVisitor
                     .Incrementors
                     .Count
                     == 0
-                    ? DocEmpty.Instance
+                    ? CommentVisitor.TrailingCommentsBeforeCloser(
+                        @for.SecondSemicolonToken)
                     : new DocConcat(
                         [
+                            CommentVisitor.BuildTrailing(
+                                @for.SecondSemicolonToken),
                             DocLine.Hard,
                             ClauseListDoc(
                                 @for.Incrementors,
@@ -218,10 +263,9 @@ internal static class LoopStatementVisitor
                 build(
                     items[0]));
 
-        for (
-            var index = 1;
-            index < items.Count;
-            index++)
+        for (var index = 1;
+             index < items.Count;
+             index++)
         {
             docs
                 .Add(
@@ -247,10 +291,9 @@ internal static class LoopStatementVisitor
     private static bool HasNothingButWhitespaceBetween(
         SeparatedSyntaxList<ExpressionSyntax> items)
     {
-        for (
-            var index = 0;
-            index < items.Count;
-            index++)
+        for (var index = 0;
+             index < items.Count;
+             index++)
         {
             if (index > 0
                 && CommentVisitor.HasLeadingCommentOrDirective(

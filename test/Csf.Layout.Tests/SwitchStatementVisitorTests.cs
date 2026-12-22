@@ -45,10 +45,10 @@ public class SwitchStatementVisitorTests
     [Theory]
     [InlineData(
         "case (1, 2):",
-        "            case (\n                1,\n                2):\n")]
+        "            case (1,\n                  2):\n")]
     [InlineData(
         "case Point(1, 2) q when q.Ok:",
-        "            case Point(\n                1,\n                2) q\n                when q.Ok:\n")]
+        "            case Point(1,\n                       2) q\n                when q.Ok:\n")]
     [InlineData(
         "case [1, 2]:",
         "            case [\n                1,\n                2,\n            ]:\n")]
@@ -58,13 +58,14 @@ public class SwitchStatementVisitorTests
     [InlineData(
         "case null or Point { X: 1 }:",
         "            case null\n                or Point\n                {\n                    X: 1,\n                }:\n")]
-    public void A_Case_Labels_Items_Sit_One_Level_In_And_A_When_After_A_Broken_Pattern_Takes_Its_Own_Line(
+    public void A_Case_Labels_Pattern_Breaks_From_Case_And_A_When_After_A_Broken_Pattern_Takes_Its_Own_Line(
         string label,
         string expected)
     {
-        // Positional and list items sit one level in from `case`; a property pattern's `{`
-        // sits there too with its items one more level in; after a pattern broken over
-        // lines the `when` clause takes its own line at the item level (spec § 3).
+        // Positional items hug `case (` or `case Point(`; list items sit one level in from
+        // `case`, and a property pattern's `{` sits there too with its items one more level
+        // in; after a pattern broken over lines the `when` clause takes its own line one level
+        // in from `case` (spec § 3).
         var output
             = Render(
                 $"public class C {{ public void M() {{ object x = null; switch (x) {{ {label} {{ A(); break; }} }} }} }}");

@@ -32,9 +32,8 @@ public class Shapes
         {
         }
 
-        if (o is (
-            1,
-            2))
+        if (o is (1,
+                  2))
         {
         }
 
@@ -49,9 +48,8 @@ public class Shapes
                 ..,
             ] => "list",
             int or long => "number",
-            (
-                1,
-                2) => "tuple",
+            (1,
+             2) => "tuple",
             _ => "other",
         };
     }

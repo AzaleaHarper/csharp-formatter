@@ -106,10 +106,9 @@ public class Gate
         {
         }
 
-        for (
-            var i = Start();
-            i < o.Count();
-            i++)
+        for (var i = Start();
+             i < o.Count();
+             i++)
         {
         }
     }

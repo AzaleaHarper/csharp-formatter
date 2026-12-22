@@ -9,10 +9,9 @@ internal class Stream
         [System.Runtime.CompilerServices.EnumeratorCancellation]
         CancellationToken token = default)
     {
-        for (
-            int i = 0;
-            i < count;
-            i++)
+        for (int i = 0;
+             i < count;
+             i++)
         {
             await Task.Delay(
                 1,

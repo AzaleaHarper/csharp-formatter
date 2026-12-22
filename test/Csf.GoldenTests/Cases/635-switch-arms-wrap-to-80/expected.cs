@@ -44,26 +44,21 @@ public class C
             reason,
             flag) switch
         {
-            (
-                Kind.Short,
-                Reason.Short,
-                _) => Result.None,
-            (
-                Kind.StandardValidationKind,
-                Reason.DeclinedForSomeReason,
-                false) => Result.Declined,
-            (
-                Kind.StandardValidationKind,
-                Reason.DeclinedForSomeReason,
-                true) => Result.DeclinedWithAVeryLongResultNameThatOverflows,
-            (
-                Kind.Short,
-                Reason.DeclinedForSomeReason,
-                _) => Result.ShortResultValueThatIsLongEnoughToOverflowTheLine,
-            (
-                Kind.StandardValidationKind,
-                Reason.DeclinedForSomeReason,
-                _)
+            (Kind.Short,
+             Reason.Short,
+             _) => Result.None,
+            (Kind.StandardValidationKind,
+             Reason.DeclinedForSomeReason,
+             false) => Result.Declined,
+            (Kind.StandardValidationKind,
+             Reason.DeclinedForSomeReason,
+             true) => Result.DeclinedWithAVeryLongResultNameThatOverflows,
+            (Kind.Short,
+             Reason.DeclinedForSomeReason,
+             _) => Result.ShortResultValueThatIsLongEnoughToOverflowTheLine,
+            (Kind.StandardValidationKind,
+             Reason.DeclinedForSomeReason,
+             _)
                 when flag
                     && kind == Kind.Short
                 => Result.Other,
@@ -73,10 +68,9 @@ public class C
     public bool Matches(
         object value)
     {
-        if (value is (
-            Kind.StandardValidationKind,
-            Reason.DeclinedForSomeReason,
-            false))
+        if (value is (Kind.StandardValidationKind,
+                      Reason.DeclinedForSomeReason,
+                      false))
         {
             return true;
         }

@@ -10,29 +10,25 @@ public class Shapes
         (int, int) pair,
         (int, int)[] pairs)
     {
-        if (o is (
-            1,
-            2))
+        if (o is (1,
+                  2))
         {
         }
 
-        if (o is (
-            1,
-            2) t
+        if (o is (1,
+                  2) t
             && t.Item1 > 0)
         {
         }
 
-        if (o is Point(
-            1,
-            2) p
+        if (o is Point(1,
+                       2) p
             && p.Ok)
         {
         }
 
-        if (o is Point(
-                1,
-                2)
+        if (o is Point(1,
+                       2)
             {
                 Label: "x",
             })
@@ -43,28 +39,23 @@ public class Shapes
         {
         }
 
-        if (o is (
-            (
-                1,
-                2),
-            3))
+        if (o is ((1,
+                   2),
+                  3))
         {
         }
 
         var ok
-            = o is (
-                1,
-                2);
+            = o is (1,
+                    2);
 
         var typed
-            = o is Point(
-                1,
-                2);
+            = o is Point(1,
+                         2);
 
         Use(
-            o is (
-                1,
-                2));
+            o is (1,
+                  2));
 
         foreach (var (a, b) in pairs)
         {
@@ -72,15 +63,13 @@ public class Shapes
 
         switch (o)
         {
-            case (
-                1,
-                2):
+            case (1,
+                  2):
             {
                 break;
             }
-            case Point(
-                1,
-                2) q
+            case Point(1,
+                       2) q
                 when q.Ok:
             {
                 break;
@@ -89,20 +78,16 @@ public class Shapes
 
         return o switch
         {
-            (
-                1,
-                2) => "pair",
-            Point(
-                1,
-                2) => "point",
-            (
-                3,
-                4) => Make(
-                    "poor",
-                    1),
-            Point(
-                5,
-                6) r
+            (1,
+             2) => "pair",
+            Point(1,
+                  2) => "point",
+            (3,
+             4) => Make(
+                 "poor",
+                 1),
+            Point(5,
+                  6) r
                 when r.Ok
                 => "ready",
             _ => "other",

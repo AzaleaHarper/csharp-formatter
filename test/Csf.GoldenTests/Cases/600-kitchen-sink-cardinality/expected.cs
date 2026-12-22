@@ -398,9 +398,8 @@ public sealed class FullSample
             {
                 Length: > 0,
             } s => s,
-            (
-                int x,
-                int y) => "pair",
+            (int x,
+             int y) => "pair",
             null => "null",
             _ => "other",
         };
@@ -659,10 +658,9 @@ public sealed class FullSample
     // for / foreach / while / do
     public void Loops()
     {
-        for (
-            int i = 0;
-            i < 3;
-            i++)
+        for (int i = 0;
+             i < 3;
+             i++)
         {
             OneParam(
                 i);

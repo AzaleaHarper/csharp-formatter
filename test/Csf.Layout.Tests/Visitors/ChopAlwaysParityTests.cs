@@ -220,7 +220,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "for (\n            j\n                = Seed(\n                    n);\n            j < n;\n            j++)",
+            "for (j\n                 = Seed(\n                     n);\n             j < n;\n             j++)",
             formatted);
     }
 
@@ -246,7 +246,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "for (\n            int a = 0,\n            b = 1;",
+            "for (int a = 0,\n             b = 1;",
             formatted);
     }
 
@@ -511,7 +511,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "for (\n            var i = 0;",
+            "for (var i = 0;",
             formatted);
     }
 

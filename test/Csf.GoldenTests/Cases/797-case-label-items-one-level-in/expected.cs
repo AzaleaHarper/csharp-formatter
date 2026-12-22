@@ -17,22 +17,19 @@ public class Sections
     {
         switch (o)
         {
-            case (
-                1,
-                2):
+            case (1,
+                  2):
             {
                 break;
             }
-            case Point(
-                1,
-                2) q
+            case Point(1,
+                       2) q
                 when q.Y > 0:
             {
                 break;
             }
-            case Point(
-                    3,
-                    4)
+            case Point(3,
+                       4)
                 {
                     X: 3,
                 }:

@@ -91,7 +91,7 @@ public class LoopStatementVisitorTests
             = "public class C { public void M() { for (int i = 0, /* second */ j = n; i < j; i++) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0, /* second */ j = n;\n            i < j;\n            i++)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (int i = 0, /* second */ j = n;\n             i < j;\n             i++)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }
@@ -103,7 +103,46 @@ public class LoopStatementVisitorTests
             = "public class C { public void M() { for (int i = 0, j = n; i < j; i++, j--) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0,\n            j = n;\n            i < j;\n            i++,\n            j--)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (int i = 0,\n             j = n;\n             i < j;\n             i++,\n             j--)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Theory]
+    [InlineData(
+        "for ( // why\n var i = 0; i < n; i++) { }",
+        "        for ( // why\n            var i = 0;\n            i < n;\n            i++)\n")]
+    [InlineData(
+        "for (var i = 0; /* bound */ i < n; i++) { }",
+        "        for (var i = 0; /* bound */\n             i < n;\n             i++)\n")]
+    [InlineData(
+        "for (var i = 0; i < n; // to n\n i++) { }",
+        "        for (var i = 0;\n             i < n; // to n\n             i++)\n")]
+    public void For_Header_Keeps_A_Comment_After_Its_Parenthesis_Or_A_Semicolon(
+        string loop,
+        string expected)
+    {
+        // A comment after `(` ends that line, so the clauses start below it, one level in; one
+        // after a `;` stays after it. Both were once dropped, and the file refused.
+        var output
+            = Render(
+                $"public class C {{ public void M() {{ {loop} }} }}");
+
+        Assert.Contains(
+            expected,
+            output);
+    }
+
+    [Fact]
+    public void For_Header_Past_The_Width_When_Hugged_Ends_Its_Line_At_The_Parenthesis()
+    {
+        // Lined up one column inside `for (`, the first clause runs to column 81; with `for (`
+        // ending its line it fits, so the header takes that form (spec § 3).
+        var source
+            = "public class C { public void M() { for (var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX; x < n; x++) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (\n            var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX;\n            x < n;\n            x++)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }
@@ -115,7 +154,7 @@ public class LoopStatementVisitorTests
             = "public class C { public void M() { for (var i = n - 1; i >= 0; i--) { } for (var j = list.Count; j > 0; j--) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            var i = n - 1;\n            i >= 0;\n            i--)\n        {\n        }\n\n        for (\n            var j = list.Count;\n            j > 0;\n            j--)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (var i = n - 1;\n             i >= 0;\n             i--)\n        {\n        }\n\n        for (var j = list.Count;\n             j > 0;\n             j--)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }
@@ -127,35 +166,35 @@ public class LoopStatementVisitorTests
             = "public class C { public void M() { for (var i = Compute(n); i < n; i++) { } for (i = Compute(n); i < n; i++) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            var i\n                = Compute(\n                    n);\n            i < n;\n            i++)\n        {\n        }\n\n        for (\n            i\n                = Compute(\n                    n);\n            i < n;\n            i++)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (var i\n                 = Compute(\n                     n);\n             i < n;\n             i++)\n        {\n        }\n\n        for (i\n                 = Compute(\n                     n);\n             i < n;\n             i++)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }
 
     [Fact]
-    public void For_Loop_Chops_Header_Into_Three_Clauses()
+    public void For_Loop_Hugs_Its_Three_Clauses_To_The_Parenthesis()
     {
-        // Each clause takes a line of its own; an atom value stays beside `=` (spec § 3,
-        // exception 5).
+        // The first clause beside `for (`, the others lined up under it; an atom value stays
+        // beside `=` (spec § 3, exception 5).
         var source
             = """public class C { public void M() { for (int i = 0; i < 10; i++) { A(); } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n            A();\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (int i = 0;\n             i < 10;\n             i++)\n        {\n            A();\n        }\n    }\n}\n",
             Render(
                 source));
     }
 
     [Fact]
-    public void For_Loop_With_Empty_Body_Chops_Header_And_Keeps_Allman_Body()
+    public void For_Loop_With_Empty_Body_Hugs_Its_Header_And_Keeps_Allman_Body()
     {
-        // The for-header chops; the empty loop body keeps the Allman `{\n}` shape, as only a
+        // The for-header hugs `for (`; the empty loop body keeps the Allman `{\n}` shape, as only a
         // method, constructor or local function body collapses to `{ }`.
         var source
             = """public class C { public void M() { for (int i = 0; i < 10; i++) { } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (int i = 0;\n             i < 10;\n             i++)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }
@@ -167,7 +206,7 @@ public class LoopStatementVisitorTests
             = "public class C { public void M() { for (; i < n;) { } for (;; i++) { } for (i = 0;;) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            ;\n            i < n;)\n        {\n        }\n\n        for (\n            ;\n            ;\n            i++)\n        {\n        }\n\n        for (\n            i = 0;\n            ;)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (;\n             i < n;)\n        {\n        }\n\n        for (;\n             ;\n             i++)\n        {\n        }\n\n        for (i = 0;\n             ;)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

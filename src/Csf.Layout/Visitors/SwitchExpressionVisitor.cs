@@ -89,10 +89,9 @@ internal static class SwitchExpressionVisitor
             = new(
                 arms.Count * 4);
 
-        for (
-            var index = 0;
-            index < arms.Count;
-            index++)
+        for (var index = 0;
+             index < arms.Count;
+             index++)
         {
             var isLast
                 = index
@@ -146,6 +145,21 @@ internal static class SwitchExpressionVisitor
             = BuildWhenClauseAndResult(
                 arm,
                 patternBreaks);
+
+        // A positional pattern's last line is where the hugged or chopped items end, which
+        // only the render knows, so the result goes in the pattern's own frame.
+        if (arm.WhenClause is null
+            && PatternVisitor.BuildPositionalThen(
+                arm.Pattern,
+                tail) is { } patternThenResult)
+        {
+            return new DocConcat(
+                [
+                    CommentVisitor.BuildLeading(
+                        arm.Pattern),
+                    patternThenResult,
+                ]);
+        }
 
         var patternEndIndent
             = DocShape.LastLineIndent(

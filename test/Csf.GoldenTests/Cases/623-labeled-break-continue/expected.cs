@@ -11,15 +11,13 @@ public class LabeledJumps
             = 0;
 
     outer:
-        for (
-            var row = 0;
-            row < grid.Length;
-            row++)
+        for (var row = 0;
+             row < grid.Length;
+             row++)
         {
-            for (
-                var column = 0;
-                column < grid[row].Length;
-                column++)
+            for (var column = 0;
+                 column < grid[row].Length;
+                 column++)
             {
                 if (grid[row][column] < 0)
                 {
@@ -49,10 +47,9 @@ public class LabeledJumps
         {
             case 0:
             {
-                for (
-                    var index = 0;
-                    index < 3;
-                    index++)
+                for (var index = 0;
+                     index < 3;
+                     index++)
                 {
                     if (index == code)
                     {

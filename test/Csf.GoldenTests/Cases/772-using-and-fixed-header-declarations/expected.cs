@@ -38,12 +38,11 @@ public unsafe class Resources
         {
         }
 
-        using (
-            var a = Open(),
-            b
-                = Open(
-                    s,
-                    1))
+        using (var a = Open(),
+               b
+                   = Open(
+                       s,
+                       1))
         {
         }
 
@@ -84,11 +83,10 @@ public unsafe class Resources
         {
         }
 
-        fixed (
-            byte* p = array,
-            q
-                = Other(
-                    s))
+        fixed (byte* p = array,
+               q
+                   = Other(
+                       s))
         {
         }
     }
