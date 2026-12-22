@@ -77,9 +77,10 @@ public class QueryExpressionVisitorTests
     {
         // `g.Any()` is an atom (spec § 3); `g.Any(x => x.Ok)` is a one-link chain with an
         // argument and breaks as it would anywhere (spec § 4), one level past the clause's
-        // line, the clause itself at the level of the clauses before `into`.
+        // line, the clause itself at the level of the clauses before `into`; its lone
+        // lambda has an atom body and stays beside `(` (§ 3, exception 9).
         Assert.Equal(
-            "from o in orders\n    group o by o.Kind into g\n    where g.Any()\n    where g\n        .Any(\n            x => x.Ok)\n    select g.Key",
+            "from o in orders\n    group o by o.Kind into g\n    where g.Any()\n    where g\n        .Any(x => x.Ok)\n    select g.Key",
             Render(
                 "from o in orders group o by o.Kind into g where g.Any() where g.Any(x => x.Ok) select g.Key"));
     }

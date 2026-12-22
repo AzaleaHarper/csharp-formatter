@@ -323,8 +323,7 @@ internal sealed class CompilationUsageIndex
             .Ancestors(
                 ascendOutOfTrivia: true)
             .OfType<MemberDeclarationSyntax>()
-            .FirstOrDefault(
-                member => member is not BaseTypeDeclarationSyntax);
+            .FirstOrDefault(member => member is not BaseTypeDeclarationSyntax);
 
     // An attribute-protected private method (`[Fact]`, `[ModuleInitializer]`) is never removed, so
     // a reference inside it is a real use and must anchor its target. Disabled text cannot enclose

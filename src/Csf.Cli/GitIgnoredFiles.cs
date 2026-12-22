@@ -270,8 +270,7 @@ internal static class GitIgnoredFiles
             = GitProcess.Run(
                 string.Concat(
                     paths
-                        .Select(
-                            path => $"{path}\0")),
+                        .Select(path => $"{path}\0")),
                 Timeout,
                 root,
                 "check-ignore",

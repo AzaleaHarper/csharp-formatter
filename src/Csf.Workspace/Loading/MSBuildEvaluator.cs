@@ -1282,13 +1282,11 @@ public static class MSBuildEvaluator
         => Items(
             itemType,
             msBuildResult)
-            .Select(
-                item => item.FullPath)
+            .Select(item => item.FullPath)
             .Where(
                 fullPath => !string.IsNullOrEmpty(
                     fullPath))
-            .Select(
-                fullPath => fullPath!)
+            .Select(fullPath => fullPath!)
             .ToList();
 
     // enable | disable | true | false, case ignored, as ProjectFile.ImplicitUsingsEnabledValue.

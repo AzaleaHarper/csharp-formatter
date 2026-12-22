@@ -85,8 +85,7 @@ public sealed partial record ProjectFile(
     /// <summary>The path of every <see cref="ProjectReferences"/> entry.</summary>
     public IEnumerable<string> ProjectReferencePaths
         => ProjectReferences
-            .Select(
-                entry => entry.Path);
+            .Select(entry => entry.Path);
 
     // For MSBuildEvaluator's batch: the monikers of the `<TargetFrameworks>` element the
     // project, or an ancestor Directory.Build.props, declares; null for a single
@@ -182,8 +181,7 @@ public sealed partial record ProjectFile(
                 ConditionalDefineConstants
                     .Where(
                         group => group.TargetFramework == targetFramework)
-                    .SelectMany(
-                        group => group.Constants))
+                    .SelectMany(group => group.Constants))
             .Distinct()
             .ToList();
 
@@ -283,8 +281,7 @@ public sealed partial record ProjectFile(
         => projectEvaluation
             .TfmEvaluations
             .Values
-            .SelectMany(
-                tfmEvaluation => tfmEvaluation.Compile)
+            .SelectMany(tfmEvaluation => tfmEvaluation.Compile)
             .Distinct(
                 StringComparer.Ordinal)
             .OrderBy(
@@ -1164,8 +1161,7 @@ public sealed partial record ProjectFile(
         => ElementsNamed(
             name,
             item)
-            .Select(
-                element => element.Value)
+            .Select(element => element.Value)
             .FirstOrDefault()
         ?? item
             .Attribute(

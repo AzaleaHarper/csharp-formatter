@@ -205,8 +205,7 @@ internal static class TypeVisitor
                 " ",
                 type
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         var keyword

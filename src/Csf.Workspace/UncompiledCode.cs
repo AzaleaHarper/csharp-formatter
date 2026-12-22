@@ -273,8 +273,7 @@ internal static class UncompiledCode
                 trivia => trivia
                     .IsKind(
                         SyntaxKind.DisabledTextTrivia))
-            .Select(
-                trivia => trivia.Span)
+            .Select(trivia => trivia.Span)
             .ToList();
     }
 }

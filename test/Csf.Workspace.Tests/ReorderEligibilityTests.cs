@@ -64,8 +64,7 @@ public sealed class ReorderEligibilityTests
                 "Tools",
             ],
             safe
-                .OrderBy(
-                    p => p));
+                .OrderBy(p => p));
     }
 
     [Fact]
@@ -98,8 +97,7 @@ public sealed class ReorderEligibilityTests
                 "Lib",
             ],
             safe
-                .OrderBy(
-                    p => p));
+                .OrderBy(p => p));
     }
 
     private static ProjectLoadOutcome Outcome(

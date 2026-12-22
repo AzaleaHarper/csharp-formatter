@@ -248,8 +248,7 @@ public sealed class GeneratedPartialSafetyTests
             .GetDiagnostics()
             .Where(
                 diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(
-                diagnostic => diagnostic.Id)
+            .Select(diagnostic => diagnostic.Id)
             .ToHashSet();
 
     // A hand-written `partial class C` whose private field `_seed` is used ONLY by a visible

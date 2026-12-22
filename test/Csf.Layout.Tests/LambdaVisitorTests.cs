@@ -185,14 +185,16 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void A_Nest_Of_Lambdas_Chops_At_Every_Level()
+    public void A_Nest_Of_Lambdas_Chops_At_Every_Level_Above_An_Atom_Body()
     {
+        // Each `Run(...)` whose lambda's body is a call chops; the innermost, `v4 => 1`,
+        // has an atom body and stays beside its `(` (spec § 3, exception 9).
         using var scope
             = SemanticContext.Enter(
                 model: null);
 
         Assert.Equal(
-            "Run(\n    v1 => Run(\n        v2 => Run(\n            v3 => Run(\n                v4 => 1))))",
+            "Run(\n    v1 => Run(\n        v2 => Run(\n            v3 => Run(v4 => 1))))",
             _renderer
                 .Render(
                     ExpressionVisitor.Build(

@@ -59,17 +59,47 @@ public class ArgumentListVisitorTests
                             list))));
     }
 
-    [Fact]
-    public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()
+    [Theory]
+    [InlineData(
+        "(p => p.Age >= 18)",
+        "(\n    p => p.Age >= 18)")]
+    [InlineData(
+        "(x => Use(x))",
+        "(\n    x => Use(\n        x))")]
+    [InlineData(
+        "(x => x.Name, 1)",
+        "(\n    x => x.Name,\n    1)")]
+    [InlineData(
+        "(x => x.Name /* why */)",
+        "(\n    x => x.Name /* why */)")]
+    [InlineData(
+        "(someParameterName => someParameterName.AnExtremelyLongPropertyNameRunningPastTheWidth)",
+        "(\n    someParameterName => someParameterName.AnExtremelyLongPropertyNameRunningPastTheWidth)")]
+    public void A_Sole_Lambda_Argument_Chops_Unless_Its_Atom_Body_Fits_Beside_The_Paren(
+        string source,
+        string expected)
     {
-        // A list of one argument chops whatever the argument is (spec § 3); the body's
-        // one-link access is an atom and stays on the lambda's line.
+        // A pair body, a body with parts, a second argument, a comment, or a line past the
+        // width: the list chops as any list of arguments does (spec § 3).
+        Assert.Equal(
+            expected,
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        ParseArgumentList(
+                            source))));
+    }
+
+    [Fact]
+    public void A_Sole_Lambda_Argument_With_An_Atom_Body_Stays_Beside_The_Paren()
+    {
+        // One parameter and an atom body read as one fact (spec § 3, exception 9).
         var argumentListSyntax
             = ParseArgumentList(
                 "(x => x.IsActive)");
 
         Assert.Equal(
-            "(\n    x => x.IsActive)",
+            "(x => x.IsActive)",
             _renderer
                 .Render(
                     ArgumentListVisitor.Build(

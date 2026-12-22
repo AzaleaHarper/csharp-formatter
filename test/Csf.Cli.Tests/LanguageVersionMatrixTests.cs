@@ -321,8 +321,7 @@ public sealed class LanguageVersionMatrixTests
             = string.Join(
                 ", ",
                 frameworks
-                    .Select(
-                        framework => $"\"{framework}\": {{}}"));
+                    .Select(framework => $"\"{framework}\": {{}}"));
 
         File.WriteAllText(
             assetsPath,
@@ -386,8 +385,7 @@ public sealed class LanguageVersionMatrixTests
             .GetDiagnostics()
             .Where(
                 diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(
-                diagnostic => diagnostic.ToString())
+            .Select(diagnostic => diagnostic.ToString())
             .ToList();
 
     // The CLI's own sequence: the pre-pass loads the workspace, the caller publishes it, and

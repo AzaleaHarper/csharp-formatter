@@ -41,8 +41,7 @@ public class Gate
         List<Order> orders)
     {
         foreach (var order in orders
-            .Where(
-                x => x.Ok))
+            .Where(x => x.Ok))
         {
             Use(
                 order.Ok);
@@ -53,10 +52,8 @@ public class Gate
         List<Person> people)
     {
         return people
-            .Where(
-                p => p.IsActive)
-            .Select(
-                p => p.Name)
+            .Where(p => p.IsActive)
+            .Select(p => p.Name)
             .ToList();
     }
 

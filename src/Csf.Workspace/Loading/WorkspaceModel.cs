@@ -141,8 +141,7 @@ public sealed record WorkspaceModel(
 
         return ProjectCompilationsContaining(
             filePath)
-            .Select(
-                projectCompilation => projectCompilation.Project)
+            .Select(projectCompilation => projectCompilation.Project)
             .Distinct()
             .ToList();
     }

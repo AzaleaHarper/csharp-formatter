@@ -31,8 +31,7 @@ public class Lambdas
 
     public void Register()
     {
-        Register(
-            x => x.Name);
+        Register(x => x.Name);
 
         Register(
             x => x
@@ -72,9 +71,7 @@ public class Lambdas
 
         var kept
             = items
-                .Where(
-                    x => x.IsActive)
-                .Select(
-                    x => x.Id);
+                .Where(x => x.IsActive)
+                .Select(x => x.Id);
     }
 }

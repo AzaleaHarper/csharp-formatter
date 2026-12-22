@@ -177,8 +177,7 @@ internal static class ReorderEditExtractor
                 filePath,
                 sourceText,
                 rewrites
-                    .Select(
-                        rewrite => rewrite.Edits));
+                    .Select(rewrite => rewrite.Edits));
 
         if (changes.Count == 0)
         {
@@ -392,8 +391,7 @@ internal static class ReorderEditExtractor
                         other.Text,
                         edit.Text,
                         StringComparison.Ordinal))
-            .Select(
-                edit => edit.FamilyKey);
+            .Select(edit => edit.FamilyKey);
 }
 
 /// <summary>A file's tree in one real compilation, and that compilation's index in the set.</summary>

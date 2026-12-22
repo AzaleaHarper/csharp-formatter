@@ -298,7 +298,6 @@ public sealed class WholeSetMemberReorderTests
                 + string.Join(
                     "; ",
                     errors
-                        .Select(
-                            diagnostic => diagnostic.ToString())));
+                        .Select(diagnostic => diagnostic.ToString())));
     }
 }

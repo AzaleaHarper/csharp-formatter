@@ -32,8 +32,7 @@ internal static class ArgumentEvaluationOrder
         => Changes(
             [
                 ..arguments
-                    .Select(
-                        argument => argument.Expression),
+                    .Select(argument => argument.Expression),
             ],
             model,
             slots);

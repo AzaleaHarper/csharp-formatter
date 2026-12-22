@@ -57,8 +57,7 @@ internal static class RoundTripRendering
             .GetRoot()
             .DescendantTokens(
                 descendIntoTrivia: true)
-            .Select(
-                static token => $"{token.Kind()} {token.Text}")
+            .Select(static token => $"{token.Kind()} {token.Text}")
             .ToList();
 
     private static List<string> Comments(

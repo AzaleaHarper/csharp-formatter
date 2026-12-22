@@ -100,8 +100,7 @@ public class Queries
             = from o in orders
                 let total = o
                     .Lines
-                    .Sum(
-                        l => l.Amount)
+                    .Sum(l => l.Amount)
                 where total > 0
                 select new
                 {

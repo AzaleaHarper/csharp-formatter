@@ -84,10 +84,8 @@ public static class Lambdas
                  out value)
                  && value >= 0);
 
-        mutators(
-            (ref value) => value++);
+        mutators((ref value) => value++);
 
-        readers(
-            (in value) => value);
+        readers((in value) => value);
     }
 }

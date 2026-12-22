@@ -322,8 +322,7 @@ public sealed class SemanticRewriterPipeline
                 ruleFactory => !disabledRuleIds
                     .Contains(
                         ruleFactory.Id))
-            .Select(
-                ruleFactory => ruleFactory.Id)
+            .Select(ruleFactory => ruleFactory.Id)
             .ToList();
 
     public CompilationUnitSyntax Run(

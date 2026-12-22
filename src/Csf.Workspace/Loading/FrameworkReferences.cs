@@ -305,10 +305,8 @@ public static class FrameworkReferences
                 directory => (Version: ParsedVersion(
                                   directory),
                               Directory: directory))
-            .Where(
-                candidate => candidate.Version is not null)
-            .OrderByDescending(
-                candidate => candidate.Version)
+            .Where(candidate => candidate.Version is not null)
+            .OrderByDescending(candidate => candidate.Version)
             .Select(
                 candidate => Path.Combine(
                     candidate.Directory,

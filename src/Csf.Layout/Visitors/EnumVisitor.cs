@@ -91,8 +91,7 @@ internal static class EnumVisitor
                 " ",
                 @enum
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         var identifier

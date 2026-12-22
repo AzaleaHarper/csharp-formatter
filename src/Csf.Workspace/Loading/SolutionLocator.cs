@@ -130,8 +130,7 @@ public static class SolutionLocator
 
         return new SolutionScope(
             listing
-                .SelectMany(
-                    solution => solution.Projects)
+                .SelectMany(solution => solution.Projects)
                 .Distinct(
                     StringComparer.Ordinal)
                 .ToList(),

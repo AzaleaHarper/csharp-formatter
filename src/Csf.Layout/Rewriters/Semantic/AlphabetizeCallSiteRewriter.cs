@@ -122,8 +122,7 @@ public sealed class AlphabetizeCallSiteRewriter
         var settersSort
             = node
                 .Arguments
-                .Where(
-                    argument => argument.NameEquals is not null)
+                .Where(argument => argument.NameEquals is not null)
                 .All(
                     argument => IsPlainStorage(
                         _model
@@ -246,8 +245,7 @@ public sealed class AlphabetizeCallSiteRewriter
             || ArgumentEvaluationOrder.Changes(
                 [
                     ..assignments
-                        .Select(
-                            assignment => assignment.Right),
+                        .Select(assignment => assignment.Right),
                 ],
                 _model,
                 SlotsOf(
@@ -282,10 +280,8 @@ public sealed class AlphabetizeCallSiteRewriter
             ];
 
         foreach (var group in keys
-            .Where(
-                key => key.Name is not null)
-            .Select(
-                key => key.Group)
+            .Where(key => key.Name is not null)
+            .Select(key => key.Group)
             .Distinct())
         {
             int[] slots

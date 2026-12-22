@@ -685,8 +685,7 @@ public sealed class WorkspaceSession
                     Path.GetFullPath)
                 .Distinct(
                     StringComparer.Ordinal)
-                .OrderBy(
-                    path => path.Length)
+                .OrderBy(path => path.Length)
                 .ToList();
 
         List<string> roots
@@ -977,8 +976,7 @@ public sealed class WorkspaceSession
                             projectCompilation => projectCompilation
                                 .Compilation
                                 .SyntaxTrees
-                                .Select(
-                                    syntaxTree => syntaxTree.FilePath)))
+                                .Select(syntaxTree => syntaxTree.FilePath)))
                 .Where(
                     path => path.Length > 0)
                 .Distinct(

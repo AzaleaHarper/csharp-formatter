@@ -62,8 +62,7 @@ public static class StringLiteralValues
             InterpolatedStringExpressionSyntax interpolatedString
                 when interpolatedString
                     .Contents
-                    .All(
-                        content => content is InterpolatedStringTextSyntax)
+                    .All(content => content is InterpolatedStringTextSyntax)
                 => string.Concat(
                     interpolatedString
                         .Contents

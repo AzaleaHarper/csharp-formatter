@@ -72,8 +72,7 @@ internal static class TypeArgumentListDoc
         TypeArgumentListSyntax typeArguments)
         => !typeArguments
             .Arguments
-            .Any(
-                argument => argument is OmittedTypeArgumentSyntax)
+            .Any(argument => argument is OmittedTypeArgumentSyntax)
         && CanRebuild.FromParts(
             typeArguments);
 

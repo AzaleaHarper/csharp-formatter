@@ -42,8 +42,7 @@ internal static class LocalFunctionVisitor
                 " ",
                 localFunction
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         var returnType

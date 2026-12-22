@@ -127,6 +127,5 @@ internal static class ArrayTypeListPatternVisitor
         ArrayRankSpecifierSyntax rankSpecifier)
         => rankSpecifier
             .Sizes
-            .Any(
-                size => size is not OmittedArraySizeExpressionSyntax);
+            .Any(size => size is not OmittedArraySizeExpressionSyntax);
 }

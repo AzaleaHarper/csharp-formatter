@@ -171,8 +171,7 @@ public static class PerfTimers
                     PerfPhase.Newspaper)}");
 
         foreach (var entry in RuleTicks
-            .OrderByDescending(
-                entry => entry.Value))
+            .OrderByDescending(entry => entry.Value))
         {
             writer
                 .WriteLine(

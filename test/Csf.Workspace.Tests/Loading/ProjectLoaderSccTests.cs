@@ -213,7 +213,6 @@ public sealed class ProjectLoaderSccTests
                 "A",
             ],
             components
-                .Select(
-                    component => component.Single()));
+                .Select(component => component.Single()));
     }
 }

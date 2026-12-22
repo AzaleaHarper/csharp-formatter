@@ -47,8 +47,7 @@ internal static class ConstructorVisitor
                 " ",
                 constructor
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         var identifier

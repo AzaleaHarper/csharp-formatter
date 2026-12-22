@@ -1254,8 +1254,7 @@ public sealed class ProjectFileTests
                 = ProjectFile.Parse(
                     projectPath)
                     .TargetFrameworks
-                    .Select(
-                        targetFramework => targetFramework.Moniker)
+                    .Select(targetFramework => targetFramework.Moniker)
                     .ToList();
 
             Assert.DoesNotContain(

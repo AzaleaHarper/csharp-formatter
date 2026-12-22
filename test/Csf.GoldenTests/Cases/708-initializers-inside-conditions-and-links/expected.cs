@@ -24,18 +24,15 @@ public class Initializers
 
         var picked
             = orders
-                .Where(
-                    x => x.Ok)
-                .OrderByDescending(
-                    x => x.Id)
+                .Where(x => x.Ok)
+                .OrderByDescending(x => x.Id)
                 .Select(
                     x => new
                     {
                         x.Id,
                         x.Name,
                     })
-                .Select(
-                    x => x.Id);
+                .Select(x => x.Id);
 
         return orders
             .Select(

@@ -103,8 +103,7 @@ internal static class InactiveCodeVariants
                 .GetSubText(
                     code)
                 .Lines
-                .Select(
-                    line => line.ToString())
+                .Select(line => line.ToString())
                 .Where(
                     line => !line
                         .TrimStart()
@@ -162,8 +161,7 @@ internal static class InactiveCodeVariants
                              & 1 << position)
                              != 0)
                     .ToList())
-            .OrderBy(
-                combination => combination.Count);
+            .OrderBy(combination => combination.Count);
     }
 
     private static HashSet<string> ConditionSymbols(
@@ -181,8 +179,7 @@ internal static class InactiveCodeVariants
         ? root
             .DescendantTrivia(
                 descendIntoTrivia: true)
-            .Select(
-                trivia => trivia.GetStructure())
+            .Select(trivia => trivia.GetStructure())
             .OfType<ConditionalDirectiveTriviaSyntax>()
         : [];
 
@@ -353,8 +350,7 @@ internal static class InactiveCodeVariants
     {
         var cuts
             = second
-                .OrderBy(
-                    span => span.Start)
+                .OrderBy(span => span.Start)
                 .ToList();
 
         List<TextSpan> remaining
@@ -539,8 +535,7 @@ internal static class InactiveCodeVariants
                             .Key
                             .Switched,
                         StringComparer.Ordinal)
-                    .Select(
-                        entry => entry.Value)
+                    .Select(entry => entry.Value)
                     .OfType<InactiveCodeVariant>()
                     .ToList();
 
@@ -567,8 +562,7 @@ internal static class InactiveCodeVariants
                 = UncompiledCode.InactiveEverywhere(
                     [
                         ..compiled
-                            .Select(
-                                parse => parse.Tree),
+                            .Select(parse => parse.Tree),
                     ]);
 
             if (inactive.Count > 0)
@@ -577,8 +571,7 @@ internal static class InactiveCodeVariants
                     .Add(
                         ([
                              ..compiled
-                                 .Select(
-                                     parse => parse.Tree),
+                                 .Select(parse => parse.Tree),
                          ],
                          inactive));
 
@@ -656,8 +649,7 @@ internal static class InactiveCodeVariants
 
             var apart
                 = symbolSets
-                    .SelectMany(
-                        symbols => symbols)
+                    .SelectMany(symbols => symbols)
                     .ToHashSet(
                         StringComparer.Ordinal);
 

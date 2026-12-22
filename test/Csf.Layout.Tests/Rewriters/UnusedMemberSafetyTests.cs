@@ -136,8 +136,7 @@ public sealed class UnusedMemberSafetyTests
         var iMethodSymbol
             = type
                 .Constructors
-                .Single(
-                    method => !method.IsImplicitlyDeclared);
+                .Single(method => !method.IsImplicitlyDeclared);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(
@@ -474,8 +473,7 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers(
                     "P")
                 .OfType<IMethodSymbol>()
-                .Single(
-                    method => method.IsPartialDefinition);
+                .Single(method => method.IsPartialDefinition);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(

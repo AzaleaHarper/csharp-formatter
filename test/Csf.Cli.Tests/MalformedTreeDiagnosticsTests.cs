@@ -42,8 +42,7 @@ public class MalformedTreeDiagnosticsTests
             expectedId,
             MalformedTreeDiagnostics.In(
                 syntaxTree)
-                .Select(
-                    diagnostic => diagnostic.Id));
+                .Select(diagnostic => diagnostic.Id));
 
         Assert.True(
             MalformedTreeDiagnostics.AnyIn(

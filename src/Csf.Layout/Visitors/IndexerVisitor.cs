@@ -45,8 +45,7 @@ internal static class IndexerVisitor
                 " ",
                 indexer
                     .Modifiers
-                    .Select(
-                        m => m.ValueText))
+                    .Select(m => m.ValueText))
                 + """ """;
 
         var type

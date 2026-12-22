@@ -420,13 +420,10 @@ internal sealed class UnusedPrivateMemberRewriter
         IFieldSymbol fieldSymbol)
         => fieldSymbol
             .DeclaringSyntaxReferences
-            .Select(
-                syntaxReference => syntaxReference.GetSyntax())
+            .Select(syntaxReference => syntaxReference.GetSyntax())
             .OfType<VariableDeclaratorSyntax>()
-            .Select(
-                variableDeclarator => variableDeclarator.Initializer)
-            .FirstOrDefault(
-                initializer => initializer is not null);
+            .Select(variableDeclarator => variableDeclarator.Initializer)
+            .FirstOrDefault(initializer => initializer is not null);
 
     // Only simple `=` can reach a removable field: a compound assignment reads the field, so
     // CS0414 never fires for one.

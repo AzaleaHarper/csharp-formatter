@@ -221,8 +221,7 @@ public sealed class InitializerProofTests
                 .GetDiagnostics()
                 .Where(
                     diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-                .Select(
-                    diagnostic => diagnostic.Id)
+                .Select(diagnostic => diagnostic.Id)
                 .ToArray());
 
     private static (CSharpCompilation Compilation, SyntaxTree Tree) Compilation()

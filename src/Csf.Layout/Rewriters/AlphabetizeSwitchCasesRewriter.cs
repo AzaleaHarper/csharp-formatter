@@ -50,8 +50,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
     {
         var sorted
             = arms
-                .OrderBy(
-                    arm => arm.Pattern is DiscardPatternSyntax)
+                .OrderBy(arm => arm.Pattern is DiscardPatternSyntax)
                 .ThenBy(
                     arm => arm
                         .Pattern
@@ -188,8 +187,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 group => SectionSortKey(
                     group[0]),
                 StringComparer.Ordinal)
-            .SelectMany(
-                group => group)
+            .SelectMany(group => group)
             .ToList();
     }
 
@@ -199,8 +197,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
             .Any(
                 section => section
                     .Labels
-                    .Any(
-                        label => label is DefaultSwitchLabelSyntax));
+                    .Any(label => label is DefaultSwitchLabelSyntax));
 
     private static string SectionSortKey(
         SwitchSectionSyntax section)

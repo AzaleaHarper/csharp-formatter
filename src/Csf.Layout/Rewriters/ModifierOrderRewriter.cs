@@ -228,8 +228,7 @@ public sealed class ModifierOrderRewriter
                 .OrderBy(
                     pair => RankOf(
                         pair.token))
-                .ThenBy(
-                    pair => pair.index)
+                .ThenBy(pair => pair.index)
                 .Select(
                     pair => pair
                         .token

@@ -100,16 +100,14 @@ public sealed class GitProcessTests
             = Enumerable.Range(
                 0,
                 20_000)
-                .Select(
-                    index => $"orchard/rows/harvest-{index:D5}.cs")
+                .Select(index => $"orchard/rows/harvest-{index:D5}.cs")
                 .ToList();
 
         var result
             = GitProcess.Run(
                 string.Concat(
                     paths
-                        .Select(
-                            path => $"{path}\0")),
+                        .Select(path => $"{path}\0")),
                 TimeSpan.FromMinutes(
                     1),
                 _repository,

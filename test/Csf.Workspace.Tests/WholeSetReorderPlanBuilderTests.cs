@@ -1089,7 +1089,6 @@ public sealed class WholeSetReorderPlanBuilderTests
                 + string.Join(
                     "; ",
                     errors
-                        .Select(
-                            diagnostic => diagnostic.ToString())));
+                        .Select(diagnostic => diagnostic.ToString())));
     }
 }

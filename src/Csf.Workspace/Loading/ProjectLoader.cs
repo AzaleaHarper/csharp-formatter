@@ -722,8 +722,7 @@ public static class ProjectLoader
 
         var allProjects
             = buildLevels
-                .SelectMany(
-                    level => level)
+                .SelectMany(level => level)
                 .ToList();
 
         var universe
@@ -793,8 +792,7 @@ public static class ProjectLoader
             universe,
             // Projects with no compilation included, for the version gates.
             DeclaredProjects: allProjects
-                .Select(
-                    loadedProject => loadedProject.Project)
+                .Select(loadedProject => loadedProject.Project)
                 .ToList(),
             LoadOutcomes: AllOutcomes(
                 builtOutcomes,
@@ -927,8 +925,7 @@ public static class ProjectLoader
                     currentComponents
                         .SelectMany(
                             componentIndex => components[componentIndex])
-                        .Select(
-                            path => byPath[path])
+                        .Select(path => byPath[path])
                         .ToList());
 
             List<int> nextComponents
@@ -967,8 +964,7 @@ public static class ProjectLoader
             = Enumerable.Range(
                 0,
                 components.Count)
-                .Select(
-                    _ => new List<int>())
+                .Select(_ => new List<int>())
                 .ToList();
 
         HashSet<(int From, int To)> seenEdges
@@ -1645,10 +1641,8 @@ public static class ProjectLoader
         ProjectFile projectFile)
         => projectFile
             .ProjectReferences
-            .Where(
-                entry => entry.ReferenceOutputAssembly)
-            .Select(
-                entry => entry.Path);
+            .Where(entry => entry.ReferenceOutputAssembly)
+            .Select(entry => entry.Path);
 
     // False when the reference resolved to nothing, which degrades the referrer rather than
     // failing the load.
@@ -1736,10 +1730,8 @@ public static class ProjectLoader
             return referencedProject
                 .Project
                 .TargetFrameworks
-                .Where(
-                    candidate => candidate.NetStandardVersion is not null)
-                .OrderByDescending(
-                    candidate => candidate.NetStandardVersion)
+                .Where(candidate => candidate.NetStandardVersion is not null)
+                .OrderByDescending(candidate => candidate.NetStandardVersion)
                 .Cast<TargetFramework?>()
                 .FirstOrDefault();
         }
@@ -1798,8 +1790,7 @@ public static class ProjectLoader
 
         foreach (var analyzersDirectory in references
             .OfType<PortableExecutableReference>()
-            .Select(
-                reference => reference.FilePath)
+            .Select(reference => reference.FilePath)
             .OfType<string>()
             .Select(
                 RefPackAnalyzersDirectory)

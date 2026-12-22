@@ -105,8 +105,7 @@ internal static class OperatorVisitor
         : string.Join(
             " ",
             modifiers
-                .Select(
-                    m => m.ValueText))
+                .Select(m => m.ValueText))
             + """ """;
 
     private static string CheckedPrefix(

@@ -465,8 +465,7 @@ internal static class BinaryExpressionVisitor
                     .IsKind(
                         SyntaxKind.SingleLineCommentTrivia))
             && !inside
-                .Any(
-                    static trivia => trivia.IsDirective)
+                .Any(static trivia => trivia.IsDirective)
             && !HasCommentTheWrappedFormCannotPlace(
                 binary);
     }

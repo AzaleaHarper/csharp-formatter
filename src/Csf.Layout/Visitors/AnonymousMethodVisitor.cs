@@ -54,8 +54,7 @@ internal static class AnonymousMethodVisitor
             " ",
             anonymousMethod
                 .Modifiers
-                .Select(
-                    modifier => modifier.Text)
+                .Select(modifier => modifier.Text)
                 .Append(
                     anonymousMethod
                         .DelegateKeyword

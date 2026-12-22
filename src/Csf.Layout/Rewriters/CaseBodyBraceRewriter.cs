@@ -93,8 +93,7 @@ public sealed class CaseBodyBraceRewriter
         => root
             .DescendantNodes()
             .OfType<SwitchSectionSyntax>()
-            .SelectMany(
-                section => section.Statements)
+            .SelectMany(section => section.Statements)
             .OfType<LocalDeclarationStatementSyntax>()
             .Where(
                 local => !local
@@ -354,10 +353,8 @@ public sealed class CaseBodyBraceRewriter
             .Concat(
                 @switch
                     .Sections
-                    .SelectMany(
-                        section => section.Labels))
-            .SelectMany(
-                node => node.DescendantTokens())
+                    .SelectMany(section => section.Labels))
+            .SelectMany(node => node.DescendantTokens())
             .Any(
                 token => token
                     .IsKind(
@@ -375,8 +372,7 @@ public sealed class CaseBodyBraceRewriter
 
         foreach (var statement in @switch
             .Sections
-            .SelectMany(
-                section => section.Statements))
+            .SelectMany(section => section.Statements))
         {
             if (statement is LocalDeclarationStatementSyntax local
                 && local
@@ -701,8 +697,7 @@ public sealed class CaseBodyBraceRewriter
             [
                 ..section
                     .Statements
-                    .Where(
-                        statement => statement is not EmptyStatementSyntax),
+                    .Where(statement => statement is not EmptyStatementSyntax),
             ];
 
         if (statements.Count == 0)
