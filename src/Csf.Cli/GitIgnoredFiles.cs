@@ -52,9 +52,8 @@ internal static class GitIgnoredFiles
 
         foreach (var file in files)
         {
-            if (workTrees
-                .RootOf(
-                    Path.GetDirectoryName(file)!) is { } root)
+            if (workTrees.RootOf(
+                Path.GetDirectoryName(file)!) is { } root)
             {
                 Collection(
                     filesByRoot,
@@ -79,11 +78,10 @@ internal static class GitIgnoredFiles
                 questions,
                 root)
                 .AddRange(
-                    rootFiles
-                        .Select(
-                            file => Relative(
-                                file,
-                                root)));
+                    rootFiles.Select(
+                        file => Relative(
+                            file,
+                            root)));
         }
 
         Dictionary<string, string?> parentRoots
@@ -92,11 +90,9 @@ internal static class GitIgnoredFiles
         Queue<string> nested
             = new(filesByRoot.Keys);
 
-        while (nested
-            .TryDequeue(out var root))
+        while (nested.TryDequeue(out var root))
         {
-            if (parentRoots
-                .ContainsKey(root)
+            if (parentRoots.ContainsKey(root)
                 || !IsBelow(
                     startDirectory,
                     root))
@@ -105,9 +101,8 @@ internal static class GitIgnoredFiles
             }
 
             var parentRoot
-                = workTrees
-                    .RootOf(
-                        Path.GetDirectoryName(root)!);
+                = workTrees.RootOf(
+                    Path.GetDirectoryName(root)!);
 
             parentRoots[root]
                 = parentRoot;
@@ -122,14 +117,12 @@ internal static class GitIgnoredFiles
                             root,
                             parentRoot));
 
-                nested
-                    .Enqueue(parentRoot);
+                nested.Enqueue(parentRoot);
             }
         }
 
         var enclosingRoot
-            = workTrees
-                .RootOf(startDirectory);
+            = workTrees.RootOf(startDirectory);
 
         var startQuestion
             = enclosingRoot is null
@@ -165,8 +158,7 @@ internal static class GitIgnoredFiles
 
         if (startQuestion is not null
             && answers[enclosingRoot!] is { } enclosingAnswers
-            && enclosingAnswers
-                .Contains(startQuestion))
+            && enclosingAnswers.Contains(startQuestion))
         {
             answers[enclosingRoot!]
                 = null;
@@ -187,14 +179,12 @@ internal static class GitIgnoredFiles
             {
                 if (skippedWhole
                     || rootAnswers is not null
-                        && rootAnswers
-                            .Contains(
-                                Relative(
-                                    file,
-                                    root)))
+                        && rootAnswers.Contains(
+                            Relative(
+                                file,
+                                root)))
                 {
-                    ignored
-                        .Add(file);
+                    ignored.Add(file);
                 }
             }
         }
@@ -206,10 +196,9 @@ internal static class GitIgnoredFiles
         Dictionary<string, List<string>> collections,
         string root)
     {
-        if (!collections
-            .TryGetValue(
-                root,
-                out var collection))
+        if (!collections.TryGetValue(
+            root,
+            out var collection))
         {
             collection
                 = [];
@@ -233,10 +222,9 @@ internal static class GitIgnoredFiles
 
         return relative != "."
             && relative != ".."
-            && !relative
-                .StartsWith(
-                    $"..{Path.DirectorySeparatorChar}",
-                    StringComparison.Ordinal)
+            && !relative.StartsWith(
+                $"..{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal)
             && !Path.IsPathRooted(relative);
     }
 
@@ -250,8 +238,7 @@ internal static class GitIgnoredFiles
         var result
             = GitProcess.Run(
                 string.Concat(
-                    paths
-                        .Select(path => $"{path}\0")),
+                    paths.Select(path => $"{path}\0")),
                 Timeout,
                 root,
                 "check-ignore",
@@ -276,9 +263,8 @@ internal static class GitIgnoredFiles
 
         if (reason is not null)
         {
-            warn
-                ?.Invoke(
-                    $"csf: could not ask git which files it ignores in {root} ({reason}); every file found there is taken");
+            warn?.Invoke(
+                $"csf: could not ask git which files it ignores in {root} ({reason}); every file found there is taken");
 
             return null;
         }
@@ -306,18 +292,16 @@ internal static class GitIgnoredFiles
         Dictionary<string, string?> parentRoots,
         string root)
     {
-        while (parentRoots
-            .TryGetValue(
-                root,
-                out var parentRoot)
+        while (parentRoots.TryGetValue(
+            root,
+            out var parentRoot)
             && parentRoot is not null)
         {
             if (answers[parentRoot] is { } parentAnswers
-                && parentAnswers
-                    .Contains(
-                        Relative(
-                            root,
-                            parentRoot)))
+                && parentAnswers.Contains(
+                    Relative(
+                        root,
+                        parentRoot)))
             {
                 return true;
             }
@@ -341,10 +325,9 @@ internal static class GitIgnoredFiles
                 path);
 
         return Path.DirectorySeparatorChar == '\\'
-            ? relative
-                .Replace(
-                    '\\',
-                    '/')
+            ? relative.Replace(
+                '\\',
+                '/')
             : relative;
     }
 
@@ -370,10 +353,9 @@ internal static class GitIgnoredFiles
                  current
                      = Path.GetDirectoryName(current))
             {
-                if (_roots
-                    .TryGetValue(
-                        current,
-                        out var known))
+                if (_roots.TryGetValue(
+                    current,
+                    out var known))
                 {
                     root
                         = known;
@@ -381,8 +363,7 @@ internal static class GitIgnoredFiles
                     break;
                 }
 
-                unknown
-                    .Add(current);
+                unknown.Add(current);
 
                 var git
                     = Path.Combine(

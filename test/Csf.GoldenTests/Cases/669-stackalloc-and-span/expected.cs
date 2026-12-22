@@ -39,10 +39,9 @@ internal class Buffers
         }
 
         var head
-            = values
-                .Slice(
-                    0,
-                    2);
+            = values.Slice(
+                0,
+                2);
 
         var tail
             = values[2..];

@@ -33,8 +33,7 @@ internal static class StandardInputSource
 
         using MemoryStream buffer = new();
 
-        await standardInput
-            .CopyToAsync(buffer);
+        await standardInput.CopyToAsync(buffer);
 
         var bytes
             = buffer
@@ -51,7 +50,6 @@ internal static class StandardInputSource
                 = bytes[Utf8Bom.Length..];
         }
 
-        return StrictUtf8
-            .GetString(bytes.Span);
+        return StrictUtf8.GetString(bytes.Span);
     }
 }

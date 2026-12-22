@@ -63,8 +63,7 @@ public sealed class DaemonRequestCapOverSocketTests
                 });
 
         _serving
-            = _server
-                .RunAsync(_stop.Token);
+            = _server.RunAsync(_stop.Token);
     }
 
     [Fact]
@@ -76,9 +75,8 @@ public sealed class DaemonRequestCapOverSocketTests
                 SocketType.Stream,
                 ProtocolType.Unspecified);
 
-        await socket
-            .ConnectAsync(
-                new UnixDomainSocketEndPoint(_socketPath));
+        await socket.ConnectAsync(
+            new UnixDomainSocketEndPoint(_socketPath));
 
         await using NetworkStream stream
             = new(
@@ -106,9 +104,8 @@ public sealed class DaemonRequestCapOverSocketTests
                 socket);
 
         var line
-            = await firstLine
-                .WaitAsync(
-                    TimeSpan.FromSeconds(30));
+            = await firstLine.WaitAsync(
+                TimeSpan.FromSeconds(30));
 
         var response
             = DaemonSerializer.DeserializeResponse(
@@ -171,8 +168,7 @@ public sealed class DaemonRequestCapOverSocketTests
         try
         {
             sent
-                += await socket
-                    .SendAsync(RequestHead);
+                += await socket.SendAsync(RequestHead);
 
             var remaining
                 = fileNameLength;
@@ -185,20 +181,17 @@ public sealed class DaemonRequestCapOverSocketTests
                         remaining);
 
                 sent
-                    += await socket
-                        .SendAsync(
-                            chunk
-                                .AsMemory(
-                                    0,
-                                    length));
+                    += await socket.SendAsync(
+                        chunk.AsMemory(
+                            0,
+                            length));
 
                 remaining
                     -= length;
             }
 
             sent
-                += await socket
-                    .SendAsync(RequestTail);
+                += await socket.SendAsync(RequestTail);
         }
         catch (SocketException)
         {
@@ -236,9 +229,8 @@ public sealed class DaemonRequestCapOverSocketTests
 
         try
         {
-            await _serving
-                .WaitAsync(
-                    TimeSpan.FromSeconds(30));
+            await _serving.WaitAsync(
+                TimeSpan.FromSeconds(30));
         }
         catch (OperationCanceledException)
         {

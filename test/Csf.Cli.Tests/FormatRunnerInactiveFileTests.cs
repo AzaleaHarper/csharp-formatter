@@ -38,8 +38,8 @@ public sealed class FormatRunnerInactiveFileTests
 
         Assert.Contains(
             result.Warnings,
-            warning => warning
-                .Contains("left the #if branches on under NEVER as written"));
+            warning => warning.Contains(
+                "left the #if branches on under NEVER as written"));
     }
 
     [Fact]
@@ -99,8 +99,7 @@ public sealed class FormatRunnerInactiveFileTests
 
         Assert.DoesNotContain(
             result.Warnings,
-            warning => warning
-                .Contains("entire body is inactive"));
+            warning => warning.Contains("entire body is inactive"));
     }
 
     [Fact]
@@ -121,8 +120,7 @@ public sealed class FormatRunnerInactiveFileTests
 
         Assert.Contains(
             result.Warnings,
-            warning => warning
-                .Contains("entire body is inactive"));
+            warning => warning.Contains("entire body is inactive"));
     }
 
     private static async Task<FormatResult> FormatAsync(

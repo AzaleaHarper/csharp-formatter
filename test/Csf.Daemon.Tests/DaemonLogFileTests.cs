@@ -34,14 +34,11 @@ public sealed partial class DaemonLogFileTests
         using (var log
             = DaemonLogFile.Open(path))
         {
-            log
-                .WriteLine("csf daemon: socket=/run/csf/global.sock");
+            log.WriteLine("csf daemon: socket=/run/csf/global.sock");
 
-            log
-                .Write("csf daemon: a run failed: ");
+            log.Write("csf daemon: a run failed: ");
 
-            log
-                .WriteLine("boom\n   at Program.Main()");
+            log.WriteLine("boom\n   at Program.Main()");
         }
 
         var lines

@@ -49,6 +49,5 @@ internal static class MalformedTreeDiagnostics
     public static bool Marks(
         Diagnostic diagnostic)
         => diagnostic.Severity == DiagnosticSeverity.Error
-        && !DirectiveMessageErrorIds
-            .Contains(diagnostic.Id);
+        && !DirectiveMessageErrorIds.Contains(diagnostic.Id);
 }

@@ -93,22 +93,20 @@ public static class WorkspacePhaseTimers
             return;
         }
 
-        writer
-            .WriteLine(
-                $"[phase]     loader detail: msbuildEval={Seconds(
-                    WorkspacePhase.MsBuildEval)} assetsParse={Seconds(
-                    WorkspacePhase.AssetsParse)} treeParse={Seconds(
-                    WorkspacePhase.TreeParse)} referenceResolve={Seconds(
-                    WorkspacePhase.ReferenceResolve)} compilationCreate={Seconds(
-                    WorkspacePhase.CompilationCreate)} (thread-s, summed; {Loading.MSBuildEvaluator.ProcessCount} msbuild processes, {Loading.MSBuildEvaluator.BatchedEvaluationCount} evaluations batched)");
+        writer.WriteLine(
+            $"[phase]     loader detail: msbuildEval={Seconds(
+                WorkspacePhase.MsBuildEval)} assetsParse={Seconds(
+                WorkspacePhase.AssetsParse)} treeParse={Seconds(
+                WorkspacePhase.TreeParse)} referenceResolve={Seconds(
+                WorkspacePhase.ReferenceResolve)} compilationCreate={Seconds(
+                WorkspacePhase.CompilationCreate)} (thread-s, summed; {Loading.MSBuildEvaluator.ProcessCount} msbuild processes, {Loading.MSBuildEvaluator.BatchedEvaluationCount} evaluations batched)");
 
-        writer
-            .WriteLine(
-                $"[phase]     pre-pass detail: reorderCollect={Seconds(
-                    WorkspacePhase.ReorderCollect)} reorderGate={Seconds(
-                    WorkspacePhase.ReorderGate)} reorderExtract={Seconds(
-                    WorkspacePhase.ReorderExtract)} postReorderFold={Seconds(
-                    WorkspacePhase.PostReorderFold)} (wall-s)");
+        writer.WriteLine(
+            $"[phase]     pre-pass detail: reorderCollect={Seconds(
+                WorkspacePhase.ReorderCollect)} reorderGate={Seconds(
+                WorkspacePhase.ReorderGate)} reorderExtract={Seconds(
+                WorkspacePhase.ReorderExtract)} postReorderFold={Seconds(
+                WorkspacePhase.PostReorderFold)} (wall-s)");
     }
 
     private static bool EnvironmentSaysOn()

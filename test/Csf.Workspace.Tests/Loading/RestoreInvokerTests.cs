@@ -93,8 +93,7 @@ public sealed class RestoreInvokerTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -140,8 +139,7 @@ public sealed class RestoreInvokerTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -167,8 +165,7 @@ public sealed class RestoreInvokerTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -214,8 +211,7 @@ public sealed class RestoreInvokerTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -258,8 +254,7 @@ public sealed class RestoreInvokerTests
         }
         finally
         {
-            rootDirectory
-                .Delete(recursive: true);
+            rootDirectory.Delete(recursive: true);
         }
     }
 }

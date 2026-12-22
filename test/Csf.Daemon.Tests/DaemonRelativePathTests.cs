@@ -88,8 +88,7 @@ public sealed class DaemonRelativePathTests
                 {
                     lock (_calls)
                     {
-                        _calls
-                            .Add($"add {root}");
+                        _calls.Add($"add {root}");
                     }
 
                     return new WorkspaceSessionInfo(
@@ -104,24 +103,21 @@ public sealed class DaemonRelativePathTests
                 {
                     lock (_calls)
                     {
-                        _calls
-                            .Add("reload all");
+                        _calls.Add("reload all");
                     }
                 },
                 sessionInvalidateOne: root =>
                 {
                     lock (_calls)
                     {
-                        _calls
-                            .Add($"reload {root}");
+                        _calls.Add($"reload {root}");
                     }
                 },
                 sessionRemove: root =>
                 {
                     lock (_calls)
                     {
-                        _calls
-                            .Add($"remove {root}");
+                        _calls.Add($"remove {root}");
                     }
 
                     return new RemoveOutcome(
@@ -131,8 +127,7 @@ public sealed class DaemonRelativePathTests
                 });
 
         _serving
-            = _server
-                .RunAsync(_stop.Token);
+            = _server.RunAsync(_stop.Token);
 
         return DaemonClient.FromExplicitPath(socketPath);
     }
@@ -145,9 +140,8 @@ public sealed class DaemonRelativePathTests
         {
             try
             {
-                await _serving
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(30));
+                await _serving.WaitAsync(
+                    TimeSpan.FromSeconds(30));
             }
             catch (OperationCanceledException)
             {

@@ -220,8 +220,7 @@ internal static class Program
 
             await Console.Error
                 .WriteLineAsync(
-                    pooledWorkspaceLoader
-                        .Reserve(absoluteRoot) is { } key
+                    pooledWorkspaceLoader.Reserve(absoluteRoot) is { } key
                         ? $"csf daemon: prewarm={key}"
                         : $"csf daemon: no project under {absoluteRoot}; nothing to prewarm");
         }
@@ -257,16 +256,13 @@ internal static class Program
                 sessionInvalidate: workspaceSessionPool.InvalidateAll,
                 sessionInvalidateOne: keyOrRoot => workspaceSessionPool
                     .Invalidate(
-                        pooledWorkspaceLoader
-                            .ResolveKey(keyOrRoot)),
+                        pooledWorkspaceLoader.ResolveKey(keyOrRoot)),
                 sessionList: () => workspaceSessionPool
                     .SnapshotSessions()
                     .Select(WorkspaceSessionSnapshotToInfo)
                     .ToList(),
-                sessionRemove: keyOrRoot => workspaceSessionPool
-                    .Remove(
-                        pooledWorkspaceLoader
-                            .ResolveKey(keyOrRoot)),
+                sessionRemove: keyOrRoot => workspaceSessionPool.Remove(
+                    pooledWorkspaceLoader.ResolveKey(keyOrRoot)),
                 transportFactory: DaemonTransport.Default);
 
         using CancellationTokenSource cancellationTokenSource = new();
@@ -283,8 +279,7 @@ internal static class Program
 
         try
         {
-            await daemonServer
-                .RunAsync(cancellationTokenSource.Token);
+            await daemonServer.RunAsync(cancellationTokenSource.Token);
 
             await Console.Error
                 .WriteLineAsync(
@@ -462,20 +457,19 @@ internal static class Program
         }
 
         var daemonRunResult
-            = await daemonClient
-                .RunAsync(
-                    new DaemonRequest(
-                        Op: DaemonOp.Run,
-                        Workspace: null)
-                    {
-                        Arguments = args,
-                        EnvironmentVariables = environment,
-                        Files = files,
-                        Source = source,
-                        WorkingDirectory = Directory.GetCurrentDirectory(),
-                    },
-                    Console.Error,
-                    Console.Out);
+            = await daemonClient.RunAsync(
+                new DaemonRequest(
+                    Op: DaemonOp.Run,
+                    Workspace: null)
+                {
+                    Arguments = args,
+                    EnvironmentVariables = environment,
+                    Files = files,
+                    Source = source,
+                    WorkingDirectory = Directory.GetCurrentDirectory(),
+                },
+                Console.Error,
+                Console.Out);
 
         switch (daemonRunResult.Outcome)
         {
@@ -587,20 +581,18 @@ internal static class Program
         // A reorder is on for the run only when every in-scope file leaves it on. For is
         // memoized, so resolving each file here also warms the per-file loop's cache.
         var memberReorderEnabled
-            = files
-                .All(
-                    file => csfConfigResolver
-                        .For(
-                            Path.GetFullPath(file))
-                        .ReorderMembers);
+            = files.All(
+                file => csfConfigResolver
+                    .For(
+                        Path.GetFullPath(file))
+                    .ReorderMembers);
 
         var parameterReorderEnabled
-            = files
-                .All(
-                    file => csfConfigResolver
-                        .For(
-                            Path.GetFullPath(file))
-                        .ReorderParameters);
+            = files.All(
+                file => csfConfigResolver
+                    .For(
+                        Path.GetFullPath(file))
+                    .ReorderParameters);
 
         FormatRunner formatRunner
             = new(
@@ -684,33 +676,30 @@ internal static class Program
             async (file,
                    ct) =>
             {
-                reorderedSources
-                    .TryGetValue(
-                        file,
-                        out string? reorderedSource);
+                reorderedSources.TryGetValue(
+                    file,
+                    out string? reorderedSource);
 
                 var formatResult
                     // A run over standard input formats bytes that are not the file's,
                     // so the clean-file memo must neither answer for it nor learn from
                     // it: it goes past the gate.
                     = cleanFileGate is null || source is not null
-                    ? await formatRunner
-                        .FormatAsync(
-                            cancellationToken: ct,
-                            captureText: source is not null,
-                            checkOnly: commandLineOptions.CheckOnly,
-                            path: file,
-                            presuppliedSource: reorderedSource,
-                            sourceText: source,
-                            useWorkspace: commandLineOptions.UseWorkspace)
-                    : await cleanFileGate
-                        .FormatAsync(
-                            cancellationToken: ct,
-                            checkOnly: commandLineOptions.CheckOnly,
-                            formatRunner: formatRunner,
-                            path: file,
-                            presuppliedSource: reorderedSource,
-                            useWorkspace: commandLineOptions.UseWorkspace);
+                    ? await formatRunner.FormatAsync(
+                        cancellationToken: ct,
+                        captureText: source is not null,
+                        checkOnly: commandLineOptions.CheckOnly,
+                        path: file,
+                        presuppliedSource: reorderedSource,
+                        sourceText: source,
+                        useWorkspace: commandLineOptions.UseWorkspace)
+                    : await cleanFileGate.FormatAsync(
+                        cancellationToken: ct,
+                        checkOnly: commandLineOptions.CheckOnly,
+                        formatRunner: formatRunner,
+                        path: file,
+                        presuppliedSource: reorderedSource,
+                        useWorkspace: commandLineOptions.UseWorkspace);
 
                 switch (formatResult.Status)
                 {
@@ -757,8 +746,7 @@ internal static class Program
                         .TotalSeconds:F2}s over {files.Count} files");
         }
 
-        cleanFileGate
-            ?.SayWhatItDid(files.Count);
+        cleanFileGate?.SayWhatItDid(files.Count);
 
         // A no-op unless CSF_FINE_TIMINGS=1, on its own, not only beside CSF_PHASE_TIMINGS.
         Csf.Domain.PerfTimers.Report(Console.Error);

@@ -45,8 +45,7 @@ public sealed class RedundantElseRewriter
         BlockSyntax node)
     {
         var blockSyntax
-            = (BlockSyntax)base
-                .VisitBlock(node)!;
+            = (BlockSyntax)base.VisitBlock(node)!;
 
         // base.VisitBlock rewrites statements 1:1, so index i pairs the visited statement with
         // the original the model-bound guards must inspect.
@@ -61,9 +60,8 @@ public sealed class RedundantElseRewriter
                          originalStatement,
                          blockSyntax));
 
-        return blockSyntax
-            .WithStatements(
-                List(rewrittenStatements));
+        return blockSyntax.WithStatements(
+            List(rewrittenStatements));
     }
 
     private IEnumerable<StatementSyntax> FoldAt(
@@ -91,8 +89,7 @@ public sealed class RedundantElseRewriter
 
         return
             [
-                ifStatementSyntax
-                    .WithElse(null),
+                ifStatementSyntax.WithElse(null),
                 ..ElseBodyToLift(ifStatementSyntax),
             ];
     }
@@ -181,15 +178,13 @@ public sealed class RedundantElseRewriter
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
-        => triviaList
-            .Any(CommentTrivia.IsAny);
+        => triviaList.Any(CommentTrivia.IsAny);
 
     private bool ThenAlwaysExits(
         IfStatementSyntax originalIf)
     {
         var controlFlowAnalysis
-            = _model
-                .AnalyzeControlFlow(originalIf.Statement);
+            = _model.AnalyzeControlFlow(originalIf.Statement);
 
         return controlFlowAnalysis is
         {
@@ -253,16 +248,14 @@ public sealed class RedundantElseRewriter
             = statements[0];
 
         var withComment
-            = first
-                .WithLeadingTrivia(
-                    elseClause
-                        .ElseKeyword
-                        .LeadingTrivia
-                        .AddRange(first.GetLeadingTrivia()));
+            = first.WithLeadingTrivia(
+                elseClause
+                    .ElseKeyword
+                    .LeadingTrivia
+                    .AddRange(first.GetLeadingTrivia()));
 
-        return statements
-            .Replace(
-                first,
-                withComment);
+        return statements.Replace(
+            first,
+            withComment);
     }
 }

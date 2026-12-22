@@ -245,10 +245,11 @@ public sealed class PerLinkChainChopTests
     }
 
     [Fact]
-    public void Instance_Method_Call_One_Link_Chops()
+    public void Instance_Method_Call_One_Link_Stays_On_The_Receivers_Line()
     {
-        // `orderService.Process(order)` — receiver `orderService` is a local (a value),
-        // so the single `.Process` link chops onto its own +4 continuation line.
+        // `orderService.Process(order)` — receiver `orderService` is a local (a value), and
+        // a single call on an atom keeps its link on the receiver's line as a call on a type
+        // does (spec § 4).
         const string source
             = """
             class C
@@ -272,18 +273,8 @@ public sealed class PerLinkChainChopTests
         var formatted
             = FormatWithModel(source);
 
-        // The instance receiver makes the `.Process` link chop; the wrapping RHS in
-        // turn moves below the `=`. The chain dot sits a flat +4 past the receiver.
         Assert.Contains(
-            "orderService\n",
-            formatted);
-
-        Assert.Contains(
-            ".Process(",
-            formatted);
-
-        Assert.DoesNotContain(
-            "orderService.Process",
+            "= orderService.Process(order);",
             formatted);
     }
 
@@ -520,7 +511,7 @@ public sealed class PerLinkChainChopTests
         "Current?.Clear();")]
     [InlineData(
         "Current?.Clear(1);",
-        "Current\n            ?.Clear(1);")]
+        "Current?.Clear(1);")]
     public void The_Layout_Is_The_Same_With_And_Without_A_Model(
         string statement,
         string expected)

@@ -25,11 +25,10 @@ public class TypeArgumentListDocTests
     {
         Assert.Equal(
             """Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>()""",
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(
-                        SyntaxFactory.ParseExpression(
-                            """Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>()"""))));
+            _renderer.Render(
+                ExpressionVisitor.Build(
+                    SyntaxFactory.ParseExpression(
+                        """Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>()"""))));
     }
 
     [Fact]
@@ -88,14 +87,12 @@ public class TypeArgumentListDocTests
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 invocation);
 
-        return _renderer
-            .Render(
-                new DocConcat(
-                    [
-                        TypeReferenceVisitor.Build(
-                            (TypeSyntax)syntax.Expression),
-                        new DocText("()"),
-                    ]));
+        return _renderer.Render(
+            new DocConcat(
+                [
+                    TypeReferenceVisitor.Build((TypeSyntax)syntax.Expression),
+                    new DocText("()"),
+                ]));
     }
 
     [Theory]

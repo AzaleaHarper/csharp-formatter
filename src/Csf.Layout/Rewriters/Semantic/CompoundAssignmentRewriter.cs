@@ -103,8 +103,7 @@ public sealed class CompoundAssignmentRewriter
         AssignmentExpressionSyntax node)
     {
         var assignmentExpressionSyntax
-            = (AssignmentExpressionSyntax)base
-                .VisitAssignmentExpression(node)!;
+            = (AssignmentExpressionSyntax)base.VisitAssignmentExpression(node)!;
 
         // Binding reads the original node: the model is bound to the pre-pass tree.
         if (!IsFoldable(node))
@@ -120,8 +119,7 @@ public sealed class CompoundAssignmentRewriter
     private bool IsFoldable(
         AssignmentExpressionSyntax assignment)
     {
-        if (!assignment
-            .IsKind(SyntaxKind.SimpleAssignmentExpression))
+        if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression))
         {
             return false;
         }
@@ -136,8 +134,7 @@ public sealed class CompoundAssignmentRewriter
             return false;
         }
 
-        if (!CompoundByBinary
-            .ContainsKey(binary.Kind()))
+        if (!CompoundByBinary.ContainsKey(binary.Kind()))
         {
             return false;
         }
@@ -251,8 +248,7 @@ public sealed class CompoundAssignmentRewriter
         {
             MethodKind: MethodKind.UserDefinedOperator,
         } method
-        && UserDefinedCompoundOperatorNames
-            .Contains(method.Name);
+        && UserDefinedCompoundOperatorNames.Contains(method.Name);
 
     private static AssignmentExpressionSyntax BuildCompoundAssignment(
         AssignmentExpressionSyntax assignment,

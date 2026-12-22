@@ -35,10 +35,9 @@ public static class InlineLambdas
         var noted
             = (int a, int b) => /* the sum */ a + b;
 
-        app
-            .MapGet(
-                "/sum",
-                (int a, // the first
-                 int b) => a + b);
+        app.MapGet(
+            "/sum",
+            (int a, // the first
+             int b) => a + b);
     }
 }

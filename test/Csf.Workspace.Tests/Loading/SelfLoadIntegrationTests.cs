@@ -59,9 +59,8 @@ public sealed class SelfLoadIntegrationTests
         // CSharpCompilation is a Roslyn (NuGet package) type. Resolving it proves the
         // package reference from project.assets.json reached the compilation.
         var iNamedTypeSymbol
-            = cSharpCompilation
-                .GetTypeByMetadataName(
-                    "Microsoft.CodeAnalysis.CSharp.CSharpCompilation");
+            = cSharpCompilation.GetTypeByMetadataName(
+                "Microsoft.CodeAnalysis.CSharp.CSharpCompilation");
 
         Assert.NotNull(iNamedTypeSymbol);
 

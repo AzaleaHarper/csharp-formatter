@@ -17,131 +17,99 @@ public sealed class ModifierOrderRewriter
 
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
-        => base
-            .VisitClassDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitClassDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
-        => base
-            .VisitConstructorDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitConstructorDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitConversionOperatorDeclaration(
         ConversionOperatorDeclarationSyntax node)
-        => base
-            .VisitConversionOperatorDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitConversionOperatorDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitDelegateDeclaration(
         DelegateDeclarationSyntax node)
-        => base
-            .VisitDelegateDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitDelegateDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
-        => base
-            .VisitEnumDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitEnumDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitEventDeclaration(
         EventDeclarationSyntax node)
-        => base
-            .VisitEventDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitEventDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitEventFieldDeclaration(
         EventFieldDeclarationSyntax node)
-        => base
-            .VisitEventFieldDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitEventFieldDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitFieldDeclaration(
         FieldDeclarationSyntax node)
-        => base
-            .VisitFieldDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitFieldDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitIndexerDeclaration(
         IndexerDeclarationSyntax node)
-        => base
-            .VisitIndexerDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitIndexerDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
-        => base
-            .VisitInterfaceDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitInterfaceDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
-        => base
-            .VisitMethodDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitMethodDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitOperatorDeclaration(
         OperatorDeclarationSyntax node)
-        => base
-            .VisitOperatorDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitOperatorDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitPropertyDeclaration(
         PropertyDeclarationSyntax node)
-        => base
-            .VisitPropertyDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitPropertyDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
-        => base
-            .VisitRecordDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitRecordDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
-        => base
-            .VisitStructDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitStructDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitUnionDeclaration(
         UnionDeclarationSyntax node)
-        => base
-            .VisitUnionDeclaration(
-                node
-                    .WithModifiers(
-                        Sort(node.Modifiers)));
+        => base.VisitUnionDeclaration(
+            node.WithModifiers(
+                Sort(node.Modifiers)));
 
     private static Dictionary<SyntaxKind, int> BuildRank()
     {
@@ -180,10 +148,9 @@ public sealed class ModifierOrderRewriter
 
     private static int RankOf(
         SyntaxToken modifier)
-        => Rank
-            .TryGetValue(
-                modifier.Kind(),
-                out int rank)
+        => Rank.TryGetValue(
+            modifier.Kind(),
+            out int rank)
         ? rank
         : int.MaxValue;
 
@@ -220,12 +187,10 @@ public sealed class ModifierOrderRewriter
                 .ToArray();
 
         sorted[0]
-            = sorted[0]
-                .WithLeadingTrivia(leading);
+            = sorted[0].WithLeadingTrivia(leading);
 
         sorted[^1]
-            = sorted[^1]
-                .WithTrailingTrivia(trailing);
+            = sorted[^1].WithTrailingTrivia(trailing);
 
         return SyntaxFactory.TokenList(sorted);
     }

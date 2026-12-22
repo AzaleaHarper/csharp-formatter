@@ -316,8 +316,7 @@ public sealed class ProjectLoaderDegradationTests
         public string SoundProjectPath { get; }
 
         public void Dispose()
-            => _rootDirectory
-                .Delete(recursive: true);
+            => _rootDirectory.Delete(recursive: true);
 
         // App.csproj (net9.0) whose only ProjectReference is an analyzer, build-only reference
         // (ReferenceOutputAssembly="false", OutputItemType="Analyzer") to a missing project. It
@@ -795,9 +794,8 @@ public sealed class ProjectLoaderDegradationTests
 
             var projectReferenceItems
                 = string.Concat(
-                    referencedProjectNames
-                        .Select(
-                            referencedProjectName => $"""<ItemGroup><ProjectReference Include="..\{referencedProjectName}\{referencedProjectName}.csproj" /></ItemGroup>"""));
+                    referencedProjectNames.Select(
+                        referencedProjectName => $"""<ItemGroup><ProjectReference Include="..\{referencedProjectName}\{referencedProjectName}.csproj" /></ItemGroup>"""));
 
             var projectPath
                 = Path.Combine(
@@ -852,11 +850,10 @@ public sealed class ProjectLoaderDegradationTests
         {
             var projectLines
                 = string.Concat(
-                    projectPaths
-                        .Select(
-                            projectPath => SolutionProjectLine(
-                                projectPath,
-                                rootDirectory)));
+                    projectPaths.Select(
+                        projectPath => SolutionProjectLine(
+                            projectPath,
+                            rootDirectory)));
 
             File.WriteAllText(
                 Path.Combine(

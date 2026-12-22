@@ -23,9 +23,8 @@ public class RangeExpressionVisitorTests
 
         Assert.Equal(
             "a..b",
-            _renderer
-                .Render(
-                    RangeExpressionVisitor.Build(rangeExpressionSyntax)));
+            _renderer.Render(
+                RangeExpressionVisitor.Build(rangeExpressionSyntax)));
     }
 
     [Fact]
@@ -36,9 +35,8 @@ public class RangeExpressionVisitorTests
 
         Assert.Equal(
             "1..^1",
-            _renderer
-                .Render(
-                    RangeExpressionVisitor.Build(rangeExpressionSyntax)));
+            _renderer.Render(
+                RangeExpressionVisitor.Build(rangeExpressionSyntax)));
     }
 
     [Fact]
@@ -49,9 +47,8 @@ public class RangeExpressionVisitorTests
 
         Assert.Equal(
             "a..",
-            _renderer
-                .Render(
-                    RangeExpressionVisitor.Build(rangeExpressionSyntax)));
+            _renderer.Render(
+                RangeExpressionVisitor.Build(rangeExpressionSyntax)));
     }
 
     [Fact]
@@ -62,9 +59,8 @@ public class RangeExpressionVisitorTests
 
         Assert.Equal(
             "..",
-            _renderer
-                .Render(
-                    RangeExpressionVisitor.Build(rangeExpressionSyntax)));
+            _renderer.Render(
+                RangeExpressionVisitor.Build(rangeExpressionSyntax)));
     }
 
     [Fact]
@@ -75,8 +71,7 @@ public class RangeExpressionVisitorTests
 
         Assert.Equal(
             "..b",
-            _renderer
-                .Render(
-                    RangeExpressionVisitor.Build(rangeExpressionSyntax)));
+            _renderer.Render(
+                RangeExpressionVisitor.Build(rangeExpressionSyntax)));
     }
 }

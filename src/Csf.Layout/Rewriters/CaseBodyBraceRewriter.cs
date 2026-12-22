@@ -76,13 +76,11 @@ public sealed class CaseBodyBraceRewriter
 
         return provablyNotRefStruct.Count == 0
             ? root
-            : root
-                .ReplaceNodes(
-                    provablyNotRefStruct,
-                    (_,
-                     rewritten) => rewritten
-                         .WithAdditionalAnnotations(
-                             new SyntaxAnnotation(NotRefStructAnnotationKind)));
+            : root.ReplaceNodes(
+                provablyNotRefStruct,
+                (_,
+                 rewritten) => rewritten.WithAdditionalAnnotations(
+                     new SyntaxAnnotation(NotRefStructAnnotationKind)));
     }
 
     private static IEnumerable<LocalDeclarationStatementSyntax> LocalsToProve(
@@ -106,30 +104,26 @@ public sealed class CaseBodyBraceRewriter
         BlockSyntax node)
     {
         node
-            = (BlockSyntax)base
-                .VisitBlock(node)!;
+            = (BlockSyntax)base.VisitBlock(node)!;
 
-        return node
-            .WithStatements(
-                RewriteStatementList(
-                    true,
-                    node.Statements));
+        return node.WithStatements(
+            RewriteStatementList(
+                true,
+                node.Statements));
     }
 
     public override SyntaxNode? VisitSwitchSection(
         SwitchSectionSyntax node)
     {
         node
-            = (SwitchSectionSyntax)base
-                .VisitSwitchSection(node)!;
+            = (SwitchSectionSyntax)base.VisitSwitchSection(node)!;
 
         // A local hoisted into a section would join the outer switch's shared scope,
         // which reaches sections this call cannot see.
-        return node
-            .WithStatements(
-                RewriteStatementList(
-                    false,
-                    node.Statements));
+        return node.WithStatements(
+            RewriteStatementList(
+                false,
+                node.Statements));
     }
 
     // A statement list is the only place a switch sits beside the siblings hoisting
@@ -147,20 +141,17 @@ public sealed class CaseBodyBraceRewriter
         {
             if (statements[index] is SwitchStatementSyntax @switch)
             {
-                rebuilt
-                    .AddRange(
-                        BraceSwitch(
-                            hoistingAllowed
-                                ? statements
-                                    .RemoveAt(index)
-                                : null,
-                            @switch));
+                rebuilt.AddRange(
+                    BraceSwitch(
+                        hoistingAllowed
+                            ? statements.RemoveAt(index)
+                            : null,
+                        @switch));
 
                 continue;
             }
 
-            rebuilt
-                .Add(statements[index]);
+            rebuilt.Add(statements[index]);
         }
 
         return SyntaxFactory.List(rebuilt);
@@ -223,8 +214,7 @@ public sealed class CaseBodyBraceRewriter
 
             foreach (var name in SwitchScopeNames(declaringSection))
             {
-                if (shared
-                    .Contains(name))
+                if (shared.Contains(name))
                 {
                     continue;
                 }
@@ -248,8 +238,7 @@ public sealed class CaseBodyBraceRewriter
 
                 if (usedOutside)
                 {
-                    shared
-                        .Add(name);
+                    shared.Add(name);
                 }
             }
         }
@@ -315,8 +304,7 @@ public sealed class CaseBodyBraceRewriter
                 return null;
             }
 
-            declarations
-                .Add(declaration);
+            declarations.Add(declaration);
         }
 
         return declarations;
@@ -337,8 +325,7 @@ public sealed class CaseBodyBraceRewriter
                     .SelectMany(section => section.Labels))
             .SelectMany(node => node.DescendantTokens())
             .Any(
-                token => token
-                    .IsKind(SyntaxKind.IdentifierToken)
+                token => token.IsKind(SyntaxKind.IdentifierToken)
                     && token.ValueText == name);
 
     // Null when the name comes from anything but a local declaration, or from more than
@@ -382,8 +369,7 @@ public sealed class CaseBodyBraceRewriter
                 declared,
                 statement);
 
-            if (declared
-                .Contains(name))
+            if (declared.Contains(name))
             {
                 return null;
             }
@@ -400,11 +386,10 @@ public sealed class CaseBodyBraceRewriter
         {
             case LabeledStatementSyntax labeled:
             {
-                names
-                    .Add(
-                        labeled
-                            .Identifier
-                            .ValueText);
+                names.Add(
+                    labeled
+                        .Identifier
+                        .ValueText);
 
                 AddSwitchScopeNames(
                     names,
@@ -418,11 +403,10 @@ public sealed class CaseBodyBraceRewriter
                     .Declaration
                     .Variables)
                 {
-                    names
-                        .Add(
-                            variable
-                                .Identifier
-                                .ValueText);
+                    names.Add(
+                        variable
+                            .Identifier
+                            .ValueText);
 
                     AddExpressionVariables(
                         variable.Initializer?.Value,
@@ -433,11 +417,10 @@ public sealed class CaseBodyBraceRewriter
             }
             case LocalFunctionStatementSyntax localFunction:
             {
-                names
-                    .Add(
-                        localFunction
-                            .Identifier
-                            .ValueText);
+                names.Add(
+                    localFunction
+                        .Identifier
+                        .ValueText);
 
                 break;
             }
@@ -512,16 +495,15 @@ public sealed class CaseBodyBraceRewriter
             return;
         }
 
-        names
-            .AddRange(
-                expression
-                    .DescendantNodesAndSelf(
-                        node => node is not (AnonymousFunctionExpressionSyntax or SwitchExpressionArmSyntax))
-                    .OfType<SingleVariableDesignationSyntax>()
-                    .Select(
-                        designation => designation
-                            .Identifier
-                            .ValueText));
+        names.AddRange(
+            expression
+                .DescendantNodesAndSelf(
+                    node => node is not (AnonymousFunctionExpressionSyntax or SwitchExpressionArmSyntax))
+                .OfType<SingleVariableDesignationSyntax>()
+                .Select(
+                    designation => designation
+                        .Identifier
+                        .ValueText));
     }
 
     private static bool CanSplit(
@@ -548,8 +530,7 @@ public sealed class CaseBodyBraceRewriter
             declaration
                 .Declaration
                 .Type)
-        || declaration
-            .HasAnnotations(NotRefStructAnnotationKind);
+        || declaration.HasAnnotations(NotRefStructAnnotationKind);
 
     // A plain name may be a ref struct (`Span<int>`), and `var` and `ref` types never split.
     private static bool CannotBeRefStruct(
@@ -576,11 +557,10 @@ public sealed class CaseBodyBraceRewriter
         SwitchStatementSyntax @switch)
     {
         var switchStatementSyntax
-            = @switch
-                .ReplaceNodes(
-                    hoistable,
-                    (original,
-                     _) => DemoteOrigin(original));
+            = @switch.ReplaceNodes(
+                hoistable,
+                (original,
+                 _) => DemoteOrigin(original));
 
         foreach (LocalDeclarationStatementSyntax declaration in hoistable)
         {
@@ -645,12 +625,11 @@ public sealed class CaseBodyBraceRewriter
 
     private static SwitchStatementSyntax WrapAllSections(
         SwitchStatementSyntax @switch)
-        => @switch
-            .WithSections(
-                SyntaxFactory.List(
-                    @switch
-                        .Sections
-                        .Select(WrapSection)));
+        => @switch.WithSections(
+            SyntaxFactory.List(
+                @switch
+                    .Sections
+                    .Select(WrapSection)));
 
     private static SwitchSectionSyntax WrapSection(
         SwitchSectionSyntax section)
@@ -673,10 +652,9 @@ public sealed class CaseBodyBraceRewriter
             return section; // shared-label group, or every statement was a hoisted-away decl
         }
 
-        return section
-            .WithStatements(
-                SyntaxFactory.SingletonList<StatementSyntax>(
-                    SyntaxFactory.Block(statements)));
+        return section.WithStatements(
+            SyntaxFactory.SingletonList<StatementSyntax>(
+                SyntaxFactory.Block(statements)));
     }
 
     private static bool IsAlreadySingleBlock(

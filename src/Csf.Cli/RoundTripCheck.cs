@@ -134,8 +134,7 @@ public static partial class RoundTripCheck
             var formattedToken
                 = formattedTokens[index];
 
-            if (!formattedToken
-                .IsKind(originalToken.Kind())
+            if (!formattedToken.IsKind(originalToken.Kind())
                 || originalToken.Text != formattedToken.Text)
             {
                 failureReason
@@ -157,8 +156,7 @@ public static partial class RoundTripCheck
             .GetRoot()
             .DescendantTokens(descendIntoTrivia: true)
             .Where(
-                token => !token
-                    .IsKind(SyntaxKind.EndOfFileToken))
+                token => !token.IsKind(SyntaxKind.EndOfFileToken))
             .ToList();
 
     // Bodies are compared with their whitespace collapsed: the renderer may re-indent a
@@ -210,8 +208,7 @@ public static partial class RoundTripCheck
             .DescendantTrivia(descendIntoTrivia: true)
             .Where(IsSignificant)
             .Select(
-                static trivia => trivia
-                    .IsKind(SyntaxKind.DisabledTextTrivia)
+                static trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia)
                     ? trivia.ToFullString()
                     : CollapseWhitespace(trivia.ToFullString()))
             .ToList();
@@ -236,10 +233,9 @@ public static partial class RoundTripCheck
     // A disabled text's line breaks, written out so a failure reason stays on one line.
     private static string Shown(
         string body)
-        => body
-            .Replace(
-                "\n",
-                "\\n");
+        => body.Replace(
+            "\n",
+            "\\n");
 
     public static bool IsSafe(
         out string? failureReason,

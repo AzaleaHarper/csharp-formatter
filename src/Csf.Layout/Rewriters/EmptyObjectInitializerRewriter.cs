@@ -64,8 +64,7 @@ public sealed class EmptyObjectInitializerRewriter
         InitializerExpressionSyntax? initializer)
         => argumentList is not null
         && initializer is not null
-        && initializer
-            .IsKind(SyntaxKind.ObjectInitializerExpression)
+        && initializer.IsKind(SyntaxKind.ObjectInitializerExpression)
         && initializer
             .Expressions
             .Count

@@ -164,11 +164,10 @@ public class BinaryExpressionVisitorTests
 
     private string Render(
         string expression)
-        => _renderer
-            .Render(
-                BinaryExpressionVisitor.Build(
-                    (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                        expression)));
+        => _renderer.Render(
+            BinaryExpressionVisitor.Build(
+                (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
+                    expression)));
 
     [Fact]
     public void Build_Null_Coalesce_Chain_Wraps_Each_Operator()
@@ -181,9 +180,8 @@ public class BinaryExpressionVisitorTests
 
         Assert.Equal(
             "a\n    ?? b\n    ?? c",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+            _renderer.Render(
+                BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -195,9 +193,8 @@ public class BinaryExpressionVisitorTests
 
         Assert.Equal(
             "a\n    + b\n    + c",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+            _renderer.Render(
+                BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -212,9 +209,8 @@ public class BinaryExpressionVisitorTests
 
         Assert.Equal(
             "a + b\n    - c",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+            _renderer.Render(
+                BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -229,9 +225,8 @@ public class BinaryExpressionVisitorTests
 
         Assert.Equal(
             "a\n    ?? b\n    ?? c\n    ?? d",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+            _renderer.Render(
+                BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -246,9 +241,8 @@ public class BinaryExpressionVisitorTests
 
         Assert.Equal(
             "a\n    ?? (b ?? c)",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+            _renderer.Render(
+                BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -262,9 +256,8 @@ public class BinaryExpressionVisitorTests
 
         Assert.Equal(
             "a\n    + b\n    + c",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
+            _renderer.Render(
+                BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -277,12 +270,10 @@ public class BinaryExpressionVisitorTests
                 """a + b + c""");
 
         var rendered
-            = _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(binaryExpressionSyntax));
+            = _renderer.Render(
+                BinaryExpressionVisitor.Build(binaryExpressionSyntax));
 
-        foreach (var line in rendered
-            .Split('\n'))
+        foreach (var line in rendered.Split('\n'))
         {
             Assert.Equal(
                 0,

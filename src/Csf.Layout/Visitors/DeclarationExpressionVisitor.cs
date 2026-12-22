@@ -89,19 +89,16 @@ internal static class DeclarationExpressionVisitor
             if (index > 0
                 || !firstOnOpenLine)
             {
-                docList
-                    .Add(DocLine.Hard);
+                docList.Add(DocLine.Hard);
             }
 
-            docList
-                .Add(designatorDocs[index]);
+            docList.Add(designatorDocs[index]);
 
-            docList
-                .Add(
-                    new DocText(
-                        isLast
-                            ? ")"
-                            : ","));
+            docList.Add(
+                new DocText(
+                    isLast
+                        ? ")"
+                        : ","));
         }
 
         return new DocConcat(docList);

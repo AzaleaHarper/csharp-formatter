@@ -67,9 +67,8 @@ internal static class SwitchStatementVisitor
 
         foreach (var section in sections)
         {
-            docList
-                .Add(
-                    BuildSection(section));
+            docList.Add(
+                BuildSection(section));
         }
 
         return new DocConcat(docList);
@@ -87,21 +86,17 @@ internal static class SwitchStatementVisitor
 
         foreach (var label in section.Labels)
         {
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    CommentVisitor.BuildLeading(label));
+            docList.Add(
+                CommentVisitor.BuildLeading(label));
 
-            docList
-                .Add(
-                    LabelDoc(label));
+            docList.Add(
+                LabelDoc(label));
         }
 
-        docList
-            .Add(
-                BuildSectionBody(section));
+        docList.Add(
+            BuildSectionBody(section));
 
         return new DocConcat(docList);
     }

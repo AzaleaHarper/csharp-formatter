@@ -23,22 +23,21 @@ public class DocRendererAlignTests
         // last line do not.
         Assert.Equal(
             $"{new string('h', 60)}(\n    a,\n    {new string('i', 14)}){new string('t', 10)}",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                new string(
-                                    'h',
-                                    60)),
-                            HuggedOrChopped(
-                                "a,",
-                                $"{new string('i', 14)})"),
-                            new DocText(
-                                new string(
-                                    't',
-                                    10)),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText(
+                            new string(
+                                'h',
+                                60)),
+                        HuggedOrChopped(
+                            "a,",
+                            $"{new string('i', 14)})"),
+                        new DocText(
+                            new string(
+                                't',
+                                10)),
+                    ])));
     }
 
     [Fact]
@@ -47,31 +46,30 @@ public class DocRendererAlignTests
         // The comment runs the first line past 80 columns; code alone fits, so the list hugs.
         Assert.Equal(
             $"{new string('h', 40)}(a, // {new string('c', 40)}\n{new string(' ', 41)}b)",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                new string(
-                                    'h',
-                                    40)),
-                            new DocFirstFit(
-                                Preferred: new DocConcat(
-                                    [
-                                        new DocText("("),
-                                        new DocAlign(
-                                            new DocConcat(
-                                                [
-                                                    new DocText("a,"),
-                                                    new DocText(" "),
-                                                    new DocText(
-                                                        $"// {new string('c', 40)}"),
-                                                    DocLine.Hard,
-                                                    new DocText("b)"),
-                                                ])),
-                                    ]),
-                                Fallback: new DocText("fallback")),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText(
+                            new string(
+                                'h',
+                                40)),
+                        new DocFirstFit(
+                            Preferred: new DocConcat(
+                                [
+                                    new DocText("("),
+                                    new DocAlign(
+                                        new DocConcat(
+                                            [
+                                                new DocText("a,"),
+                                                new DocText(" "),
+                                                new DocText(
+                                                    $"// {new string('c', 40)}"),
+                                                DocLine.Hard,
+                                                new DocText("b)"),
+                                            ])),
+                                ]),
+                            Fallback: new DocText("fallback")),
+                    ])));
     }
 
     [Fact]
@@ -85,18 +83,17 @@ public class DocRendererAlignTests
 
         Assert.Equal(
             $"{new string('h', 60)}(\n    a,\n    {item})",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                new string(
-                                    'h',
-                                    60)),
-                            HuggedOrChopped(
-                                "a,",
-                                $"{item})"),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText(
+                            new string(
+                                'h',
+                                60)),
+                        HuggedOrChopped(
+                            "a,",
+                            $"{item})"),
+                    ])));
     }
 
     [Fact]
@@ -112,31 +109,30 @@ public class DocRendererAlignTests
 
         Assert.Equal(
             $"{new string('h', 60)}\n    (a,\n     {new string('i', 30)})",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                new string(
-                                    'h',
-                                    60)),
-                            new DocFirstFit(
-                                Preferred: new DocConcat(
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText(
+                            new string(
+                                'h',
+                                60)),
+                        new DocFirstFit(
+                            Preferred: new DocConcat(
+                                [
+                                    new DocText(
+                                        new string(
+                                            'p',
+                                            30)),
+                                    inner,
+                                ]),
+                            Fallback: new DocIndent(
+                                1,
+                                new DocConcat(
                                     [
-                                        new DocText(
-                                            new string(
-                                                'p',
-                                                30)),
+                                        DocLine.Hard,
                                         inner,
-                                    ]),
-                                Fallback: new DocIndent(
-                                    1,
-                                    new DocConcat(
-                                        [
-                                            DocLine.Hard,
-                                            inner,
-                                        ]))),
-                        ])));
+                                    ]))),
+                    ])));
     }
 
     [Fact]
@@ -149,29 +145,27 @@ public class DocRendererAlignTests
 
         Assert.Equal(
             $"(a,\n {item})",
-            _renderer
-                .Render(
-                    HuggedOrChopped(
-                        "a,",
-                        $"{item})")));
+            _renderer.Render(
+                HuggedOrChopped(
+                    "a,",
+                    $"{item})")));
     }
 
     [Fact]
     public void A_First_Fit_Takes_Its_Preferred_Form_While_Every_Line_Fits()
         => Assert.Equal(
             $"{new string('h', 40)}(a,\n{new string(' ', 41)}b)",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                new string(
-                                    'h',
-                                    40)),
-                            HuggedOrChopped(
-                                "a,",
-                                "b)"),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText(
+                            new string(
+                                'h',
+                                40)),
+                        HuggedOrChopped(
+                            "a,",
+                            "b)"),
+                    ])));
 
     // `(` and the two items hugged, or `(` ending its line and the items one level in.
     private static DocFirstFit HuggedOrChopped(
@@ -210,19 +204,18 @@ public class DocRendererAlignTests
 
         Assert.Equal(
             "  x\nshort",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText("  x"),
-                            new DocFirstFit(
-                                Preferred: new DocText(verbatim),
-                                Fallback: new DocConcat(
-                                    [
-                                        DocLine.Hard,
-                                        new DocText("short"),
-                                    ])),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText("  x"),
+                        new DocFirstFit(
+                            Preferred: new DocText(verbatim),
+                            Fallback: new DocConcat(
+                                [
+                                    DocLine.Hard,
+                                    new DocText("short"),
+                                ])),
+                    ])));
     }
 
     [Fact]
@@ -230,20 +223,19 @@ public class DocRendererAlignTests
     {
         Assert.Equal(
             "(a b)",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText("("),
-                            new DocAlign(
-                                new DocGroup(
-                                    new DocConcat(
-                                        [
-                                            new DocText("a"),
-                                            new DocLine(LineMode.Soft),
-                                            new DocText("b)"),
-                                        ]))),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText("("),
+                        new DocAlign(
+                            new DocGroup(
+                                new DocConcat(
+                                    [
+                                        new DocText("a"),
+                                        new DocLine(LineMode.Soft),
+                                        new DocText("b)"),
+                                    ]))),
+                    ])));
     }
 
     [Fact]
@@ -251,17 +243,16 @@ public class DocRendererAlignTests
     {
         Assert.Equal(
             "(a,\n b)\nc",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText("("),
-                            Aligned(
-                                "a,",
-                                "b)"),
-                            DocLine.Hard,
-                            new DocText("c"),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText("("),
+                        Aligned(
+                            "a,",
+                            "b)"),
+                        DocLine.Hard,
+                        new DocText("c"),
+                    ])));
     }
 
     [Fact]
@@ -269,22 +260,21 @@ public class DocRendererAlignTests
     {
         Assert.Equal(
             "x\n    = (a,\n       b)",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText("x"),
-                            new DocIndent(
-                                1,
-                                new DocConcat(
-                                    [
-                                        DocLine.Hard,
-                                        new DocText("= ("),
-                                        Aligned(
-                                            "a,",
-                                            "b)"),
-                                    ])),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText("x"),
+                        new DocIndent(
+                            1,
+                            new DocConcat(
+                                [
+                                    DocLine.Hard,
+                                    new DocText("= ("),
+                                    Aligned(
+                                        "a,",
+                                        "b)"),
+                                ])),
+                    ])));
     }
 
     [Fact]
@@ -292,22 +282,21 @@ public class DocRendererAlignTests
     {
         Assert.Equal(
             "(a, (b,\n     c),\n d)",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText("("),
-                            new DocAlign(
-                                new DocConcat(
-                                    [
-                                        new DocText("a, ("),
-                                        Aligned(
-                                            "b,",
-                                            "c),"),
-                                        DocLine.Hard,
-                                        new DocText("d)"),
-                                    ])),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText("("),
+                        new DocAlign(
+                            new DocConcat(
+                                [
+                                    new DocText("a, ("),
+                                    Aligned(
+                                        "b,",
+                                        "c),"),
+                                    DocLine.Hard,
+                                    new DocText("d)"),
+                                ])),
+                    ])));
     }
 
     [Fact]
@@ -317,22 +306,21 @@ public class DocRendererAlignTests
         // aligned column, 1 + 4.
         Assert.Equal(
             $"({new string('h', 60)}\n     {new string('t', 30)}",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText("("),
-                            new DocAlign(
-                                new DocBreakBeforeTail(
-                                    Head: new DocText(
-                                        new string(
-                                            'h',
-                                            60)),
-                                    Tail: new DocText(
-                                        new string(
-                                            't',
-                                            30)))),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText("("),
+                        new DocAlign(
+                            new DocBreakBeforeTail(
+                                Head: new DocText(
+                                    new string(
+                                        'h',
+                                        60)),
+                                Tail: new DocText(
+                                    new string(
+                                        't',
+                                        30)))),
+                    ])));
     }
 
     [Fact]
@@ -340,26 +328,25 @@ public class DocRendererAlignTests
     {
         Assert.Equal(
             "(a(\n     b),\n c)",
-            _renderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText("("),
-                            new DocAlign(
-                                new DocConcat(
-                                    [
-                                        new DocText("a("),
-                                        new DocIndent(
-                                            1,
-                                            new DocConcat(
-                                                [
-                                                    DocLine.Hard,
-                                                    new DocText("b),"),
-                                                ])),
-                                        DocLine.Hard,
-                                        new DocText("c)"),
-                                    ])),
-                        ])));
+            _renderer.Render(
+                new DocConcat(
+                    [
+                        new DocText("("),
+                        new DocAlign(
+                            new DocConcat(
+                                [
+                                    new DocText("a("),
+                                    new DocIndent(
+                                        1,
+                                        new DocConcat(
+                                            [
+                                                DocLine.Hard,
+                                                new DocText("b),"),
+                                            ])),
+                                    DocLine.Hard,
+                                    new DocText("c)"),
+                                ])),
+                    ])));
     }
 
     [Fact]
@@ -373,22 +360,21 @@ public class DocRendererAlignTests
 
         Assert.Equal(
             "x\n\t= (a,\n\t   b)",
-            tabRenderer
-                .Render(
-                    new DocConcat(
-                        [
-                            new DocText("x"),
-                            new DocIndent(
-                                1,
-                                new DocConcat(
-                                    [
-                                        DocLine.Hard,
-                                        new DocText("= ("),
-                                        Aligned(
-                                            "a,",
-                                            "b)"),
-                                    ])),
-                        ])));
+            tabRenderer.Render(
+                new DocConcat(
+                    [
+                        new DocText("x"),
+                        new DocIndent(
+                            1,
+                            new DocConcat(
+                                [
+                                    DocLine.Hard,
+                                    new DocText("= ("),
+                                    Aligned(
+                                        "a,",
+                                        "b)"),
+                                ])),
+                    ])));
     }
 
     private static DocAlign Aligned(

@@ -54,18 +54,16 @@ public class WorkspaceSessionConcurrencyTests
             {
                 loadStarted.Set();
 
-                loadGate
-                    .Wait(
-                        TimeSpan.FromSeconds(5));
+                loadGate.Wait(
+                    TimeSpan.FromSeconds(5));
             };
 
         var snapshotTask
             = Task.Run(() => workspaceSession.Snapshot());
 
         Assert.True(
-            loadStarted
-                .Wait(
-                    TimeSpan.FromSeconds(2)),
+            loadStarted.Wait(
+                TimeSpan.FromSeconds(2)),
             "LoadSession should have started");
 
         var task
@@ -79,13 +77,11 @@ public class WorkspaceSessionConcurrencyTests
 
         loadGate.Set();
 
-        await snapshotTask
-            .WaitAsync(
-                TimeSpan.FromSeconds(2));
+        await snapshotTask.WaitAsync(
+            TimeSpan.FromSeconds(2));
 
-        await task
-            .WaitAsync(
-                TimeSpan.FromSeconds(2));
+        await task.WaitAsync(
+            TimeSpan.FromSeconds(2));
 
         Assert.Throws<ObjectDisposedException>(
             () => workspaceSession.Snapshot());
@@ -108,18 +104,16 @@ public class WorkspaceSessionConcurrencyTests
             {
                 loadStarted.Set();
 
-                loadGate
-                    .Wait(
-                        TimeSpan.FromSeconds(5));
+                loadGate.Wait(
+                    TimeSpan.FromSeconds(5));
             };
 
         var snapshotTask
             = Task.Run(() => workspaceSession.Snapshot());
 
         Assert.True(
-            loadStarted
-                .Wait(
-                    TimeSpan.FromSeconds(2)),
+            loadStarted.Wait(
+                TimeSpan.FromSeconds(2)),
             "LoadSession should have started");
 
         // FSW callback runs on a thread-pool thread; it will block on
@@ -138,13 +132,11 @@ public class WorkspaceSessionConcurrencyTests
 
         loadGate.Set();
 
-        await snapshotTask
-            .WaitAsync(
-                TimeSpan.FromSeconds(2));
+        await snapshotTask.WaitAsync(
+            TimeSpan.FromSeconds(2));
 
-        await task
-            .WaitAsync(
-                TimeSpan.FromSeconds(2));
+        await task.WaitAsync(
+            TimeSpan.FromSeconds(2));
 
         Assert.Equal(
             1,

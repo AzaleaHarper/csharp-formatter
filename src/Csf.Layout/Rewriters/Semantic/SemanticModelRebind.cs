@@ -70,14 +70,13 @@ internal static class SemanticModelRebind
         // the derivative's lazily built symbol and binder caches between files, which costs more
         // than the skipped nullable analysis saves.
         var cSharpCompilation
-            = NullableDisabledDerivatives
-                .GetValue(
-                    model.Compilation,
-                    static compilation => ((CSharpCompilation)compilation)
-                        .WithOptions(
-                            ((CSharpCompilationOptions)compilation.Options)
-                                .WithNullableContextOptions(
-                                    NullableContextOptions.Disable)));
+            = NullableDisabledDerivatives.GetValue(
+                model.Compilation,
+                static compilation => ((CSharpCompilation)compilation)
+                    .WithOptions(
+                        ((CSharpCompilationOptions)compilation.Options)
+                            .WithNullableContextOptions(
+                                NullableContextOptions.Disable)));
 
         return CompilationVersion.ModelFor(
             cSharpCompilation,

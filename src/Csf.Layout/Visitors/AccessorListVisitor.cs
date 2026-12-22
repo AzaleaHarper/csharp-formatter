@@ -69,31 +69,25 @@ internal static class AccessorListVisitor
 
         foreach (var accessor in accessorList.Accessors)
         {
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
             // AttributeVisitor leaves the first attribute list's leading trivia to its caller.
-            docList
-                .Add(
-                    CommentVisitor.BuildLeading(accessor));
+            docList.Add(
+                CommentVisitor.BuildLeading(accessor));
 
-            docList
-                .Add(
-                    AttributeVisitor.Build(accessor.AttributeLists));
+            docList.Add(
+                AttributeVisitor.Build(accessor.AttributeLists));
 
-            docList
-                .Add(
-                    BuildAccessor(accessor));
+            docList.Add(
+                BuildAccessor(accessor));
 
-            docList
-                .Add(
-                    CommentVisitor.BuildTrailing(accessor));
+            docList.Add(
+                CommentVisitor.BuildTrailing(accessor));
         }
 
-        docList
-            .Add(
-                CommentVisitor.BuildLeadingAsPreceding(
-                    accessorList.CloseBraceToken));
+        docList.Add(
+            CommentVisitor.BuildLeadingAsPreceding(
+                accessorList.CloseBraceToken));
 
         return new DocConcat(docList);
     }
@@ -215,6 +209,5 @@ internal static class AccessorListVisitor
         SyntaxTrivia trivia)
         => CommentTrivia.IsAny(trivia)
         || trivia.IsDirective
-        || trivia
-            .IsKind(SyntaxKind.DisabledTextTrivia);
+        || trivia.IsKind(SyntaxKind.DisabledTextTrivia);
 }

@@ -29,8 +29,7 @@ public static class PreprocessorSymbols
         {
             if (defineConstant.Length > 0)
             {
-                symbols
-                    .Add(defineConstant);
+                symbols.Add(defineConstant);
             }
         }
 
@@ -49,27 +48,23 @@ public static class PreprocessorSymbols
             return;
         }
 
-        symbols
-            .Add("NET");
+        symbols.Add("NET");
 
-        symbols
-            .Add("NETCOREAPP");
+        symbols.Add("NETCOREAPP");
 
         for (int major = FirstNetMajor;
              major <= version.Major;
              major++)
         {
-            symbols
-                .Add(
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"NET{major}_0_OR_GREATER"));
-        }
-
-        symbols
-            .Add(
+            symbols.Add(
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"NET{version.Major}_{version.Minor}"));
+                    $"NET{major}_0_OR_GREATER"));
+        }
+
+        symbols.Add(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"NET{version.Major}_{version.Minor}"));
     }
 }

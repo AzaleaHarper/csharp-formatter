@@ -24,20 +24,16 @@ internal static class ConstraintClauseVisitor
 
         foreach (var clause in clauses)
         {
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    CommentVisitor.BuildLeading(clause));
+            docList.Add(
+                CommentVisitor.BuildLeading(clause));
 
-            docList
-                .Add(
-                    ClauseDoc(clause));
+            docList.Add(
+                ClauseDoc(clause));
 
-            docList
-                .Add(
-                    CommentVisitor.BuildTrailing(clause));
+            docList.Add(
+                CommentVisitor.BuildTrailing(clause));
         }
 
         return new DocIndent(
@@ -84,17 +80,15 @@ internal static class ConstraintClauseVisitor
         {
             if (index > 0)
             {
-                items
-                    .Add(
-                        new DocText(", "));
+                items.Add(
+                    new DocText(", "));
             }
 
-            items
-                .Add(
-                    clause.Constraints[index] is TypeConstraintSyntax typeConstraint
-                        ? TypeReferenceVisitor.Build(typeConstraint.Type)
-                        : NormalizedText.SafeNormalizedDoc(
-                            clause.Constraints[index]));
+            items.Add(
+                clause.Constraints[index] is TypeConstraintSyntax typeConstraint
+                    ? TypeReferenceVisitor.Build(typeConstraint.Type)
+                    : NormalizedText.SafeNormalizedDoc(
+                        clause.Constraints[index]));
         }
 
         return new DocConcat(items);

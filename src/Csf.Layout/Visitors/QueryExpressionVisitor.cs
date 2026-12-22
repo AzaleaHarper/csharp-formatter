@@ -117,35 +117,29 @@ internal static class QueryExpressionVisitor
         {
             case FromClauseSyntax fromClause:
             {
-                values
-                    .Add(fromClause.Expression);
+                values.Add(fromClause.Expression);
 
                 break;
             }
             case LetClauseSyntax letClause:
             {
-                values
-                    .Add(letClause.Expression);
+                values.Add(letClause.Expression);
 
                 break;
             }
             case JoinClauseSyntax joinClause:
             {
-                values
-                    .Add(joinClause.InExpression);
+                values.Add(joinClause.InExpression);
 
-                values
-                    .Add(joinClause.LeftExpression);
+                values.Add(joinClause.LeftExpression);
 
-                values
-                    .Add(joinClause.RightExpression);
+                values.Add(joinClause.RightExpression);
 
                 break;
             }
             case WhereClauseSyntax whereClause:
             {
-                values
-                    .Add(whereClause.Condition);
+                values.Add(whereClause.Condition);
 
                 break;
             }
@@ -153,26 +147,22 @@ internal static class QueryExpressionVisitor
             {
                 foreach (var ordering in orderByClause.Orderings)
                 {
-                    values
-                        .Add(ordering.Expression);
+                    values.Add(ordering.Expression);
                 }
 
                 break;
             }
             case SelectClauseSyntax selectClause:
             {
-                values
-                    .Add(selectClause.Expression);
+                values.Add(selectClause.Expression);
 
                 break;
             }
             case GroupClauseSyntax groupClause:
             {
-                values
-                    .Add(groupClause.GroupExpression);
+                values.Add(groupClause.GroupExpression);
 
-                values
-                    .Add(groupClause.ByExpression);
+                values.Add(groupClause.ByExpression);
 
                 break;
             }
@@ -181,11 +171,9 @@ internal static class QueryExpressionVisitor
 
     private static bool HasDirectiveOrDisabledText(
         SyntaxTriviaList triviaList)
-        => triviaList
-            .Any(
-                static trivia => trivia.IsDirective
-                    || trivia
-                        .IsKind(SyntaxKind.DisabledTextTrivia));
+        => triviaList.Any(
+            static trivia => trivia.IsDirective
+                || trivia.IsKind(SyntaxKind.DisabledTextTrivia));
 
     // `into g` shares the select or group line, so a comment between that clause and `into`,
     // or around `into` itself, has no place; one after `g` is placed on that line.
@@ -221,49 +209,39 @@ internal static class QueryExpressionVisitor
 
         foreach (var clause in body.Clauses)
         {
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    CommentVisitor.BuildLeading(clause));
+            docList.Add(
+                CommentVisitor.BuildLeading(clause));
 
-            docList
-                .Add(
-                    BuildClause(clause));
+            docList.Add(
+                BuildClause(clause));
 
-            docList
-                .Add(
-                    CommentVisitor.BuildTrailing(clause));
+            docList.Add(
+                CommentVisitor.BuildTrailing(clause));
         }
 
-        docList
-            .Add(DocLine.Hard);
+        docList.Add(DocLine.Hard);
 
-        docList
-            .Add(
-                CommentVisitor.BuildLeading(body.SelectOrGroup));
+        docList.Add(
+            CommentVisitor.BuildLeading(body.SelectOrGroup));
 
-        docList
-            .Add(
-                BuildSelectOrGroup(body.SelectOrGroup));
+        docList.Add(
+            BuildSelectOrGroup(body.SelectOrGroup));
 
         if (body.Continuation is { } continuation)
         {
-            docList
-                .Add(
-                    new DocText(
-                        $" into {continuation
-                            .Identifier
-                            .IdentifierText()}"));
+            docList.Add(
+                new DocText(
+                    $" into {continuation
+                        .Identifier
+                        .IdentifierText()}"));
 
-            docList
-                .Add(
-                    CommentVisitor.BuildTrailing(continuation.Identifier));
+            docList.Add(
+                CommentVisitor.BuildTrailing(continuation.Identifier));
 
-            docList
-                .Add(
-                    BuildBody(continuation.Body));
+            docList.Add(
+                BuildBody(continuation.Body));
         }
 
         return new DocConcat(docList);
@@ -347,9 +325,8 @@ internal static class QueryExpressionVisitor
             = new(
                 orderings.Count * 3);
 
-        docList
-            .Add(
-                new DocText("orderby "));
+        docList.Add(
+            new DocText("orderby "));
 
         for (var index = 0;
              index < orderings.Count;
@@ -357,20 +334,17 @@ internal static class QueryExpressionVisitor
         {
             if (index > 0)
             {
-                docList
-                    .Add(
-                        new DocText(","));
+                docList.Add(
+                    new DocText(","));
 
-                docList
-                    .Add(
-                        new DocIndent(
-                            1,
-                            DocLine.Hard));
+                docList.Add(
+                    new DocIndent(
+                        1,
+                        DocLine.Hard));
             }
 
-            docList
-                .Add(
-                    BuildOrdering(orderings[index]));
+            docList.Add(
+                BuildOrdering(orderings[index]));
         }
 
         return new DocConcat(docList);

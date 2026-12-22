@@ -182,8 +182,7 @@ internal sealed record RenderedSince(
                             - start.OutputLength),
                 VerbatimNewlines: renderState.VerbatimNewlines[start.VerbatimNewlineCount..]);
 
-        start
-            .RollBack(renderState);
+        start.RollBack(renderState);
 
         return rendered;
     }

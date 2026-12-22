@@ -564,7 +564,6 @@ public sealed class UnusedPrivateMemberCrossFileTests
     {
         SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
-        directoryInfo
-            .Delete(recursive: true);
+        directoryInfo.Delete(recursive: true);
     }
 }

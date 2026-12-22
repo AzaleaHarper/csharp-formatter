@@ -33,8 +33,8 @@ public sealed class ThisQualifierStripRewriter
         MemberAccessExpressionSyntax node)
     {
         var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)base
-                .VisitMemberAccessExpression(node)!;
+            = (MemberAccessExpressionSyntax)base.VisitMemberAccessExpression(
+                node)!;
 
         if (!IsRedundantThisQualifier(node))
         {
@@ -57,8 +57,8 @@ public sealed class ThisQualifierStripRewriter
 
     private static bool IsThisMemberAccess(
         MemberAccessExpressionSyntax memberAccessExpression)
-        => memberAccessExpression
-            .IsKind(SyntaxKind.SimpleMemberAccessExpression)
+        => memberAccessExpression.IsKind(
+            SyntaxKind.SimpleMemberAccessExpression)
         && memberAccessExpression
             .Expression
             .IsKind(SyntaxKind.ThisExpression);
@@ -85,10 +85,9 @@ public sealed class ThisQualifierStripRewriter
                 .ValueText;
 
         var bareNameSymbols
-            = _model
-                .LookupSymbols(
-                    memberAccessExpression.SpanStart,
-                    name: memberName);
+            = _model.LookupSymbols(
+                memberAccessExpression.SpanStart,
+                name: memberName);
 
         if (bareNameSymbols.Length != 1)
         {

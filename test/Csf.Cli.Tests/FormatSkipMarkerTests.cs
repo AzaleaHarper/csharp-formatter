@@ -200,10 +200,9 @@ public sealed class FormatSkipMarkerTests
                 1,
                 14)
                 .Where(
-                    k => !reordered
-                        .Contains(
-                            $"int n{k}, string value{k}",
-                            StringComparison.Ordinal))
+                    k => !reordered.Contains(
+                        $"int n{k}, string value{k}",
+                        StringComparison.Ordinal))
                 .ToList();
 
         Assert.Equal(
@@ -293,8 +292,7 @@ public sealed class FormatSkipMarkerTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 }

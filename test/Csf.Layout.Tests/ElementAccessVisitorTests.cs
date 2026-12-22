@@ -31,11 +31,10 @@ public class ElementAccessVisitorTests
         string expected)
         => Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    ElementAccessVisitor.Build(
-                        (ElementAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                            source))));
+            _renderer.Render(
+                ElementAccessVisitor.Build(
+                    (ElementAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                        source))));
 
     [Fact]
     public void Multi_Index_Renders_With_Comma_Space()
@@ -47,9 +46,8 @@ public class ElementAccessVisitorTests
 
         Assert.Equal(
             "m[i, j]",
-            _renderer
-                .Render(
-                    ElementAccessVisitor.Build(elementAccessExpressionSyntax)));
+            _renderer.Render(
+                ElementAccessVisitor.Build(elementAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -61,8 +59,7 @@ public class ElementAccessVisitorTests
 
         Assert.Equal(
             "a[0]",
-            _renderer
-                .Render(
-                    ElementAccessVisitor.Build(elementAccessExpressionSyntax)));
+            _renderer.Render(
+                ElementAccessVisitor.Build(elementAccessExpressionSyntax)));
     }
 }

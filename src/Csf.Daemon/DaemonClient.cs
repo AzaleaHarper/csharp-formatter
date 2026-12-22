@@ -93,9 +93,8 @@ public sealed class DaemonClient
                     NewLine = "\n",
                 };
 
-            await streamWriter
-                .WriteLineAsync(
-                    DaemonSerializer.SerializeRequest(daemonRequest));
+            await streamWriter.WriteLineAsync(
+                DaemonSerializer.SerializeRequest(daemonRequest));
 
             // The first response is awaited for the response timeout; once the run has
             // begun, its output comes for as long as the run takes.
@@ -257,9 +256,8 @@ public sealed class DaemonClient
                 NewLine = "\n",
             };
 
-        await streamWriter
-            .WriteLineAsync(
-                DaemonSerializer.SerializeRequest(daemonRequest));
+        await streamWriter.WriteLineAsync(
+            DaemonSerializer.SerializeRequest(daemonRequest));
 
         var responseLine
             = await ReadFirstLineAsync(
@@ -279,8 +277,7 @@ public sealed class DaemonClient
         }
 
         var answerLine
-            = await streamReader
-                .ReadLineAsync(cancellationToken);
+            = await streamReader.ReadLineAsync(cancellationToken);
 
         return answerLine is null
             ? DaemonResponse.Errored(
@@ -297,8 +294,7 @@ public sealed class DaemonClient
             = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken);
 
-        timeout
-            .CancelAfter(_responseTimeout);
+        timeout.CancelAfter(_responseTimeout);
 
         try
         {
@@ -323,13 +319,11 @@ public sealed class DaemonClient
             = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken);
 
-        timeout
-            .CancelAfter(_responseTimeout);
+        timeout.CancelAfter(_responseTimeout);
 
         try
         {
-            return await streamReader
-                .ReadLineAsync(timeout.Token);
+            return await streamReader.ReadLineAsync(timeout.Token);
         }
         catch (OperationCanceledException)
         when (!cancellationToken.IsCancellationRequested)
@@ -343,8 +337,7 @@ public sealed class DaemonClient
         StreamReader streamReader,
         CancellationToken cancellationToken)
         => started
-        ? await streamReader
-            .ReadLineAsync(cancellationToken)
+        ? await streamReader.ReadLineAsync(cancellationToken)
         : await ReadFirstLineAsync(
             streamReader,
             cancellationToken);

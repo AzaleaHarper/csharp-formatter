@@ -43,9 +43,8 @@ internal static class TryStatementVisitor
     {
         foreach (var @catch in catches)
         {
-            docList
-                .Add(
-                    BuildCatch(@catch));
+            docList.Add(
+                BuildCatch(@catch));
         }
     }
 
@@ -64,9 +63,8 @@ internal static class TryStatementVisitor
             docList,
             @catch.Filter);
 
-        docList
-            .Add(
-                BlockVisitor.Build(@catch.Block));
+        docList.Add(
+            BlockVisitor.Build(@catch.Block));
 
         return new DocConcat(docList);
     }
@@ -98,9 +96,8 @@ internal static class TryStatementVisitor
             return;
         }
 
-        pieces
-            .Add(
-                NormalizedText.FlatText(declaration));
+        pieces.Add(
+            NormalizedText.FlatText(declaration));
     }
 
     private static void AppendFilterLine(
@@ -112,18 +109,16 @@ internal static class TryStatementVisitor
             return;
         }
 
-        docList
-            .Add(DocLine.Hard);
+        docList.Add(DocLine.Hard);
 
-        docList
-            .Add(
-                new DocConcat(
-                    [
-                        new DocText("when "),
-                        ConditionDoc.Build(
-                            filter.OpenParenToken,
-                            filter.FilterExpression),
-                    ]));
+        docList.Add(
+            new DocConcat(
+                [
+                    new DocText("when "),
+                    ConditionDoc.Build(
+                        filter.OpenParenToken,
+                        filter.FilterExpression),
+                ]));
     }
 
     private static void AppendFinally(
@@ -135,9 +130,8 @@ internal static class TryStatementVisitor
             return;
         }
 
-        docList
-            .Add(
-                BuildFinally(@finally));
+        docList.Add(
+            BuildFinally(@finally));
     }
 
     private static DocConcat BuildFinally(

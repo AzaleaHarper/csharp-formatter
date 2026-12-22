@@ -88,8 +88,7 @@ public sealed class DaemonAutoSpawnTests
                     .ToString());
 
         var task
-            = daemonServer
-                .RunAsync(_cts.Token);
+            = daemonServer.RunAsync(_cts.Token);
 
         try
         {
@@ -111,8 +110,7 @@ public sealed class DaemonAutoSpawnTests
                     Workspace: null);
 
             var daemonResponse
-                = await daemonClient
-                    .SendAsync(daemonRequest);
+                = await daemonClient.SendAsync(daemonRequest);
 
             Assert.NotEqual(
                 DaemonStatus.Errored,
@@ -128,9 +126,8 @@ public sealed class DaemonAutoSpawnTests
 
             try
             {
-                await task
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(5));
+                await task.WaitAsync(
+                    TimeSpan.FromSeconds(5));
             }
             catch (OperationCanceledException)
             {
@@ -164,8 +161,7 @@ public sealed class DaemonAutoSpawnTests
         using CancellationTokenSource cancellationTokenSource = new();
 
         var task
-            = daemonServer
-                .RunAsync(cancellationTokenSource.Token);
+            = daemonServer.RunAsync(cancellationTokenSource.Token);
 
         try
         {
@@ -181,9 +177,8 @@ public sealed class DaemonAutoSpawnTests
             // The stale daemon received op:shutdown and stopped on its own (we never
             // cancelled staleCts), and its socket file was removed — the two signals
             // the respawn path waits on.
-            await task
-                .WaitAsync(
-                    TimeSpan.FromSeconds(5));
+            await task.WaitAsync(
+                TimeSpan.FromSeconds(5));
 
             Assert.True(task.IsCompleted);
 
@@ -196,9 +191,8 @@ public sealed class DaemonAutoSpawnTests
 
             try
             {
-                await task
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(5));
+                await task.WaitAsync(
+                    TimeSpan.FromSeconds(5));
             }
             catch (OperationCanceledException)
             {

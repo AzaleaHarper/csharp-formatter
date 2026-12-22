@@ -49,9 +49,8 @@ public sealed class CommandLineSessionIdleCompositionTests
 
         // The idle passes on the test's own clock, and the sweep runs when asked: a real
         // timer on a loaded machine may not have fired yet, and a real sleep proves nothing.
-        manualClock
-            .Advance(
-                TimeSpan.FromMilliseconds(300));
+        manualClock.Advance(
+            TimeSpan.FromMilliseconds(300));
 
         workspaceSessionPool.SweepIdleNow();
 

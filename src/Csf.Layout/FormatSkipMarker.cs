@@ -21,10 +21,9 @@ public static class FormatSkipMarker
     /// <summary>True when the text's leading trivia holds the marker comment.</summary>
     public static bool IsPresent(
         string text)
-        => text
-            .Contains(
-                Marker,
-                StringComparison.Ordinal)
+        => text.Contains(
+            Marker,
+            StringComparison.Ordinal)
         && SyntaxFactory.ParseLeadingTrivia(text)
             .Any(IsMarkerComment);
 
@@ -40,8 +39,7 @@ public static class FormatSkipMarker
     private static bool IsMarkerComment(
         SyntaxTrivia trivia)
     {
-        if (!trivia
-            .IsKind(SyntaxKind.SingleLineCommentTrivia))
+        if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia))
         {
             return false;
         }
@@ -52,10 +50,9 @@ public static class FormatSkipMarker
                 .AsSpan(2)
                 .TrimStart();
 
-        if (!body
-            .StartsWith(
-                Marker,
-                StringComparison.Ordinal))
+        if (!body.StartsWith(
+            Marker,
+            StringComparison.Ordinal))
         {
             return false;
         }

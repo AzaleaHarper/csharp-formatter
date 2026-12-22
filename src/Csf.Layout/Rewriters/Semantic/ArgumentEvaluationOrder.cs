@@ -31,8 +31,7 @@ internal static class ArgumentEvaluationOrder
         IReadOnlyList<int> slots)
         => Changes(
             [
-                ..arguments
-                    .Select(argument => argument.Expression),
+                ..arguments.Select(argument => argument.Expression),
             ],
             model,
             slots);
@@ -131,8 +130,7 @@ internal static class ArgumentEvaluationOrder
         {
             RecursivePatternSyntax or ListPatternSyntax => true,
             BinaryExpressionSyntax binary
-                when binary
-                    .IsKind(SyntaxKind.AddExpression)
+                when binary.IsKind(SyntaxKind.AddExpression)
                     && model
                         .GetTypeInfo(binary)
                         .Type is

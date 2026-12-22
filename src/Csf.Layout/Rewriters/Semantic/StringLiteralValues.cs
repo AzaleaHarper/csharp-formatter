@@ -32,8 +32,7 @@ public static class StringLiteralValues
             {
                 if (ValueOf(node) is { } stringValue)
                 {
-                    stringValues
-                        .Add(stringValue);
+                    stringValues.Add(stringValue);
                 }
             }
         }
@@ -46,10 +45,8 @@ public static class StringLiteralValues
         => node switch
         {
             LiteralExpressionSyntax literal
-                when literal
-                    .IsKind(SyntaxKind.StringLiteralExpression)
-                    || literal
-                        .IsKind(SyntaxKind.Utf8StringLiteralExpression)
+                when literal.IsKind(SyntaxKind.StringLiteralExpression)
+                    || literal.IsKind(SyntaxKind.Utf8StringLiteralExpression)
                 => literal
                     .Token
                     .ValueText,

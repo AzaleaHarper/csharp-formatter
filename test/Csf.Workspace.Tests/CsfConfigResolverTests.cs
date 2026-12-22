@@ -10,21 +10,18 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\nindent_size = 4\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\nindent_size = 4\n");
 
-        tempTree
-            .Write(
-                "sub/.editorconfig",
-                "[*.cs]\nindent_size = 2\n");
+        tempTree.Write(
+            "sub/.editorconfig",
+            "[*.cs]\nindent_size = 2\n");
 
         var file
-            = tempTree
-                .Write(
-                    "sub/Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "sub/Foo.cs",
+                "class C { }");
 
         Assert.Equal(
             2,
@@ -42,16 +39,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n# commented_key = true\n[*.cs]\nindent_size = 4\n[Generated/**.cs]\nGenerated_Code = true\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n# commented_key = true\n[*.cs]\nindent_size = 4\n[Generated/**.cs]\nGenerated_Code = true\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var resolver
             = CsfConfigResolver.ForScope(
@@ -60,20 +55,16 @@ public sealed class CsfConfigResolverTests
                 ]);
 
         Assert.True(
-            resolver
-                .AnyConfigSets("generated_code"));
+            resolver.AnyConfigSets("generated_code"));
 
         Assert.True(
-            resolver
-                .AnyConfigSets("indent_size"));
+            resolver.AnyConfigSets("indent_size"));
 
         Assert.False(
-            resolver
-                .AnyConfigSets("commented_key"));
+            resolver.AnyConfigSets("commented_key"));
 
         Assert.False(
-            resolver
-                .AnyConfigSets("end_of_line"));
+            resolver.AnyConfigSets("end_of_line"));
     }
 
     [Fact]
@@ -83,16 +74,14 @@ public sealed class CsfConfigResolverTests
 
         // csf_rule_unused_private_member = false turns the default-on rule off for this scope: its
         // id lands in the disabled set and RuleEnabled is false.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ncsf_rule_unused_private_member = false\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ncsf_rule_unused_private_member = false\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -106,8 +95,7 @@ public sealed class CsfConfigResolverTests
             csfOptions.DisabledRuleIds);
 
         Assert.False(
-            csfOptions
-                .RuleEnabled("unused_private_member"));
+            csfOptions.RuleEnabled("unused_private_member"));
     }
 
     [Fact]
@@ -117,16 +105,14 @@ public sealed class CsfConfigResolverTests
 
         // csf_rule_unused_using = true is the higher-precedence escape hatch: it wins over a
         // dotnet_diagnostic.IDE0005.severity = none suppression, as it does over a named style key.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_diagnostic.IDE0005.severity = none\ncsf_rule_unused_using = true\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_diagnostic.IDE0005.severity = none\ncsf_rule_unused_using = true\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         Assert.DoesNotContain(
             "unused_using",
@@ -144,16 +130,14 @@ public sealed class CsfConfigResolverTests
         using TempTree tempTree = new();
 
         // A standard key disables var_vs_explicit; the bespoke csf_rule_ override re-enables it.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ncsharp_style_var_elsewhere = false\ncsf_rule_var_vs_explicit = true\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ncsharp_style_var_elsewhere = false\ncsf_rule_var_vs_explicit = true\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -176,16 +160,14 @@ public sealed class CsfConfigResolverTests
         // unused_private_member through the real AnalyzerConfigSet, which routes the key into
         // TreeOptions rather than the AnalyzerOptions map. The rule is disabled only if that alias
         // path works.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_diagnostic.IDE0051.severity = none\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_diagnostic.IDE0051.severity = none\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         Assert.Contains(
             "unused_private_member",
@@ -206,16 +188,14 @@ public sealed class CsfConfigResolverTests
         // = none reaches the resolver. Roslyn routes it into
         // AnalyzerConfigOptionsResult.TreeOptions (as ide0005 -> Suppress), not the AnalyzerOptions
         // string map.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_diagnostic.IDE0005.severity = none\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_diagnostic.IDE0005.severity = none\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         Assert.Contains(
             "unused_using",
@@ -234,16 +214,14 @@ public sealed class CsfConfigResolverTests
 
         // `silent` lands in TreeOptions as ide0005 -> Hidden (distinct from `none` -> Suppress);
         // both are non-enforcing, so both disable, matching the named-key none/silent convention.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_diagnostic.IDE0005.severity = silent\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_diagnostic.IDE0005.severity = silent\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         Assert.Contains(
             "unused_using",
@@ -262,16 +240,14 @@ public sealed class CsfConfigResolverTests
 
         // A non-suppressing severity (warning -> Warn) means the rule is enforced, so csf keeps
         // applying it: a present severity key alone must not disable.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_diagnostic.IDE0005.severity = warning\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_diagnostic.IDE0005.severity = warning\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         Assert.DoesNotContain(
             "unused_using",
@@ -288,16 +264,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ncsf_rule_unused_using = false\ncsf_reorder_members = false\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ncsf_rule_unused_using = false\ncsf_reorder_members = false\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -320,16 +294,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ncsf_rule_unused_using = true\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ncsf_rule_unused_using = true\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -343,8 +315,7 @@ public sealed class CsfConfigResolverTests
             csfOptions.DisabledRuleIds); // = true => enabled, not recorded
 
         Assert.True(
-            csfOptions
-                .RuleEnabled("unused_using"));
+            csfOptions.RuleEnabled("unused_using"));
     }
 
     [Fact]
@@ -352,16 +323,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_style_qualification_for_field = true\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_style_qualification_for_field = true\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -381,10 +350,9 @@ public sealed class CsfConfigResolverTests
         using TempTree tempTree = new();
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         Assert.Equal(
             CsfOptions.Default,
@@ -402,21 +370,18 @@ public sealed class CsfConfigResolverTests
         // parent's keys too.
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\nindent_size = 8\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\nindent_size = 8\n");
 
-        tempTree
-            .Write(
-                "sub/.editorconfig",
-                "root = false\n[*.cs]\ncsf_rule_unused_using = false\n");
+        tempTree.Write(
+            "sub/.editorconfig",
+            "root = false\n[*.cs]\ncsf_rule_unused_using = false\n");
 
         var file
-            = tempTree
-                .Write(
-                    "sub/Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "sub/Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -446,27 +411,23 @@ public sealed class CsfConfigResolverTests
         // earlier one walked must still see every config between it and the root.
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\nindent_size = 8\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\nindent_size = 8\n");
 
-        tempTree
-            .Write(
-                "sub/.editorconfig",
-                "[*.cs]\nindent_size = 2\n");
+        tempTree.Write(
+            "sub/.editorconfig",
+            "[*.cs]\nindent_size = 2\n");
 
         var scopeFiles
-            = scopeOrder
-                .Split(',');
+            = scopeOrder.Split(',');
 
         var paths
             = scopeFiles
                 .Select(
-                    relative => tempTree
-                        .Write(
-                            relative,
-                            "class C { }"))
+                    relative => tempTree.Write(
+                        relative,
+                        "class C { }"))
                 .ToList();
 
         var resolver
@@ -501,16 +462,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_separate_import_directive_groups = true\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_separate_import_directive_groups = true\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -529,16 +488,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_sort_system_directives_first = false\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_sort_system_directives_first = false\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -557,16 +514,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ncsharp_style_prefer_switch_expression = false\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ncsharp_style_prefer_switch_expression = false\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -585,16 +540,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ncsf_rule_does_not_exist = false\nindent_size = banana\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ncsf_rule_does_not_exist = false\nindent_size = banana\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -621,16 +574,14 @@ public sealed class CsfConfigResolverTests
 
         // IDE0051 = none disables the rule through the standard alias, and csf_rule_ = true
         // re-enables it with higher precedence, as for every other rule.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ndotnet_diagnostic.ide0051.severity = none\ncsf_rule_unused_private_member = true\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ndotnet_diagnostic.ide0051.severity = none\ncsf_rule_unused_private_member = true\n");
 
         var enabledFile
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         Assert.DoesNotContain(
             "unused_private_member",
@@ -649,16 +600,14 @@ public sealed class CsfConfigResolverTests
 
         // csf_rule_unused_private_member = true keeps the default-on rule enabled; its id is not in
         // the disabled set.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -678,16 +627,14 @@ public sealed class CsfConfigResolverTests
         using TempTree tempTree = new();
 
         // No .editorconfig touches the rule, and unused_private_member ships on.
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\nindent_size = 4\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\nindent_size = 4\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var csfOptions
             = CsfConfigResolver.ForScope(
@@ -701,8 +648,7 @@ public sealed class CsfConfigResolverTests
             csfOptions.DisabledRuleIds);
 
         Assert.True(
-            csfOptions
-                .RuleEnabled("unused_private_member"));
+            csfOptions.RuleEnabled("unused_private_member"));
     }
 
     [Fact]
@@ -710,16 +656,14 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        tempTree
-            .Write(
-                ".editorconfig",
-                "root = true\n[*.cs]\nindent_size = 2\nend_of_line = crlf\nindent_style = tab\n");
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\nindent_size = 2\nend_of_line = crlf\nindent_style = tab\n");
 
         var file
-            = tempTree
-                .Write(
-                    "Foo.cs",
-                    "class C { }");
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
 
         var whitespaceOptions
             = CsfConfigResolver.ForScope(
@@ -756,8 +700,7 @@ public sealed class CsfConfigResolverTests
         {
             try
             {
-                _root
-                    .Delete(recursive: true);
+                _root.Delete(recursive: true);
             }
             catch (IOException)
             {

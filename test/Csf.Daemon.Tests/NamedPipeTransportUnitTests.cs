@@ -35,19 +35,18 @@ public sealed class NamedPipeTransportUnitTests
             namedPipeDaemonListener.Start();
 
             var accept
-                = namedPipeDaemonListener
-                    .AcceptAsync(CancellationToken.None);
+                = namedPipeDaemonListener.AcceptAsync(CancellationToken.None);
 
             await using var client
-                = await namedPipeDaemonConnector
-                    .ConnectAsync(CancellationToken.None);
+                = await namedPipeDaemonConnector.ConnectAsync(
+                    CancellationToken.None);
 
             await using var server = await accept;
         }
 
         await Assert.ThrowsAsync<TimeoutException>(
-            () => namedPipeDaemonConnector
-                .ConnectAsync(CancellationToken.None));
+            () => namedPipeDaemonConnector.ConnectAsync(
+                CancellationToken.None));
     }
 
     /// <summary>
@@ -103,19 +102,18 @@ public sealed class NamedPipeTransportUnitTests
             = new(pipeName);
 
         var firstAccept
-            = namedPipeDaemonListener
-                .AcceptAsync(CancellationToken.None);
+            = namedPipeDaemonListener.AcceptAsync(CancellationToken.None);
 
         var firstClient
-            = await namedPipeDaemonConnector
-                .ConnectAsync(CancellationToken.None);
+            = await namedPipeDaemonConnector.ConnectAsync(
+                CancellationToken.None);
 
         var firstServer
             = await firstAccept;
 
         await using var secondClient
-            = await namedPipeDaemonConnector
-                .ConnectAsync(CancellationToken.None);
+            = await namedPipeDaemonConnector.ConnectAsync(
+                CancellationToken.None);
 
         // The first request finishes before the loop's next AcceptAsync, as a handler
         // that answers at once does.
@@ -142,37 +140,33 @@ public sealed class NamedPipeTransportUnitTests
         var buffer
             = new byte[1];
 
-        await client
-            .WriteAsync(
-                new byte[]
-                {
-                    42,
-                });
+        await client.WriteAsync(
+            new byte[]
+            {
+                42,
+            });
 
         await client.FlushAsync();
 
         Assert.Equal(
             1,
-            await server
-                .ReadAsync(buffer));
+            await server.ReadAsync(buffer));
 
         Assert.Equal(
             42,
             buffer[0]);
 
-        await server
-            .WriteAsync(
-                new byte[]
-                {
-                    7,
-                });
+        await server.WriteAsync(
+            new byte[]
+            {
+                7,
+            });
 
         await server.FlushAsync();
 
         Assert.Equal(
             1,
-            await client
-                .ReadAsync(buffer));
+            await client.ReadAsync(buffer));
 
         Assert.Equal(
             7,
@@ -210,12 +204,10 @@ public sealed class NamedPipeTransportUnitTests
                 = Stopwatch.StartNew();
 
             var runTask
-                = daemonServer
-                    .RunAsync(cancellationTokenSource.Token);
+                = daemonServer.RunAsync(cancellationTokenSource.Token);
 
-            await runTask
-                .WaitAsync(
-                    TimeSpan.FromSeconds(5));
+            await runTask.WaitAsync(
+                TimeSpan.FromSeconds(5));
 
             Assert.False(cancellationTokenSource.IsCancellationRequested);
 

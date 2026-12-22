@@ -52,8 +52,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -81,8 +80,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -160,8 +158,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -245,8 +242,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -338,8 +334,7 @@ public sealed class ProjectLoaderTests
                     .Compilation;
 
             var iNamedTypeSymbol
-                = cSharpCompilation
-                    .GetTypeByMetadataName("Lib.Widget");
+                = cSharpCompilation.GetTypeByMetadataName("Lib.Widget");
 
             Assert.NotNull(iNamedTypeSymbol);
 
@@ -349,8 +344,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -417,8 +411,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -479,8 +472,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -558,8 +550,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -739,8 +730,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -828,8 +818,7 @@ public sealed class ProjectLoaderTests
                     .StartsWith('$'));
 
             var syntaxTree
-                = pickedCompilation
-                    .SyntaxTreeFor(consumerPath)!;
+                = pickedCompilation.SyntaxTreeFor(consumerPath)!;
 
             var semanticModel
                 = pickedCompilation
@@ -866,8 +855,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -991,8 +979,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -1068,8 +1055,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -1281,8 +1267,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -1333,8 +1318,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -1507,8 +1491,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -1533,8 +1516,7 @@ public sealed class ProjectLoaderTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 

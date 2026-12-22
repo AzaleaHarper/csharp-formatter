@@ -134,15 +134,14 @@ public sealed class DaemonSpawnProcessTests
 
         var runs
             = await Task.WhenAll(
-                files
-                    .Select(
-                        file => CsfProcess.RunAsync(
-                            Work,
-                            [
-                                "--check",
-                                file,
-                            ],
-                            RuntimeDirectory)));
+                files.Select(
+                    file => CsfProcess.RunAsync(
+                        Work,
+                        [
+                            "--check",
+                            file,
+                        ],
+                        RuntimeDirectory)));
 
         foreach (var run in runs)
         {

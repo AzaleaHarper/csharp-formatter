@@ -49,10 +49,9 @@ internal sealed class ReachabilityGraph
         HashSet<IMethodSymbol> live,
         IMethodSymbol method)
     {
-        if (!_edges
-            .TryGetValue(
-                method,
-                out var targets))
+        if (!_edges.TryGetValue(
+            method,
+            out var targets))
         {
             return;
         }
@@ -71,14 +70,12 @@ internal sealed class ReachabilityGraph
         HashSet<IMethodSymbol> live,
         IMethodSymbol target)
     {
-        if (!live
-            .Add(target))
+        if (!live.Add(target))
         {
             return;
         }
 
-        frontier
-            .Enqueue(target);
+        frontier.Enqueue(target);
     }
 
     /// <summary>
@@ -92,8 +89,7 @@ internal sealed class ReachabilityGraph
     {
         if (enclosingCandidate is null)
         {
-            _anchors
-                .Add(referenced);
+            _anchors.Add(referenced);
 
             return;
         }
@@ -105,18 +101,16 @@ internal sealed class ReachabilityGraph
     private HashSet<IMethodSymbol> EdgesOf(
         IMethodSymbol method)
     {
-        if (!_edges
-            .TryGetValue(
-                method,
-                out var targets))
+        if (!_edges.TryGetValue(
+            method,
+            out var targets))
         {
             targets
                 = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
 
-            _edges
-                .Add(
-                    method,
-                    targets);
+            _edges.Add(
+                method,
+                targets);
         }
 
         return targets;

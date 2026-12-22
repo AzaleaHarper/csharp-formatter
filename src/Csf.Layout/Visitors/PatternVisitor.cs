@@ -92,8 +92,7 @@ internal static class PatternVisitor
         return new DocConcat(
             [
                 binary.Left is BinaryPatternSyntax leftChain
-                    && leftChain
-                        .IsKind(binary.Kind())
+                    && leftChain.IsKind(binary.Kind())
                     ? BuildBrokenBinary(
                         leftChain,
                         continuationIndent)
@@ -174,18 +173,15 @@ internal static class PatternVisitor
                     .Count
                     - 1;
 
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    Build(list.Patterns[index]));
+            docList.Add(
+                Build(list.Patterns[index]));
 
             if (!isLast || hasTrailingComma)
             {
-                docList
-                    .Add(
-                        new DocText(","));
+                docList.Add(
+                    new DocText(","));
             }
         }
 
@@ -340,21 +336,17 @@ internal static class PatternVisitor
                 = index
                 == subpatternDocs.Count - 1;
 
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(subpatternDocs[index]);
+            docList.Add(subpatternDocs[index]);
 
             if (!isLast || hasTrailingComma)
             {
-                docList
-                    .Add(
-                        new DocText(","));
+                docList.Add(
+                    new DocText(","));
             }
 
-            docList
-                .Add(separatorComments[index]);
+            docList.Add(separatorComments[index]);
         }
 
         return new DocConcat(docList);
@@ -541,21 +533,18 @@ internal static class PatternVisitor
             if (index > 0
                 || !firstOnOpenLine)
             {
-                items
-                    .Add(DocLine.Hard);
+                items.Add(DocLine.Hard);
             }
 
-            items
-                .Add(
-                    BuildSubpattern(subpatterns[index]));
+            items.Add(
+                BuildSubpattern(subpatterns[index]));
 
-            items
-                .Add(
-                    new DocText(
-                        index
-                            == subpatterns.Count - 1
-                            ? ")"
-                            : ","));
+            items.Add(
+                new DocText(
+                    index
+                        == subpatterns.Count - 1
+                        ? ")"
+                        : ","));
         }
 
         return new DocConcat(items);
@@ -652,6 +641,5 @@ internal static class PatternVisitor
         && propertyClause
             .DescendantTrivia()
             .Any(
-                trivia => trivia
-                    .IsKind(SyntaxKind.SingleLineCommentTrivia));
+                trivia => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia));
 }

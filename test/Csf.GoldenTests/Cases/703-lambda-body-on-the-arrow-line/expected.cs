@@ -3,8 +3,7 @@ using System;
 public class Lambdas
 {
     public Action<int> Act4
-        = x => _items
-            .Add(x);
+        = x => _items.Add(x);
 
     public Func<int, int> Dbl
         = x =>
@@ -16,8 +15,7 @@ public class Lambdas
         };
 
     public Func<Order, int> F4
-        = o => o
-            .Check(1)
+        = o => o.Check(1)
             + 1;
 
     public Func<int, int> L2

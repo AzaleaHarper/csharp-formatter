@@ -30,8 +30,7 @@ public static class SourceEncodingPolicy
 
     public static SourceEncoding CanonicalForExtension(
         string extension)
-        => BomExtensions
-            .Contains(extension)
+        => BomExtensions.Contains(extension)
         ? SourceEncoding.Utf8Bom
         : SourceEncoding.Utf8NoBom;
 }

@@ -133,31 +133,26 @@ internal static class InitializerVisitor
                 = index
                 == expressions.Count - 1;
 
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    CommentVisitor.BuildLeading(expressions[index]));
+            docList.Add(
+                CommentVisitor.BuildLeading(expressions[index]));
 
-            docList
-                .Add(
-                    ExpressionVisitor.Build(expressions[index]));
+            docList.Add(
+                ExpressionVisitor.Build(expressions[index]));
 
             if (!isLast || hasTrailingComma)
             {
-                docList
-                    .Add(
-                        new DocText(","));
+                docList.Add(
+                    new DocText(","));
             }
 
             // Roslyn parks a comment after the comma in the separator's trailing trivia,
             // not the entry's; emitted after the `,` so it stays on the same line.
-            docList
-                .Add(
-                    TrailingComment(
-                        expressions,
-                        index));
+            docList.Add(
+                TrailingComment(
+                    expressions,
+                    index));
         }
 
         return new DocConcat(docList);
@@ -174,8 +169,7 @@ internal static class InitializerVisitor
                 [
                     CommentVisitor.BuildTrailing(expressions[index]),
                     CommentVisitor.BuildTrailing(
-                        expressions
-                            .GetSeparator(index)),
+                        expressions.GetSeparator(index)),
                 ]);
         }
 

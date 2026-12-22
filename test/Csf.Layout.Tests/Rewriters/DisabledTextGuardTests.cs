@@ -48,12 +48,10 @@ public sealed class DisabledTextGuardTests
                 """);
 
         Assert.True(
-            alone
-                .MightReference("Hidden.Value"));
+            alone.MightReference("Hidden.Value"));
 
         Assert.False(
-            touched
-                .MightReference("Hidden.Value"));
+            touched.MightReference("Hidden.Value"));
     }
 
     [Fact]
@@ -81,12 +79,10 @@ public sealed class DisabledTextGuardTests
                     .GetRoot());
 
         Assert.False(
-            guard
-                .MightReference("WhenFoo"));
+            guard.MightReference("WhenFoo"));
 
         Assert.True(
-            guard
-                .MightReference("Otherwise"));
+            guard.MightReference("Otherwise"));
     }
 
     [Fact]
@@ -109,8 +105,7 @@ public sealed class DisabledTextGuardTests
                 """);
 
         Assert.True(
-            guard
-                .MightReference("Hidden"));
+            guard.MightReference("Hidden"));
     }
 
     [Fact]
@@ -133,8 +128,7 @@ public sealed class DisabledTextGuardTests
                 """);
 
         Assert.True(
-            guard
-                .MightReference("Hidden"));
+            guard.MightReference("Hidden"));
     }
 
     [Fact]
@@ -155,8 +149,7 @@ public sealed class DisabledTextGuardTests
                 """);
 
         Assert.True(
-            guard
-                .MightReference("Hidden"));
+            guard.MightReference("Hidden"));
     }
 
     [Fact]
@@ -181,16 +174,13 @@ public sealed class DisabledTextGuardTests
                 """);
 
         Assert.False(
-            guard
-                .MightReference("Hidden"));
+            guard.MightReference("Hidden"));
 
         Assert.True(
-            guard
-                .MightReference("HiddenHelper"));
+            guard.MightReference("HiddenHelper"));
 
         Assert.True(
-            guard
-                .MightReference("Hidden2"));
+            guard.MightReference("Hidden2"));
     }
 
     [Fact]
@@ -211,8 +201,7 @@ public sealed class DisabledTextGuardTests
                 """);
 
         Assert.False(
-            guard
-                .MightReference("hidden"));
+            guard.MightReference("hidden"));
     }
 
     [Fact]
@@ -235,8 +224,7 @@ public sealed class DisabledTextGuardTests
                 """);
 
         Assert.False(
-            guard
-                .MightReference("Visible"));
+            guard.MightReference("Visible"));
     }
 
     [Fact]
@@ -345,8 +333,7 @@ public sealed class DisabledTextGuardTests
                 ]);
 
         Assert.True(
-            guard
-                .MightReference("Hidden"));
+            guard.MightReference("Hidden"));
     }
 
     [Fact]

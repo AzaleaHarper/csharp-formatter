@@ -10,8 +10,9 @@ namespace Csf.Layout.Visitors;
 /// line of its own, one level in from the receiver; a link whose receiver is a type or a
 /// namespace stays on its receiver's line, as <see cref="ReceiverClassifier"/> decides. A
 /// single link that makes an atom with its receiver (<c>o.Id</c>, <c>o.Reset()</c>, spec
-/// § 3) never leaves it; a single member link on a receiver with parts leaves it only when
-/// the receiver breaks (<c>Make(</c> / <c>    1)</c> / <c>    .Id</c>).
+/// § 3) never leaves it, nor does a single call on an atom (<c>_orders.Add(order)</c>); a
+/// single member link on a receiver with parts leaves it only when the receiver breaks
+/// (<c>Make(</c> / <c>    1,</c> / <c>    2)</c> / <c>    .Id</c>).
 /// </summary>
 /// <remarks>
 /// <see cref="InvocationVisitor"/> and <see cref="MemberAccessVisitor"/> both route
@@ -30,6 +31,17 @@ internal static class ChainChop
         => SemanticContext.IndentUnit;
 
     /// <summary>
+    /// Whether a single call on <paramref name="receiver"/> stays on the receiver's line: an
+    /// atom that is not itself a call or an object creation, since a call on one of those
+    /// (<c>Make().Add(x)</c>, <c>new Builder().Add(x)</c>) is a chain of two calls and breaks as
+    /// one (spec § 4).
+    /// </summary>
+    internal static bool KeepsASingleCallOnItsLine(
+        ExpressionSyntax receiver)
+        => receiver is not (InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax)
+        && Atoms.IsAtom(receiver);
+
+    /// <summary>
     /// Builds the chopped layout of the chain rooted at <paramref name="expression"/>, or
     /// returns null when no link chops so the caller renders the inline form.
     /// </summary>
@@ -42,9 +54,26 @@ internal static class ChainChop
             return null;
         }
 
-        return TryFlattenChain(expression) is { } chainLayout
-            ? BuildChain(chainLayout)
-            : null;
+        if (TryFlattenChain(expression) is not { } chainLayout)
+        {
+            return null;
+        }
+
+        // A single call on an atom keeps its link on the receiver's line, as a call on a type
+        // does, while `receiver.Name(` fits in 80 columns; a call with no arguments, while
+        // its whole line fits or the link on a line of its own would not help.
+        return chainLayout.KeepsLinkWhenItFits
+            ? new DocFirstFit(
+                Fallback: BuildChain(
+                    chainLayout,
+                    linksChop: true),
+                Head: HeadOf(chainLayout),
+                Preferred: BuildChain(
+                    chainLayout,
+                    linksChop: false))
+            : BuildChain(
+                chainLayout,
+                linksChop: true);
     }
 
     private static ChainLayout? TryFlattenChain(
@@ -61,8 +90,7 @@ internal static class ChainChop
             out var inner,
             out var segment))
         {
-            segments
-                .Add(segment);
+            segments.Add(segment);
 
             expressionSyntax
                 = inner;
@@ -105,9 +133,16 @@ internal static class ChainChop
 
         segments.Reverse();
 
+        // A single call on an atom (`_orders.Add(order)`, `this.Save(` / `    order,` /
+        // `    token)`) keeps its link on the receiver's line while it fits; a chain of two or
+        // more links breaks from its first value receiver on (spec § 4). A comment before
+        // the dot needs the link's own line.
         return new ChainLayout(
-            receiver,
-            segments);
+            KeepsLinkWhenItFits: segments.Count == 1
+                && KeepsASingleCallOnItsLine(expressionSyntax)
+                && segments[0].LeadingComment is DocEmpty,
+            Receiver: receiver,
+            Segments: segments);
     }
 
     private static bool TryExtractSegment(
@@ -216,27 +251,32 @@ internal static class ChainChop
         var chops
             = ReceiverClassifier.ReceiverChops(receiver);
 
+        var postfixes
+            = PostfixesOf(
+                chops,
+                core,
+                expression);
+
         return new(
             ArgumentList: argumentList,
             Chops: chops,
+            // The indexes as an unbroken link writes them, for a chopping link that a
+            // single call on an atom keeps on its receiver's line.
+            InlinePostfixes: chops
+                ? PostfixesOf(
+                    afterChoppedLink: false,
+                    core,
+                    expression)
+                : postfixes,
             LeadingComment: CommentVisitor.BuildLeading(
                 memberAccess.OperatorToken),
             // A link's type arguments stay on its line, however long.
             NameText: SimpleNameRendering.TextWithoutTrivia(memberAccess.Name),
             OperatorText: DotText(memberAccess.OperatorToken),
-            Postfixes: PostfixesOf(
-                chops,
-                core,
-                expression),
+            Postfixes: postfixes,
             TrailingComment: CommentVisitor.BuildTrailing(
                 expression.GetLastToken()));
     }
-
-    // A segment is text, so the block comments after its dot (`./* why */ Name`) must be
-    // carried in the text.
-    private static string DotText(
-        SyntaxToken dot)
-        => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
 
     // The indexes and `!` between `core` and the segment's end, innermost first. The cast
     // throws rather than loops should CoreOf and this walk ever disagree.
@@ -257,13 +297,12 @@ internal static class ChainChop
         {
             if (expression is ElementAccessExpressionSyntax elementAccess)
             {
-                docList
-                    .Add(
-                        afterChoppedLink
-                            ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(
-                                elementAccess.ArgumentList)
-                            : ElementAccessVisitor.BuildBrackets(
-                                elementAccess.ArgumentList));
+                docList.Add(
+                    afterChoppedLink
+                        ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(
+                            elementAccess.ArgumentList)
+                        : ElementAccessVisitor.BuildBrackets(
+                            elementAccess.ArgumentList));
 
                 expression
                     = elementAccess.Expression;
@@ -273,12 +312,11 @@ internal static class ChainChop
                 var suppression
                     = (PostfixUnaryExpressionSyntax)expression;
 
-                docList
-                    .Add(
-                        new DocText(
-                            suppression
-                                .OperatorToken
-                                .Text));
+                docList.Add(
+                    new DocText(
+                        suppression
+                            .OperatorToken
+                            .Text));
 
                 expression
                     = suppression.Operand;
@@ -289,6 +327,12 @@ internal static class ChainChop
 
         return new DocConcat(docList);
     }
+
+    // A segment is text, so the block comments after its dot (`./* why */ Name`) must be
+    // carried in the text.
+    private static string DotText(
+        SyntaxToken dot)
+        => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
 
     private static bool AnySegmentChops(
         List<ChainSegment> segments)
@@ -305,7 +349,8 @@ internal static class ChainChop
     }
 
     private static DocConcat BuildChain(
-        ChainLayout chainLayout)
+        ChainLayout chainLayout,
+        bool linksChop)
     {
         List<Doc> docList
             = new(
@@ -319,19 +364,14 @@ internal static class ChainChop
 
         foreach (var segment in chainLayout.Segments)
         {
-            docList
-                .Add(
-                    BuildChainSegment(segment));
+            docList.Add(
+                linksChop && segment.Chops
+                    ? BuildChoppingSegment(segment)
+                    : BuildInlineSegment(segment));
         }
 
         return new DocConcat(docList);
     }
-
-    private static DocConcat BuildChainSegment(
-        ChainSegment chainSegment)
-        => chainSegment.Chops
-        ? BuildChoppingSegment(chainSegment)
-        : BuildInlineSegment(chainSegment);
 
     private static DocConcat BuildChoppingSegment(
         ChainSegment chainSegment)
@@ -363,14 +403,9 @@ internal static class ChainChop
                 LinkArguments(
                     "",
                     chainSegment),
-                chainSegment.Postfixes,
+                chainSegment.InlinePostfixes,
                 chainSegment.TrailingComment,
             ]);
-
-    private static DocText LinkText(
-        string prefix,
-        ChainSegment chainSegment)
-        => new($"{prefix}{chainSegment.OperatorText}{chainSegment.NameText}");
 
     private static Doc LinkArguments(
         string prefix,
@@ -381,13 +416,43 @@ internal static class ChainChop
             chainSegment.ArgumentList,
             prefix);
 
+    // The receiver and `.Name(`, which a single call's line holds whether its arguments
+    // chop or not; null for a call with none, whose `()` and what follows decide.
+    private static DocConcat? HeadOf(
+        ChainLayout chainLayout)
+        => chainLayout
+            .Segments[0]
+            .ArgumentList is
+        {
+            Arguments.Count: > 0,
+        } argumentList
+        ? new DocConcat(
+            [
+                chainLayout.Receiver,
+                LinkText(
+                    "",
+                    chainLayout.Segments[0]),
+                new DocText(
+                    argumentList
+                        .OpenParenToken
+                        .Text),
+            ])
+        : null;
+
+    private static DocText LinkText(
+        string prefix,
+        ChainSegment chainSegment)
+        => new($"{prefix}{chainSegment.OperatorText}{chainSegment.NameText}");
+
     private readonly record struct ChainLayout(
+        bool KeepsLinkWhenItFits,
         Doc Receiver,
         IReadOnlyList<ChainSegment> Segments);
 
     private readonly record struct ChainSegment(
         ArgumentListSyntax? ArgumentList,
         bool Chops,
+        Doc InlinePostfixes,
         Doc LeadingComment,
         string NameText,
         string OperatorText,

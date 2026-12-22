@@ -33,9 +33,8 @@ public class LiteralVisitorTests
 
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    LiteralVisitor.Build(literalExpressionSyntax)));
+            _renderer.Render(
+                LiteralVisitor.Build(literalExpressionSyntax)));
     }
 
     [Fact]
@@ -49,9 +48,8 @@ public class LiteralVisitorTests
 
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    LiteralVisitor.Build(literalExpressionSyntax)));
+            _renderer.Render(
+                LiteralVisitor.Build(literalExpressionSyntax)));
     }
 
     // A raw string literal is one LiteralExpressionSyntax whose token text holds the whole
@@ -67,9 +65,8 @@ public class LiteralVisitorTests
 
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    LiteralVisitor.Build(literalExpressionSyntax)));
+            _renderer.Render(
+                LiteralVisitor.Build(literalExpressionSyntax)));
     }
 
     [Fact]
@@ -107,8 +104,8 @@ public class LiteralVisitorTests
             .GetRoot()
             .DescendantTokens()
             .Single(
-                static token => token
-                    .IsKind(SyntaxKind.MultiLineRawStringLiteralToken))
+                static token => token.IsKind(
+                    SyntaxKind.MultiLineRawStringLiteralToken))
             .ValueText;
 
     [Fact]
@@ -122,8 +119,7 @@ public class LiteralVisitorTests
 
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    LiteralVisitor.Build(literalExpressionSyntax)));
+            _renderer.Render(
+                LiteralVisitor.Build(literalExpressionSyntax)));
     }
 }

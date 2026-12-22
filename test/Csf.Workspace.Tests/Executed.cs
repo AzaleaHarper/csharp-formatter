@@ -88,11 +88,10 @@ internal static class Executed
         var emitResult
             = FileSetCompilation.Create(
                 [
-                    ..sources
-                        .Select(
-                            source => CSharpSyntaxTree.ParseText(
-                                source,
-                                parseOptions)),
+                    ..sources.Select(
+                        source => CSharpSyntaxTree.ParseText(
+                            source,
+                            parseOptions)),
                 ])
                 .Emit(image);
 

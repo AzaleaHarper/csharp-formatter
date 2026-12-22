@@ -200,8 +200,7 @@ public sealed class InitializerProofTests
                     });
 
         return InitializerProof.RunsNoCode(
-            compilation
-                .GetSemanticModel(tree),
+            compilation.GetSemanticModel(tree),
             declaration);
     }
 

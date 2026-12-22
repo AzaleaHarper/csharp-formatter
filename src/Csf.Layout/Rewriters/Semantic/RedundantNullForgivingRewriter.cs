@@ -87,8 +87,8 @@ public sealed class RedundantNullForgivingRewriter
         PostfixUnaryExpressionSyntax node)
     {
         var postfixUnaryExpressionSyntax
-            = (PostfixUnaryExpressionSyntax)base
-                .VisitPostfixUnaryExpression(node)!;
+            = (PostfixUnaryExpressionSyntax)base.VisitPostfixUnaryExpression(
+                node)!;
 
         if (!IsSuppressNullableWarning(node))
         {
@@ -109,15 +109,13 @@ public sealed class RedundantNullForgivingRewriter
 
     private static bool IsSuppressNullableWarning(
         PostfixUnaryExpressionSyntax node)
-        => node
-            .IsKind(SyntaxKind.SuppressNullableWarningExpression);
+        => node.IsKind(SyntaxKind.SuppressNullableWarningExpression);
 
     private bool OperandIsProvablyNonNull(
         PostfixUnaryExpressionSyntax node)
     {
         var typeInfo
-            = _model
-                .GetTypeInfo(node.Operand);
+            = _model.GetTypeInfo(node.Operand);
 
         var iTypeSymbol
             = typeInfo.Type;
@@ -212,13 +210,12 @@ public sealed class RedundantNullForgivingRewriter
                 strippedTree,
                 syntaxAnnotation);
 
-        return _models
-            .All(
-                model => StripAddsNoNullableWarningUnder(
-                    boundTree,
-                    isolatedMemberSpan,
-                    model,
-                    strippedTree));
+        return _models.All(
+            model => StripAddsNoNullableWarningUnder(
+                boundTree,
+                isolatedMemberSpan,
+                model,
+                strippedTree));
     }
 
     // The span is taken in the stripped tree, where positions after the `!` have shifted. For
@@ -370,10 +367,9 @@ public sealed class RedundantNullForgivingRewriter
         SyntaxTree boundTree,
         SemanticModel model)
     {
-        if (_baselineByModel
-            .TryGetValue(
-                model,
-                out var cached))
+        if (_baselineByModel.TryGetValue(
+            model,
+            out var cached))
         {
             return cached;
         }
@@ -386,9 +382,8 @@ public sealed class RedundantNullForgivingRewriter
 
         FileBaseline fileBaseline
             = new(
-                HasErrors: diagnostics
-                    .Any(
-                        diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
+                HasErrors: diagnostics.Any(
+                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
                 NullableWarnings: diagnostics
                     .Where(IsNullableWarning)
                     .Select(NullableWarningFingerprint)

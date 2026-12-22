@@ -24,10 +24,9 @@ public class AnonymousObjectVisitorTests
 
         Assert.Equal(
             "new\n{\n    Name = \"x\",\n    Count = 2\n}",
-            _renderer
-                .Render(
-                    AnonymousObjectVisitor.Build(
-                        anonymousObjectCreationExpressionSyntax)));
+            _renderer.Render(
+                AnonymousObjectVisitor.Build(
+                    anonymousObjectCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -39,9 +38,8 @@ public class AnonymousObjectVisitorTests
 
         Assert.Equal(
             "new\n{\n    value,\n    Count = 2\n}",
-            _renderer
-                .Render(
-                    AnonymousObjectVisitor.Build(
-                        anonymousObjectCreationExpressionSyntax)));
+            _renderer.Render(
+                AnonymousObjectVisitor.Build(
+                    anonymousObjectCreationExpressionSyntax)));
     }
 }

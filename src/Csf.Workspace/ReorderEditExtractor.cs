@@ -68,8 +68,7 @@ internal static class ReorderEditExtractor
             throw reorderConflict;
         }
 
-        disagreeingFamilies
-            ?.UnionWith(disagreeing.Keys);
+        disagreeingFamilies?.UnionWith(disagreeing.Keys);
 
         return rewrites;
     }
@@ -99,15 +98,13 @@ internal static class ReorderEditExtractor
         foreach (ProjectCompilation projectCompilation in workspaceModel
             .ProjectCompilationsContaining(filePath))
         {
-            if (projectCompilation
-                .SyntaxTreeFor(filePath) is { } syntaxTree)
+            if (projectCompilation.SyntaxTreeFor(filePath) is { } syntaxTree)
             {
-                parses
-                    .Add(
-                        new RealParse(
-                            indexOf[projectCompilation],
-                            projectCompilation.Compilation,
-                            syntaxTree));
+                parses.Add(
+                    new RealParse(
+                        indexOf[projectCompilation],
+                        projectCompilation.Compilation,
+                        syntaxTree));
             }
         }
 
@@ -168,8 +165,7 @@ internal static class ReorderEditExtractor
             = ReorderEdits.Compose(
                 filePath,
                 sourceText,
-                rewrites
-                    .Select(rewrite => rewrite.Edits));
+                rewrites.Select(rewrite => rewrite.Edits));
 
         if (changes.Count == 0)
         {
@@ -207,8 +203,7 @@ internal static class ReorderEditExtractor
                 if (realParse.Index == variant.Base)
                 {
                     yield return (variant.Compilation,
-                                  variant
-                                      .VariantTreeOf(realParse.Tree));
+                                  variant.VariantTreeOf(realParse.Tree));
                 }
             }
         }
@@ -225,16 +220,14 @@ internal static class ReorderEditExtractor
     {
         CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
             = new(
-                compilation
-                    .GetSemanticModel(syntaxTree),
+                compilation.GetSemanticModel(syntaxTree),
                 wholeSetReorderPlan);
 
         var root
             = syntaxTree.GetRoot();
 
         var rewrittenRoot
-            = callSiteAndDeclarationRewriter
-                .Visit(root);
+            = callSiteAndDeclarationRewriter.Visit(root);
 
         var edits
             = callSiteAndDeclarationRewriter.Edits;
@@ -291,10 +284,9 @@ internal static class ReorderEditExtractor
                     rewrites[first],
                     rewrites[second]))
                 {
-                    disagreeing
-                        .TryAdd(
-                            familyKey,
-                            0);
+                    disagreeing.TryAdd(
+                        familyKey,
+                        0);
 
                     agree
                         = false;
@@ -342,10 +334,9 @@ internal static class ReorderEditExtractor
                 edit.Span,
                 otherInactive))
             {
-                editsBySpan
-                    .TryAdd(
-                        edit.Span,
-                        edit);
+                editsBySpan.TryAdd(
+                    edit.Span,
+                    edit);
             }
         }
 
@@ -355,10 +346,8 @@ internal static class ReorderEditExtractor
     private static bool IsWithin(
         TextSpan span,
         IReadOnlyList<TextSpan> spans)
-        => spans
-            .Any(
-                outer => outer
-                    .Contains(span));
+        => spans.Any(
+            outer => outer.Contains(span));
 
     // The family of each edit of one parse that the other does not make alike.
     private static IEnumerable<string> NotMadeAlike(
@@ -367,10 +356,9 @@ internal static class ReorderEditExtractor
         => edits
             .Values
             .Where(
-                edit => !otherEdits
-                    .TryGetValue(
-                        edit.Span,
-                        out var other)
+                edit => !otherEdits.TryGetValue(
+                    edit.Span,
+                    out var other)
                     || !string.Equals(
                         other.Text,
                         edit.Text,

@@ -38,9 +38,8 @@ public class TypeReferenceVisitorTests
 
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    TypeReferenceVisitor.Build(typeSyntax)));
+            _renderer.Render(
+                TypeReferenceVisitor.Build(typeSyntax)));
     }
 
     [Theory]

@@ -329,10 +329,9 @@ public static class FrameworkReferences
                 Path.PathSeparator,
                 StringSplitOptions.RemoveEmptyEntries)
             .Where(
-                path => path
-                    .EndsWith(
-                        ".dll",
-                        StringComparison.OrdinalIgnoreCase)
+                path => path.EndsWith(
+                    ".dll",
+                    StringComparison.OrdinalIgnoreCase)
                     && File.Exists(path))
             .ToList();
     }
@@ -493,10 +492,9 @@ public static class FrameworkReferences
                 sharedFrameworkName,
                 targetFramework))
             {
-                bySimpleName
-                    .TryAdd(
-                        Path.GetFileNameWithoutExtension(refAssembly),
-                        refAssembly);
+                bySimpleName.TryAdd(
+                    Path.GetFileNameWithoutExtension(refAssembly),
+                    refAssembly);
             }
         }
 

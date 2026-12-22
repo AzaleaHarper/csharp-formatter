@@ -69,8 +69,7 @@ public class Shelter
             ? new Cat(name)
             : new Dog(name);
 
-        _pets
-            .Add(pet);
+        _pets.Add(pet);
 
         Slot slot
             = _pets.Count;

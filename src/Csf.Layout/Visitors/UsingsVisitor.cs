@@ -40,28 +40,24 @@ internal static class UsingsVisitor
                 previousGroupKey,
                 separateGroups))
             {
-                items
-                    .Add(LayoutConstants.BlankLine());
+                items.Add(LayoutConstants.BlankLine());
             }
 
-            items
-                .Add(
-                    CommentVisitor.BuildLeading(usingDirective));
+            items.Add(
+                CommentVisitor.BuildLeading(usingDirective));
 
             // WithoutTrivia first: the leading comments were emitted above, and NormalizeSpacing
             // would keep them in the text, rendering every file-top comment twice. TrimEnd
             // drops the newline NormalizeSpacing appends.
-            items
-                .Add(
-                    new DocText(
-                        usingDirective
-                            .WithoutTrivia()
-                            .NormalizeSpacing()
-                            .ToFullString()
-                            .TrimEnd()));
+            items.Add(
+                new DocText(
+                    usingDirective
+                        .WithoutTrivia()
+                        .NormalizeSpacing()
+                        .ToFullString()
+                        .TrimEnd()));
 
-            items
-                .Add(DocLine.Hard);
+            items.Add(DocLine.Hard);
 
             previousGroupKey
                 = groupKey;

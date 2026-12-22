@@ -509,13 +509,11 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         Assert.Equal(
             expectedPermutation,
-            wholeSetReorderPlan
-                .PermutationFor(virtualRoot));
+            wholeSetReorderPlan.PermutationFor(virtualRoot));
 
         Assert.Equal(
             expectedPermutation,
-            wholeSetReorderPlan
-                .PermutationFor(plainOverride));
+            wholeSetReorderPlan.PermutationFor(plainOverride));
     }
 
     [Fact]
@@ -620,10 +618,9 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         Assert.Contains(
             wholeSetReorderPlan.FamilyKeys,
-            familyKey => familyKey
-                .Contains(
-                    "Mixer.Mix",
-                    StringComparison.Ordinal));
+            familyKey => familyKey.Contains(
+                "Mixer.Mix",
+                StringComparison.Ordinal));
     }
 
     [Fact]
@@ -820,10 +817,9 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         Assert.DoesNotContain(
             wholeSetReorderPlan.FamilyKeys,
-            familyKey => familyKey
-                .Contains(
-                    "Buffer.Fill",
-                    StringComparison.Ordinal));
+            familyKey => familyKey.Contains(
+                "Buffer.Fill",
+                StringComparison.Ordinal));
     }
 
     [Fact]
@@ -853,10 +849,9 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         Assert.DoesNotContain(
             wholeSetReorderPlan.FamilyKeys,
-            familyKey => familyKey
-                .Contains(
-                    "Buffer.Fill",
-                    StringComparison.Ordinal));
+            familyKey => familyKey.Contains(
+                "Buffer.Fill",
+                StringComparison.Ordinal));
     }
 
     [Fact]
@@ -886,10 +881,9 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         Assert.DoesNotContain(
             wholeSetReorderPlan.FamilyKeys,
-            familyKey => familyKey
-                .Contains(
-                    "Sender.Send",
-                    StringComparison.Ordinal));
+            familyKey => familyKey.Contains(
+                "Sender.Send",
+                StringComparison.Ordinal));
     }
 
     [Fact]
@@ -905,17 +899,15 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         Assert.DoesNotContain(
             wholeSetReorderPlan.FamilyKeys,
-            familyKey => familyKey
-                .Contains(
-                    "Server.#ctor",
-                    StringComparison.Ordinal));
+            familyKey => familyKey.Contains(
+                "Server.#ctor",
+                StringComparison.Ordinal));
 
         Assert.Contains(
             wholeSetReorderPlan.FamilyKeys,
-            familyKey => familyKey
-                .Contains(
-                    "Caller.Solo",
-                    StringComparison.Ordinal));
+            familyKey => familyKey.Contains(
+                "Caller.Solo",
+                StringComparison.Ordinal));
     }
 
     private static WholeSetReorderPlan BuildPlanFor(
@@ -981,10 +973,9 @@ public sealed class WholeSetReorderPlanBuilderTests
                 wholeSetReorderPlan,
                 workspaceModel);
 
-        return rewrites
-            .TryGetValue(
-                "/repo/Fixture.cs",
-                out var rewritten)
+        return rewrites.TryGetValue(
+            "/repo/Fixture.cs",
+            out var rewritten)
             ? rewritten
             : source;
     }
@@ -1027,7 +1018,6 @@ public sealed class WholeSetReorderPlanBuilderTests
             "rewritten code must compile; errors: "
                 + string.Join(
                     "; ",
-                    errors
-                        .Select(diagnostic => diagnostic.ToString())));
+                    errors.Select(diagnostic => diagnostic.ToString())));
     }
 }

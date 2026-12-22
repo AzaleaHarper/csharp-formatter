@@ -34,10 +34,9 @@ public class MemberAccessVisitorTests
         string source)
         => Assert.True(
             RenderWithModel(
-                source
-                    .Replace(
-                        "RET",
-                        "return CrewPositions.Pilot | CrewPositions.Steward | CrewPositions.Quartermaster;"))
+                source.Replace(
+                    "RET",
+                    "return CrewPositions.Pilot | CrewPositions.Steward | CrewPositions.Quartermaster;"))
                 .Contains(
                     "        return CrewPositions.Pilot\n            | CrewPositions.Steward\n            | CrewPositions.Quartermaster;\n"),
             because);
@@ -68,11 +67,10 @@ public class MemberAccessVisitorTests
         // A one-line receiver gives the link no line of its own to start (spec § 3, § 4).
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    MemberAccessVisitor.Build(
-                        (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                            expression))));
+            _renderer.Render(
+                MemberAccessVisitor.Build(
+                    (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                        expression))));
     }
 
     // A chain of two, since a single link is an atom whatever its receiver: the first
@@ -111,10 +109,9 @@ public class MemberAccessVisitorTests
                     ])
                     .GetSemanticModel(syntaxTree));
 
-        return _renderer
-            .Render(
-                CSharpDocBuilder.Build(
-                    (CompilationUnitSyntax)syntaxTree.GetRoot()));
+        return _renderer.Render(
+            CSharpDocBuilder.Build(
+                (CompilationUnitSyntax)syntaxTree.GetRoot()));
     }
 
     [Fact]
@@ -128,9 +125,8 @@ public class MemberAccessVisitorTests
 
         Assert.Equal(
             "x\n    .Value\n    .Method()",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -144,9 +140,8 @@ public class MemberAccessVisitorTests
 
         Assert.Equal(
             "s.Length",
-            _renderer
-                .Render(
-                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+            _renderer.Render(
+                MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -160,9 +155,8 @@ public class MemberAccessVisitorTests
 
         Assert.Equal(
             "Guid.Empty",
-            _renderer
-                .Render(
-                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+            _renderer.Render(
+                MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -175,9 +169,8 @@ public class MemberAccessVisitorTests
 
         Assert.Equal(
             "this.x",
-            _renderer
-                .Render(
-                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+            _renderer.Render(
+                MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -189,9 +182,8 @@ public class MemberAccessVisitorTests
 
         Assert.Equal(
             "expected\n    .ww\n    .ww\n    .ww",
-            _renderer
-                .Render(
-                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+            _renderer.Render(
+                MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -203,8 +195,7 @@ public class MemberAccessVisitorTests
 
         Assert.Equal(
             "obj\n    .Foo\n    .Bar",
-            _renderer
-                .Render(
-                    MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
+            _renderer.Render(
+                MemberAccessVisitor.Build(memberAccessExpressionSyntax)));
     }
 }

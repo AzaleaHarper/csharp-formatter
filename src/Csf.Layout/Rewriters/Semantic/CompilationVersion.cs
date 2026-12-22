@@ -58,10 +58,9 @@ public static class CompilationVersion
             replacedTree,
             syntaxTree)
             ? compilation
-            : compilation
-                .ReplaceSyntaxTree(
-                    replacedTree,
-                    syntaxTree))
+            : compilation.ReplaceSyntaxTree(
+                replacedTree,
+                syntaxTree))
             .GetSemanticModel(syntaxTree);
     }
 
@@ -95,11 +94,10 @@ public static class CompilationVersion
         // From the innermost node around the span outwards: a node and its parent can share a
         // span (an argument and its expression), so the kind decides; past the span, no node can.
         for (var candidate
-                 = root
-                     .FindNode(
-                         node.Span,
-                         findInsideTrivia: true,
-                         getInnermostNodeForTie: true);
+                 = root.FindNode(
+                     node.Span,
+                     findInsideTrivia: true,
+                     getInnermostNodeForTie: true);
              candidate is not null
                  && candidate
                      .Span

@@ -88,12 +88,11 @@ public static class PerfTimers
         var elapsed
             = Stopwatch.GetTimestamp() - startTimestamp;
 
-        RuleTicks
-            .AddOrUpdate(
-                ruleId,
-                elapsed,
-                (_,
-                 existing) => existing + elapsed);
+        RuleTicks.AddOrUpdate(
+            ruleId,
+            elapsed,
+            (_,
+             existing) => existing + elapsed);
     }
 
     /// <summary>
@@ -147,31 +146,26 @@ public static class PerfTimers
             return;
         }
 
-        writer
-            .WriteLine(
-                $"[perf] parse={Seconds(PerfPhase.Parse)} bindPrimary={Seconds(
-                    PerfPhase.BindPrimary)} rewrite={Seconds(
-                    PerfPhase.Rewrite)} bindRender={Seconds(
-                    PerfPhase.BindRender)} build={Seconds(
-                    PerfPhase.Build)} render={Seconds(
-                    PerfPhase.Render)} roundtrip={Seconds(
-                    PerfPhase.RoundTrip)} (CPU-s, summed across threads)");
+        writer.WriteLine(
+            $"[perf] parse={Seconds(PerfPhase.Parse)} bindPrimary={Seconds(
+                PerfPhase.BindPrimary)} rewrite={Seconds(
+                PerfPhase.Rewrite)} bindRender={Seconds(
+                PerfPhase.BindRender)} build={Seconds(
+                PerfPhase.Build)} render={Seconds(
+                PerfPhase.Render)} roundtrip={Seconds(
+                PerfPhase.RoundTrip)} (CPU-s, summed across threads)");
 
-        writer
-            .WriteLine(
-                $"[perf]   rewrite: split={Seconds(
-                    PerfPhase.Split)} semanticPipeline={Seconds(
-                    PerfPhase.SemanticPipeline)} syntacticPipeline={Seconds(
-                    PerfPhase.SyntacticPipeline)} settle={Seconds(
-                    PerfPhase.Settle)} newspaper={Seconds(
-                    PerfPhase.Newspaper)}");
+        writer.WriteLine(
+            $"[perf]   rewrite: split={Seconds(
+                PerfPhase.Split)} semanticPipeline={Seconds(
+                PerfPhase.SemanticPipeline)} syntacticPipeline={Seconds(
+                PerfPhase.SyntacticPipeline)} settle={Seconds(
+                PerfPhase.Settle)} newspaper={Seconds(PerfPhase.Newspaper)}");
 
-        foreach (var entry in RuleTicks
-            .OrderByDescending(entry => entry.Value))
+        foreach (var entry in RuleTicks.OrderByDescending(entry => entry.Value))
         {
-            writer
-                .WriteLine(
-                    $"[perf-rule]   {entry.Key,-28} {Seconds(entry.Value),7}s");
+            writer.WriteLine(
+                $"[perf-rule]   {entry.Key,-28} {Seconds(entry.Value),7}s");
         }
     }
 

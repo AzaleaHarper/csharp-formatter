@@ -34,8 +34,7 @@ internal static class MethodBodyDoc
         }
 
         if (body is null
-            && semicolonToken
-                .IsKind(SyntaxKind.SemicolonToken))
+            && semicolonToken.IsKind(SyntaxKind.SemicolonToken))
         {
             return new DocText(";");
         }

@@ -40,8 +40,7 @@ public class Gate
     public void Loop(
         List<Order> orders)
     {
-        foreach (var order in orders
-            .Where(x => x.Ok))
+        foreach (var order in orders.Where(x => x.Ok))
         {
             Use(order.Ok);
         }

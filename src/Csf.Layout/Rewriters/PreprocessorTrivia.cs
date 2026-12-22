@@ -11,8 +11,7 @@ internal static class PreprocessorTrivia
 {
     public static bool AnyMemberCarriesDirective(
         SyntaxList<MemberDeclarationSyntax> members)
-        => members
-            .Any(MemberCarriesDirective);
+        => members.Any(MemberCarriesDirective);
 
     private static bool MemberCarriesDirective(
         MemberDeclarationSyntax member)

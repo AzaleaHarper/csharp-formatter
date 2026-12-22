@@ -17,29 +17,26 @@ public sealed class AlphabetizeSwitchCasesRewriter
         SwitchExpressionSyntax node)
     {
         node
-            = (SwitchExpressionSyntax)base
-                .VisitSwitchExpression(node)!;
+            = (SwitchExpressionSyntax)base.VisitSwitchExpression(node)!;
 
         return CanReorderArms(node.Arms)
             && !ConditionalDirectives.Spans(node)
-            ? node
-                .WithArms(
-                    SortArms(node.Arms))
+            ? node.WithArms(
+                SortArms(node.Arms))
             : node;
     }
 
     private static bool CanReorderArms(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
         => arms.Count >= 2
-        && arms
-            .All(
-                arm => arm.WhenClause is null && arm.Pattern switch
-                {
-                    ConstantPatternSyntax constantPattern => IsOrderIndependent(
-                        constantPattern.Expression),
-                    DiscardPatternSyntax => true,
-                    _ => false,
-                });
+        && arms.All(
+            arm => arm.WhenClause is null && arm.Pattern switch
+            {
+                ConstantPatternSyntax constantPattern => IsOrderIndependent(
+                    constantPattern.Expression),
+                DiscardPatternSyntax => true,
+                _ => false,
+            });
 
     private static SeparatedSyntaxList<SwitchExpressionArmSyntax> SortArms(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
@@ -66,13 +63,12 @@ public sealed class AlphabetizeSwitchCasesRewriter
              slot < syntaxNodeOrTokenList.Count;
              slot++)
         {
-            rebuilt
-                .Add(
-                    slot % 2
-                        == 0
-                        ? sorted[
-                            slot / 2]
-                        : syntaxNodeOrTokenList[slot]);
+            rebuilt.Add(
+                slot % 2
+                    == 0
+                    ? sorted[
+                        slot / 2]
+                    : syntaxNodeOrTokenList[slot]);
         }
 
         return SyntaxFactory.SeparatedList<SwitchExpressionArmSyntax>(rebuilt);
@@ -82,15 +78,13 @@ public sealed class AlphabetizeSwitchCasesRewriter
         SwitchStatementSyntax node)
     {
         node
-            = (SwitchStatementSyntax)base
-                .VisitSwitchStatement(node)!;
+            = (SwitchStatementSyntax)base.VisitSwitchStatement(node)!;
 
         return CanReorderSections(node.Sections)
             && !ConditionalDirectives.Spans(node)
-            ? node
-                .WithSections(
-                    SyntaxFactory.List(
-                        SortSections(node.Sections)))
+            ? node.WithSections(
+                SyntaxFactory.List(
+                    SortSections(node.Sections)))
             : node;
     }
 
@@ -102,15 +96,14 @@ public sealed class AlphabetizeSwitchCasesRewriter
             return false;
         }
 
-        return sections
-            .All(
-                section => section
-                    .Labels
-                    .All(
-                        label => label is DefaultSwitchLabelSyntax
-                            || label is CaseSwitchLabelSyntax caseLabel
-                                && IsOrderIndependent(caseLabel.Value))
-                    && !HasGotoCaseOrDefault(section));
+        return sections.All(
+            section => section
+                .Labels
+                .All(
+                    label => label is DefaultSwitchLabelSyntax
+                        || label is CaseSwitchLabelSyntax caseLabel
+                            && IsOrderIndependent(caseLabel.Value))
+                && !HasGotoCaseOrDefault(section));
     }
 
     // A bare name may be a type, and a base type sorted ahead of its subtype subsumes it (CS8510).
@@ -141,16 +134,14 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
         foreach (SwitchSectionSyntax section in sections)
         {
-            current
-                .Add(section);
+            current.Add(section);
 
             if (section
                 .Statements
                 .Count
                 > 0)
             {
-                groups
-                    .Add(current);
+                groups.Add(current);
 
                 current
                     = [];
@@ -159,8 +150,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
         if (current.Count > 0)
         {
-            groups
-                .Add(current);
+            groups.Add(current);
         }
 
         return groups
@@ -174,11 +164,10 @@ public sealed class AlphabetizeSwitchCasesRewriter
 
     private static bool GroupContainsDefault(
         IEnumerable<SwitchSectionSyntax> group)
-        => group
-            .Any(
-                section => section
-                    .Labels
-                    .Any(label => label is DefaultSwitchLabelSyntax));
+        => group.Any(
+            section => section
+                .Labels
+                .Any(label => label is DefaultSwitchLabelSyntax));
 
     private static string SectionSortKey(
         SwitchSectionSyntax section)

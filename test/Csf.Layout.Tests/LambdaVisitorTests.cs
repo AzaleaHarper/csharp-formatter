@@ -117,11 +117,10 @@ public class LambdaVisitorTests
             = SemanticContext.Enter(model: null);
 
         var rendered
-            = _renderer
-                .Render(
-                    ExpressionVisitor.Build(
-                        SyntaxFactory.ParseExpression(
-                            Nested(24))));
+            = _renderer.Render(
+                ExpressionVisitor.Build(
+                    SyntaxFactory.ParseExpression(
+                        Nested(24))));
 
         Assert.Equal(
             24,
@@ -151,7 +150,7 @@ public class LambdaVisitorTests
         // Lined up under the `(` at column 44, the second parameter's line would run to 81
         // columns: the list takes the method form, `(` ending its line (spec § 2).
         Assert.Equal(
-            "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) => await store\n        .Save(upload)",
+            "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) => await store.Save(upload)",
             Render(
                 """[Authorize(Roles = "Administrator")] async (RateTableUpload upload, IRateTableStore store) => await store.Save(upload)"""));
     }
@@ -185,11 +184,10 @@ public class LambdaVisitorTests
 
         Assert.Equal(
             "Run(\n    v1 => Run(\n        v2 => Run(\n            v3 => Run(v4 => 1))))",
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(
-                        SyntaxFactory.ParseExpression(
-                            Nested(4)))));
+            _renderer.Render(
+                ExpressionVisitor.Build(
+                    SyntaxFactory.ParseExpression(
+                        Nested(4)))));
     }
 
     // Run(v1 => Run(v2 => ... Run(vN => 1)))
@@ -221,9 +219,8 @@ public class LambdaVisitorTests
 
         Assert.Equal(
             "x => x.IsActive",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
+            _renderer.Render(
+                LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -232,7 +229,7 @@ public class LambdaVisitorTests
         // `x => x.Add(1)` — a one-link call with an argument chops as a chain does (spec
         // § 4); `x => x.ToList()` is an atom and stays (spec § 3).
         Assert.Equal(
-            "x => x\n    .Add(1)",
+            "x => x.Add(1)",
             Render("x => x.Add(1)"));
 
         Assert.Equal(
@@ -309,9 +306,8 @@ public class LambdaVisitorTests
 
         Assert.Equal(
             "async x => x",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
+            _renderer.Render(
+                LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -325,9 +321,8 @@ public class LambdaVisitorTests
 
         Assert.Equal(
             "x =>\n{\n    Log(x);\n\n    Process(x);\n}",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
+            _renderer.Render(
+                LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -341,9 +336,8 @@ public class LambdaVisitorTests
 
         Assert.Equal(
             "x => x\n    .First()\n    .Last()",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
+            _renderer.Render(
+                LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -355,9 +349,8 @@ public class LambdaVisitorTests
 
         Assert.Equal(
             "x =>\n{\n}",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
+            _renderer.Render(
+                LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -369,9 +362,8 @@ public class LambdaVisitorTests
 
         Assert.Equal(
             "(x,\n y) => x + y",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(parenthesizedLambdaExpressionSyntax)));
+            _renderer.Render(
+                LambdaVisitor.Build(parenthesizedLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -394,9 +386,8 @@ public class LambdaVisitorTests
 
         Assert.Equal(
             "x => Status.Active",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
+            _renderer.Render(
+                LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     // The header ends at the lambda's own arrow, not at an `=>` before it in a default value
@@ -418,11 +409,9 @@ public class LambdaVisitorTests
 
     private string Render(
         string lambda)
-        => _renderer
-            .Render(
-                LambdaVisitor.Build(
-                    (LambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                        lambda)));
+        => _renderer.Render(
+            LambdaVisitor.Build(
+                (LambdaExpressionSyntax)SyntaxFactory.ParseExpression(lambda)));
 
     [Fact]
     public void Two_Operator_Binary_Body_Chops_Per_Operand()
@@ -439,8 +428,7 @@ public class LambdaVisitorTests
             "x => x.Count > 0\n"
                 + "    && x.IsActive\n"
                 + "    && x.Name != null",
-            _renderer
-                .Render(
-                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
+            _renderer.Render(
+                LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 }

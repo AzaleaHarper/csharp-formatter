@@ -46,10 +46,9 @@ internal sealed class WholeSetReorderPlan
 
     public int[]? PermutationForFamilyKey(
         string familyKey)
-        => _byFamilyKey
-            .TryGetValue(
-                familyKey,
-                out var permutation)
+        => _byFamilyKey.TryGetValue(
+            familyKey,
+            out var permutation)
         ? permutation
         : null;
 
@@ -64,10 +63,9 @@ internal sealed class WholeSetReorderPlan
             = FamilyKey.Of(
                 FamilyRootOrSelf(symbol));
 
-        return _byFamilyKey
-            .TryGetValue(
-                familyKey,
-                out var permutation)
+        return _byFamilyKey.TryGetValue(
+            familyKey,
+            out var permutation)
             ? new PlannedReorder(
                 familyKey,
                 permutation)
@@ -97,8 +95,7 @@ internal sealed class WholeSetReorderPlan
         => new(
             _byFamilyKey
                 .Where(
-                    entry => !familyKeys
-                        .Contains(entry.Key))
+                    entry => !familyKeys.Contains(entry.Key))
                 .ToDictionary(
                     entry => entry.Key,
                     entry => entry.Value,

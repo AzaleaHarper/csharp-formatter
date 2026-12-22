@@ -166,11 +166,10 @@ public sealed class SplitVariableDeclarationRewriterTests
             = 0;
 
         while ((index
-            = haystack
-                .IndexOf(
-                    needle,
-                    index,
-                    System.StringComparison.Ordinal))
+            = haystack.IndexOf(
+                needle,
+                index,
+                System.StringComparison.Ordinal))
             >= 0)
         {
             count++;

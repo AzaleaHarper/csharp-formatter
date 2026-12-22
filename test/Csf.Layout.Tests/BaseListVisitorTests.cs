@@ -42,18 +42,16 @@ public class BaseListVisitorTests
         string expected)
         => Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
 
     [Fact]
     public void Empty_Or_Missing_Renders_Nothing()
     {
         Assert.Equal(
             "",
-            _renderer
-                .Render(
-                    BaseListVisitor.Build(null)));
+            _renderer.Render(
+                BaseListVisitor.Build(null)));
     }
 
     [Fact]
@@ -65,9 +63,8 @@ public class BaseListVisitorTests
 
         Assert.Equal(
             "\n    : Dictionary<string, int>",
-            _renderer
-                .Render(
-                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+            _renderer.Render(
+                BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -80,9 +77,8 @@ public class BaseListVisitorTests
 
         Assert.Equal(
             "\n    : IResult,\n    IEquatable<C>",
-            _renderer
-                .Render(
-                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+            _renderer.Render(
+                BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -96,9 +92,8 @@ public class BaseListVisitorTests
 
         Assert.Equal(
             "\n    : B(\n        a,\n        b)",
-            _renderer
-                .Render(
-                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+            _renderer.Render(
+                BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -112,9 +107,8 @@ public class BaseListVisitorTests
 
         Assert.Equal(
             "\n    : B(a)",
-            _renderer
-                .Render(
-                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+            _renderer.Render(
+                BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -126,9 +120,8 @@ public class BaseListVisitorTests
 
         Assert.Equal(
             "\n    : IDisposable",
-            _renderer
-                .Render(
-                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+            _renderer.Render(
+                BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 
     [Fact]
@@ -140,8 +133,7 @@ public class BaseListVisitorTests
 
         Assert.Equal(
             "\n    : A,\n    B,\n    C",
-            _renderer
-                .Render(
-                    BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
+            _renderer.Render(
+                BaseListVisitor.Build(classDeclarationSyntax.BaseList)));
     }
 }

@@ -18,19 +18,17 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo("a"),
-                    MakeInfo("b"),
-                ]);
+        tuiState.UpdateFromList(
+            [
+                MakeInfo("a"),
+                MakeInfo("b"),
+            ]);
 
         tuiState.SelectLast();
 
         tuiState.OpenAddModal();
 
-        tuiState
-            .SetAddModalInput("/tmp/ws");
+        tuiState.SetAddModalInput("/tmp/ws");
 
         tuiState.CloseAddModal();
 
@@ -74,8 +72,7 @@ public class TuiStateBoundsTests
 
         tuiState.OpenAddModal();
 
-        tuiState
-            .SetAddModalInput("/tmp/ws");
+        tuiState.SetAddModalInput("/tmp/ws");
 
         tuiState.CloseAddModal();
 
@@ -97,9 +94,8 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(5));
+        tuiState.UpdateFromList(
+            ManyInfos(5));
 
         tuiState.SelectLast();
 
@@ -139,11 +135,10 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo("only"),
-                ]);
+        tuiState.UpdateFromList(
+            [
+                MakeInfo("only"),
+            ]);
 
         tuiState.SelectFirst();
 
@@ -164,15 +159,13 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(2));
+        tuiState.UpdateFromList(
+            ManyInfos(2));
 
         tuiState.SelectLast();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(4));
+        tuiState.UpdateFromList(
+            ManyInfos(4));
 
         // Growing the list must not move the selection by itself...
         Assert.Equal(
@@ -218,9 +211,8 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(7));
+        tuiState.UpdateFromList(
+            ManyInfos(7));
 
         tuiState.SelectLast();
 
@@ -241,11 +233,10 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo("only"),
-                ]);
+        tuiState.UpdateFromList(
+            [
+                MakeInfo("only"),
+            ]);
 
         tuiState.SelectLast();
 
@@ -266,14 +257,12 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(3));
+        tuiState.UpdateFromList(
+            ManyInfos(3));
 
         tuiState.SelectLast();
 
-        tuiState
-            .UpdateFromList([]);
+        tuiState.UpdateFromList([]);
 
         Assert.Equal(
             0,
@@ -299,15 +288,13 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(5));
+        tuiState.UpdateFromList(
+            ManyInfos(5));
 
         tuiState.SelectLast();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(2));
+        tuiState.UpdateFromList(
+            ManyInfos(2));
 
         Assert.Equal(
             1,
@@ -357,16 +344,14 @@ public class TuiStateBoundsTests
                 .Snapshot()
                 .Disconnected);
 
-        tuiState
-            .SetDisconnected(true);
+        tuiState.SetDisconnected(true);
 
         Assert.True(
             tuiState
                 .Snapshot()
                 .Disconnected);
 
-        tuiState
-            .SetDisconnected(false);
+        tuiState.SetDisconnected(false);
 
         Assert.False(
             tuiState
@@ -380,14 +365,12 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(3));
+        tuiState.UpdateFromList(
+            ManyInfos(3));
 
         tuiState.SelectLast();
 
-        tuiState
-            .SetDisconnected(true);
+        tuiState.SetDisconnected(true);
 
         var tuiSnapshot
             = tuiState.Snapshot();
@@ -413,9 +396,8 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(3));
+        tuiState.UpdateFromList(
+            ManyInfos(3));
 
         var before
             = tuiState.Snapshot();
@@ -424,16 +406,13 @@ public class TuiStateBoundsTests
 
         tuiState.ToggleHelp();
 
-        tuiState
-            .SetDisconnected(true);
+        tuiState.SetDisconnected(true);
 
         tuiState.OpenAddModal();
 
-        tuiState
-            .SetAddModalInput("typed");
+        tuiState.SetAddModalInput("typed");
 
-        tuiState
-            .UpdateFromList([]);
+        tuiState.UpdateFromList([]);
 
         Assert.Equal(
             0,
@@ -486,14 +465,12 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(2));
+        tuiState.UpdateFromList(
+            ManyInfos(2));
 
         tuiState.SelectLast();
 
-        tuiState
-            .SetDisconnected(true);
+        tuiState.SetDisconnected(true);
 
         tuiState.ToggleHelp();
 
@@ -543,13 +520,12 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo("a"),
-                    MakeInfo("b"),
-                    MakeInfo("c"),
-                ]);
+        tuiState.UpdateFromList(
+            [
+                MakeInfo("a"),
+                MakeInfo("b"),
+                MakeInfo("c"),
+            ]);
 
         Assert.Equal(
             "a",
@@ -589,14 +565,12 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                ManyInfos(3));
+        tuiState.UpdateFromList(
+            ManyInfos(3));
 
         tuiState.SelectLast();
 
-        tuiState
-            .UpdateFromList(null);
+        tuiState.UpdateFromList(null);
 
         var tuiSnapshot
             = tuiState.Snapshot();

@@ -19,8 +19,7 @@ public class ThisExpressionVisitorTests
 
         Assert.Equal(
             "this",
-            _renderer
-                .Render(
-                    ThisExpressionVisitor.Build(thisExpressionSyntax)));
+            _renderer.Render(
+                ThisExpressionVisitor.Build(thisExpressionSyntax)));
     }
 }

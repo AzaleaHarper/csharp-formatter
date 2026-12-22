@@ -107,15 +107,13 @@ public static class ParameterReorder
             commentLines[index]
                 =
                 [
-                    ..leading
-                        .Take(indentStart),
+                    ..leading.Take(indentStart),
                 ];
 
             indents[index]
                 =
                 [
-                    ..leading
-                        .Skip(indentStart),
+                    ..leading.Skip(indentStart),
                 ];
 
             var trailing
@@ -124,14 +122,12 @@ public static class ParameterReorder
             List<SyntaxTrivia> comments
                 =
                 [
-                    ..trailing
-                        .Where(CommentTrivia.IsPlain),
+                    ..trailing.Where(CommentTrivia.IsPlain),
                 ];
 
             if (EndsLine(trailing))
             {
-                lineComments[index]
-                    .AddRange(comments);
+                lineComments[index].AddRange(comments);
 
                 inlineComments[index]
                     = [];
@@ -142,8 +138,7 @@ public static class ParameterReorder
                         ..trailing,
                     ]
                     : [
-                        ..trailing
-                            .Where(IsEndOfLine),
+                        ..trailing.Where(IsEndOfLine),
                     ];
             }
             else
@@ -179,8 +174,7 @@ public static class ParameterReorder
              index++)
         {
             var separator
-                = elements
-                    .GetSeparator(index);
+                = elements.GetSeparator(index);
 
             var trailing
                 = separator.TrailingTrivia;
@@ -188,32 +182,28 @@ public static class ParameterReorder
             List<SyntaxTrivia> comments
                 =
                 [
-                    ..trailing
-                        .Where(CommentTrivia.IsPlain),
+                    ..trailing.Where(CommentTrivia.IsPlain),
                 ];
 
             SyntaxTriviaList bareTrailing;
 
-            lineComments[index]
-                .AddRange(
-                    separator
-                        .LeadingTrivia
-                        .Where(CommentTrivia.IsPlain));
+            lineComments[index].AddRange(
+                separator
+                    .LeadingTrivia
+                    .Where(CommentTrivia.IsPlain));
 
             separatorEndsLine[index]
                 = EndsLine(trailing);
 
             if (separatorEndsLine[index])
             {
-                lineComments[index]
-                    .AddRange(comments);
+                lineComments[index].AddRange(comments);
 
                 bareTrailing
                     = comments.Count == 0
                     ? trailing
                     : SyntaxFactory.TriviaList(
-                        trailing
-                            .Where(IsEndOfLine));
+                        trailing.Where(IsEndOfLine));
             }
             else if (index + 1
                 < count)
@@ -281,72 +271,62 @@ public static class ParameterReorder
 
             foreach (var label in labels[oldIndex])
             {
-                leading
-                    .Add(label);
+                leading.Add(label);
 
-                leading
-                    .Add(SyntaxFactory.Space);
+                leading.Add(SyntaxFactory.Space);
             }
 
             if (hasSeparator
                 || moved.Count == 0)
             {
-                trailing
-                    .AddRange(slotEnds[slot]);
+                trailing.AddRange(slotEnds[slot]);
             }
             else
             {
                 // The last slot has no comma to carry the comment, so it ends the element's line
                 // and the list's closer moves to the next line.
-                trailing
-                    .AddRange(
-                        SpacedComments(moved));
+                trailing.AddRange(
+                    SpacedComments(moved));
 
                 List<SyntaxTrivia> lineBreaks
                     =
                     [
-                        ..slotEnds[slot]
-                            .Where(IsEndOfLine),
+                        ..slotEnds[slot].Where(IsEndOfLine),
                     ];
 
                 if (lineBreaks.Count > 0)
                 {
-                    trailing
-                        .AddRange(lineBreaks);
+                    trailing.AddRange(lineBreaks);
                 }
                 else
                 {
-                    trailing
-                        .Add(endOfLine);
+                    trailing.Add(endOfLine);
 
                     if (slot > 0
                         && separatorEndsLine[
                             slot - 1])
                     {
-                        trailing
-                            .AddRange(indents[slot]);
+                        trailing.AddRange(indents[slot]);
                     }
                 }
             }
 
-            rebuilt
-                .Add(
-                    cores[oldIndex]
-                        .WithLeadingTrivia(leading)
-                        .WithTrailingTrivia(trailing));
+            rebuilt.Add(
+                cores[oldIndex]
+                    .WithLeadingTrivia(leading)
+                    .WithTrailingTrivia(trailing));
 
             if (hasSeparator)
             {
-                rebuilt
-                    .Add(
-                        moved.Count == 0
-                            || slot
-                                == count - 1
-                            ? separators[slot]
-                            : WithLineComments(
-                                endOfLine,
-                                moved,
-                                separators[slot]));
+                rebuilt.Add(
+                    moved.Count == 0
+                        || slot
+                            == count - 1
+                        ? separators[slot]
+                        : WithLineComments(
+                            endOfLine,
+                            moved,
+                            separators[slot]));
             }
         }
 
@@ -375,8 +355,7 @@ public static class ParameterReorder
 
     private static bool EndsLine(
         SyntaxTriviaList trivia)
-        => trivia
-            .Any(IsEndOfLine);
+        => trivia.Any(IsEndOfLine);
 
     private static SyntaxTriviaList WithoutInlineComments(
         SyntaxTriviaList trivia)
@@ -387,17 +366,14 @@ public static class ParameterReorder
         foreach (var item in trivia)
         {
             if (CommentTrivia.IsPlain(item)
-                || item
-                    .IsKind(SyntaxKind.WhitespaceTrivia)
+                || item.IsKind(SyntaxKind.WhitespaceTrivia)
                     && kept.Count > 0
-                    && kept[^1]
-                        .IsKind(SyntaxKind.WhitespaceTrivia))
+                    && kept[^1].IsKind(SyntaxKind.WhitespaceTrivia))
             {
                 continue;
             }
 
-            kept
-                .Add(item);
+            kept.Add(item);
         }
 
         return SyntaxFactory.TriviaList(kept);
@@ -416,19 +392,16 @@ public static class ParameterReorder
         {
             if (!CommentTrivia.IsPlain(trivia[index]))
             {
-                kept
-                    .Add(trivia[index]);
+                kept.Add(trivia[index]);
 
                 continue;
             }
 
             if (kept.Count > 0
-                && kept[^1]
-                    .IsKind(SyntaxKind.WhitespaceTrivia))
+                && kept[^1].IsKind(SyntaxKind.WhitespaceTrivia))
             {
-                kept
-                    .RemoveAt(
-                        kept.Count - 1);
+                kept.RemoveAt(
+                    kept.Count - 1);
             }
 
             if ((kept.Count == 0
@@ -462,16 +435,14 @@ public static class ParameterReorder
                     .Where(IsEndOfLine),
             ];
 
-        trailing
-            .AddRange(
-                lineBreaks.Count > 0
-                    ? lineBreaks
-                    : [
-                        endOfLine,
-                    ]);
+        trailing.AddRange(
+            lineBreaks.Count > 0
+                ? lineBreaks
+                : [
+                    endOfLine,
+                ]);
 
-        return separator
-            .WithTrailingTrivia(trailing);
+        return separator.WithTrailingTrivia(trailing);
     }
 
     private static List<SyntaxTrivia> SpacedComments(
@@ -482,11 +453,9 @@ public static class ParameterReorder
 
         foreach (var comment in comments)
         {
-            spaced
-                .Add(SyntaxFactory.Space);
+            spaced.Add(SyntaxFactory.Space);
 
-            spaced
-                .Add(comment);
+            spaced.Add(comment);
         }
 
         return spaced;
@@ -494,8 +463,7 @@ public static class ParameterReorder
 
     private static bool IsEndOfLine(
         SyntaxTrivia trivia)
-        => trivia
-            .IsKind(SyntaxKind.EndOfLineTrivia);
+        => trivia.IsKind(SyntaxKind.EndOfLineTrivia);
 
     /// <summary>
     /// Walks up to the family root of <paramref name="methodSymbol"/>, the member whose
@@ -514,8 +482,7 @@ public static class ParameterReorder
         var root
             = DefinitionPartOf(methodSymbol);
 
-        while (visited
-            .Add(root))
+        while (visited.Add(root))
         {
             var lifted
                 = DefinitionPartOf(
@@ -589,9 +556,8 @@ public static class ParameterReorder
             .FirstOrDefault(
                 interfaceMethod => SymbolEqualityComparer.Default
                     .Equals(
-                        implementingType
-                            .FindImplementationForInterfaceMember(
-                                interfaceMethod),
+                        implementingType.FindImplementationForInterfaceMember(
+                            interfaceMethod),
                         methodSymbol));
 
     private static IMethodSymbol TopmostOverridden(
@@ -722,18 +688,16 @@ public static class ParameterReorder
         IMethodSymbol root,
         List<IMethodSymbol> roots)
     {
-        if (roots
-            .Any(
-                existing => SymbolEqualityComparer.Default
-                    .Equals(
-                        existing.OriginalDefinition,
-                        root.OriginalDefinition)))
+        if (roots.Any(
+            existing => SymbolEqualityComparer.Default
+                .Equals(
+                    existing.OriginalDefinition,
+                    root.OriginalDefinition)))
         {
             return;
         }
 
-        roots
-            .Add(root);
+        roots.Add(root);
     }
 
     // Resolved on the method's own declaring type, the most specific type whose interface mapping
@@ -766,11 +730,9 @@ public static class ParameterReorder
                     .GetMembers()
                     .OfType<IMethodSymbol>()))
         {
-            if (containingType
-                .FindImplementationForInterfaceMember(
-                    interfaceMethod) is IMethodSymbol implementation
-                && overrideChain
-                    .Contains(implementation.OriginalDefinition))
+            if (containingType.FindImplementationForInterfaceMember(
+                interfaceMethod) is IMethodSymbol implementation
+                && overrideChain.Contains(implementation.OriginalDefinition))
             {
                 yield return interfaceMethod;
             }
@@ -790,13 +752,11 @@ public static class ParameterReorder
 
         while (true)
         {
-            overrideChain
-                .Add(chainMember.OriginalDefinition);
+            overrideChain.Add(chainMember.OriginalDefinition);
 
             if (chainMember.PartialImplementationPart is { } implementationPart)
             {
-                overrideChain
-                    .Add(implementationPart.OriginalDefinition);
+                overrideChain.Add(implementationPart.OriginalDefinition);
             }
 
             if (chainMember.OverriddenMethod is not { } overridden)

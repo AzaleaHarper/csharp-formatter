@@ -33,13 +33,12 @@ public sealed class DaemonSilentProcessTests
                 SocketType.Stream,
                 ProtocolType.Unspecified);
 
-        _silent
-            .Bind(
-                new UnixDomainSocketEndPoint(
-                    Path.Combine(
-                        RuntimeDirectory,
-                        "csf",
-                        "global.sock")));
+        _silent.Bind(
+            new UnixDomainSocketEndPoint(
+                Path.Combine(
+                    RuntimeDirectory,
+                    "csf",
+                    "global.sock")));
 
         _silent.Listen();
     }

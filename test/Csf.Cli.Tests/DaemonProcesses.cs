@@ -81,14 +81,12 @@ internal static class DaemonProcesses
                             '\0',
                             ' ');
 
-                if (!commandLine
-                    .Contains(
-                        " daemon",
-                        StringComparison.Ordinal)
-                    || !commandLine
-                        .Contains(
-                            "csf",
-                            StringComparison.Ordinal))
+                if (!commandLine.Contains(
+                    " daemon",
+                    StringComparison.Ordinal)
+                    || !commandLine.Contains(
+                        "csf",
+                        StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -100,13 +98,11 @@ internal static class DaemonProcesses
                             "environ"))
                         .Split('\0');
 
-                if (environment
-                    .Contains(
-                        $"XDG_RUNTIME_DIR={runtimeDirectory}",
-                        StringComparer.Ordinal))
+                if (environment.Contains(
+                    $"XDG_RUNTIME_DIR={runtimeDirectory}",
+                    StringComparer.Ordinal))
                 {
-                    pids
-                        .Add(pid);
+                    pids.Add(pid);
                 }
             }
             catch (IOException)

@@ -24,10 +24,9 @@ public class InterpolatedStringVisitorTests
 
         Assert.Equal(
             "$\"|{name,-10}|\"",
-            _renderer
-                .Render(
-                    InterpolatedStringVisitor.Build(
-                        interpolatedStringExpressionSyntax)));
+            _renderer.Render(
+                InterpolatedStringVisitor.Build(
+                    interpolatedStringExpressionSyntax)));
     }
 
     [Fact]
@@ -39,10 +38,9 @@ public class InterpolatedStringVisitorTests
 
         Assert.Equal(
             "$\"hello world\"",
-            _renderer
-                .Render(
-                    InterpolatedStringVisitor.Build(
-                        interpolatedStringExpressionSyntax)));
+            _renderer.Render(
+                InterpolatedStringVisitor.Build(
+                    interpolatedStringExpressionSyntax)));
     }
 
     [Fact]
@@ -54,10 +52,9 @@ public class InterpolatedStringVisitorTests
 
         Assert.Equal(
             "$\"price={amount:N2}\"",
-            _renderer
-                .Render(
-                    InterpolatedStringVisitor.Build(
-                        interpolatedStringExpressionSyntax)));
+            _renderer.Render(
+                InterpolatedStringVisitor.Build(
+                    interpolatedStringExpressionSyntax)));
     }
 
     [Fact]
@@ -69,10 +66,9 @@ public class InterpolatedStringVisitorTests
 
         Assert.Equal(
             "$\"x={a + b}\"",
-            _renderer
-                .Render(
-                    InterpolatedStringVisitor.Build(
-                        interpolatedStringExpressionSyntax)));
+            _renderer.Render(
+                InterpolatedStringVisitor.Build(
+                    interpolatedStringExpressionSyntax)));
     }
 
     [Fact]
@@ -87,10 +83,9 @@ public class InterpolatedStringVisitorTests
 
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    InterpolatedStringVisitor.Build(
-                        interpolatedStringExpressionSyntax)));
+            _renderer.Render(
+                InterpolatedStringVisitor.Build(
+                    interpolatedStringExpressionSyntax)));
     }
 
     [Fact]
@@ -102,10 +97,9 @@ public class InterpolatedStringVisitorTests
 
         Assert.Equal(
             "$\"x={value}\"",
-            _renderer
-                .Render(
-                    InterpolatedStringVisitor.Build(
-                        interpolatedStringExpressionSyntax)));
+            _renderer.Render(
+                InterpolatedStringVisitor.Build(
+                    interpolatedStringExpressionSyntax)));
     }
 
     [Fact]
@@ -117,9 +111,8 @@ public class InterpolatedStringVisitorTests
 
         Assert.Equal(
             "$@\"path\\{name}\"",
-            _renderer
-                .Render(
-                    InterpolatedStringVisitor.Build(
-                        interpolatedStringExpressionSyntax)));
+            _renderer.Render(
+                InterpolatedStringVisitor.Build(
+                    interpolatedStringExpressionSyntax)));
     }
 }

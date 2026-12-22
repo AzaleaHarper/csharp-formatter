@@ -20,9 +20,8 @@ public sealed class ProjectLoaderEvaluationTests
         // apart; per-TFM evaluation can.
         using ProjectFixture projectFixture = new();
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>
@@ -34,14 +33,13 @@ public sealed class ProjectLoaderEvaluationTests
         // consumer in active (non-#if) code references it, so under netstandard2.0 the type
         // is genuinely absent and the reference fails to bind.
         var gatedPath
-            = projectFixture
-                .WriteFile(
-                    """
+            = projectFixture.WriteFile(
+                """
                     #if NET9_0
                     namespace App { public class ModernOnly { } }
                     #endif
                     """,
-                    "ModernOnly.cs");
+                "ModernOnly.cs");
 
         var loadResult
             = ProjectLoader.Load(
@@ -87,28 +85,24 @@ public sealed class ProjectLoaderEvaluationTests
         // non-stale so the best-effort restore is skipped and the only failure is the evaluation's.
         using ProjectFixture projectFixture = new();
 
-        projectFixture
-            .WriteFile(
-                """{ "sdk": { "version": "99.0.0" } }""",
-                "global.json");
+        projectFixture.WriteFile(
+            """{ "sdk": { "version": "99.0.0" } }""",
+            "global.json");
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                 </Project>
                 """);
 
-        projectFixture
-            .WriteFreshAssets(
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+        projectFixture.WriteFreshAssets(
+            """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
 
         var sourcePath
-            = projectFixture
-                .WriteFile(
-                    "class Program { static void Main() { } }",
-                    "Program.cs");
+            = projectFixture.WriteFile(
+                "class Program { static void Main() { } }",
+                "Program.cs");
 
         var loadResult
             = ProjectLoader.Load(
@@ -146,34 +140,31 @@ public sealed class ProjectLoaderEvaluationTests
         // tokens, so a type that exists only under IMPORTED_FLAG would not bind from active code.
         using ProjectFixture projectFixture = new();
 
-        projectFixture
-            .WriteFile(
-                """
+        projectFixture.WriteFile(
+            """
                 <Project>
                   <PropertyGroup>
                     <DefineConstants>$(DefineConstants);IMPORTED_FLAG</DefineConstants>
                   </PropertyGroup>
                 </Project>
                 """,
-                "Directory.Build.props");
+            "Directory.Build.props");
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                 </Project>
                 """);
 
         var sourcePath
-            = projectFixture
-                .WriteFile(
-                    """
+            = projectFixture.WriteFile(
+                """
                     #if IMPORTED_FLAG
                     namespace App { public class Imported { } }
                     #endif
                     """,
-                    "Imported.cs");
+                "Imported.cs");
 
         var loadResult
             = ProjectLoader.Load(
@@ -221,8 +212,7 @@ public sealed class ProjectLoaderEvaluationTests
                 "Fixture.csproj");
 
         public void Dispose()
-            => directoryInfo
-                .Delete(recursive: true);
+            => directoryInfo.Delete(recursive: true);
 
         public string WriteFile(
             string content,

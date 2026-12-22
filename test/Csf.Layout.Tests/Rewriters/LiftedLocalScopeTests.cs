@@ -58,8 +58,7 @@ public sealed class LiftedLocalScopeTests
 
         Assert.False(
             LiftedLocalScope.CollidesWith(
-                statements
-                    .Take(2),
+                statements.Take(2),
                 lifted[0]));
     }
 

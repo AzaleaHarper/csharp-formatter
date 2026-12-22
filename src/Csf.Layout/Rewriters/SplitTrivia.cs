@@ -22,11 +22,9 @@ internal static class SplitTrivia
             .LeadingTrivia
             .Where(CommentTrivia.IsPlain))
         {
-            trivia
-                .Add(SyntaxFactory.Space);
+            trivia.Add(SyntaxFactory.Space);
 
-            trivia
-                .Add(comment);
+            trivia.Add(comment);
         }
 
         if (EndsLine(separator.TrailingTrivia))
@@ -35,16 +33,13 @@ internal static class SplitTrivia
                 .TrailingTrivia
                 .Where(CommentTrivia.IsPlain))
             {
-                trivia
-                    .Add(SyntaxFactory.Space);
+                trivia.Add(SyntaxFactory.Space);
 
-                trivia
-                    .Add(comment);
+                trivia.Add(comment);
             }
         }
 
-        trivia
-            .Add(SyntaxFactory.ElasticLineFeed);
+        trivia.Add(SyntaxFactory.ElasticLineFeed);
 
         return SyntaxFactory.TriviaList(trivia);
     }
@@ -66,31 +61,26 @@ internal static class SplitTrivia
                 .TrailingTrivia
                 .Where(CommentTrivia.IsPlain))
             {
-                trivia
-                    .Add(comment);
+                trivia.Add(comment);
 
-                trivia
-                    .Add(SyntaxFactory.Space);
+                trivia.Add(SyntaxFactory.Space);
             }
         }
 
-        trivia
-            .AddRange(
-                item
-                    .GetLeadingTrivia()
-                    .Where(
-                        static trivia => !trivia
-                            .IsKind(SyntaxKind.WhitespaceTrivia)));
+        trivia.AddRange(
+            item
+                .GetLeadingTrivia()
+                .Where(
+                    static trivia => !trivia.IsKind(
+                        SyntaxKind.WhitespaceTrivia)));
 
         return SyntaxFactory.TriviaList(trivia);
     }
 
     private static bool EndsLine(
         SyntaxTriviaList trailingTrivia)
-        => trailingTrivia
-            .Any(
-                static trivia => trivia
-                    .IsKind(SyntaxKind.EndOfLineTrivia));
+        => trailingTrivia.Any(
+            static trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
 
     /// <summary>
     /// <paramref name="node"/> without its comments: a part repeated on every piece (a
@@ -99,11 +89,10 @@ internal static class SplitTrivia
     public static T? WithoutComments<T>(
         T? node)
         where T : SyntaxNode
-        => node
-            ?.ReplaceTokens(
-                node.DescendantTokens(),
-                static (_,
-                        token) => WithoutComments(token));
+        => node?.ReplaceTokens(
+            node.DescendantTokens(),
+            static (_,
+                    token) => WithoutComments(token));
 
     public static SyntaxToken WithoutComments(
         SyntaxToken token)

@@ -25,10 +25,9 @@ public class DeclarationExpressionVisitorTests
 
         Assert.Equal(
             "var _",
-            _renderer
-                .Render(
-                    DeclarationExpressionVisitor.Build(
-                        declarationExpressionSyntax)));
+            _renderer.Render(
+                DeclarationExpressionVisitor.Build(
+                    declarationExpressionSyntax)));
     }
 
     [Fact]
@@ -39,10 +38,9 @@ public class DeclarationExpressionVisitorTests
 
         Assert.Equal(
             "var x",
-            _renderer
-                .Render(
-                    DeclarationExpressionVisitor.Build(
-                        declarationExpressionSyntax)));
+            _renderer.Render(
+                DeclarationExpressionVisitor.Build(
+                    declarationExpressionSyntax)));
     }
 
     [Fact]
@@ -53,10 +51,9 @@ public class DeclarationExpressionVisitorTests
 
         Assert.Equal(
             "var (a,\n     b,\n     c)",
-            _renderer
-                .Render(
-                    DeclarationExpressionVisitor.Build(
-                        declarationExpressionSyntax)));
+            _renderer.Render(
+                DeclarationExpressionVisitor.Build(
+                    declarationExpressionSyntax)));
     }
 
     [Fact]
@@ -67,10 +64,9 @@ public class DeclarationExpressionVisitorTests
 
         Assert.Equal(
             "var (a,\n     b)",
-            _renderer
-                .Render(
-                    DeclarationExpressionVisitor.Build(
-                        declarationExpressionSyntax)));
+            _renderer.Render(
+                DeclarationExpressionVisitor.Build(
+                    declarationExpressionSyntax)));
     }
 
     private static DeclarationExpressionSyntax ParseDeclarationExpression(

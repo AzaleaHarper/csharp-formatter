@@ -110,74 +110,72 @@ public static class DaemonTuiCommand
                 .AutoClear(true)
                 .Overflow(VerticalOverflow.Crop);
 
-        return await liveDisplay
-            .StartAsync(
-                async liveDisplayContext =>
+        return await liveDisplay.StartAsync(
+            async liveDisplayContext =>
+            {
+                void Refresh()
+                    => RefreshDisplay(
+                        liveDisplayContext,
+                        tuiState);
+
+                TuiKeyHandler tuiKeyHandler
+                    = new(
+                        daemonClient,
+                        keyReader,
+                        Refresh,
+                        tuiState);
+
+                // The poll loop ends with the input loop: its next tick is cancelled, not
+                // waited for, so quitting takes the key's round trip, not a tick.
+                using var pollCancellation
+                    = CancellationTokenSource.CreateLinkedTokenSource(
+                        cancellationToken);
+
+                // Cancelled by the poll loop when the terminal size changes.
+                using var resizeCancellation
+                    = CancellationTokenSource.CreateLinkedTokenSource(
+                        cancellationToken);
+
+                var task
+                    = RunPollLoopAsync(
+                        daemonClient,
+                        liveDisplayContext,
+                        resizeCancellation,
+                        tuiState,
+                        pollCancellation.Token);
+
+                var inputResult
+                    = await RunInputLoopAsync(
+                        tuiKeyHandler,
+                        keyReader,
+                        liveDisplayContext,
+                        tuiState,
+                        resizeCancellation.Token);
+
+                if (inputResult == 0
+                    && resizeCancellation.IsCancellationRequested
+                    && !cancellationToken.IsCancellationRequested)
                 {
-                    void Refresh()
-                        => RefreshDisplay(
-                            liveDisplayContext,
-                            tuiState);
+                    inputResult
+                        = RestartForResize;
+                }
 
-                    TuiKeyHandler tuiKeyHandler
-                        = new(
-                            daemonClient,
-                            keyReader,
-                            Refresh,
-                            tuiState);
+                pollCancellation.Cancel();
 
-                    // The poll loop ends with the input loop: its next tick is cancelled, not
-                    // waited for, so quitting takes the key's round trip, not a tick.
-                    using var pollCancellation
-                        = CancellationTokenSource.CreateLinkedTokenSource(
-                            cancellationToken);
+                try
+                {
+                    await task.WaitAsync(PollLoopStopGrace);
+                }
+                catch
+                {
+                    // The display is going anyway, but a poll loop that outlives its
+                    // cancellation is a defect worth a line.
+                    Console.Error
+                        .WriteLine(PollLoopDidNotStopMessage);
+                }
 
-                    // Cancelled by the poll loop when the terminal size changes.
-                    using var resizeCancellation
-                        = CancellationTokenSource.CreateLinkedTokenSource(
-                            cancellationToken);
-
-                    var task
-                        = RunPollLoopAsync(
-                            daemonClient,
-                            liveDisplayContext,
-                            resizeCancellation,
-                            tuiState,
-                            pollCancellation.Token);
-
-                    var inputResult
-                        = await RunInputLoopAsync(
-                            tuiKeyHandler,
-                            keyReader,
-                            liveDisplayContext,
-                            tuiState,
-                            resizeCancellation.Token);
-
-                    if (inputResult == 0
-                        && resizeCancellation.IsCancellationRequested
-                        && !cancellationToken.IsCancellationRequested)
-                    {
-                        inputResult
-                            = RestartForResize;
-                    }
-
-                    pollCancellation.Cancel();
-
-                    try
-                    {
-                        await task
-                            .WaitAsync(PollLoopStopGrace);
-                    }
-                    catch
-                    {
-                        // The display is going anyway, but a poll loop that outlives its
-                        // cancellation is a defect worth a line.
-                        Console.Error
-                            .WriteLine(PollLoopDidNotStopMessage);
-                    }
-
-                    return inputResult;
-                });
+                return inputResult;
+            });
     }
 
     private static async Task RunPollLoopAsync(
@@ -212,16 +210,14 @@ public static class DaemonTuiCommand
             try
             {
                 var listResponse
-                    = await daemonClient
-                        .SendAsync(
-                            DaemonRequest.Control(DaemonOp.ListSessions),
-                            cancellationToken);
+                    = await daemonClient.SendAsync(
+                        DaemonRequest.Control(DaemonOp.ListSessions),
+                        cancellationToken);
 
                 var pingResponse
-                    = await daemonClient
-                        .SendAsync(
-                            DaemonRequest.Control(DaemonOp.Ping),
-                            cancellationToken);
+                    = await daemonClient.SendAsync(
+                        DaemonRequest.Control(DaemonOp.Ping),
+                        cancellationToken);
 
                 // Cancelled while a request was in flight: the display is about to go.
                 if (cancellationToken.IsCancellationRequested)
@@ -232,19 +228,15 @@ public static class DaemonTuiCommand
                 if (listResponse.Status == DaemonStatus.Errored
                     || pingResponse.Status == DaemonStatus.Errored)
                 {
-                    tuiState
-                        .SetDisconnected(true);
+                    tuiState.SetDisconnected(true);
                 }
                 else
                 {
-                    tuiState
-                        .SetDisconnected(false);
+                    tuiState.SetDisconnected(false);
 
-                    tuiState
-                        .UpdateFromList(listResponse.Sessions);
+                    tuiState.UpdateFromList(listResponse.Sessions);
 
-                    tuiState
-                        .UpdateFromPing(pingResponse);
+                    tuiState.UpdateFromPing(pingResponse);
                 }
 
                 RefreshDisplay(
@@ -262,8 +254,7 @@ public static class DaemonTuiCommand
                     return;
                 }
 
-                tuiState
-                    .SetDisconnected(true);
+                tuiState.SetDisconnected(true);
 
                 RefreshDisplay(
                     liveDisplayContext,
@@ -297,8 +288,7 @@ public static class DaemonTuiCommand
             try
             {
                 consoleKeyInfo
-                    = await keyReader
-                        .ReadKeyAsync(cancellationToken);
+                    = await keyReader.ReadKeyAsync(cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -310,10 +300,9 @@ public static class DaemonTuiCommand
             try
             {
                 shouldContinue
-                    = await keyHandler
-                        .HandleKeyAsync(
-                            consoleKeyInfo,
-                            cancellationToken);
+                    = await keyHandler.HandleKeyAsync(
+                        consoleKeyInfo,
+                        cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -338,9 +327,8 @@ public static class DaemonTuiCommand
     private static void RefreshDisplay(
         LiveDisplayContext liveDisplayContext,
         TuiState tuiState)
-        => liveDisplayContext
-            .UpdateTarget(
-                BuildLayout(tuiState));
+        => liveDisplayContext.UpdateTarget(
+            BuildLayout(tuiState));
 
     private static Spectre.Console.Layout BuildLayout(
         TuiState tuiState)

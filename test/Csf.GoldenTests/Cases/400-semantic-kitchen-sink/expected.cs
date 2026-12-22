@@ -21,8 +21,7 @@ public class SemanticKitchenSink
         System.Text.StringBuilder x
             = new();
 
-        x
-            .Append("a");
+        x.Append("a");
 
         return x.ToString();
     }
@@ -113,8 +112,7 @@ public class SemanticKitchenSink
         System.Text.StringBuilder b
             = new();
 
-        b
-            .Append("t");
+        b.Append("t");
     }
 
     private Task Load()

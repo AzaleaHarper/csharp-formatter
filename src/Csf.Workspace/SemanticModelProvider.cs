@@ -142,8 +142,7 @@ public static class SemanticModelProvider
             return;
         }
 
-        models
-            .Add(semanticModel);
+        models.Add(semanticModel);
     }
 
     /// <summary>
@@ -159,10 +158,9 @@ public static class SemanticModelProvider
             = ActiveWorkspace.Value;
 
         return workspaceModel is null
-            || workspaceModel
-                .Allows(
-                    feature,
-                    filePath);
+            || workspaceModel.Allows(
+                feature,
+                filePath);
     }
 
     /// <summary>
@@ -191,8 +189,7 @@ public static class SemanticModelProvider
                     tree,
                 ]);
 
-        return cSharpCompilation
-            .GetSemanticModel(tree);
+        return cSharpCompilation.GetSemanticModel(tree);
     }
 
     private static SemanticModel? TryWorkspaceModel(
@@ -220,8 +217,7 @@ public static class SemanticModelProvider
         SyntaxTree tree)
     {
         var syntaxTree
-            = projectCompilation
-                .SyntaxTreeFor(tree.FilePath);
+            = projectCompilation.SyntaxTreeFor(tree.FilePath);
 
         if (syntaxTree is null)
         {
@@ -257,8 +253,7 @@ public static class SemanticModelProvider
                     tree,
                 ]);
 
-        return cSharpCompilation
-            .GetSemanticModel(tree);
+        return cSharpCompilation.GetSemanticModel(tree);
     }
 
     /// <summary>
@@ -289,9 +284,8 @@ public static class SemanticModelProvider
             = WorkspaceCompilationsContaining(boundTree);
 
         return projectCompilations is not null
-            && projectCompilations
-                .Any(
-                    projectCompilation => projectCompilation.ReferencesAreApproximate);
+            && projectCompilations.Any(
+                projectCompilation => projectCompilation.ReferencesAreApproximate);
     }
 
     private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
@@ -316,8 +310,7 @@ public static class SemanticModelProvider
         }
 
         var projectCompilations
-            = workspaceModel
-                .ProjectCompilationsContaining(filePath);
+            = workspaceModel.ProjectCompilationsContaining(filePath);
 
         return projectCompilations.Count > 0
             ? projectCompilations

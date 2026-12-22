@@ -87,18 +87,16 @@ public sealed class SemanticCommentConservationTests
 
         SemanticRewriterPipeline pipeline
             = new(
-                compilation
-                    .GetSemanticModel(syntaxTree),
+                compilation.GetSemanticModel(syntaxTree),
                 [
                     new RuleFactory(
                         Create: _ => rewriter,
                         Id: ruleId),
                 ]);
 
-        return pipeline
-            .Run(
-                (CompilationUnitSyntax)syntaxTree.GetRoot(),
-                out _);
+        return pipeline.Run(
+            (CompilationUnitSyntax)syntaxTree.GetRoot(),
+            out _);
     }
 
     private sealed class CommentCopyingRewriter
@@ -109,11 +107,10 @@ public sealed class SemanticCommentConservationTests
             => token
                 .LeadingTrivia
                 .Any(SyntaxKind.SingleLineCommentTrivia)
-            ? token
-                .WithLeadingTrivia(
-                    token
-                        .LeadingTrivia
-                        .AddRange(token.LeadingTrivia))
+            ? token.WithLeadingTrivia(
+                token
+                    .LeadingTrivia
+                    .AddRange(token.LeadingTrivia))
             : token;
     }
 
@@ -122,10 +119,8 @@ public sealed class SemanticCommentConservationTests
     {
         public override SyntaxTrivia VisitTrivia(
             SyntaxTrivia trivia)
-            => trivia
-                .IsKind(SyntaxKind.SingleLineCommentTrivia)
+            => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
             ? default
-            : base
-                .VisitTrivia(trivia);
+            : base.VisitTrivia(trivia);
     }
 }

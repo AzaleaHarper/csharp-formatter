@@ -105,12 +105,11 @@ public sealed class ReorderPlanCacheTests
                 .ToArray());
 
         var refreshed
-            = workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>
-                    {
-                        [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
-                    });
+            = workspaceModel.WithRewrittenFiles(
+                new Dictionary<string, string>
+                {
+                    [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                });
 
         var cachedPlan
             = Build(
@@ -148,12 +147,11 @@ public sealed class ReorderPlanCacheTests
         // The caller gains a second call: its compilation is rebuilt, the two others keep
         // their instance.
         var refreshed
-            = workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>
-                    {
-                        [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
-                    });
+            = workspaceModel.WithRewrittenFiles(
+                new Dictionary<string, string>
+                {
+                    [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                });
 
         var cachedPlan
             = Build(
@@ -195,12 +193,11 @@ public sealed class ReorderPlanCacheTests
         // A new candidate in the caller: the gate's workspace-wide name filter is another
         // one, so the kept plans of the unchanged compilations cannot stand for it.
         var refreshed
-            = workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>
-                    {
-                        [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); P(3, 4); } void P(int zed, int alpha) { } }",
-                    });
+            = workspaceModel.WithRewrittenFiles(
+                new Dictionary<string, string>
+                {
+                    [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); P(3, 4); } void P(int zed, int alpha) { } }",
+                });
 
         var cachedPlan
             = Build(
@@ -243,12 +240,11 @@ public sealed class ReorderPlanCacheTests
         // unchanged and its plan reused; the intersection must still drop the family on the
         // caller's new cross-compilation block.
         var refreshed
-            = workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>
-                    {
-                        [CallerPath] = "public class Caller { string Use() => nameof(Util.M); }",
-                    });
+            = workspaceModel.WithRewrittenFiles(
+                new Dictionary<string, string>
+                {
+                    [CallerPath] = "public class Caller { string Use() => nameof(Util.M); }",
+                });
 
         var cachedPlan
             = Build(
@@ -329,10 +325,8 @@ public sealed class ReorderPlanCacheTests
         foreach (var familyKey in expected.FamilyKeys)
         {
             Assert.Equal(
-                expected
-                    .PermutationForFamilyKey(familyKey),
-                actual
-                    .PermutationForFamilyKey(familyKey));
+                expected.PermutationForFamilyKey(familyKey),
+                actual.PermutationForFamilyKey(familyKey));
         }
     }
 
@@ -419,9 +413,8 @@ public sealed class ReorderPlanCacheTests
             FileSetCompilation.Create([])
                 .References
                 .Concat(
-                    referenced
-                        .Select(
-                            compilation => compilation.ToMetadataReference())),
+                    referenced.Select(
+                        compilation => compilation.ToMetadataReference())),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
     private static ReorderCandidateNames NamesOf(
@@ -435,8 +428,7 @@ public sealed class ReorderPlanCacheTests
         ReorderCandidateNames names
             = new();
 
-        planner
-            .ContributeCandidateNamesTo(names);
+        planner.ContributeCandidateNamesTo(names);
 
         return names;
     }

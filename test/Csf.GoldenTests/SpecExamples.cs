@@ -99,10 +99,9 @@ internal static class SpecExamples
             }
 
             var end
-                = lines
-                    .FindIndex(
-                        index + 1,
-                        line => line == Fence);
+                = lines.FindIndex(
+                    index + 1,
+                    line => line == Fence);
 
             if (end < 0)
             {
@@ -113,22 +112,20 @@ internal static class SpecExamples
             var code
                 = string.Join(
                     "\n",
-                    lines
-                        .GetRange(
-                            index + 1,
-                            end
-                                - index
-                                - 1));
+                    lines.GetRange(
+                        index + 1,
+                        end
+                            - index
+                            - 1));
 
             var blocks
                 = kind == BeforeKind
                 ? befores
                 : afters;
 
-            if (!blocks
-                .TryAdd(
-                    id,
-                    code))
+            if (!blocks.TryAdd(
+                id,
+                code))
             {
                 throw new InvalidDataException(
                     $"example {id} has two {kind} blocks");
@@ -136,18 +133,15 @@ internal static class SpecExamples
 
             if (kind == BeforeKind)
             {
-                order
-                    .Add(id);
+                order.Add(id);
 
                 foreach (var word in words)
                 {
                     var known
                         = word switch
                         {
-                            "manual" => manual
-                                .Add(id),
-                            "workspace" => workspace
-                                .Add(id),
+                            "manual" => manual.Add(id),
+                            "workspace" => workspace.Add(id),
                             _ => false,
                         };
 
@@ -170,8 +164,7 @@ internal static class SpecExamples
 
         foreach (var id in afters.Keys)
         {
-            if (!befores
-                .ContainsKey(id))
+            if (!befores.ContainsKey(id))
             {
                 throw new InvalidDataException(
                     $"example {id} has an after block and no before block");
@@ -181,19 +174,16 @@ internal static class SpecExamples
         return order
             .Select(
                 id => new SpecExample(
-                    After: afters
-                        .TryGetValue(
-                            id,
-                            out var after)
+                    After: afters.TryGetValue(
+                        id,
+                        out var after)
                         ? after
                         : throw new InvalidDataException(
                             $"example {id} has a before block and no after block"),
                     Before: befores[id],
                     Id: id,
-                    IsManual: manual
-                        .Contains(id),
-                    NeedsWorkspace: workspace
-                        .Contains(id)))
+                    IsManual: manual.Contains(id),
+                    NeedsWorkspace: workspace.Contains(id)))
             .ToList();
     }
 
@@ -210,15 +200,14 @@ internal static class SpecExamples
             = Lines(document);
 
         var start
-            = lines
-                .FindIndex(
-                    line => TryParseFence(
-                        out var fenceId,
-                        out var kind,
-                        line,
-                        out _)
-                        && kind == AfterKind
-                        && fenceId == id);
+            = lines.FindIndex(
+                line => TryParseFence(
+                    out var fenceId,
+                    out var kind,
+                    line,
+                    out _)
+                    && kind == AfterKind
+                    && fenceId == id);
 
         if (start < 0)
         {
@@ -226,22 +215,19 @@ internal static class SpecExamples
         }
 
         var end
-            = lines
-                .FindIndex(
-                    start + 1,
-                    line => line == Fence);
-
-        lines
-            .RemoveRange(
+            = lines.FindIndex(
                 start + 1,
-                end
-                    - start
-                    - 1);
+                line => line == Fence);
 
-        lines
-            .InsertRange(
-                start + 1,
-                Lines(code));
+        lines.RemoveRange(
+            start + 1,
+            end
+                - start
+                - 1);
+
+        lines.InsertRange(
+            start + 1,
+            Lines(code));
 
         return string.Join(
             "\n",
@@ -277,26 +263,23 @@ internal static class SpecExamples
         words
             = [];
 
-        if (!line
-            .StartsWith(
-                FencePrefix,
-                StringComparison.Ordinal))
+        if (!line.StartsWith(
+            FencePrefix,
+            StringComparison.Ordinal))
         {
             return false;
         }
 
         var parts
-            = line[FencePrefix.Length..]
-                .Split(
-                    ' ',
-                    StringSplitOptions.RemoveEmptyEntries);
+            = line[FencePrefix.Length..].Split(
+                ' ',
+                StringSplitOptions.RemoveEmptyEntries);
 
         if (parts.Length < 2
             || parts[0] is not (BeforeKind or AfterKind)
-            || !parts[1]
-                .StartsWith(
-                    IdPrefix,
-                    StringComparison.Ordinal))
+            || !parts[1].StartsWith(
+                IdPrefix,
+                StringComparison.Ordinal))
         {
             return false;
         }

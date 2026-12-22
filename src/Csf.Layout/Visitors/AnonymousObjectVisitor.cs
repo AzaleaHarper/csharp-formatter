@@ -58,18 +58,15 @@ internal static class AnonymousObjectVisitor
                 = index
                 == members.Count - 1;
 
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    BuildMember(members[index]));
+            docList.Add(
+                BuildMember(members[index]));
 
             if (!isLast || hasTrailingComma)
             {
-                docList
-                    .Add(
-                        new DocText(","));
+                docList.Add(
+                    new DocText(","));
             }
         }
 

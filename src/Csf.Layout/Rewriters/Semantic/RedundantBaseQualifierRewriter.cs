@@ -34,8 +34,8 @@ public sealed class RedundantBaseQualifierRewriter
         MemberAccessExpressionSyntax node)
     {
         var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)base
-                .VisitMemberAccessExpression(node)!;
+            = (MemberAccessExpressionSyntax)base.VisitMemberAccessExpression(
+                node)!;
 
         if (!(node.Expression is BaseExpressionSyntax))
         {
@@ -121,8 +121,7 @@ public sealed class RedundantBaseQualifierRewriter
         SyntaxNode call)
     {
         var enclosingSymbol
-            = _model
-                .GetEnclosingSymbol(call.SpanStart);
+            = _model.GetEnclosingSymbol(call.SpanStart);
 
         return enclosingSymbol as INamedTypeSymbol ?? enclosingSymbol?.ContainingType;
     }
@@ -142,8 +141,7 @@ public sealed class RedundantBaseQualifierRewriter
             return _model
                 .GetSpeculativeSymbolInfo(
                     invocation.SpanStart,
-                    invocation
-                        .WithExpression(simpleNameSyntax),
+                    invocation.WithExpression(simpleNameSyntax),
                     SpeculativeBindingOption.BindAsExpression)
                 .Symbol;
         }

@@ -67,14 +67,12 @@ public sealed class DaemonServerIdleTimeoutTests
                 workspaceRoot: _tempDir);
 
         var runTask
-            = daemonServer
-                .RunAsync(_cts.Token);
+            = daemonServer.RunAsync(_cts.Token);
 
         // Wait long enough that an erroneously-active watchdog would have fired.
         await Assert.ThrowsAsync<TimeoutException>(
-            () => runTask
-                .WaitAsync(
-                    TimeSpan.FromMilliseconds(500)));
+            () => runTask.WaitAsync(
+                TimeSpan.FromMilliseconds(500)));
 
         // Tear it down explicitly via cancellation; runTask should then complete.
         _cts.Cancel();
@@ -102,12 +100,10 @@ public sealed class DaemonServerIdleTimeoutTests
             = Stopwatch.StartNew();
 
         var runTask
-            = daemonServer
-                .RunAsync(_cts.Token);
+            = daemonServer.RunAsync(_cts.Token);
 
-        await runTask
-            .WaitAsync(
-                TimeSpan.FromSeconds(5));
+        await runTask.WaitAsync(
+            TimeSpan.FromSeconds(5));
 
         // The server exited on its own; we never touched _cts.
         Assert.False(_cts.IsCancellationRequested);

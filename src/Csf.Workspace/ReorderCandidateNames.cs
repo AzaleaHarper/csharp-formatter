@@ -135,8 +135,7 @@ internal sealed class ReorderCandidateNames
             return;
         }
 
-        _methodNames
-            .Add(method.Name);
+        _methodNames.Add(method.Name);
 
         HasCollectionBuilderShapedCandidate
             |= IsCollectionBuilderShaped(method);
@@ -158,8 +157,7 @@ internal sealed class ReorderCandidateNames
             return;
         }
 
-        _constructedTypeNames
-            .Add(containingType.Name);
+        _constructedTypeNames.Add(containingType.Name);
 
         RecordFamilyKey(
             constructor,
@@ -172,10 +170,9 @@ internal sealed class ReorderCandidateNames
         Dictionary<string, HashSet<string>> familyKeysByName,
         string name)
     {
-        if (!familyKeysByName
-            .TryGetValue(
-                name,
-                out var keys))
+        if (!familyKeysByName.TryGetValue(
+            name,
+            out var keys))
         {
             keys
                 = new(StringComparer.Ordinal);
@@ -184,18 +181,16 @@ internal sealed class ReorderCandidateNames
                 = keys;
         }
 
-        keys
-            .Add(
-                FamilyKey.Of(candidate));
+        keys.Add(
+            FamilyKey.Of(candidate));
     }
 
     /// <summary>The constructor analogue of <see cref="FamilyKeysForMethodName"/>.</summary>
     public IReadOnlyCollection<string> FamilyKeysForConstructedTypeName(
         string name)
-        => _familyKeysByConstructedTypeName
-            .TryGetValue(
-                name,
-                out var keys)
+        => _familyKeysByConstructedTypeName.TryGetValue(
+            name,
+            out var keys)
         ? keys
         : EmptyKeys;
 
@@ -205,10 +200,9 @@ internal sealed class ReorderCandidateNames
     /// </summary>
     public IReadOnlyCollection<string> FamilyKeysForDeclaringTypeName(
         string name)
-        => _familyKeysByDeclaringTypeName
-            .TryGetValue(
-                name,
-                out var keys)
+        => _familyKeysByDeclaringTypeName.TryGetValue(
+            name,
+            out var keys)
         ? keys
         : EmptyKeys;
 
@@ -219,10 +213,9 @@ internal sealed class ReorderCandidateNames
     /// </summary>
     public IReadOnlyCollection<string> FamilyKeysForMethodName(
         string name)
-        => _familyKeysByMethodName
-            .TryGetValue(
-                name,
-                out var keys)
+        => _familyKeysByMethodName.TryGetValue(
+            name,
+            out var keys)
         ? keys
         : EmptyKeys;
 
@@ -303,16 +296,14 @@ internal sealed class ReorderCandidateNames
             .Append(label)
             .Append('=');
 
-        foreach (var name in names
-            .Order(StringComparer.Ordinal))
+        foreach (var name in names.Order(StringComparer.Ordinal))
         {
             text
                 .Append(name)
                 .Append(',');
         }
 
-        text
-            .Append('\n');
+        text.Append('\n');
     }
 
     // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
@@ -330,16 +321,13 @@ internal sealed class ReorderCandidateNames
 
     public bool MatchesConstructedTypeName(
         string name)
-        => _constructedTypeNames
-            .Contains(name);
+        => _constructedTypeNames.Contains(name);
 
     public bool MatchesDeclaringTypeName(
         string name)
-        => _familyKeysByDeclaringTypeName
-            .ContainsKey(name);
+        => _familyKeysByDeclaringTypeName.ContainsKey(name);
 
     public bool MatchesMethodName(
         string name)
-        => _methodNames
-            .Contains(name);
+        => _methodNames.Contains(name);
 }

@@ -75,18 +75,15 @@ internal static class ArrayTypeListPatternVisitor
                     .Count
                     - 1;
 
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    ExpressionVisitor.Build(listRank.Sizes[index]));
+            docList.Add(
+                ExpressionVisitor.Build(listRank.Sizes[index]));
 
             if (!isLast)
             {
-                docList
-                    .Add(
-                        new DocText(","));
+                docList.Add(
+                    new DocText(","));
             }
         }
 

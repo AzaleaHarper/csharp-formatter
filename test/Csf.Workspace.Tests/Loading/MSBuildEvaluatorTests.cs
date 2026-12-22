@@ -21,9 +21,8 @@ public sealed class MSBuildEvaluatorTests
         // carrying PrivateAssets and ReferenceOutputAssembly), a two-framework project with a
         // conditional constant and a `;` in a file name, and a one-entry `<TargetFrameworks>`
         // (cross-targeting with one framework). The batch must give what Evaluate gives for each.
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -37,15 +36,13 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         var multiPath
-            = projectFixture
-                .WriteFile(
-                    """
+            = projectFixture.WriteFile(
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>
@@ -54,23 +51,20 @@ public sealed class MSBuildEvaluatorTests
                   </PropertyGroup>
                 </Project>
                 """,
-                    "Multi/Multi.csproj");
+                "Multi/Multi.csproj");
 
-        projectFixture
-            .WriteFile(
-                "namespace Multi; public class A {}",
-                "Multi/A.cs");
+        projectFixture.WriteFile(
+            "namespace Multi; public class A {}",
+            "Multi/A.cs");
 
         var oddName
-            = projectFixture
-                .WriteFile(
-                    "namespace Multi; public class B {}",
-                    "Multi/Odd name;here.cs");
+            = projectFixture.WriteFile(
+                "namespace Multi; public class B {}",
+                "Multi/Odd name;here.cs");
 
         var pluralPath
-            = projectFixture
-                .WriteFile(
-                    """
+            = projectFixture.WriteFile(
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFrameworks>net9.0</TargetFrameworks>
@@ -78,12 +72,11 @@ public sealed class MSBuildEvaluatorTests
                   </PropertyGroup>
                 </Project>
                 """,
-                    "Plural/Plural.csproj");
+                "Plural/Plural.csproj");
 
-        projectFixture
-            .WriteFile(
-                "namespace Cee; public class C {}",
-                "Plural/C.cs");
+        projectFixture.WriteFile(
+            "namespace Cee; public class C {}",
+            "Plural/C.cs");
 
         string[] projectPaths
             =
@@ -154,9 +147,8 @@ public sealed class MSBuildEvaluatorTests
     {
         using ProjectFixture projectFixture = new();
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -164,16 +156,14 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         // A missing import is an evaluation error: MSBuild cannot build this project at all.
         var brokenPath
-            = projectFixture
-                .WriteFile(
-                    """
+            = projectFixture.WriteFile(
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <Import Project="does-not-exist.props" />
                   <PropertyGroup>
@@ -181,7 +171,7 @@ public sealed class MSBuildEvaluatorTests
                   </PropertyGroup>
                 </Project>
                 """,
-                    "Broken/Broken.csproj");
+                "Broken/Broken.csproj");
 
         var batchEvaluation
             = MSBuildEvaluator.EvaluateAll(
@@ -213,9 +203,8 @@ public sealed class MSBuildEvaluatorTests
 
         // The batch reaches a project through the user-extensions ImportAfter of
         // Microsoft.Common.targets; a project that turns that import off never runs csf's target.
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -224,10 +213,9 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         var batchEvaluation
             = MSBuildEvaluator.EvaluateAll(
@@ -250,9 +238,8 @@ public sealed class MSBuildEvaluatorTests
         // The shallow parse reads the first `<TargetFrameworks>` (two frameworks); MSBuild's last
         // assignment wins (one). The batch evaluated both and the evaluation names one: not the
         // picture Evaluate gives, so the project is left to Evaluate.
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>
@@ -263,10 +250,9 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         var batchEvaluation
             = MSBuildEvaluator.EvaluateAll(
@@ -293,9 +279,8 @@ public sealed class MSBuildEvaluatorTests
     {
         using ProjectFixture projectFixture = new();
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -303,22 +288,19 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         // A second project under its own global.json (one every installed SDK satisfies): the
         // SDK is resolved from the working directory, so this project needs a process of its own.
-        projectFixture
-            .WriteFile(
-                """{ "sdk": { "version": "1.0.0", "rollForward": "latestMajor" } }""",
-                "Pinned/global.json");
+        projectFixture.WriteFile(
+            """{ "sdk": { "version": "1.0.0", "rollForward": "latestMajor" } }""",
+            "Pinned/global.json");
 
         var pinnedPath
-            = projectFixture
-                .WriteFile(
-                    """
+            = projectFixture.WriteFile(
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -326,12 +308,11 @@ public sealed class MSBuildEvaluatorTests
                   </PropertyGroup>
                 </Project>
                 """,
-                    "Pinned/Pinned.csproj");
+                "Pinned/Pinned.csproj");
 
-        projectFixture
-            .WriteFile(
-                "namespace Pinned; public class P {}",
-                "Pinned/P.cs");
+        projectFixture.WriteFile(
+            "namespace Pinned; public class P {}",
+            "Pinned/P.cs");
 
         var batchEvaluation
             = MSBuildEvaluator.EvaluateAll(
@@ -441,14 +422,12 @@ public sealed class MSBuildEvaluatorTests
         // A global.json pinning a non-existent SDK makes `dotnet msbuild` exit non-zero and print
         // the installed-SDK list (not JSON): both the exit guard and the parse guard must fire, and
         // Evaluate must return a failure rather than throw.
-        projectFixture
-            .WriteFile(
-                """{ "sdk": { "version": "99.0.0" } }""",
-                "global.json");
+        projectFixture.WriteFile(
+            """{ "sdk": { "version": "99.0.0" } }""",
+            "global.json");
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -456,10 +435,9 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
@@ -478,9 +456,8 @@ public sealed class MSBuildEvaluatorTests
 
         // A net9.0-only DefineConstant guarded by a TFM condition, which the shallow parser cannot
         // reproduce.
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>
@@ -491,10 +468,9 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
@@ -547,9 +523,8 @@ public sealed class MSBuildEvaluatorTests
     {
         using ProjectFixture projectFixture = new();
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>
@@ -558,10 +533,9 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
@@ -596,9 +570,8 @@ public sealed class MSBuildEvaluatorTests
         // A real list guarded by one condition and a `$(...)` complement guarded by the other. The
         // shallow parser yields a phantom `$(LibraryFrameworks)` TFM; full evaluation resolves the
         // condition.
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFrameworks Condition="'$(LibraryFrameworks)'==''">net9.0;netstandard2.0</TargetFrameworks>
@@ -607,10 +580,9 @@ public sealed class MSBuildEvaluatorTests
             </Project>
             """);
 
-        projectFixture
-            .WriteFile(
-                "namespace App; public static class Program {}",
-                "Program.cs");
+        projectFixture.WriteFile(
+            "namespace App; public static class Program {}",
+            "Program.cs");
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
@@ -635,8 +607,7 @@ public sealed class MSBuildEvaluatorTests
 
         Assert.DoesNotContain(
             projectEvaluation.TargetFrameworks,
-            targetFramework => targetFramework
-                .Contains('$'));
+            targetFramework => targetFramework.Contains('$'));
     }
 
     [Fact]
@@ -644,9 +615,8 @@ public sealed class MSBuildEvaluatorTests
     {
         using ProjectFixture projectFixture = new();
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -658,10 +628,9 @@ public sealed class MSBuildEvaluatorTests
             """);
 
         var sourcePath
-            = projectFixture
-                .WriteFile(
-                    "namespace App; public static class Program {}",
-                    "Program.cs");
+            = projectFixture.WriteFile(
+                "namespace App; public static class Program {}",
+                "Program.cs");
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
@@ -710,9 +679,8 @@ public sealed class MSBuildEvaluatorTests
     {
         using ProjectFixture projectFixture = new();
 
-        projectFixture
-            .WriteProject(
-                """
+        projectFixture.WriteProject(
+            """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>net9.0</TargetFramework>
@@ -723,10 +691,9 @@ public sealed class MSBuildEvaluatorTests
             """);
 
         var sourcePath
-            = projectFixture
-                .WriteFile(
-                    "namespace App; public static class Program {}",
-                    "Program.cs");
+            = projectFixture.WriteFile(
+                "namespace App; public static class Program {}",
+                "Program.cs");
 
         var evaluationResult
             = MSBuildEvaluator.Evaluate(projectFixture.ProjectPath);
@@ -769,8 +736,7 @@ public sealed class MSBuildEvaluatorTests
                 "Fixture.csproj");
 
         public void Dispose()
-            => directoryInfo
-                .Delete(recursive: true);
+            => directoryInfo.Delete(recursive: true);
 
         public string WriteFile(
             string content,

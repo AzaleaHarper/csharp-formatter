@@ -61,8 +61,7 @@ public sealed class SolutionFileTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -107,8 +106,7 @@ public sealed class SolutionFileTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -137,8 +135,7 @@ public sealed class SolutionFileTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 }

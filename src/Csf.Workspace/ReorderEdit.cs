@@ -81,27 +81,24 @@ internal static class ReorderEdits
             _sourceText
                 = sourceText;
 
-            foreach (var (edits, parse) in parses
-                .Select(
-                    (edits,
-                     parse) => (edits,
-                                parse)))
+            foreach (var (edits, parse) in parses.Select(
+                (edits,
+                 parse) => (edits,
+                            parse)))
             {
                 foreach (var edit in edits)
                 {
-                    if (!_editsBySpan
-                        .TryGetValue(
-                            edit.Span,
-                            out var entries))
+                    if (!_editsBySpan.TryGetValue(
+                        edit.Span,
+                        out var entries))
                     {
                         _editsBySpan[edit.Span]
                             = entries = new();
                     }
 
-                    entries
-                        .Add(
-                            (parse,
-                             edit));
+                    entries.Add(
+                        (parse,
+                         edit));
                 }
             }
 
@@ -124,14 +121,13 @@ internal static class ReorderEdits
                     .Edit
                     .Text;
 
-            if (_editsBySpan[span]
-                .Any(
-                    entry => !string.Equals(
-                        entry
-                            .Edit
-                            .Text,
-                        text,
-                        StringComparison.Ordinal)))
+            if (_editsBySpan[span].Any(
+                entry => !string.Equals(
+                    entry
+                        .Edit
+                        .Text,
+                    text,
+                    StringComparison.Ordinal)))
             {
                 throw new ReorderConflictException(
                     $"two parses of {_filePath} reorder the list at {span} apart");
@@ -152,8 +148,7 @@ internal static class ReorderEdits
 
             if (changes
                 .Zip(
-                    changes
-                        .Skip(1))
+                    changes.Skip(1))
                 .Any(
                     pair => pair
                         .First
@@ -196,12 +191,10 @@ internal static class ReorderEdits
 
             if (placed.End > holderText.Length
                 || !string.Equals(
-                    holderText
-                        .Substring(
-                            placed.Start,
-                            placed.Length),
-                    _sourceText
-                        .ToString(inner),
+                    holderText.Substring(
+                        placed.Start,
+                        placed.Length),
+                    _sourceText.ToString(inner),
                     StringComparison.Ordinal))
             {
                 throw new ReorderConflictException(
@@ -252,13 +245,10 @@ internal static class ReorderEdits
                 .OrderBy(span => span.Start)
                 .ThenByDescending(span => span.Length))
             {
-                while (holders
-                    .TryPeek(out var holder)
-                    && !holder
-                        .Contains(span))
+                while (holders.TryPeek(out var holder)
+                    && !holder.Contains(span))
                 {
-                    if (holder
-                        .OverlapsWith(span))
+                    if (holder.OverlapsWith(span))
                     {
                         throw new ReorderConflictException(
                             $"the reordered lists at {holder} and {span} in {_filePath} overlap");
@@ -270,20 +260,16 @@ internal static class ReorderEdits
                 _inner[span]
                     = new();
 
-                if (holders
-                    .TryPeek(out var parent))
+                if (holders.TryPeek(out var parent))
                 {
-                    _inner[parent]
-                        .Add(span);
+                    _inner[parent].Add(span);
                 }
                 else
                 {
-                    _outermost
-                        .Add(span);
+                    _outermost.Add(span);
                 }
 
-                holders
-                    .Push(span);
+                holders.Push(span);
             }
         }
     }

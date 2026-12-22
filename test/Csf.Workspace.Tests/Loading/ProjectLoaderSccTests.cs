@@ -164,10 +164,8 @@ public sealed class ProjectLoaderSccTests
     private static List<string> ComponentContaining(
         List<List<string>> components,
         string node)
-        => components
-            .Single(
-                component => component
-                    .Contains(node));
+        => components.Single(
+            component => component.Contains(node));
 
     [Fact]
     public void Components_Are_Emitted_In_Reverse_Topological_Order()
@@ -206,7 +204,6 @@ public sealed class ProjectLoaderSccTests
                 "B",
                 "A",
             ],
-            components
-                .Select(component => component.Single()));
+            components.Select(component => component.Single()));
     }
 }

@@ -80,12 +80,10 @@ public static class FileSetCompilation
 
         if (ImplicitUsings.TreeFor(trees) is { } implicitUsings)
         {
-            trees
-                .Add(implicitUsings);
+            trees.Add(implicitUsings);
         }
 
-        return compilation
-            .AddSyntaxTrees(trees);
+        return compilation.AddSyntaxTrees(trees);
     }
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
@@ -124,8 +122,7 @@ public static class FileSetCompilation
             return;
         }
 
-        references
-            .Add(
-                Loading.MetadataReferenceCache.Get(path));
+        references.Add(
+            Loading.MetadataReferenceCache.Get(path));
     }
 }

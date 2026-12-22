@@ -105,24 +105,22 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
             = new();
 
         var workspaceResult
-            = await formatRunner
-                .FormatAsync(
-                    captureText: true,
-                    checkOnly: true,
-                    path: fixturePath,
-                    useWorkspace: true);
+            = await formatRunner.FormatAsync(
+                captureText: true,
+                checkOnly: true,
+                path: fixturePath,
+                useWorkspace: true);
 
         Assert.NotEqual(
             FormatStatus.Errored,
             workspaceResult.Status);
 
         var noWorkspaceResult
-            = await formatRunner
-                .FormatAsync(
-                    captureText: true,
-                    checkOnly: true,
-                    path: fixturePath,
-                    useWorkspace: false);
+            = await formatRunner.FormatAsync(
+                captureText: true,
+                checkOnly: true,
+                path: fixturePath,
+                useWorkspace: false);
 
         Assert.NotEqual(
             FormatStatus.Errored,

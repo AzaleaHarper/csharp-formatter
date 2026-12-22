@@ -128,17 +128,15 @@ internal static class RestoredProjectFormat
         {
             SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
-            foreach (var file in directoryInfo
-                .EnumerateFiles(
-                    "*",
-                    SearchOption.AllDirectories))
+            foreach (var file in directoryInfo.EnumerateFiles(
+                "*",
+                SearchOption.AllDirectories))
             {
                 file.Attributes
                     = FileAttributes.Normal;
             }
 
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 }

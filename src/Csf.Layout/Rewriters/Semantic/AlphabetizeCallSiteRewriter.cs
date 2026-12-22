@@ -45,8 +45,7 @@ public sealed class AlphabetizeCallSiteRewriter
         ArgumentListSyntax node)
     {
         var visited
-            = (ArgumentListSyntax)base
-                .VisitArgumentList(node)!;
+            = (ArgumentListSyntax)base.VisitArgumentList(node)!;
 
         var order
             = SortedOrder(
@@ -74,11 +73,10 @@ public sealed class AlphabetizeCallSiteRewriter
             return visited;
         }
 
-        return visited
-            .WithArguments(
-                Reordered(
-                    visited.Arguments,
-                    order));
+        return visited.WithArguments(
+            Reordered(
+                visited.Arguments,
+                order));
     }
 
     private IMethodSymbol? BoundMethod(
@@ -108,8 +106,8 @@ public sealed class AlphabetizeCallSiteRewriter
         AttributeArgumentListSyntax node)
     {
         var visited
-            = (AttributeArgumentListSyntax)base
-                .VisitAttributeArgumentList(node)!;
+            = (AttributeArgumentListSyntax)base.VisitAttributeArgumentList(
+                node)!;
 
         var settersSort
             = node
@@ -141,11 +139,10 @@ public sealed class AlphabetizeCallSiteRewriter
             return visited;
         }
 
-        return visited
-            .WithArguments(
-                Reordered(
-                    visited.Arguments,
-                    order));
+        return visited.WithArguments(
+            Reordered(
+                visited.Arguments,
+                order));
     }
 
     private static SortKey AttributeArgumentKey(
@@ -178,13 +175,11 @@ public sealed class AlphabetizeCallSiteRewriter
         InitializerExpressionSyntax node)
     {
         var visited
-            = (InitializerExpressionSyntax)base
-                .VisitInitializerExpression(node)!;
+            = (InitializerExpressionSyntax)base.VisitInitializerExpression(
+                node)!;
 
-        if (!node
-            .IsKind(SyntaxKind.ObjectInitializerExpression)
-            && !node
-                .IsKind(SyntaxKind.WithInitializerExpression))
+        if (!node.IsKind(SyntaxKind.ObjectInitializerExpression)
+            && !node.IsKind(SyntaxKind.WithInitializerExpression))
         {
             return visited;
         }
@@ -215,22 +210,19 @@ public sealed class AlphabetizeCallSiteRewriter
         var order
             = SortedOrder(
                 [
-                    ..assignments
-                        .Select(
-                            assignment => SortKey.Named(
-                                assignment
-                                    .Left
-                                    .ToString())),
+                    ..assignments.Select(
+                        assignment => SortKey.Named(
+                            assignment
+                                .Left
+                                .ToString())),
                 ]);
 
         if (order is null
             || HasCommentAmongItems(node.Expressions)
-            || !assignments
-                .All(IsPlainMemberAssignment)
+            || !assignments.All(IsPlainMemberAssignment)
             || ArgumentEvaluationOrder.Changes(
                 [
-                    ..assignments
-                        .Select(assignment => assignment.Right),
+                    ..assignments.Select(assignment => assignment.Right),
                 ],
                 _model,
                 SlotsOf(order)))
@@ -238,11 +230,10 @@ public sealed class AlphabetizeCallSiteRewriter
             return visited;
         }
 
-        return visited
-            .WithExpressions(
-                Reordered(
-                    visited.Expressions,
-                    order));
+        return visited.WithExpressions(
+            Reordered(
+                visited.Expressions,
+                order));
     }
 
     // The old index each slot takes, or null when nothing moves.
@@ -281,10 +272,9 @@ public sealed class AlphabetizeCallSiteRewriter
             int[] sorted
                 =
                 [
-                    ..slots
-                        .OrderBy(
-                            slot => keys[slot].Name,
-                            StringComparer.Ordinal),
+                    ..slots.OrderBy(
+                        slot => keys[slot].Name,
+                        StringComparer.Ordinal),
                 ];
 
             for (var index = 0;
@@ -360,11 +350,10 @@ public sealed class AlphabetizeCallSiteRewriter
                 .Concat(token.TrailingTrivia)
                 .Any(
                     trivia => CommentTrivia.IsPlain(trivia)
-                        && !items
-                            .Any(
-                                item => item
-                                    .Span
-                                    .Contains(trivia.Span))))
+                        && !items.Any(
+                            item => item
+                                .Span
+                                .Contains(trivia.Span))))
             {
                 return true;
             }
@@ -516,14 +505,13 @@ public sealed class AlphabetizeCallSiteRewriter
              slot < syntaxNodeOrTokenList.Count;
              slot++)
         {
-            rebuilt
-                .Add(
-                    slot % 2
-                        == 0
-                        ? elements[
-                            order[
-                                slot / 2]]
-                        : syntaxNodeOrTokenList[slot]);
+            rebuilt.Add(
+                slot % 2
+                    == 0
+                    ? elements[
+                        order[
+                            slot / 2]]
+                    : syntaxNodeOrTokenList[slot]);
         }
 
         return SyntaxFactory.SeparatedList<T>(rebuilt);

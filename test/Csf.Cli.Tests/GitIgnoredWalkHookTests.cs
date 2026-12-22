@@ -88,10 +88,9 @@ public sealed class GitIgnoredWalkHookTests
             "namespace Orchard;\n");
 
         var saved
-            = HookVariables
-                .ToDictionary(
-                    variable => variable,
-                    Environment.GetEnvironmentVariable);
+            = HookVariables.ToDictionary(
+                variable => variable,
+                Environment.GetEnvironmentVariable);
 
         List<string> warnings
             = [];

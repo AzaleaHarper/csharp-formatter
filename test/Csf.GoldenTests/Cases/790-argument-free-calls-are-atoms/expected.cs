@@ -83,8 +83,7 @@ public class Gate
                 .Reset();
 
         var withArgument
-            = o
-                .Reset(1);
+            = o.Reset(1);
 
         var indexed
             = _grid[0].Length;

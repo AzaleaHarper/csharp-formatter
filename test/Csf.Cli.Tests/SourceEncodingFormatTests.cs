@@ -165,9 +165,8 @@ public sealed class SourceEncodingFormatTests
     private static string Compact(
         string text)
         => string.Concat(
-            text
-                .Where(
-                    character => !char.IsWhiteSpace(character)));
+            text.Where(
+                character => !char.IsWhiteSpace(character)));
 
     private string Text(
         string name)
@@ -214,17 +213,14 @@ public sealed class SourceEncodingFormatTests
         string text)
     {
         var parts
-            = text
-                .Split('é');
+            = text.Split('é');
 
         return
             [
                 ..preamble,
-                ..encoding
-                    .GetBytes(parts[0]),
+                ..encoding.GetBytes(parts[0]),
                 ..invalid,
-                ..encoding
-                    .GetBytes(parts[1]),
+                ..encoding.GetBytes(parts[1]),
             ];
     }
 

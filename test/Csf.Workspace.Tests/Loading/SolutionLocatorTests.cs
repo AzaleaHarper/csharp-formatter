@@ -47,8 +47,7 @@ public sealed class SolutionLocatorTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -102,8 +101,7 @@ public sealed class SolutionLocatorTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -171,8 +169,7 @@ public sealed class SolutionLocatorTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -235,8 +232,7 @@ public sealed class SolutionLocatorTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -340,8 +336,7 @@ public sealed class SolutionLocatorTests
         }
         finally
         {
-            root
-                .Delete(recursive: true);
+            root.Delete(recursive: true);
         }
     }
 }

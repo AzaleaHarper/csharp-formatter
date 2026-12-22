@@ -59,10 +59,9 @@ public class JumpStatementVisitorTests
                 $"public class C {{ public bool M(Order o) {{ {statement} }} }}");
 
         Assert.True(
-            output
-                .Contains(
-                    expected,
-                    StringComparison.Ordinal),
+            output.Contains(
+                expected,
+                StringComparison.Ordinal),
             output);
     }
 
@@ -147,7 +146,6 @@ public class JumpStatementVisitorTests
 
     private string Render(
         string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder.BuildFromSource(source));
+        => _renderer.Render(
+            CSharpDocBuilder.BuildFromSource(source));
 }

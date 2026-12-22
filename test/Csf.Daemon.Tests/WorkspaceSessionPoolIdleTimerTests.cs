@@ -31,13 +31,11 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
                 timeProvider: clock);
 
         using var lease
-            = pool
-                .Acquire(
-                    MakeDir("ws-a"));
+            = pool.Acquire(
+                MakeDir("ws-a"));
 
-        clock
-            .Advance(
-                TimeSpan.FromHours(1));
+        clock.Advance(
+            TimeSpan.FromHours(1));
 
         clock.FireTimer();
 
@@ -66,9 +64,8 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
             .Acquire(root)
             .Dispose();
 
-        clock
-            .Advance(
-                TimeSpan.FromMinutes(6));
+        clock.Advance(
+            TimeSpan.FromMinutes(6));
 
         Assert.Empty(evictions);
 
@@ -209,8 +206,7 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
         }
 
         public void FireTimer()
-            => _timerCallback
-                ?.Invoke(null);
+            => _timerCallback?.Invoke(null);
 
         public override DateTimeOffset GetUtcNow()
             => _now;

@@ -89,12 +89,11 @@ public static class ImplicitUsings
             }
 
             var index
-                = Namespaces
-                    .IndexOf(
-                        directive
-                            .NamespaceOrType
-                            .NormalizeWhitespace()
-                            .ToString());
+                = Namespaces.IndexOf(
+                    directive
+                        .NamespaceOrType
+                        .NormalizeWhitespace()
+                        .ToString());
 
             if (index >= 0)
             {

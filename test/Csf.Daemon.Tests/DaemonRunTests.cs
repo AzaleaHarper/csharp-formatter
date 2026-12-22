@@ -221,12 +221,11 @@ public sealed class DaemonRunTests
                        _,
                        cancellationToken) =>
                 {
-                    await output
-                        .WriteAsync(
-                            request
-                                .Source
-                                .AsMemory(),
-                            cancellationToken);
+                    await output.WriteAsync(
+                        request
+                            .Source
+                            .AsMemory(),
+                        cancellationToken);
 
                     return 0;
                 });
@@ -269,17 +268,14 @@ public sealed class DaemonRunTests
                  _,
                  _) =>
                 {
-                    output
-                        .Write("1");
+                    output.Write("1");
 
-                    error
-                        .WriteLine("2");
+                    error.WriteLine("2");
 
-                    output
-                        .WriteLine(
-                            string.Join(
-                                ',',
-                                request.Files!));
+                    output.WriteLine(
+                        string.Join(
+                            ',',
+                            request.Files!));
 
                     return Task.FromResult(3);
                 });
@@ -380,8 +376,7 @@ public sealed class DaemonRunTests
                  _,
                  _) =>
                 {
-                    output
-                        .Write("written");
+                    output.Write("written");
 
                     throw new InvalidOperationException("the run broke");
                 });
@@ -457,10 +452,9 @@ public sealed class DaemonRunTests
                 {
                     working.Set();
 
-                    release
-                        .Wait(
-                            TimeSpan.FromSeconds(30),
-                            CancellationToken.None);
+                    release.Wait(
+                        TimeSpan.FromSeconds(30),
+                        CancellationToken.None);
 
                     return Task.FromResult(0);
                 });
@@ -481,9 +475,8 @@ public sealed class DaemonRunTests
                 .ToList();
 
         Assert.True(
-            working
-                .Wait(
-                    TimeSpan.FromSeconds(30)),
+            working.Wait(
+                TimeSpan.FromSeconds(30)),
             "a run should have started");
 
         var contact
@@ -537,8 +530,7 @@ public sealed class DaemonRunTests
     {
         public override void Write(
             string? value)
-            => writes
-                .Add($"{stream}:{value}");
+            => writes.Add($"{stream}:{value}");
 
         public override Task WriteAsync(
             ReadOnlyMemory<char> buffer,
@@ -599,9 +591,8 @@ public sealed class DaemonRunTests
 
             try
             {
-                await Server
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(30));
+                await Server.WaitAsync(
+                    TimeSpan.FromSeconds(30));
             }
             catch (OperationCanceledException)
             {
@@ -645,8 +636,7 @@ public sealed class DaemonRunTests
                 socketPath,
                 server,
                 stop,
-                server
-                    .RunAsync(stop.Token),
+                server.RunAsync(stop.Token),
                 DaemonClient.FromExplicitPath(socketPath));
         }
     }

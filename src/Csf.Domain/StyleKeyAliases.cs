@@ -154,8 +154,7 @@ public static class StyleKeyAliases
                 alias,
                 resolvedKeys))
             {
-                disabledRuleIds
-                    .Add(alias.RuleId);
+                disabledRuleIds.Add(alias.RuleId);
             }
         }
 
@@ -165,15 +164,13 @@ public static class StyleKeyAliases
                 enumAlias,
                 resolvedKeys))
             {
-                disabledRuleIds
-                    .Add(enumAlias.RuleId);
+                disabledRuleIds.Add(enumAlias.RuleId);
             }
         }
 
         if (ModifierOrderKeyDisablesRule(resolvedKeys))
         {
-            disabledRuleIds
-                .Add("modifier_order");
+            disabledRuleIds.Add("modifier_order");
         }
 
         foreach (var (ruleId, severityKey) in DiagnosticSeverityAliases)
@@ -182,8 +179,7 @@ public static class StyleKeyAliases
                 resolvedKeys,
                 severityKey))
             {
-                disabledRuleIds
-                    .Add(ruleId);
+                disabledRuleIds.Add(ruleId);
             }
         }
 
@@ -228,13 +224,11 @@ public static class StyleKeyAliases
         HashSet<string> disabledRuleIds,
         string suppressedDiagnosticId)
     {
-        if (RuleIdByDiagnosticId
-            .TryGetValue(
-                suppressedDiagnosticId.ToLowerInvariant(),
-                out var ruleId))
+        if (RuleIdByDiagnosticId.TryGetValue(
+            suppressedDiagnosticId.ToLowerInvariant(),
+            out var ruleId))
         {
-            disabledRuleIds
-                .Add(ruleId);
+            disabledRuleIds.Add(ruleId);
         }
     }
 
@@ -278,10 +272,9 @@ public static class StyleKeyAliases
         IReadOnlyDictionary<string, string> resolvedKeys,
         bool transformValue)
     {
-        if (!resolvedKeys
-            .TryGetValue(
-                key,
-                out var rawValue))
+        if (!resolvedKeys.TryGetValue(
+            key,
+            out var rawValue))
         {
             return false;
         }
@@ -311,8 +304,7 @@ public static class StyleKeyAliases
         string rawValue)
     {
         var colonIndex
-            = rawValue
-                .IndexOf(':');
+            = rawValue.IndexOf(':');
 
         if (colonIndex < 0)
         {
@@ -335,14 +327,12 @@ public static class StyleKeyAliases
             return false;
         }
 
-        return severity
-            .Equals(
-                "none",
-                StringComparison.OrdinalIgnoreCase)
-            || severity
-                .Equals(
-                    "silent",
-                    StringComparison.OrdinalIgnoreCase);
+        return severity.Equals(
+            "none",
+            StringComparison.OrdinalIgnoreCase)
+            || severity.Equals(
+                "silent",
+                StringComparison.OrdinalIgnoreCase);
     }
 
     // Case-insensitive editorconfig bool; null for absent/malformed so the caller treats it as
@@ -356,18 +346,16 @@ public static class StyleKeyAliases
             return null;
         }
 
-        if (value
-            .Equals(
-                "true",
-                StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(
+            "true",
+            StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        if (value
-            .Equals(
-                "false",
-                StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(
+            "false",
+            StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -393,10 +381,9 @@ public static class StyleKeyAliases
         string key,
         IReadOnlyDictionary<string, string> resolvedKeys)
     {
-        if (!resolvedKeys
-            .TryGetValue(
-                key,
-                out var rawValue))
+        if (!resolvedKeys.TryGetValue(
+            key,
+            out var rawValue))
         {
             return false;
         }
@@ -410,10 +397,9 @@ public static class StyleKeyAliases
             return false;
         }
 
-        return value
-            .Equals(
-                disableValue,
-                StringComparison.OrdinalIgnoreCase);
+        return value.Equals(
+            disableValue,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     // csharp_preferred_modifier_order = <comma-list>[:severity] → modifier_order.
@@ -427,10 +413,9 @@ public static class StyleKeyAliases
     private static bool ModifierOrderKeyDisablesRule(
         IReadOnlyDictionary<string, string> resolvedKeys)
     {
-        if (!resolvedKeys
-            .TryGetValue(
-                "csharp_preferred_modifier_order",
-                out var rawValue))
+        if (!resolvedKeys.TryGetValue(
+            "csharp_preferred_modifier_order",
+            out var rawValue))
         {
             return false;
         }
@@ -458,10 +443,9 @@ public static class StyleKeyAliases
 
         foreach (var modifier in ModifierTokens(configuredOrder))
         {
-            rankByModifier
-                .TryAdd(
-                    modifier,
-                    rankByModifier.Count);
+            rankByModifier.TryAdd(
+                modifier,
+                rankByModifier.Count);
         }
 
         var previousRank
@@ -470,10 +454,9 @@ public static class StyleKeyAliases
         foreach (var modifier in ModifierTokens(CsfDefaultModifierOrder))
         {
             var rank
-                = rankByModifier
-                    .TryGetValue(
-                        modifier,
-                        out var listedRank)
+                = rankByModifier.TryGetValue(
+                    modifier,
+                    out var listedRank)
                 ? listedRank
                 : int.MaxValue;
 
@@ -508,10 +491,9 @@ public static class StyleKeyAliases
         IReadOnlyDictionary<string, string> resolvedKeys,
         string severityKey)
     {
-        if (!resolvedKeys
-            .TryGetValue(
-                severityKey,
-                out var severity))
+        if (!resolvedKeys.TryGetValue(
+            severityKey,
+            out var severity))
         {
             return false;
         }

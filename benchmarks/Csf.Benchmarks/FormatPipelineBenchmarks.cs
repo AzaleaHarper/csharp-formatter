@@ -96,8 +96,7 @@ public class FormatPipelineBenchmarks
                 rewrittenRoot,
                 renderModel);
 
-        return _docRenderer
-            .Render(doc);
+        return _docRenderer.Render(doc);
     }
 
     /// <summary>Stage 1: Roslyn parse only — the unavoidable floor cost.</summary>
@@ -109,8 +108,7 @@ public class FormatPipelineBenchmarks
     /// <summary>Stage 5: render the pre-built <see cref="Doc"/> to formatted text.</summary>
     [Benchmark]
     public string Render()
-        => _docRenderer
-            .Render(_builtDoc);
+        => _docRenderer.Render(_builtDoc);
 
     /// <summary>
     /// Stage 3: the semantic rewrite pipeline, including the <see cref="SemanticModel"/>

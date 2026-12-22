@@ -149,8 +149,7 @@ internal static class ExpressionVisitor
             = NormalizedText.FlatText(expression);
 
         Debug.Assert(
-            !text
-                .Contains("\r\n"),
+            !text.Contains("\r\n"),
             $"{expression.Kind()} reaches the flat-text fallback with a line break");
 
         return new DocText(text);

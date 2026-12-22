@@ -87,8 +87,7 @@ public sealed class LanguageVersionMatrixTests
         {
             SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -254,8 +253,7 @@ public sealed class LanguageVersionMatrixTests
         {
             SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -267,8 +265,7 @@ public sealed class LanguageVersionMatrixTests
         string targetFrameworks)
     {
         var frameworks
-            = targetFrameworks
-                .Split(';');
+            = targetFrameworks.Split(';');
 
         var frameworkElement
             = frameworks.Length == 1
@@ -308,8 +305,7 @@ public sealed class LanguageVersionMatrixTests
         var targets
             = string.Join(
                 ", ",
-                frameworks
-                    .Select(framework => $"\"{framework}\": {{}}"));
+                frameworks.Select(framework => $"\"{framework}\": {{}}"));
 
         File.WriteAllText(
             assetsPath,
@@ -421,10 +417,9 @@ public sealed class LanguageVersionMatrixTests
         string syntax)
     {
         var present
-            = formatted
-                .Contains(
-                    syntax,
-                    StringComparison.Ordinal);
+            = formatted.Contains(
+                syntax,
+                StringComparison.Ordinal);
 
         Assert.True(
             present == allowed,

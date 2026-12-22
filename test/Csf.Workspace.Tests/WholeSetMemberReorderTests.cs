@@ -91,14 +91,12 @@ public sealed class WholeSetMemberReorderTests
         string first,
         string second,
         string text)
-        => text
-            .IndexOf(
-                first,
-                StringComparison.Ordinal)
-        < text
-            .IndexOf(
-                second,
-                StringComparison.Ordinal);
+        => text.IndexOf(
+            first,
+            StringComparison.Ordinal)
+        < text.IndexOf(
+            second,
+            StringComparison.Ordinal);
 
     // ToString overrides System.Object.ToString, whose family lives in metadata: it orders
     // like any other exposed method, its helper after it.
@@ -267,9 +265,8 @@ public sealed class WholeSetMemberReorderTests
         var cSharpCompilation
             = CSharpCompilation.Create(
                 "WholeSetMemberReorderTests",
-                sources
-                    .Select(
-                        source => CSharpSyntaxTree.ParseText(source)),
+                sources.Select(
+                    source => CSharpSyntaxTree.ParseText(source)),
                 PlatformReferences,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -286,7 +283,6 @@ public sealed class WholeSetMemberReorderTests
             "rewritten code must compile; errors: "
                 + string.Join(
                     "; ",
-                    errors
-                        .Select(diagnostic => diagnostic.ToString())));
+                    errors.Select(diagnostic => diagnostic.ToString())));
     }
 }

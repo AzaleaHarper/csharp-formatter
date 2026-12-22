@@ -33,11 +33,10 @@ internal class Upper
     public void Consume(
         object item)
     {
-        seen
-            .Add(
-                item
-                    .ToString()!
-                    .ToUpperInvariant());
+        seen.Add(
+            item
+                .ToString()!
+                .ToUpperInvariant());
     }
 
     public void ConsumeMany(
@@ -73,7 +72,6 @@ internal class Upper
         Console.WriteLine(
             c("x"));
 
-        narrowed
-            .Consume("y");
+        narrowed.Consume("y");
     }
 }

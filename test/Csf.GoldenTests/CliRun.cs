@@ -160,8 +160,7 @@ internal static class CliRun
 
     public static string StripBom(
         string text)
-        => text
-            .StartsWith('﻿')
+        => text.StartsWith('﻿')
         ? text[1..]
         : text;
 }

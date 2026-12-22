@@ -25,13 +25,14 @@ public sealed class WorkspaceRenderModelTests
     // declared after a public method that does not use it: the newspaper reorder (spec § 7)
     // after the syntactic pipeline moves it and returns a new root too.
     [Theory]
-    [InlineData("    public int M()\n    {\n        return factory.Create(1);\n    }\n")]
-    [InlineData("    public int A()\n    {\n        return Helper();\n    }\n\n    public int B()\n    {\n        return factory.Create(1);\n    }\n\n    private int Helper()\n    {\n        return 1;\n    }\n")]
+    [InlineData("    public string M()\n    {\n        return factory.Create(1).ToString();\n    }\n")]
+    [InlineData("    public int A()\n    {\n        return Helper();\n    }\n\n    public string B()\n    {\n        return factory.Create(1).ToString();\n    }\n\n    private int Helper()\n    {\n        return 1;\n    }\n")]
     public async Task The_Render_Binds_In_The_Projects_Compilation(
         string members)
     {
         // `factory` is a type of the project's own whose name reads as a value by casing, so
-        // its link stays on it only when the model that classifies it is the project's.
+        // in a chain of two links its first link stays on it only when the model that
+        // classifies it is the project's (a single call lays out the same either way).
         var formatted
             = await RestoredProjectFormat.FormatAsync(
                 otherSource: "namespace N;\n\npublic static class factory\n{\n    public static int Create(int n) => n;\n}\n",
@@ -44,8 +45,7 @@ public sealed class WorkspaceRenderModelTests
                 ]);
 
         Assert.Contains(
-            "return factory.Create(1);\n",
-            formatted
-                .ReplaceLineEndings("\n"));
+            "return factory.Create(1)\n            .ToString();\n",
+            formatted.ReplaceLineEndings("\n"));
     }
 }

@@ -44,8 +44,7 @@ public sealed class InvertIfRewriter
         BlockSyntax node)
     {
         var blockSyntax
-            = (BlockSyntax)base
-                .VisitBlock(node)!;
+            = (BlockSyntax)base.VisitBlock(node)!;
 
         if (!IsInvertibleMethodBody(node))
         {
@@ -131,10 +130,8 @@ public sealed class InvertIfRewriter
 
     private static bool IsMutatingPrefix(
         PrefixUnaryExpressionSyntax prefixUnary)
-        => prefixUnary
-            .IsKind(SyntaxKind.PreIncrementExpression)
-        || prefixUnary
-            .IsKind(SyntaxKind.PreDecrementExpression);
+        => prefixUnary.IsKind(SyntaxKind.PreIncrementExpression)
+        || prefixUnary.IsKind(SyntaxKind.PreDecrementExpression);
 
     // The header is rebuilt and the body's braces dissolve, so a comment on those tokens would
     // be lost, and a lost comment makes CommentConservation refuse the whole file.
@@ -165,14 +162,13 @@ public sealed class InvertIfRewriter
                 .Condition
                 .GetTrailingTrivia()
                 .Any(CommentTrivia.IsPlainOrDirective)
-            || rebuiltTokens
-                .Any(
-                    static token => token
-                        .LeadingTrivia
-                        .Any(CommentTrivia.IsPlainOrDirective)
-                        || token
-                            .TrailingTrivia
-                            .Any(CommentTrivia.IsPlainOrDirective));
+            || rebuiltTokens.Any(
+                static token => token
+                    .LeadingTrivia
+                    .Any(CommentTrivia.IsPlainOrDirective)
+                    || token
+                        .TrailingTrivia
+                        .Any(CommentTrivia.IsPlainOrDirective));
     }
 
     private bool ReturnsVoid(
@@ -184,8 +180,7 @@ public sealed class InvertIfRewriter
         }
 
         var iSymbol
-            = _model
-                .GetDeclaredSymbol(methodOrLocalFunction);
+            = _model.GetDeclaredSymbol(methodOrLocalFunction);
 
         return iSymbol is IMethodSymbol
         {
@@ -222,8 +217,7 @@ public sealed class InvertIfRewriter
                 .Add(guard)
                 .AddRange(liftedBody);
 
-        return block
-            .WithStatements(rewrittenStatements);
+        return block.WithStatements(rewrittenStatements);
     }
 
     private static IfStatementSyntax BuildGuard(
@@ -295,8 +289,7 @@ public sealed class InvertIfRewriter
     private bool IsBooleanNot(
         ExpressionSyntax condition)
         => condition is PrefixUnaryExpressionSyntax logicalNot
-        && logicalNot
-            .IsKind(SyntaxKind.LogicalNotExpression)
+        && logicalNot.IsKind(SyntaxKind.LogicalNotExpression)
         && _model
             .GetTypeInfo(logicalNot.Operand)
             .Type

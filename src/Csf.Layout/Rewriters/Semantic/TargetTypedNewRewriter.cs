@@ -91,12 +91,11 @@ public sealed class TargetTypedNewRewriter
                     .WithTriviaFrom(node.Type))
             .WithVariables(
                 SingletonSeparatedList(
-                    variableDeclaratorSyntax
-                        .WithInitializer(
-                            variableDeclaratorSyntax
-                                .Initializer!
-                                .WithValue(
-                                    FoldToTargetTyped(objectCreation)))));
+                    variableDeclaratorSyntax.WithInitializer(
+                        variableDeclaratorSyntax
+                            .Initializer!
+                            .WithValue(
+                                FoldToTargetTyped(objectCreation)))));
     }
 
     // The name and write-position checks come before GetSymbolInfo so that only plausible
@@ -115,8 +114,7 @@ public sealed class TargetTypedNewRewriter
             return false;
         }
 
-        if (Model
-            .GetDeclaredSymbol(declarator) is not ILocalSymbol local)
+        if (Model.GetDeclaredSymbol(declarator) is not ILocalSymbol local)
         {
             return true;
         }

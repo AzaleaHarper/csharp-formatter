@@ -33,26 +33,23 @@ public sealed class CleanFileMemoTests
             = Key("class A { }");
 
         Assert.False(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    key,
-                    out _));
-
-        memo
-            .Record(
+            memo.IsKnownClean(
                 UtilPath,
                 key,
-                [
-                    "left unchanged: a warning",
-                ]);
+                out _));
+
+        memo.Record(
+            UtilPath,
+            key,
+            [
+                "left unchanged: a warning",
+            ]);
 
         Assert.True(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    Key("class A { }"),
-                    out var warnings));
+            memo.IsKnownClean(
+                UtilPath,
+                Key("class A { }"),
+                out var warnings));
 
         Assert.Equal(
             [
@@ -66,11 +63,10 @@ public sealed class CleanFileMemoTests
 
         // Another path under the same key is another file.
         Assert.False(
-            memo
-                .IsKnownClean(
-                    CallerPath,
-                    key,
-                    out _));
+            memo.IsKnownClean(
+                CallerPath,
+                key,
+                out _));
     }
 
     [Fact]
@@ -120,93 +116,85 @@ public sealed class CleanFileMemoTests
                 "/repo/Elsewhere.cs",
                 workspaceModel));
 
-        memo
-            .Record(
+        memo.Record(
+            UtilPath,
+            Key(
+                "class A { }",
+                compilationIdentity: IdentityOf(
+                    memo,
+                    UtilPath,
+                    workspaceModel)),
+            []);
+
+        memo.Record(
+            CallerPath,
+            Key(
+                "class A { }",
+                compilationIdentity: IdentityOf(
+                    memo,
+                    CallerPath,
+                    workspaceModel)),
+            []);
+
+        // An edit to the caller rebuilds App alone: Util's file still hits, the caller misses.
+        var callerRefreshed
+            = workspaceModel.WithRewrittenFiles(
+                new Dictionary<string, string>
+                {
+                    [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                });
+
+        Assert.True(
+            memo.IsKnownClean(
                 UtilPath,
                 Key(
                     "class A { }",
                     compilationIdentity: IdentityOf(
                         memo,
                         UtilPath,
-                        workspaceModel)),
-                []);
+                        callerRefreshed)),
+                out _));
 
-        memo
-            .Record(
+        Assert.False(
+            memo.IsKnownClean(
                 CallerPath,
                 Key(
                     "class A { }",
                     compilationIdentity: IdentityOf(
                         memo,
                         CallerPath,
-                        workspaceModel)),
-                []);
-
-        // An edit to the caller rebuilds App alone: Util's file still hits, the caller misses.
-        var callerRefreshed
-            = workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>
-                    {
-                        [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
-                    });
-
-        Assert.True(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    Key(
-                        "class A { }",
-                        compilationIdentity: IdentityOf(
-                            memo,
-                            UtilPath,
-                            callerRefreshed)),
-                    out _));
-
-        Assert.False(
-            memo
-                .IsKnownClean(
-                    CallerPath,
-                    Key(
-                        "class A { }",
-                        compilationIdentity: IdentityOf(
-                            memo,
-                            CallerPath,
-                            callerRefreshed)),
-                    out _));
+                        callerRefreshed)),
+                out _));
 
         // An edit to Util rebuilds its reverse cone, App included: both miss.
         var utilRefreshed
-            = workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>
-                    {
-                        [UtilPath] = "public static class Util { public static void M(int zed, int alpha) { } public static void N() { } }",
-                    });
+            = workspaceModel.WithRewrittenFiles(
+                new Dictionary<string, string>
+                {
+                    [UtilPath] = "public static class Util { public static void M(int zed, int alpha) { } public static void N() { } }",
+                });
 
         Assert.False(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    Key(
-                        "class A { }",
-                        compilationIdentity: IdentityOf(
-                            memo,
-                            UtilPath,
-                            utilRefreshed)),
-                    out _));
+            memo.IsKnownClean(
+                UtilPath,
+                Key(
+                    "class A { }",
+                    compilationIdentity: IdentityOf(
+                        memo,
+                        UtilPath,
+                        utilRefreshed)),
+                out _));
 
         Assert.False(
-            memo
-                .IsKnownClean(
-                    CallerPath,
-                    Key(
-                        "class A { }",
-                        compilationIdentity: IdentityOf(
-                            memo,
-                            CallerPath,
-                            utilRefreshed)),
-                    out _));
+            memo.IsKnownClean(
+                CallerPath,
+                Key(
+                    "class A { }",
+                    compilationIdentity: IdentityOf(
+                        memo,
+                        CallerPath,
+                        utilRefreshed)),
+                out _));
     }
 
     private static WorkspaceModel CrossProjectWorkspace()
@@ -267,18 +255,15 @@ public sealed class CleanFileMemoTests
 
         return reference is null
             ? compilation
-            : compilation
-                .AddReferences(reference.ToMetadataReference());
+            : compilation.AddReferences(reference.ToMetadataReference());
     }
 
     private static string IdentityOf(
         CleanFileMemo memo,
         string path,
         WorkspaceModel workspaceModel)
-        => memo
-            .CompilationIdentityOf(
-                workspaceModel
-                    .ProjectCompilationsContaining(path));
+        => memo.CompilationIdentityOf(
+            workspaceModel.ProjectCompilationsContaining(path));
 
     [Fact]
     public void Another_Build_Misses()
@@ -286,21 +271,19 @@ public sealed class CleanFileMemoTests
         CleanFileMemo memo
             = new();
 
-        memo
-            .Record(
-                UtilPath,
-                Key("class A { }"),
-                []);
+        memo.Record(
+            UtilPath,
+            Key("class A { }"),
+            []);
 
         Assert.False(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    Key("class A { }") with
-                    {
-                        BuildIdentity = Guid.NewGuid(),
-                    },
-                    out _));
+            memo.IsKnownClean(
+                UtilPath,
+                Key("class A { }") with
+                {
+                    BuildIdentity = Guid.NewGuid(),
+                },
+                out _));
     }
 
     [Fact]
@@ -309,27 +292,24 @@ public sealed class CleanFileMemoTests
         CleanFileMemo memo
             = new();
 
-        memo
-            .Record(
+        memo.Record(
+            UtilPath,
+            Key("class A { }"),
+            []);
+
+        Assert.False(
+            memo.IsKnownClean(
                 UtilPath,
-                Key("class A { }"),
-                []);
+                Key("class A { int x; }"),
+                out _));
 
         Assert.False(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    Key("class A { int x; }"),
-                    out _));
-
-        Assert.False(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    Key(
-                        "class A { }",
-                        encoding: "Utf8Bom"),
-                    out _));
+            memo.IsKnownClean(
+                UtilPath,
+                Key(
+                    "class A { }",
+                    encoding: "Utf8Bom"),
+                out _));
 
         Assert.Equal(
             CleanFileMemo.ContentHashOf(
@@ -383,24 +363,22 @@ public sealed class CleanFileMemoTests
         CleanFileMemo memo
             = new();
 
-        memo
-            .Record(
-                UtilPath,
-                Key("class A { }"),
-                []);
+        memo.Record(
+            UtilPath,
+            Key("class A { }"),
+            []);
 
         Assert.False(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    Key("class A { }") with
-                    {
-                        SettingsFingerprint
-                            = CleanFileMemo.SettingsFingerprintOf(
-                                Options(indentSize: 2),
-                                memberReorderEnabled: true),
-                    },
-                    out _));
+            memo.IsKnownClean(
+                UtilPath,
+                Key("class A { }") with
+                {
+                    SettingsFingerprint
+                        = CleanFileMemo.SettingsFingerprintOf(
+                            Options(indentSize: 2),
+                            memberReorderEnabled: true),
+                },
+                out _));
     }
 
     [Fact]
@@ -409,16 +387,14 @@ public sealed class CleanFileMemoTests
         CleanFileMemo memo
             = new();
 
-        memo
-            .Record(
-                UtilPath,
-                Key("class A { }"),
-                []);
+        memo.Record(
+            UtilPath,
+            Key("class A { }"),
+            []);
 
-        memo
-            .RecordRun(
-                recordedCount: 1,
-                skippedCount: 2);
+        memo.RecordRun(
+            recordedCount: 1,
+            skippedCount: 2);
 
         Assert.Equal(
             1,
@@ -435,11 +411,10 @@ public sealed class CleanFileMemoTests
             memo.Count);
 
         Assert.False(
-            memo
-                .IsKnownClean(
-                    UtilPath,
-                    Key("class A { }"),
-                    out _));
+            memo.IsKnownClean(
+                UtilPath,
+                Key("class A { }"),
+                out _));
     }
 
     private static CleanFileKey Key(
@@ -466,8 +441,7 @@ public sealed class CleanFileMemoTests
 
         if (disabledRule is not null)
         {
-            disabledRuleIds
-                .Add(disabledRule);
+            disabledRuleIds.Add(disabledRule);
         }
 
         Dictionary<string, string> rawKeys

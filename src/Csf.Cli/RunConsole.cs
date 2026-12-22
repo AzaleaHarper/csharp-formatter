@@ -106,41 +106,35 @@ internal sealed class RunConsole(
 
     public override void Write(
         char value)
-        => Target
-            .Write(value);
+        => Target.Write(value);
 
     public override void Write(
         char[] buffer,
         int index,
         int count)
-        => Target
-            .Write(
-                buffer,
-                index,
-                count);
+        => Target.Write(
+            buffer,
+            index,
+            count);
 
     public override void Write(
         ReadOnlySpan<char> buffer)
-        => Target
-            .Write(buffer);
+        => Target.Write(buffer);
 
     public override void Write(
         string? value)
-        => Target
-            .Write(value);
+        => Target.Write(value);
 
     public override void WriteLine()
         => Target.WriteLine();
 
     public override void WriteLine(
         ReadOnlySpan<char> buffer)
-        => Target
-            .WriteLine(buffer);
+        => Target.WriteLine(buffer);
 
     public override void WriteLine(
         string? value)
-        => Target
-            .WriteLine(value);
+        => Target.WriteLine(value);
 
     private TextWriter StreamOf(
         RunStreams streams)
@@ -218,12 +212,10 @@ internal sealed class RunConsole(
         {
             lock (record)
             {
-                record
-                    .Append(value);
+                record.Append(value);
             }
 
-            target
-                .Write(value);
+            target.Write(value);
         }
 
         public override void Write(
@@ -231,22 +223,19 @@ internal sealed class RunConsole(
             int index,
             int count)
             => Write(
-                buffer
-                    .AsSpan(
-                        index,
-                        count));
+                buffer.AsSpan(
+                    index,
+                    count));
 
         public override void Write(
             ReadOnlySpan<char> buffer)
         {
             lock (record)
             {
-                record
-                    .Append(buffer);
+                record.Append(buffer);
             }
 
-            target
-                .Write(buffer);
+            target.Write(buffer);
         }
 
         public override void Write(

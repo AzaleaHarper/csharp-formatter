@@ -72,13 +72,12 @@ internal sealed class CleanFileGate(
         if (sourceFile is null)
         {
             // Rewritten by the pre-pass, or not readable: the formatter reports it as it does.
-            return await formatRunner
-                .FormatAsync(
-                    cancellationToken: cancellationToken,
-                    checkOnly: checkOnly,
-                    path: path,
-                    presuppliedSource: presuppliedSource,
-                    useWorkspace: useWorkspace);
+            return await formatRunner.FormatAsync(
+                cancellationToken: cancellationToken,
+                checkOnly: checkOnly,
+                path: path,
+                presuppliedSource: presuppliedSource,
+                useWorkspace: useWorkspace);
         }
 
         var key
@@ -86,11 +85,10 @@ internal sealed class CleanFileGate(
                 path,
                 sourceFile);
 
-        if (memo
-            .IsKnownClean(
-                path,
-                key,
-                out var warnings))
+        if (memo.IsKnownClean(
+            path,
+            key,
+            out var warnings))
         {
             Interlocked.Increment(ref _skippedCount);
 
@@ -101,25 +99,22 @@ internal sealed class CleanFileGate(
         }
 
         var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    alreadyRead: sourceFile,
-                    cancellationToken: cancellationToken,
-                    checkOnly: checkOnly,
-                    path: path,
-                    useWorkspace: useWorkspace);
+            = await formatRunner.FormatAsync(
+                alreadyRead: sourceFile,
+                cancellationToken: cancellationToken,
+                checkOnly: checkOnly,
+                path: path,
+                useWorkspace: useWorkspace);
 
         if (formatResult.Status == FormatStatus.NoChange
             && CleanFileMemo.Covers(
-                deadCandidateFiles
-                    ?.Contains(path)
+                deadCandidateFiles?.Contains(path)
                     ?? false))
         {
-            memo
-                .Record(
-                    path,
-                    key,
-                    formatResult.Warnings);
+            memo.Record(
+                path,
+                key,
+                formatResult.Warnings);
 
             Interlocked.Increment(ref _recordedCount);
         }
@@ -152,18 +147,15 @@ internal sealed class CleanFileGate(
         SourceFile sourceFile)
         => new(
             BuildIdentity: buildIdentity,
-            CompilationIdentity: memo
-                .CompilationIdentityOf(
-                    workspaceModel
-                        .ProjectCompilationsContaining(path)),
+            CompilationIdentity: memo.CompilationIdentityOf(
+                workspaceModel.ProjectCompilationsContaining(path)),
             ContentHash: CleanFileMemo.ContentHashOf(
                 sourceFile
                     .InputEncoding
                     .ToString(),
                 sourceFile.Text),
             SettingsFingerprint: CleanFileMemo.SettingsFingerprintOf(
-                resolver
-                    .For(path),
+                resolver.For(path),
                 memberReorderEnabled));
 
     /// <summary>
@@ -173,10 +165,9 @@ internal sealed class CleanFileGate(
     public void SayWhatItDid(
         int fileCount)
     {
-        memo
-            .RecordRun(
-                _recordedCount,
-                _skippedCount);
+        memo.RecordRun(
+            _recordedCount,
+            _skippedCount);
 
         RunConsole.DaemonError
             .WriteLine(

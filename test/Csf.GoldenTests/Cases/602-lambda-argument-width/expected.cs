@@ -3,33 +3,29 @@
     public async Task LongChopsListAndWrapsLambda()
     {
         await Assert.ThrowsAsync<ValidationException>(
-            () => sut
-                .CreateManualEnrollmentsEventAsync(
-                    newPublicationId,
-                    id,
-                    cancellationToken));
+            () => sut.CreateManualEnrollmentsEventAsync(
+                newPublicationId,
+                id,
+                cancellationToken));
     }
 
     public void MidLengthChopsListLambdaFitsOnChoppedLine()
     {
         Assert.ThrowsAsync<ValidationException>(
-            () => sut
-                .CreateManualEnrollmentsEventAsync(newPublicationId));
+            () => sut.CreateManualEnrollmentsEventAsync(newPublicationId));
     }
 
     public bool ReturnPositionAlsoRespectsWidth()
     {
         return Verify.That(
-            () => repository
-                .EnsureConfigurationEntriesMatchExpectedState(
-                    expectedConfigurationSnapshot));
+            () => repository.EnsureConfigurationEntriesMatchExpectedState(
+                expectedConfigurationSnapshot));
     }
 
     public void ShortStaysInline()
     {
         Assert.Throws<ValidationException>(
-            () => sut
-                .Act(id));
+            () => sut.Act(id));
     }
 }
 

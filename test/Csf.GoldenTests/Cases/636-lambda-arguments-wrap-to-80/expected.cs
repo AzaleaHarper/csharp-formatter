@@ -6,21 +6,19 @@ public static class Registrations
         object lifetime,
         Services services)
     {
-        return services
-            .Add(
-                _ => Factory.Create(
-                    compressionPolicyByKind,
-                    compressionPolicyById),
-                lifetime);
+        return services.Add(
+            _ => Factory.Create(
+                compressionPolicyByKind,
+                compressionPolicyById),
+            lifetime);
     }
 
     public static void Use(
         Services services)
     {
-        services
-            .Configure(
-                options => options.SomeLongPropertyName == SomeOtherType.DefaultValue,
-                1);
+        services.Configure(
+            options => options.SomeLongPropertyName == SomeOtherType.DefaultValue,
+            1);
 
         System.Func<int, int> transform
             = value => ComputeSomethingLong(
@@ -28,17 +26,15 @@ public static class Registrations
                 value + 1,
                 value + 2);
 
-        services
-            .Configure(
-                x => x.Short,
-                3);
+        services.Configure(
+            x => x.Short,
+            3);
 
-        services
-            .Configure(
-                first => second => Combine(
-                    first,
-                    second,
-                    "a value long enough to wrap"),
-                4);
+        services.Configure(
+            first => second => Combine(
+                first,
+                second,
+                "a value long enough to wrap"),
+            4);
     }
 }

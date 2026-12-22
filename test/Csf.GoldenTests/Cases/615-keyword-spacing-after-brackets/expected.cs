@@ -10,9 +10,8 @@ public class Shapes
 
     public bool AnyUser(
         System.Collections.Generic.List<object?> users)
-        => users
-            .Exists(
-                user => Describe(user) is not null);
+        => users.Exists(
+            user => Describe(user) is not null);
 
     private static string? Describe(
         object? value)

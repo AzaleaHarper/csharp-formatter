@@ -29,8 +29,7 @@ public class SwitchStatementVisitorTests
                 + "        switch (state)\n        {\n"
                 + "            case ShipmentState.Delayed\n"
                 + "                when shipment.EstimatedArrivalAtTheDepot\n"
-                + "                    < today\n"
-                + "                        .AddDays(-3):\n"
+                + "                    < today.AddDays(-3):\n"
                 + "            {\n                D();\n\n"
                 + "                break;\n            }\n        }\n"
                 + "    }\n}\n",
@@ -70,10 +69,9 @@ public class SwitchStatementVisitorTests
                 $"public class C {{ public void M() {{ object x = null; switch (x) {{ {label} {{ A(); break; }} }} }} }}");
 
         Assert.True(
-            output
-                .Contains(
-                    expected,
-                    StringComparison.Ordinal),
+            output.Contains(
+                expected,
+                StringComparison.Ordinal),
             output);
     }
 
@@ -99,8 +97,7 @@ public class SwitchStatementVisitorTests
                 + "        switch (state)\n        {\n"
                 + "            case ShipmentState.Delayed\n"
                 + "                when shipment.EstimatedArrivalAtTheDepot\n"
-                + "                    < today\n"
-                + "                        .AddDays(-3)\n"
+                + "                    < today.AddDays(-3)\n"
                 + "                    && shipment.Priority > 2:\n"
                 + "            {\n                D();\n\n"
                 + "                break;\n            }\n        }\n"
@@ -191,7 +188,6 @@ public class SwitchStatementVisitorTests
 
     private string Render(
         string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder.BuildFromSource(source));
+        => _renderer.Render(
+            CSharpDocBuilder.BuildFromSource(source));
 }

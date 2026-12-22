@@ -109,8 +109,7 @@ public sealed class DaemonIdleTimeoutProcessTests
         {
             if (!daemon.HasExited)
             {
-                daemon
-                    .Kill(entireProcessTree: true);
+                daemon.Kill(entireProcessTree: true);
             }
         }
 

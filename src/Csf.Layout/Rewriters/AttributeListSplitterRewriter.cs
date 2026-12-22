@@ -33,8 +33,7 @@ public sealed class AttributeListSplitterRewriter
                 = SplitMember(member);
         }
 
-        return base
-            .Visit(node);
+        return base.Visit(node);
     }
 
     private static bool IsMemberWithGroupedAttributes(
@@ -58,18 +57,16 @@ public sealed class AttributeListSplitterRewriter
 
     private static bool HasMultiAttributeList(
         SyntaxList<AttributeListSyntax> lists)
-        => lists
-            .Any(
-                static l => l
-                    .Attributes
-                    .Count
-                    > 1);
+        => lists.Any(
+            static l => l
+                .Attributes
+                .Count
+                > 1);
 
     private static MemberDeclarationSyntax SplitMember(
         MemberDeclarationSyntax member)
-        => member
-            .WithAttributeLists(
-                SplitLists(member.AttributeLists));
+        => member.WithAttributeLists(
+            SplitLists(member.AttributeLists));
 
     private static SyntaxList<AttributeListSyntax> SplitLists(
         SyntaxList<AttributeListSyntax> lists)
@@ -101,8 +98,7 @@ public sealed class AttributeListSplitterRewriter
             .Count
             <= 1)
         {
-            attributeListSyntaxList
-                .Add(attributeList);
+            attributeListSyntaxList.Add(attributeList);
 
             return;
         }
@@ -127,9 +123,8 @@ public sealed class AttributeListSplitterRewriter
                     .WithLeadingTrivia(
                         SplitTrivia.Before(
                             attribute,
-                            attributes
-                                .GetSeparator(
-                                    index - 1)));
+                            attributes.GetSeparator(
+                                index - 1)));
 
             var closeBracket
                 = index == lastIndex
@@ -137,22 +132,20 @@ public sealed class AttributeListSplitterRewriter
                 : SyntaxFactory.Token(SyntaxKind.CloseBracketToken)
                     .WithTrailingTrivia(
                         SplitTrivia.After(
-                            attributes
-                                .GetSeparator(index)));
+                            attributes.GetSeparator(index)));
 
-            attributeListSyntaxList
-                .Add(
-                    SyntaxFactory.AttributeList(
-                        openBracket,
+            attributeListSyntaxList.Add(
+                SyntaxFactory.AttributeList(
+                    openBracket,
+                    index == 0
+                        ? attributeList.Target
+                        : SplitTrivia.WithoutComments(attributeList.Target),
+                    SyntaxFactory.SingletonSeparatedList(
                         index == 0
-                            ? attributeList.Target
-                            : SplitTrivia.WithoutComments(attributeList.Target),
-                        SyntaxFactory.SingletonSeparatedList(
-                            index == 0
-                                ? attribute
-                                : attribute
-                                    .WithLeadingTrivia(SyntaxTriviaList.Empty)),
-                        closeBracket));
+                            ? attribute
+                            : attribute.WithLeadingTrivia(
+                                SyntaxTriviaList.Empty)),
+                    closeBracket));
         }
     }
 }

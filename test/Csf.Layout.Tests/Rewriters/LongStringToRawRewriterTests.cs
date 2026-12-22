@@ -228,12 +228,9 @@ public sealed class LongStringToRawRewriterTests
                 .GetRoot()
                 .DescendantTokens()
                 .First(
-                    t => t
-                        .IsKind(SyntaxKind.StringLiteralToken)
-                        || t
-                            .IsKind(SyntaxKind.SingleLineRawStringLiteralToken)
-                        || t
-                            .IsKind(SyntaxKind.MultiLineRawStringLiteralToken));
+                    t => t.IsKind(SyntaxKind.StringLiteralToken)
+                        || t.IsKind(SyntaxKind.SingleLineRawStringLiteralToken)
+                        || t.IsKind(SyntaxKind.MultiLineRawStringLiteralToken));
 
         return (string)syntaxToken.Value!;
     }

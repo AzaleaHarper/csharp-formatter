@@ -23,10 +23,8 @@ public class ObjectCreationVisitorTests
 
         Assert.Equal(
             "new Point()",
-            _renderer
-                .Render(
-                    ObjectCreationVisitor.Build(
-                        objectCreationExpressionSyntax)));
+            _renderer.Render(
+                ObjectCreationVisitor.Build(objectCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -38,10 +36,9 @@ public class ObjectCreationVisitorTests
 
         Assert.Equal(
             "new(\n    1,\n    2)",
-            _renderer
-                .Render(
-                    ObjectCreationVisitor.Build(
-                        implicitObjectCreationExpressionSyntax)));
+            _renderer.Render(
+                ObjectCreationVisitor.Build(
+                    implicitObjectCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -53,10 +50,8 @@ public class ObjectCreationVisitorTests
 
         Assert.Equal(
             "new Foo(1)\n{\n    X = 2\n}",
-            _renderer
-                .Render(
-                    ObjectCreationVisitor.Build(
-                        objectCreationExpressionSyntax)));
+            _renderer.Render(
+                ObjectCreationVisitor.Build(objectCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -68,10 +63,8 @@ public class ObjectCreationVisitorTests
 
         Assert.Equal(
             "new Point(\n    1,\n    2)",
-            _renderer
-                .Render(
-                    ObjectCreationVisitor.Build(
-                        objectCreationExpressionSyntax)));
+            _renderer.Render(
+                ObjectCreationVisitor.Build(objectCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -83,10 +76,8 @@ public class ObjectCreationVisitorTests
 
         Assert.Equal(
             "new Point() { }",
-            _renderer
-                .Render(
-                    ObjectCreationVisitor.Build(
-                        objectCreationExpressionSyntax)));
+            _renderer.Render(
+                ObjectCreationVisitor.Build(objectCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -100,9 +91,7 @@ public class ObjectCreationVisitorTests
 
         Assert.Equal(
             "new Point\n{\n    X = 1,\n    Y = 2\n}",
-            _renderer
-                .Render(
-                    ObjectCreationVisitor.Build(
-                        objectCreationExpressionSyntax)));
+            _renderer.Render(
+                ObjectCreationVisitor.Build(objectCreationExpressionSyntax)));
     }
 }

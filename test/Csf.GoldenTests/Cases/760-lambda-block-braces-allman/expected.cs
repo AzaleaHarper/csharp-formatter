@@ -15,12 +15,11 @@ public class Blocks
         List<int> items,
         Func<int, bool> check)
     {
-        items
-            .ForEach(
-                x =>
-                {
-                    Use(x);
-                });
+        items.ForEach(
+            x =>
+            {
+                Use(x);
+            });
 
         Func<int, int> dbl
             = x =>

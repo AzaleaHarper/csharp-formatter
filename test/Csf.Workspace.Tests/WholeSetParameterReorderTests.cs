@@ -876,16 +876,14 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(source);
 
         var declarationReordered
-            = output
-                .Contains(
-                    "C(Exception inner, string message)",
-                    StringComparison.Ordinal);
+            = output.Contains(
+                "C(Exception inner, string message)",
+                StringComparison.Ordinal);
 
         var callReordered
-            = output
-                .Contains(
-                    "new C(e, \"m\")",
-                    StringComparison.Ordinal);
+            = output.Contains(
+                "new C(e, \"m\")",
+                StringComparison.Ordinal);
 
         Assert.Equal(
             declarationReordered,
@@ -2508,9 +2506,8 @@ public sealed class WholeSetParameterReorderTests
         var cSharpCompilation
             = CSharpCompilation.Create(
                 "WholeSetParameterReorderTests",
-                sources
-                    .Select(
-                        source => CSharpSyntaxTree.ParseText(source)),
+                sources.Select(
+                    source => CSharpSyntaxTree.ParseText(source)),
                 PlatformReferences,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -2527,7 +2524,6 @@ public sealed class WholeSetParameterReorderTests
             "rewritten code must compile; errors: "
                 + string.Join(
                     "; ",
-                    errors
-                        .Select(diagnostic => diagnostic.ToString())));
+                    errors.Select(diagnostic => diagnostic.ToString())));
     }
 }

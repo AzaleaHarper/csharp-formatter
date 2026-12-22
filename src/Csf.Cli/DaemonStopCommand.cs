@@ -105,9 +105,8 @@ public static class DaemonStopCommand
         // The reply races the server's teardown (ContactAsync turns a lost connection into an
         // errored response), so only a timeout is read from it; the endpoint going away is the
         // signal that the stop landed.
-        return await daemonClient
-            .ContactAsync(
-                daemonRequest,
-                cancellationToken);
+        return await daemonClient.ContactAsync(
+            daemonRequest,
+            cancellationToken);
     }
 }

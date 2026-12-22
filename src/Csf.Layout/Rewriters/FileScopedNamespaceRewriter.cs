@@ -19,20 +19,17 @@ public sealed class FileScopedNamespaceRewriter
             node,
             out NamespaceDeclarationSyntax? namespaceDecl))
         {
-            return base
-                .VisitCompilationUnit(node);
+            return base.VisitCompilationUnit(node);
         }
 
         if (BraceTriviaWouldBeLost(namespaceDecl!))
         {
-            return base
-                .VisitCompilationUnit(node);
+            return base.VisitCompilationUnit(node);
         }
 
-        return node
-            .WithMembers(
-                SyntaxFactory.SingletonList<MemberDeclarationSyntax>(
-                    BuildFileScoped(namespaceDecl!)));
+        return node.WithMembers(
+            SyntaxFactory.SingletonList<MemberDeclarationSyntax>(
+                BuildFileScoped(namespaceDecl!)));
     }
 
     // A directive or comment on either brace has no home in the brace-less form and would
@@ -52,10 +49,8 @@ public sealed class FileScopedNamespaceRewriter
 
     private static bool IsMeaningful(
         SyntaxTrivia trivia)
-        => !trivia
-            .IsKind(SyntaxKind.WhitespaceTrivia)
-        && !trivia
-            .IsKind(SyntaxKind.EndOfLineTrivia);
+        => !trivia.IsKind(SyntaxKind.WhitespaceTrivia)
+        && !trivia.IsKind(SyntaxKind.EndOfLineTrivia);
 
     // The minimal factory overload emits `namespace` with no trailing space and keeps the
     // name's trailing newline before the `;`, so the trivia is set explicitly.

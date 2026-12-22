@@ -60,10 +60,8 @@ internal static class RoundTripRendering
             .DescendantTrivia(descendIntoTrivia: true)
             .Where(
                 static trivia => trivia.IsDirective
-                    || trivia
-                        .IsKind(SyntaxKind.SingleLineCommentTrivia)
-                    || trivia
-                        .IsKind(SyntaxKind.MultiLineCommentTrivia))
+                    || trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
+                    || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
             .Select(
                 static trivia => Regex.Replace(
                     trivia.ToFullString(),

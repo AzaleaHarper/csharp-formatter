@@ -158,22 +158,18 @@ internal static class ParameterListVisitor
                 lines.Length * 2)
             {
                 new DocText(
-                    lines[0]
-                        .TrimEnd('\r')),
+                    lines[0].TrimEnd('\r')),
             };
 
         for (var index = 1;
              index < lines.Length;
              index++)
         {
-            docList
-                .Add(DocColumnZeroLine.Instance);
+            docList.Add(DocColumnZeroLine.Instance);
 
-            docList
-                .Add(
-                    new DocText(
-                        lines[index]
-                            .TrimEnd('\r')));
+            docList.Add(
+                new DocText(
+                    lines[index].TrimEnd('\r')));
         }
 
         return new DocConcat(docList);
@@ -221,10 +217,9 @@ internal static class ParameterListVisitor
         var typeAndTail
             = $"{TypeReferenceVisitor.Render(parameter.Type)} {tail}";
 
-        if (!text
-            .EndsWith(
-                typeAndTail,
-                StringComparison.Ordinal)
+        if (!text.EndsWith(
+            typeAndTail,
+            StringComparison.Ordinal)
             || text.Length > typeAndTail.Length
                 && text[
                     text.Length
@@ -297,10 +292,9 @@ internal static class ParameterListVisitor
                 .AttributeLists
                 .Count
             > 0
-            && prefix
-                .EndsWith(
-                    modifiers,
-                    StringComparison.Ordinal)
+            && prefix.EndsWith(
+                modifiers,
+                StringComparison.Ordinal)
             ? ListDocs(
                 attributesText: prefix[..^modifiers.Length],
                 lists: parameter.AttributeLists)
@@ -337,9 +331,8 @@ internal static class ParameterListVisitor
         {
             if (docs.Count > 0)
             {
-                docs
-                    .Add(
-                        new DocLine(LineMode.SoftLine));
+                docs.Add(
+                    new DocLine(LineMode.SoftLine));
             }
 
             var listText
@@ -357,9 +350,8 @@ internal static class ParameterListVisitor
             position
                 += listText.Length;
 
-            docs
-                .Add(
-                    new DocText(listText));
+            docs.Add(
+                new DocText(listText));
         }
 
         return attributesText[position..] == " "

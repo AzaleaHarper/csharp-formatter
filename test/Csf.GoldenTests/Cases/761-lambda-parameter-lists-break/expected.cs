@@ -31,11 +31,10 @@ public class Lists
         Register(x => x.Id);
 
         var total
-            = items
-                .Aggregate(
-                    0,
-                    (acc,
-                     x) => acc + x);
+            = items.Aggregate(
+                0,
+                (acc,
+                 x) => acc + x);
 
         var indexed
             = items
@@ -45,10 +44,9 @@ public class Lists
                 .ToList();
 
         var secret
-            = app
-                .MapGet(
-                    "/admin",
-                    [Authorize] () => "secret");
+            = app.MapGet(
+                "/admin",
+                [Authorize] () => "secret");
 
         var track
             = async (string trackingNumber,

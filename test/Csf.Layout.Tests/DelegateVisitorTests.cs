@@ -71,7 +71,6 @@ public class DelegateVisitorTests
 
     private string Render(
         string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder.BuildFromSource(source));
+        => _renderer.Render(
+            CSharpDocBuilder.BuildFromSource(source));
 }

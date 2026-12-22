@@ -288,8 +288,8 @@ internal static class ReceiverClassifier
                     property.AccessorList
                         ?.Accessors
                         .FirstOrDefault(
-                            accessor => accessor
-                                .IsKind(SyntaxKind.GetAccessorDeclaration)),
+                            accessor => accessor.IsKind(
+                                SyntaxKind.GetAccessorDeclaration)),
                 ],
             _ => [],
         };

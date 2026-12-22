@@ -42,12 +42,10 @@ internal static class NamespaceVisitor
             .Count
             > 0)
         {
-            items
-                .Add(DocLine.Hard);
+            items.Add(DocLine.Hard);
 
-            items
-                .Add(
-                    UsingsVisitor.Build(fileScoped.Usings));
+            items.Add(
+                UsingsVisitor.Build(fileScoped.Usings));
         }
 
         if (fileScoped
@@ -55,8 +53,7 @@ internal static class NamespaceVisitor
             .Count
             > 0)
         {
-            items
-                .Add(DocLine.Hard);
+            items.Add(DocLine.Hard);
 
             // Each member visitor emits its own trailing hard line, so a blank line before
             // each member after the first yields exactly one blank line between them.
@@ -69,13 +66,11 @@ internal static class NamespaceVisitor
             {
                 if (index > 0)
                 {
-                    items
-                        .Add(LayoutConstants.BlankLine());
+                    items.Add(LayoutConstants.BlankLine());
                 }
 
-                items
-                    .Add(
-                        BuildNamespaceMember(fileScoped.Members[index]));
+                items.Add(
+                    BuildNamespaceMember(fileScoped.Members[index]));
             }
         }
 
@@ -160,12 +155,10 @@ internal static class NamespaceVisitor
             .Count
             > 0)
         {
-            items
-                .Add(DocLine.Hard);
+            items.Add(DocLine.Hard);
 
-            items
-                .Add(
-                    UsingsVisitor.Build(ns.Usings));
+            items.Add(
+                UsingsVisitor.Build(ns.Usings));
         }
 
         for (var index = 0;
@@ -177,16 +170,13 @@ internal static class NamespaceVisitor
         {
             if (index > 0)
             {
-                items
-                    .Add(LayoutConstants.BlankLine());
+                items.Add(LayoutConstants.BlankLine());
             }
 
-            items
-                .Add(DocLine.Hard);
+            items.Add(DocLine.Hard);
 
-            items
-                .Add(
-                    BuildNamespaceMemberAsBlock(ns.Members[index]));
+            items.Add(
+                BuildNamespaceMemberAsBlock(ns.Members[index]));
         }
 
         return new DocConcat(items);

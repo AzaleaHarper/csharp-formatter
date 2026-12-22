@@ -40,7 +40,7 @@ public class Note
 ## 2. Indentation and line width
 
 - csf indents with 4 spaces per level and writes no tabs.
-- csf lays code out to fit 80 columns only where § 6 says so: a declaration's name below a type too long for its line, a type too long by itself broken inside its `<...>`, a parameter's attributes above it; where a list hugged to its parentheses would pass 80 columns (below); and where a call's lone atom, or lone lambda with an atom body, would pass 80 columns beside its `(` (§ 3, exception 9). Every other break is decided by the shape of the code (§ 3) and made at any width.
+- csf lays code out to fit 80 columns only where § 6 says so: a declaration's name below a type too long for its line, a type too long by itself broken inside its `<...>`, a parameter's attributes above it; where a list hugged to its parentheses would pass 80 columns (below); where a call's lone atom, or lone lambda with an atom body, would pass 80 columns beside its `(` (§ 3, exception 9); and where a single call on an atom would pass 80 columns with its link on the receiver's line (§ 4). Every other break is decided by the shape of the code (§ 3) and made at any width.
 - csf aligns nothing in columns: a continuation line is indented one level from the line its construct starts on, never under an opening token or an `=`. The one exception is a list hugged to its parentheses, a lambda's parameters, a tuple's items, a positional pattern's subpatterns, a `for` header's clauses and the declarators of a `using (...)` or `fixed (...)` header: the first item stays beside `(` and each later one lines up with it, one column inside the `(` (`(x,` / ` y) => x + y`; `= (1,` / `   2);`), and what breaks inside an item is indented from that column (§ 3, § 10). Where lining up under a `(` far to the right would run a line past 80 columns, and the list fits with `(` ending its line and its items one level in, it takes that form instead (`Use(` / `    handler: (` / `        first,` / `        second) => ...`); a `//` comment counts for nothing, as in every width test.
 
 ```csharp before id=2-1
@@ -80,13 +80,13 @@ csf lays code out by what a construct is, never by where it stands: the same exp
 
 **Pairs.** Two atoms joined by one binary operator, whichever operator, are a pair (`i < n`, `a + b`, `count == 1`, `x & Mask`, `a && b`, `name ?? "none"`, `int or long`) and are written whole on one line wherever they stand: `if (i < n)`, `return a + b;`, `var ok` / `    = count == 1;`, `p => p.Age >= 18`, `case 2 or 3:`. A pair is not an atom: as an operand of an enclosing operator it has parts, so `a + b > 0` breaks at `>`, `a + b * c` breaks at `+` with `b * c` whole, and `a && b > 0` breaks at `&&`. A parenthesised expression has parts too: `(0.5 * mass) * (velocity * velocity)` breaks at the outer `*` with each product whole. An operand that opens a block, nothing of it breaking before the block (an object creation with an initializer and no arguments, a collection expression, an anonymous object, an array creation with an initializer, a `with` on an atom, a switch expression), counts as an atom for the pair rule: the pair's line holds its header and the block opens below at that line's indent (`if (o == new Order` / `    {` / `        Id = 1,` / `    })`; `x` / `    = a + new Order` / `    {` / `        Id = 1,` / `    };`), where `o == new Order(1, 2) { Id = 1 }` breaks at `==` as any chain with an operand that has parts does. As the value of an initializer member, an enum member or a parameter default a pair splits after the `=` as any value with parts does.
 
-**The rule.** A construct with two or more parts breaks the same way wherever it stands. The first part stays on the line the construct starts on; every later part starts a line of its own, one level in from the construct's first line. A statement's continuation lines share one level: the `=` line, the operator lines of the value's chain and the `?`/`:` lines of a ternary all sit one level in from the line the statement starts on (`var d` / `    = Weigh(` / `        2,` / `        1)` / `    ?? 1;`); a first part's own continuation (arguments, links, an opened block) is one level in from the line it starts on; a later part that is itself a construct puts its own continuation one level past the operator line it follows, so each level of nesting is one level of indent (`    + mass` / `        * gravity`; `    + Make(` / `        3,` / `        4)`). A member's expression-body `=>` line is the statement's continuation line (`=> ok` / `    ? "yes"` / `    : "no";`); a lambda's body continues one level in from the lambda's own line (`= o => o` / `        .Check(` / `            1,` / `            2)` / `        + 1;`). Where there is no statement continuation line (an argument, an arm's result, an initializer element) the operator and `?`/`:` lines sit one level past the line the value starts on (`Use(` / `    a` / `        && b` / `        && c);`). Inside a statement header's parentheses the construct starts on the keyword's line and its continuation lines are one level in from the keyword's line, so the body's braces below stand apart from them (`foreach (var size in sizes` / `    .Where(` / `        s => s > 0))`); a construct that opens a block on the keyword's line puts the block one level in too and its operator lines at that same level (`if (o is Order` / `    {` / `        Id: 1,` / `    } order` / `    && order.Ok)`).
+**The rule.** A construct with two or more parts breaks the same way wherever it stands. The first part stays on the line the construct starts on; every later part starts a line of its own, one level in from the construct's first line. A statement's continuation lines share one level: the `=` line, the operator lines of the value's chain and the `?`/`:` lines of a ternary all sit one level in from the line the statement starts on (`var d` / `    = Weigh(` / `        2,` / `        1)` / `    ?? 1;`); a first part's own continuation (arguments, links, an opened block) is one level in from the line it starts on; a later part that is itself a construct puts its own continuation one level past the operator line it follows, so each level of nesting is one level of indent (`    + mass` / `        * gravity`; `    + Make(` / `        3,` / `        4)`). A member's expression-body `=>` line is the statement's continuation line (`=> ok` / `    ? "yes"` / `    : "no";`); a lambda's body continues one level in from the lambda's own line (`= o => o.Check(` / `        1,` / `        2)` / `        + 1;`). Where there is no statement continuation line (an argument, an arm's result, an initializer element) the operator and `?`/`:` lines sit one level past the line the value starts on (`Use(` / `    a` / `        && b` / `        && c);`). Inside a statement header's parentheses the construct starts on the keyword's line and its continuation lines are one level in from the keyword's line, so the body's braces below stand apart from them (`foreach (var size in sizes.Where(` / `    s => s > 0))`); a construct that opens a block on the keyword's line puts the block one level in too and its operator lines at that same level (`if (o is Order` / `    {` / `        Id: 1,` / `    } order` / `    && order.Ok)`).
 
 The constructs and their shapes:
 
 - **An argument list** (a call, an object creation, `base(...)`, `this(...)`, an attribute with two or more arguments, a collection expression's `with(...)`) with one or more arguments: `(` ends the line, one argument per line one level in, `)` hugging the last. An empty `()` stays inline. A call whose only argument is an atom, or a lambda with an atom body, keeps it beside `(` while the line fits (exception 9); any other lone argument chops (`Use(` / `    a + b)`, `.Where(` / `    p => p.Age >= 18)`).
 - **A parameter list** (a method, constructor, delegate, local function, indexer, lambda or anonymous method) with one or more parameters, a lambda's with two or more: as an argument list, whatever the width, but a lambda's hugs its parentheses, the first parameter beside `(` and each later one on a line of its own lined up with it, unless that would pass 80 columns (§ 2), and `) =>` ends its last line with the body after it (§ 10). An empty `()` stays inline, and a lambda's single parameter, typed or not, is one part and stays on the line (`x =>`, `(int x) =>`; § 10).
-- **A member-access chain** of two or more links, or of one link with arguments (§ 4): the receiver stays on its line; every `.` or `?.` link whose receiver is a value starts a line of its own one level in, its argument list breaking from that line, an index staying glued to its link; a link whose receiver is a type or a namespace stays on its receiver's line (`Factory.Create(` ends the line; `Console.WriteLine(`; `Guid.NewGuid()` / `    .ToString()`). A single member link on a receiver with parts starts a line of its own only when the receiver breaks (`Make(` / `    1,` / `    2)` / `    .Id`; `(a + b).Id` stays), an index staying glued to its receiver whatever happens (`Make(` / `    1,` / `    2)[0]`). The target of an assignment is laid out as any other value: `o.Id` / `    = v;` and `o` / `    .Owner` / `    .Id` / `    = v;`.
+- **A member-access chain** of two or more links (§ 4): the receiver stays on its line; every `.` or `?.` link whose receiver is a value starts a line of its own one level in, its argument list breaking from that line, an index staying glued to its link; a link whose receiver is a type or a namespace stays on its receiver's line (`Factory.Create(` ends the line; `Console.WriteLine(`; `Guid.NewGuid()` / `    .ToString()`). A single call on an atom keeps its link on the receiver's line while that line fits in 80 columns, as a call on a type does (`_items.Add(x)`, `this.Save(` ends the line, `_handler?.Invoke(`); a single call on a receiver with parts, or on a call or an object creation, starts a line of its own (`Make(1)` / `    .Add(x)`, `Make()` / `    .Add(x)`). A single member link on a receiver with parts starts a line of its own only when the receiver breaks (`Make(` / `    1,` / `    2)` / `    .Id`; `(a + b).Id` stays), an index staying glued to its receiver whatever happens (`Make(` / `    1,` / `    2)[0]`). The target of an assignment is laid out as any other value: `o.Id` / `    = v;` and `o` / `    .Owner` / `    .Id` / `    = v;`.
 - **A binary chain**, whichever the operator: three or more operands of one operator, or two operands of which one has parts (a pair, a parenthesised expression, a call, a chain, a collection expression). The first operand stays and every later operand starts a line with its operator first, at the statement's continuation level (`var potential` / `    = mass` / `    * gravity` / `    * height;`; `return Weigh(` / `    2,` / `    1)` / `    + 1;`; `var y` / `    = name` / `    ?? Fallback(` / `        1,` / `        2);`). Every operand that is an atom or a pair is written whole on its line (`var m` / `    = a` / `    + b * c;`); a later operand that is a chain of another operator breaks one level past its operator line (`    + mass` / `        * gravity` / `        * height`); a chain of chains as a first operand flattens to the one level (`return mass` / `    * gravity` / `    * height` / `    > 1` / `    && velocity > 2;`). A type test (`is T`, `as T`) is a postfix on its operand: the operand breaks as it would anywhere and ` as T` follows on its last line (`var g` / `    = Weigh(` / `        2,` / `        1) as object;`). A chain holding a comment its one-line form cannot carry breaks however short (§ 9).
 - **A ternary** breaks in every position, however short: the condition stays on the line, its own operator lines at the statement's continuation level; `? whenTrue` and `: whenFalse` each start a line at that same level (`var label` / `    = ok` / `    ? "yes"` / `    : "no";`; `=> _maybe is null` / `    || _count == 0` / `    ? "a"` / `    : "b";`). A branch with parts puts its continuation one level past its `?` or `:` line, a nested ternary included (`    : n < 10` / `        ? "small"` / `        : "large";`). Where there is no statement continuation line (an argument, an arm's result, an element) the `?`/`:` lines sit one level past the line the ternary starts on (`Use(` / `    ok` / `        ? 1` / `        : 2);`). Only a ternary inside an atom (an interpolation hole) goes with that line; as an operand it has parts, so `a + (ok ? 1 : 2)` breaks at `+` and the ternary breaks after it (`    + (ok` / `        ? 1` / `        : 2)`).
 - **A tuple literal or a deconstruction** with two or more items: hugged to its parentheses, the first item beside `(`, each later one on a line of its own lined up with it one column inside `(`, `)` hugging the last (`= (1,` / `   2);`; `var (x,` / `     y)`; § 2), unless lining up would pass 80 columns (§ 2). A comment after `(` or above the first item, after the last item or before `)` has no place beside a parenthesis an item shares: such a tuple chops as an argument list does, `(` ending the line, one item per line one level in. A `foreach` header's deconstruction stays inline (exception 4).
@@ -245,9 +245,8 @@ public class Gate
     public bool Any(
         List<Visitor> visitors)
     {
-        return visitors
-            .Any(
-                v => v.HasTicket && v.IsStaff);
+        return visitors.Any(
+            v => v.HasTicket && v.IsStaff);
     }
 
     public bool Open(
@@ -634,8 +633,8 @@ public class Levels
 
 ## 4. Chained calls
 
-- csf breaks a chain of two or more `.` or `?.` links, and a one-link chain whose link has arguments (`_items.Add(x)` becomes `_items` over `.Add(` over `x)`), one link per line, each link indented one level from the receiver's line; the first receiver stays on the line that starts the statement. A single link on a name, `this`, `base` or a type, a member (`_items.Count`, `order.Name`, `o?.Ok`) or a call with an empty argument list (`_items.Clear()`, `o.Reset()`, `base.Sound()`, `o?.Reset()`), is an atom and stays whole wherever it stands, as does an element access with its receiver (`o.Items[i]`); an index stays glued to its link (`o` / `    .Items[i]` / `    .Id`). A single member link on a receiver with parts starts a line of its own only when the receiver breaks (`Make(` / `    1,` / `    2)` / `    .Id`); on a one-line receiver it stays (`(a + b).Id`).
-- A link whose receiver is a type or a namespace stays on its receiver's line (`Console.WriteLine(`, `Guid.NewGuid()`, `new Text.StringBuilder()`), so a chain breaks from its first value receiver on (`Guid.NewGuid()` / `    .ToString()`). The semantic model decides what a receiver is. A name it cannot resolve (a type of the project's own, or one its implicit usings import, in a file formatted without its project) is read by its casing: a capitalised name is a type, and so is a dotted name of capitalised parts (`Environment.SpecialFolder.UserProfile`), except that before a call its last part is a type's member, since casing cannot tell `System.Console` from `Console.Out` and the latter is the shape code with `using` directives has. So `Console.Out.WriteLine()` and `System.Console.Out.WriteLine()` break before `.WriteLine` with or without a model, where a namespace-qualified call, `System.Console.WriteLine()`, breaks there only without one. A receiver of `?.` is a value whatever its name: `?.` cannot apply to a type.
+- csf breaks a chain of two or more `.` or `?.` links one link per line, each link indented one level from the receiver's line; the first receiver stays on the line that starts the statement. A single link on a name, `this`, `base` or a type, a member (`_items.Count`, `order.Name`, `o?.Ok`) or a call with an empty argument list (`_items.Clear()`, `o.Reset()`, `base.Sound()`, `o?.Reset()`), is an atom and stays whole wherever it stands, as does an element access with its receiver (`o.Items[i]`); an index stays glued to its link (`o` / `    .Items[i]` / `    .Id`). A single member link on a receiver with parts starts a line of its own only when the receiver breaks (`Make(` / `    1,` / `    2)` / `    .Id`); on a one-line receiver it stays (`(a + b).Id`). A single call on an atom keeps its link on the receiver's line whatever its arguments, as a call on a type does: `_items.Add(x)`, `_items.AddRange(` / `    first,` / `    second)`, `_handler?.Invoke(args)`; its argument list breaks from that line. Where `receiver.Name(` would pass 80 columns, the link takes its own line (`await _authenticationRepository` / `    .SaveTrustedDeviceRegistrationForTheUserAsync(` / `        order,` / `        token);`); a call with no arguments moves only when its line, with what follows, passes 80 columns and the link's own line would fit. A `?.` link after such a call goes with it: on the call's line while the call joins, on a line of its own below a call that broke (`typeof(Order)` / `    .GetCustomAttribute<Mark>()` / `    ?.Value`). A call on a type stays on its receiver's line however long. A single call on a receiver with parts, or on a call or an object creation, starts a line of its own (`Make(1)` / `    .Add(x)`, `Make()` / `    .Add(x)`, `new StringBuilder()` / `    .ToString()`), since the two calls are a chain.
+- A link whose receiver is a type or a namespace stays on its receiver's line (`Console.WriteLine(`, `Guid.NewGuid()`, `new Text.StringBuilder()`), so a chain of two or more links breaks from its first value receiver on (`Guid.NewGuid()` / `    .ToString()`). The semantic model decides what a receiver is, which matters only in such a chain and for a single call too long for its line: within 80 columns a single call lays out the same on a type and on a value. A name it cannot resolve (a type of the project's own, or one its implicit usings import, in a file formatted without its project) is read by its casing: a capitalised name is a type, and so is a dotted name of capitalised parts (`Environment.SpecialFolder.UserProfile`), except that before a call its last part is a type's member, since casing cannot tell `System.Console` from `Console.Out` and the latter is the shape code with `using` directives has. So `Console.Out.WriteLine()` and `System.Console.Out.WriteLine()` break before `.WriteLine` with or without a model, where a namespace-qualified call, `System.Console.WriteLine()`, breaks there only without one. A receiver of `?.` is a value whatever its name: `?.` cannot apply to a type.
 - csf treats a null-conditional assignment (`a?.b.c = x`) as a chain: the links break and the `=` takes its continuation line.
 - A chain inside a broken list, a condition, an arm or a body breaks the same way, one level in from the line it starts on (§ 3).
 
@@ -669,8 +668,7 @@ public class Query
 
         _items.Clear();
 
-        _items
-            .Add(1);
+        _items.Add(1);
 
         Console.WriteLine();
     }
@@ -1299,12 +1297,11 @@ public class Handlers
         List<int> items,
         Func<int, int, int> combine)
     {
-        items
-            .ForEach(
-                x =>
-                {
-                    Use(x);
-                });
+        items.ForEach(
+            x =>
+            {
+                Use(x);
+            });
 
         if (Check(
             x =>
@@ -1343,16 +1340,15 @@ public class Rules
                    left,
                    right);
 
-        return ruleBuilder
-            .MustAsync(
-                (instance,
-                 loginPolicy,
+        return ruleBuilder.MustAsync(
+            (instance,
+             loginPolicy,
+             context,
+             cancellationToken) => AreMeetableAsync(
+                 Allowed(instance),
                  context,
-                 cancellationToken) => AreMeetableAsync(
-                     Allowed(instance),
-                     context,
-                     loginPolicy,
-                     cancellationToken));
+                 loginPolicy,
+                 cancellationToken));
     }
 }
 ```

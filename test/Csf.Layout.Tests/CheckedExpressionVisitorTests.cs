@@ -23,9 +23,8 @@ public class CheckedExpressionVisitorTests
 
         Assert.Equal(
             "checked(a + b)",
-            _renderer
-                .Render(
-                    CheckedExpressionVisitor.Build(checkedExpressionSyntax)));
+            _renderer.Render(
+                CheckedExpressionVisitor.Build(checkedExpressionSyntax)));
     }
 
     [Fact]
@@ -37,8 +36,7 @@ public class CheckedExpressionVisitorTests
 
         Assert.Equal(
             "unchecked(a * b)",
-            _renderer
-                .Render(
-                    CheckedExpressionVisitor.Build(checkedExpressionSyntax)));
+            _renderer.Render(
+                CheckedExpressionVisitor.Build(checkedExpressionSyntax)));
     }
 }

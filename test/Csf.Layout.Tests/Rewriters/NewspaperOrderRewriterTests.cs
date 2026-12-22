@@ -310,10 +310,9 @@ public sealed class NewspaperOrderRewriterTests
             MethodOrder(orderedWithTheProject));
 
         var orderedWithTheProjectAlone
-            = orderedWithTheProject
-                .Replace(
-                    declaredTypes,
-                    string.Empty);
+            = orderedWithTheProject.Replace(
+                declaredTypes,
+                string.Empty);
 
         Assert.Equal(
             orderedWithTheProjectAlone,

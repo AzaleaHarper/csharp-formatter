@@ -226,24 +226,20 @@ internal static class LoopStatementVisitor
             = new(
                 items.Count * 3);
 
-        docs
-            .Add(
-                build(items[0]));
+        docs.Add(
+            build(items[0]));
 
         for (var index = 1;
              index < items.Count;
              index++)
         {
-            docs
-                .Add(
-                    new DocText(","));
+            docs.Add(
+                new DocText(","));
 
-            docs
-                .Add(DocLine.Hard);
+            docs.Add(DocLine.Hard);
 
-            docs
-                .Add(
-                    build(items[index]));
+            docs.Add(
+                build(items[index]));
         }
 
         return new DocConcat(docs);

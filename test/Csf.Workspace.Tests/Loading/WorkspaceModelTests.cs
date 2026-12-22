@@ -113,17 +113,15 @@ public sealed class WorkspaceModelTests
 
         // A file owned by a net9.0 project may use file-scoped namespaces...
         Assert.True(
-            workspaceModel
-                .Allows(
-                    LanguageFeature.FileScopedNamespaces,
-                    "/repo/C.cs"));
+            workspaceModel.Allows(
+                LanguageFeature.FileScopedNamespaces,
+                "/repo/C.cs"));
 
         // ...but a file with no owning project must NOT receive a version upgrade —
         // emitting one could break the build under its real (unknown) language version.
         Assert.False(
-            workspaceModel
-                .Allows(
-                    LanguageFeature.FileScopedNamespaces,
-                    "/repo/Unowned.cs"));
+            workspaceModel.Allows(
+                LanguageFeature.FileScopedNamespaces,
+                "/repo/Unowned.cs"));
     }
 }

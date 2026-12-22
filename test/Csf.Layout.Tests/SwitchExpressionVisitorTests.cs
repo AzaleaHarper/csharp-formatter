@@ -34,9 +34,9 @@ public class SwitchExpressionVisitorTests
     public void A_Call_Condition_Starts_Below_The_Pattern_And_Breaks_From_There()
     {
         Assert.Equal(
-            "x switch\n{\n    ShipmentState.Held\n        when shipment\n"
-                + "            .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(\n"
-                + "                today,\n                depot)\n"
+            "x switch\n{\n    ShipmentState.Held\n"
+                + "        when shipment.IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(\n"
+                + "            today,\n            depot)\n"
                 + "        => 4,\n"
                 + "    _ => 0\n}",
             Render(
@@ -96,8 +96,7 @@ public class SwitchExpressionVisitorTests
         Assert.Equal(
             "x switch\n{\n    ShipmentState.Delayed\n"
                 + "        when shipment.EstimatedArrival\n"
-                + "            < today\n"
-                + "                .AddDays(-3)\n"
+                + "            < today.AddDays(-3)\n"
                 + "        => 1,\n    _ => 0\n}",
             Render(
                 "x switch { ShipmentState.Delayed when shipment.EstimatedArrival < today.AddDays(-3) => 1, _ => 0 }"));
@@ -111,8 +110,7 @@ public class SwitchExpressionVisitorTests
         Assert.Equal(
             "x switch\n{\n    ShipmentState.Delayed\n"
                 + "        when shipment.EstimatedArrivalAtTheDepot\n"
-                + "            < today\n"
-                + "                .AddDays(-3)\n"
+                + "            < today.AddDays(-3)\n"
                 + "            && shipment.Priority > 2\n"
                 + "        => 1,\n    _ => 0\n"
                 + "}",
@@ -152,9 +150,8 @@ public class SwitchExpressionVisitorTests
 
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer.Render(
+                SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
     [Fact]
@@ -226,8 +223,7 @@ public class SwitchExpressionVisitorTests
             "x switch\n{\n    ShipmentState.Delayed\n"
                 + "        or ShipmentState.Lost\n"
                 + "        or ShipmentState.ReturnedToSender\n"
-                + "        when shipment\n"
-                + "            .IsOverdueSince(today)\n"
+                + "        when shipment.IsOverdueSince(today)\n"
                 + "        => 3,\n"
                 + "    _ => 0\n}",
             Render(
@@ -252,8 +248,8 @@ public class SwitchExpressionVisitorTests
         // the width (spec § 3).
         Assert.Equal(
             "x switch\n{\n"
-                + "    ShipmentState.Lost\n        when shipment\n"
-                + "            .IsOverdue(today)\n"
+                + "    ShipmentState.Lost\n"
+                + "        when shipment.IsOverdue(today)\n"
                 + "        => "
                 + "Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,\n"
                 + "    _ => 0\n}",
@@ -266,11 +262,10 @@ public class SwitchExpressionVisitorTests
 
     private string Render(
         string switchExpression)
-        => _renderer
-            .Render(
-                SwitchExpressionVisitor.Build(
-                    (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
-                        switchExpression)));
+        => _renderer.Render(
+            SwitchExpressionVisitor.Build(
+                (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
+                    switchExpression)));
 
     [Fact]
     public void Authored_Trailing_Comma_Is_Preserved()
@@ -283,9 +278,8 @@ public class SwitchExpressionVisitorTests
 
         Assert.Equal(
             "x switch\n{\n    1 => 10,\n    _ => 0,\n}",
-            _renderer
-                .Render(
-                    SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer.Render(
+                SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
     [Fact]
@@ -297,9 +291,8 @@ public class SwitchExpressionVisitorTests
 
         Assert.Equal(
             "x switch\n{\n}",
-            _renderer
-                .Render(
-                    SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer.Render(
+                SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
     [Fact]
@@ -311,9 +304,8 @@ public class SwitchExpressionVisitorTests
 
         Assert.Equal(
             "x switch\n{\n    1 => 2\n}",
-            _renderer
-                .Render(
-                    SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer.Render(
+                SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
     [Fact]
@@ -325,9 +317,8 @@ public class SwitchExpressionVisitorTests
 
         Assert.Equal(
             "x switch\n{\n    1 => 10,\n    2 => 20,\n    _ => 0\n}",
-            _renderer
-                .Render(
-                    SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer.Render(
+                SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
     [Fact]
@@ -339,9 +330,8 @@ public class SwitchExpressionVisitorTests
 
         Assert.Equal(
             "x switch\n{\n    _ => throw new InvalidOperationException()\n}",
-            _renderer
-                .Render(
-                    SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer.Render(
+                SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 
     [Fact]
@@ -355,8 +345,7 @@ public class SwitchExpressionVisitorTests
 
         Assert.Equal(
             "x switch\n{\n    > 0 when y > 0 => 1,\n    _ => 0\n}",
-            _renderer
-                .Render(
-                    SwitchExpressionVisitor.Build(switchExpressionSyntax)));
+            _renderer.Render(
+                SwitchExpressionVisitor.Build(switchExpressionSyntax)));
     }
 }

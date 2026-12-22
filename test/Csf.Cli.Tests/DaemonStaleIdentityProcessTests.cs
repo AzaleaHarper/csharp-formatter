@@ -63,8 +63,7 @@ public sealed class DaemonStaleIdentityProcessTests
         using CancellationTokenSource stop = new();
 
         var serving
-            = staleDaemon
-                .RunAsync(stop.Token);
+            = staleDaemon.RunAsync(stop.Token);
 
         var file
             = Path.Combine(
@@ -85,9 +84,8 @@ public sealed class DaemonStaleIdentityProcessTests
                 RuntimeDirectory);
 
         // The stale daemon was told to shut down and did, with nobody here stopping it.
-        await serving
-            .WaitAsync(
-                TimeSpan.FromSeconds(30));
+        await serving.WaitAsync(
+            TimeSpan.FromSeconds(30));
 
         Assert.False(stop.IsCancellationRequested);
 

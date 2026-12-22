@@ -65,8 +65,8 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
 
         Assert.Same(
             workspaceModel,
-            workspaceModel
-                .WithRewrittenFiles(new Dictionary<string, string>()));
+            workspaceModel.WithRewrittenFiles(
+                new Dictionary<string, string>()));
     }
 
     [Fact]
@@ -79,8 +79,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
             = CrossProjectWorkspace();
 
         var rewritten
-            = workspaceModel
-                .WithRewrittenFiles(ReorderRewrites());
+            = workspaceModel.WithRewrittenFiles(ReorderRewrites());
 
         Assert.Same(
             workspaceModel.Compilations[2],
@@ -169,16 +168,14 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .SyntaxTreeFor(CalleePath);
 
         _
-            = workspaceModel
-                .ProjectCompilationsContaining(CalleePath);
+            = workspaceModel.ProjectCompilationsContaining(CalleePath);
 
         var rewritten
-            = workspaceModel
-                .WithRewrittenFiles(
-                    new Dictionary<string, string>
-                    {
-                        [CalleePath] = CalleeRewrittenSource,
-                    });
+            = workspaceModel.WithRewrittenFiles(
+                new Dictionary<string, string>
+                {
+                    [CalleePath] = CalleeRewrittenSource,
+                });
 
         Assert.Equal(
             CalleeRewrittenSource,

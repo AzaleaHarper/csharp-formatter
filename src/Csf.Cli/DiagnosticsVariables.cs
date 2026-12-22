@@ -21,11 +21,9 @@ internal static class DiagnosticsVariables
 
     public static bool AnySet(
         IReadOnlyDictionary<string, string> environment)
-        => Names
-            .Any(
-                name => environment
-                    .TryGetValue(
-                        name,
-                        out var value)
-                    && value.Length > 0);
+        => Names.Any(
+            name => environment.TryGetValue(
+                name,
+                out var value)
+                && value.Length > 0);
 }

@@ -241,9 +241,8 @@ internal static class BlockVisitor
                 docList,
                 statementSyntax);
 
-            docList
-                .Add(
-                    BuildStatement(statement));
+            docList.Add(
+                BuildStatement(statement));
 
             statementSyntax
                 = statement;
@@ -260,8 +259,7 @@ internal static class BlockVisitor
         // One blank line between consecutive statements, none after `{` (spec § 8).
         if (previous is not null)
         {
-            docList
-                .Add(LayoutConstants.BlankLine());
+            docList.Add(LayoutConstants.BlankLine());
         }
 
         // A label sits one level out from the statements around it; the labeled statement
@@ -269,13 +267,12 @@ internal static class BlockVisitor
         DocLine docLine
             = new(LineMode.Hard);
 
-        docList
-            .Add(
-                current is LabeledStatementSyntax
-                    ? new DocOutdent(
-                        1,
-                        docLine)
-                    : docLine);
+        docList.Add(
+            current is LabeledStatementSyntax
+                ? new DocOutdent(
+                    1,
+                    docLine)
+                : docLine);
     }
 
     private static DocConcat BuildExpressionStatement(

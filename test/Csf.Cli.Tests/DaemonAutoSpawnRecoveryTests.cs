@@ -32,9 +32,8 @@ public sealed class DaemonAutoSpawnRecoveryTests(
 
         // Both times on the record: a failure's message has them, a pass that ran close to
         // the bound would otherwise leave no trace.
-        output
-            .WriteLine(
-                $"clean spawn {cleanSpawn.ConnectTime}, spawn over a stale socket {staleSpawn.ConnectTime}");
+        output.WriteLine(
+            $"clean spawn {cleanSpawn.ConnectTime}, spawn over a stale socket {staleSpawn.ConnectTime}");
 
         // A client that took the stale file for a listening daemon would fail its ping and recover
         // only once the whole endpoint wait had run: that costs at least the wait on top of a spawn,
@@ -103,11 +102,10 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                     socketPath: socketPath);
 
             var pingResponse
-                = await daemonClient
-                    .SendAsync(
-                        new DaemonRequest(
-                            Op: DaemonOp.Ping,
-                            Workspace: null));
+                = await daemonClient.SendAsync(
+                    new DaemonRequest(
+                        Op: DaemonOp.Ping,
+                        Workspace: null));
 
             var connectTime
                 = stopwatch.Elapsed;
@@ -126,11 +124,10 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             var daemonSessionId
                 = SessionIdOf(daemonPid);
 
-            await daemonClient
-                .SendAsync(
-                    new DaemonRequest(
-                        Op: DaemonOp.Shutdown,
-                        Workspace: null));
+            await daemonClient.SendAsync(
+                new DaemonRequest(
+                    Op: DaemonOp.Shutdown,
+                    Workspace: null));
 
             return new SpawnedDaemon(
                 ConnectTime: connectTime,
@@ -150,8 +147,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                     using var daemonProcess
                         = Process.GetProcessById(daemonPid);
 
-                    if (!daemonProcess
-                        .WaitForExit(5000))
+                    if (!daemonProcess.WaitForExit(5000))
                     {
                         daemonProcess.Kill();
                     }
@@ -260,8 +256,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                             '\0',
                             ' ');
 
-                if (!commandLine
-                    .Contains("csf daemon"))
+                if (!commandLine.Contains("csf daemon"))
                 {
                     continue;
                 }
@@ -297,8 +292,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
 
         var afterName
             = stat[
-                (stat
-                    .LastIndexOf(')')
+                (stat.LastIndexOf(')')
                     + 2)..]
                 .Split(' ');
 

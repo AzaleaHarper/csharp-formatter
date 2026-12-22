@@ -40,8 +40,7 @@ public class DaemonServerTests
                 _tempDir);
 
         _serverTask
-            = _server
-                .RunAsync(_cts.Token);
+            = _server.RunAsync(_cts.Token);
     }
 
     /// <summary>
@@ -65,8 +64,7 @@ public class DaemonServerTests
                 Workspace: null);
 
         var daemonResponse
-            = await daemonClient
-                .SendAsync(daemonRequest);
+            = await daemonClient.SendAsync(daemonRequest);
 
         Assert.Equal(
             DaemonStatus.Errored,
@@ -87,9 +85,8 @@ public class DaemonServerTests
 
         try
         {
-            await _serverTask
-                .WaitAsync(
-                    TimeSpan.FromSeconds(5));
+            await _serverTask.WaitAsync(
+                TimeSpan.FromSeconds(5));
         }
         catch (OperationCanceledException)
         {
@@ -136,8 +133,7 @@ public class DaemonServerTests
                     workspaceRoot: tempDirectory);
 
             var task
-                = daemonServer
-                    .RunAsync(cts.Token);
+                = daemonServer.RunAsync(cts.Token);
 
             using CancellationTokenSource socketWaitCts
                 = new(
@@ -154,11 +150,10 @@ public class DaemonServerTests
                 = DaemonClient.FromExplicitPath(socketPath);
 
             var daemonResponse
-                = await daemonClient
-                    .SendAsync(
-                        new DaemonRequest(
-                            Op: DaemonOp.Ping,
-                            Workspace: null));
+                = await daemonClient.SendAsync(
+                    new DaemonRequest(
+                        Op: DaemonOp.Ping,
+                        Workspace: null));
 
             Assert.Equal(
                 DaemonStatus.Ok,
@@ -172,9 +167,8 @@ public class DaemonServerTests
 
             try
             {
-                await task
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(5));
+                await task.WaitAsync(
+                    TimeSpan.FromSeconds(5));
             }
             catch (OperationCanceledException)
             {
@@ -206,8 +200,7 @@ public class DaemonServerTests
                 Workspace: null);
 
         var daemonResponse
-            = await daemonClient
-                .SendAsync(daemonRequest);
+            = await daemonClient.SendAsync(daemonRequest);
 
         Assert.Equal(
             DaemonStatus.Ok,
@@ -234,9 +227,8 @@ public class DaemonServerTests
                 System.Net.Sockets.SocketType.Stream,
                 System.Net.Sockets.ProtocolType.Unspecified);
 
-        await socket
-            .ConnectAsync(
-                new System.Net.Sockets.UnixDomainSocketEndPoint(_socketPath));
+        await socket.ConnectAsync(
+            new System.Net.Sockets.UnixDomainSocketEndPoint(_socketPath));
 
         await using System.Net.Sockets.NetworkStream networkStream
             = new(
@@ -257,8 +249,7 @@ public class DaemonServerTests
                 NewLine = "\n",
             };
 
-        await streamWriter
-            .WriteLineAsync("THIS IS NOT JSON {{{");
+        await streamWriter.WriteLineAsync("THIS IS NOT JSON {{{");
 
         var responseLine
             = await streamReader.ReadLineAsync();
@@ -284,8 +275,7 @@ public class DaemonServerTests
                 Workspace: null);
 
         var pingResponse
-            = await daemonClient
-                .SendAsync(daemonRequest);
+            = await daemonClient.SendAsync(daemonRequest);
 
         Assert.Equal(
             DaemonStatus.Ok,
@@ -305,9 +295,8 @@ public class DaemonServerTests
 
         await _cts.CancelAsync();
 
-        await _serverTask
-            .WaitAsync(
-                TimeSpan.FromSeconds(5));
+        await _serverTask.WaitAsync(
+            TimeSpan.FromSeconds(5));
 
         Assert.Null(
             DaemonPidFile.Read(_socketPath));
@@ -327,17 +316,15 @@ public class DaemonServerTests
                 Workspace: null);
 
         var daemonResponse
-            = await daemonClient
-                .SendAsync(daemonRequest);
+            = await daemonClient.SendAsync(daemonRequest);
 
         Assert.Equal(
             DaemonStatus.Ok,
             daemonResponse.Status);
 
         // Server should stop shortly.
-        await _serverTask
-            .WaitAsync(
-                TimeSpan.FromSeconds(5));
+        await _serverTask.WaitAsync(
+            TimeSpan.FromSeconds(5));
 
         Assert.Equal(
             DaemonStopReason.ShutdownRequested,
@@ -358,8 +345,7 @@ public class DaemonServerTests
                 Workspace: null);
 
         var daemonResponse
-            = await daemonClient
-                .SendAsync(daemonRequest);
+            = await daemonClient.SendAsync(daemonRequest);
 
         Assert.Equal(
             DaemonStatus.Errored,

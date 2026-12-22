@@ -28,9 +28,8 @@ public sealed class DaemonClientTimeoutTests
                 SocketType.Stream,
                 ProtocolType.Unspecified);
 
-        _silent
-            .Bind(
-                new UnixDomainSocketEndPoint(SocketPath));
+        _silent.Bind(
+            new UnixDomainSocketEndPoint(SocketPath));
 
         _silent.Listen();
     }
@@ -56,8 +55,7 @@ public sealed class DaemonClientTimeoutTests
                 responseTimeout: TimeSpan.FromMilliseconds(300));
 
         var contact
-            = await daemonClient
-                .ContactAsync(Ping);
+            = await daemonClient.ContactAsync(Ping);
 
         Assert.False(contact.TimedOut);
 
@@ -78,13 +76,12 @@ public sealed class DaemonClientTimeoutTests
                 responseTimeout: TimeSpan.FromMilliseconds(300));
 
         var result
-            = await daemonClient
-                .RunAsync(
-                    new DaemonRequest(
-                        Op: DaemonOp.Run,
-                        Workspace: null),
-                    TextWriter.Null,
-                    TextWriter.Null);
+            = await daemonClient.RunAsync(
+                new DaemonRequest(
+                    Op: DaemonOp.Run,
+                    Workspace: null),
+                TextWriter.Null,
+                TextWriter.Null);
 
         Assert.Equal(
             DaemonRunOutcome.NotStarted,
@@ -108,8 +105,7 @@ public sealed class DaemonClientTimeoutTests
             = Stopwatch.StartNew();
 
         var contact
-            = await daemonClient
-                .ContactAsync(Ping);
+            = await daemonClient.ContactAsync(Ping);
 
         Assert.True(
             stopwatch.Elapsed

@@ -96,11 +96,10 @@ internal static class DocShape
         LastLineProbe lastLineProbe
             = new();
 
-        lastLineProbe
-            .Visit(
-                assumeFlat: false,
-                doc: doc,
-                indent: 0);
+        lastLineProbe.Visit(
+            assumeFlat: false,
+            doc: doc,
+            indent: 0);
 
         // A chopped chain link's indent is text in the file's unit: a tab, or the unit's
         // width in spaces, is one level.

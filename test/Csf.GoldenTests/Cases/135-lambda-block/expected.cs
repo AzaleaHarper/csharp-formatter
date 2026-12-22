@@ -2,13 +2,12 @@
 {
     public void M()
     {
-        list
-            .ForEach(
-                x =>
-                {
-                    Log(x);
+        list.ForEach(
+            x =>
+            {
+                Log(x);
 
-                    Process(x);
-                });
+                Process(x);
+            });
     }
 }

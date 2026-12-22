@@ -56,23 +56,20 @@ internal static class IfStatementVisitor
         // A comment above `else` sits either in the if-body's close-brace trailing trivia
         // or in the `else` keyword's leading trivia; both must be routed above `else` or
         // they are lost.
-        docList
-            .Add(
-                CommentVisitor.BuildPreceding(
-                    @if
-                        .Statement
-                        .GetLastToken()));
+        docList.Add(
+            CommentVisitor.BuildPreceding(
+                @if
+                    .Statement
+                    .GetLastToken()));
 
-        docList
-            .Add(
-                CommentVisitor.BuildLeadingAsPreceding(
-                    @if
-                        .Else
-                        .ElseKeyword));
+        docList.Add(
+            CommentVisitor.BuildLeadingAsPreceding(
+                @if
+                    .Else
+                    .ElseKeyword));
 
-        docList
-            .Add(
-                BuildElseClause(@if.Else));
+        docList.Add(
+            BuildElseClause(@if.Else));
     }
 
     private static DocConcat BuildElseClause(

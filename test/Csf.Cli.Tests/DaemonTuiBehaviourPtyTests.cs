@@ -63,8 +63,7 @@ public sealed class DaemonTuiBehaviourPtyTests
                 process);
 
             var exited
-                = process
-                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
+                = process.WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -115,8 +114,7 @@ public sealed class DaemonTuiBehaviourPtyTests
                 process);
 
             var exited
-                = process
-                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
+                = process.WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -203,8 +201,7 @@ public sealed class DaemonTuiBehaviourPtyTests
                 process);
 
             Assert.True(
-                process
-                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs),
+                process.WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs),
                 $"TUI did not exit after the resizes. Captured stdout: {stringBuilder}");
         }
         finally
@@ -238,10 +235,8 @@ public sealed class DaemonTuiBehaviourPtyTests
                                 + "struct.pack('HHHH', int(sys.argv[2]), "
                                 + "int(sys.argv[3]), 0, 0))\n",
                             $"/proc/{tuiPid}/fd/0",
-                            rows
-                                .ToString(CultureInfo.InvariantCulture),
-                            columns
-                                .ToString(CultureInfo.InvariantCulture),
+                            rows.ToString(CultureInfo.InvariantCulture),
+                            columns.ToString(CultureInfo.InvariantCulture),
                         },
                     RedirectStandardError = true,
                     UseShellExecute = false,
@@ -253,8 +248,7 @@ public sealed class DaemonTuiBehaviourPtyTests
                 .StandardError
                 .ReadToEnd();
 
-        python
-            .WaitForExit(5000);
+        python.WaitForExit(5000);
 
         Assert.True(
             python.ExitCode == 0,
@@ -288,8 +282,7 @@ public sealed class DaemonTuiBehaviourPtyTests
 
                     var afterName
                         = stat[
-                            (stat
-                                .LastIndexOf(')')
+                            (stat.LastIndexOf(')')
                                 + 2)..]
                             .Split(' ');
 

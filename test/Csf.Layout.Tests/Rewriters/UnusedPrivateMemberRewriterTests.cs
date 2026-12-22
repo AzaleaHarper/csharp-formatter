@@ -347,8 +347,7 @@ public sealed class UnusedPrivateMemberRewriterTests
                     syntaxTree,
                 ]);
 
-        return cSharpCompilation
-            .GetSemanticModel(boundTree);
+        return cSharpCompilation.GetSemanticModel(boundTree);
     }
 
     [Fact]
@@ -1154,14 +1153,12 @@ public sealed class UnusedPrivateMemberRewriterTests
             rewritten);
 
         Assert.True(
-            rewritten
-                .IndexOf(
-                    "#region State",
-                    StringComparison.Ordinal)
-                < rewritten
-                    .IndexOf(
-                        "#endregion",
-                        StringComparison.Ordinal),
+            rewritten.IndexOf(
+                "#region State",
+                StringComparison.Ordinal)
+                < rewritten.IndexOf(
+                    "#endregion",
+                    StringComparison.Ordinal),
             "the relocated #region must still precede its #endregion");
     }
 
@@ -1194,14 +1191,12 @@ public sealed class UnusedPrivateMemberRewriterTests
             rewritten);
 
         Assert.True(
-            rewritten
-                .IndexOf(
-                    "#region Helpers",
-                    StringComparison.Ordinal)
-                < rewritten
-                    .IndexOf(
-                        "#endregion",
-                        StringComparison.Ordinal),
+            rewritten.IndexOf(
+                "#region Helpers",
+                StringComparison.Ordinal)
+                < rewritten.IndexOf(
+                    "#endregion",
+                    StringComparison.Ordinal),
             "the relocated #region must still precede its #endregion");
     }
 
@@ -1231,14 +1226,12 @@ public sealed class UnusedPrivateMemberRewriterTests
             rewritten);
 
         Assert.True(
-            rewritten
-                .IndexOf(
-                    "#region Tail",
-                    StringComparison.Ordinal)
-                < rewritten
-                    .IndexOf(
-                        "#endregion",
-                        StringComparison.Ordinal),
+            rewritten.IndexOf(
+                "#region Tail",
+                StringComparison.Ordinal)
+                < rewritten.IndexOf(
+                    "#endregion",
+                    StringComparison.Ordinal),
             "the relocated #region must still precede its #endregion");
     }
 
@@ -1514,8 +1507,7 @@ public sealed class UnusedPrivateMemberRewriterTests
                 siblingSource);
 
         var semanticModel
-            = compilation
-                .GetSemanticModel(declaringTree);
+            = compilation.GetSemanticModel(declaringTree);
 
         return new UnusedPrivateMemberRewriter(
             semanticModel,

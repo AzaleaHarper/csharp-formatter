@@ -14,9 +14,8 @@ public class Headers
         {
         }
 
-        foreach (var size in sizes
-            .Where(
-                x => x > 0))
+        foreach (var size in sizes.Where(
+            x => x > 0))
         {
         }
 

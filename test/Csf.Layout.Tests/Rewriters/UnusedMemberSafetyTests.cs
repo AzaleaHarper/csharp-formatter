@@ -99,8 +99,7 @@ public sealed class UnusedMemberSafetyTests
                 ]);
 
         var semanticModel
-            = cSharpCompilation
-                .GetSemanticModel(declaringTree);
+            = cSharpCompilation.GetSemanticModel(declaringTree);
 
         var iFieldSymbol
             = declaringTree
@@ -108,8 +107,7 @@ public sealed class UnusedMemberSafetyTests
                 .DescendantNodes()
                 .OfType<VariableDeclaratorSyntax>()
                 .Select(
-                    declarator => semanticModel
-                        .GetDeclaredSymbol(declarator))
+                    declarator => semanticModel.GetDeclaredSymbol(declarator))
                 .OfType<IFieldSymbol>()
                 .Single(
                     symbol => symbol.Name == "_x");
@@ -511,8 +509,7 @@ public sealed class UnusedMemberSafetyTests
             .OfType<MethodDeclarationSyntax>()
             .Where(predicate)
             .Select(
-                declaration => model
-                    .GetDeclaredSymbol(declaration))
+                declaration => model.GetDeclaredSymbol(declaration))
             .OfType<IMethodSymbol>()
             .First();
 
@@ -608,8 +605,7 @@ public sealed class UnusedMemberSafetyTests
                 ]);
 
         var semanticModel
-            = cSharpCompilation
-                .GetSemanticModel(syntaxTree);
+            = cSharpCompilation.GetSemanticModel(syntaxTree);
 
         var iNamedTypeSymbol
             = syntaxTree
@@ -617,8 +613,7 @@ public sealed class UnusedMemberSafetyTests
                 .DescendantNodes()
                 .OfType<TypeDeclarationSyntax>()
                 .Select(
-                    declaration => semanticModel
-                        .GetDeclaredSymbol(declaration))
+                    declaration => semanticModel.GetDeclaredSymbol(declaration))
                 .OfType<INamedTypeSymbol>()
                 .First(
                     symbol => symbol.Name == typeName);

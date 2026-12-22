@@ -85,8 +85,7 @@ public sealed class UnusedUsingRewriter
         CompilationUnitSyntax node)
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)base
-                .VisitCompilationUnit(node)!;
+            = (CompilationUnitSyntax)base.VisitCompilationUnit(node)!;
 
         // The syntactic vetoes run first so that a file they decide skips the diagnostic
         // bind, the rule's dominant cost.
@@ -144,9 +143,8 @@ public sealed class UnusedUsingRewriter
             return compilationUnitSyntax;
         }
 
-        return compilationUnitSyntax
-            .WithUsings(
-                List(survivors));
+        return compilationUnitSyntax.WithUsings(
+            List(survivors));
     }
 
     // One GetDiagnostics call per model serves both the error veto and the CS8019 spans; it is
@@ -172,9 +170,8 @@ public sealed class UnusedUsingRewriter
                     node)
                     .GetDiagnostics();
 
-            if (diagnostics
-                .Any(
-                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+            if (diagnostics.Any(
+                diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
             {
                 return false;
             }
@@ -200,8 +197,7 @@ public sealed class UnusedUsingRewriter
                 continue;
             }
 
-            unusedSpans
-                .IntersectWith(cs8019Spans);
+            unusedSpans.IntersectWith(cs8019Spans);
         }
 
         return true;
@@ -211,8 +207,7 @@ public sealed class UnusedUsingRewriter
         HashSet<TextSpan> unusedSpans,
         UsingDirectiveSyntax usingDirective)
     {
-        if (!unusedSpans
-            .Contains(usingDirective.Span))
+        if (!unusedSpans.Contains(usingDirective.Span))
         {
             return false;
         }

@@ -46,8 +46,7 @@ public sealed class CsfConfigResolver
     /// </summary>
     public bool AnyConfigSets(
         string key)
-        => _keysSet
-            .Contains(key);
+        => _keysSet.Contains(key);
 
     /// <summary>
     /// The options in force for <paramref name="filePath"/>; <see cref="CsfOptions.Default"/>
@@ -61,10 +60,9 @@ public sealed class CsfConfigResolver
             return CsfOptions.Default;
         }
 
-        return _cache
-            .GetOrAdd(
-                Path.GetFullPath(filePath),
-                Resolve);
+        return _cache.GetOrAdd(
+            Path.GetFullPath(filePath),
+            Resolve);
     }
 
     private CsfOptions Resolve(
@@ -79,8 +77,7 @@ public sealed class CsfConfigResolver
             // Roslyn routes dotnet_diagnostic.<id>.severity keys into TreeOptions, not
             // AnalyzerOptions.
             var analyzerConfigOptionsResult
-                = _set!
-                    .GetOptionsForSourcePath(fullPath);
+                = _set!.GetOptionsForSourcePath(fullPath);
 
             options
                 = analyzerConfigOptionsResult.AnalyzerOptions;
@@ -130,8 +127,7 @@ public sealed class CsfConfigResolver
         {
             if (SeveritySuppresses(reportDiagnostic))
             {
-                suppressedDiagnosticIds
-                    .Add(diagnosticId);
+                suppressedDiagnosticIds.Add(diagnosticId);
             }
         }
 
@@ -157,22 +153,19 @@ public sealed class CsfConfigResolver
                 StyleKeyAliases.DisabledRulesFrom(options),
                 StringComparer.Ordinal);
 
-        disabledRuleIds
-            .UnionWith(
-                StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
-                    suppressedDiagnosticIds));
+        disabledRuleIds.UnionWith(
+            StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
+                suppressedDiagnosticIds));
 
         // Default-off rules take the same path as user disables, so one override re-enables
         // both.
-        disabledRuleIds
-            .UnionWith(DefaultDisabledRules.Ids);
+        disabledRuleIds.UnionWith(DefaultDisabledRules.Ids);
 
         foreach (var (key, value) in options)
         {
-            if (!key
-                .StartsWith(
-                    CsfRuleKeyPrefix,
-                    StringComparison.Ordinal))
+            if (!key.StartsWith(
+                CsfRuleKeyPrefix,
+                StringComparison.Ordinal))
             {
                 continue;
             }
@@ -197,13 +190,11 @@ public sealed class CsfConfigResolver
     {
         if (enabled == false)
         {
-            disabledRuleIds
-                .Add(ruleId);
+            disabledRuleIds.Add(ruleId);
         }
         else if (enabled == true)
         {
-            disabledRuleIds
-                .Remove(ruleId);
+            disabledRuleIds.Remove(ruleId);
         }
     }
 
@@ -235,10 +226,9 @@ public sealed class CsfConfigResolver
 
     private static int ResolvedIndentSize(
         ImmutableDictionary<string, string> options)
-        => options
-            .TryGetValue(
-                "indent_size",
-                out var value)
+        => options.TryGetValue(
+            "indent_size",
+            out var value)
         && int.TryParse(
             value,
             out var indentSize)
@@ -250,27 +240,24 @@ public sealed class CsfConfigResolver
     private static IndentStyle ResolvedIndentStyle(
         ImmutableDictionary<string, string> options)
     {
-        if (!options
-            .TryGetValue(
-                "indent_style",
-                out var value))
+        if (!options.TryGetValue(
+            "indent_style",
+            out var value))
         {
             return WhitespaceOptions.Default
                 .IndentStyle;
         }
 
-        if (value
-            .Equals(
-                "space",
-                StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(
+            "space",
+            StringComparison.OrdinalIgnoreCase))
         {
             return IndentStyle.Space;
         }
 
-        if (value
-            .Equals(
-                "tab",
-                StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(
+            "tab",
+            StringComparison.OrdinalIgnoreCase))
         {
             return IndentStyle.Tab;
         }
@@ -283,10 +270,9 @@ public sealed class CsfConfigResolver
         bool fallback,
         string key,
         ImmutableDictionary<string, string> options)
-        => options
-            .TryGetValue(
-                key,
-                out var value)
+        => options.TryGetValue(
+            key,
+            out var value)
         ? ParseBool(value)
             ?? fallback
         : fallback;
@@ -300,18 +286,16 @@ public sealed class CsfConfigResolver
             return null;
         }
 
-        if (value
-            .Equals(
-                "true",
-                StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(
+            "true",
+            StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        if (value
-            .Equals(
-                "false",
-                StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(
+            "false",
+            StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -322,27 +306,24 @@ public sealed class CsfConfigResolver
     private static LineEnding ResolvedLineEnding(
         ImmutableDictionary<string, string> options)
     {
-        if (!options
-            .TryGetValue(
-                "end_of_line",
-                out var value))
+        if (!options.TryGetValue(
+            "end_of_line",
+            out var value))
         {
             return WhitespaceOptions.Default
                 .LineEnding;
         }
 
-        if (value
-            .Equals(
-                "lf",
-                StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(
+            "lf",
+            StringComparison.OrdinalIgnoreCase))
         {
             return LineEnding.Lf;
         }
 
-        if (value
-            .Equals(
-                "crlf",
-                StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(
+            "crlf",
+            StringComparison.OrdinalIgnoreCase))
         {
             return LineEnding.Crlf;
         }
@@ -354,14 +335,12 @@ public sealed class CsfConfigResolver
 
     private static bool ResolvedUtf8Bom(
         ImmutableDictionary<string, string> options)
-        => options
-            .TryGetValue(
-                "charset",
-                out var value)
-        && value
-            .Equals(
-                "utf-8-bom",
-                StringComparison.OrdinalIgnoreCase);
+        => options.TryGetValue(
+            "charset",
+            out var value)
+        && value.Equals(
+            "utf-8-bom",
+            StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// A resolver over every <c>.editorconfig</c> above <paramref name="scopePaths"/>, each
@@ -410,8 +389,7 @@ public sealed class CsfConfigResolver
              directory
                  = Path.GetDirectoryName(directory))
         {
-            if (!walkedDirectories
-                .Add(directory))
+            if (!walkedDirectories.Add(directory))
             {
                 return;
             }
@@ -444,8 +422,7 @@ public sealed class CsfConfigResolver
         var fullPath
             = Path.GetFullPath(editorConfigPath);
 
-        if (configsByPath
-            .ContainsKey(fullPath))
+        if (configsByPath.ContainsKey(fullPath))
         {
             // A shared ancestor already walked from another scope path; its root-ness stopped
             // that walk, so this one stops here too.
@@ -482,8 +459,7 @@ public sealed class CsfConfigResolver
         string editorConfigText,
         HashSet<string> keysSet)
     {
-        foreach (var rawLine in editorConfigText
-            .Split('\n'))
+        foreach (var rawLine in editorConfigText.Split('\n'))
         {
             var line
                 = rawLine.Trim();
@@ -497,17 +473,15 @@ public sealed class CsfConfigResolver
             }
 
             var separator
-                = line
-                    .IndexOfAny(
-                        [
-                            '=',
-                            ':',
-                        ]);
+                = line.IndexOfAny(
+                    [
+                        '=',
+                        ':',
+                    ]);
 
             if (separator > 0)
             {
-                keysSet
-                    .Add(line[..separator].Trim());
+                keysSet.Add(line[..separator].Trim());
             }
         }
     }
@@ -517,8 +491,7 @@ public sealed class CsfConfigResolver
     private static bool DeclaresRoot(
         string editorConfigText)
     {
-        foreach (var rawLine in editorConfigText
-            .Split('\n'))
+        foreach (var rawLine in editorConfigText.Split('\n'))
         {
             var line
                 = rawLine.Trim();
@@ -553,8 +526,7 @@ public sealed class CsfConfigResolver
             = false;
 
         var equalsIndex
-            = line
-                .IndexOf('=');
+            = line.IndexOf('=');
 
         if (equalsIndex < 0)
         {

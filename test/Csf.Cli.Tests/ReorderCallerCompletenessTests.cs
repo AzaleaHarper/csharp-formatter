@@ -52,10 +52,9 @@ public sealed class ReorderCallerCompletenessTests
 
         Assert.DoesNotContain(
             "\n",
-            use
-                .Replace(
-                    "\r\n",
-                    string.Empty));
+            use.Replace(
+                "\r\n",
+                string.Empty));
     }
 
     [Fact]

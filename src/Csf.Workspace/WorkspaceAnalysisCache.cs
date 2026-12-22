@@ -48,8 +48,7 @@ public sealed class WorkspaceAnalysisCache
         WorkspaceReorderAnalysis analysis)
     {
         var entry
-            = _byModel
-                .GetOrCreateValue(model);
+            = _byModel.GetOrCreateValue(model);
 
         lock (entry)
         {
@@ -70,10 +69,9 @@ public sealed class WorkspaceAnalysisCache
         WorkspaceModel model,
         bool parameterReorderEnabled)
     {
-        if (!_byModel
-            .TryGetValue(
-                model,
-                out var entry))
+        if (!_byModel.TryGetValue(
+            model,
+            out var entry))
         {
             return null;
         }
@@ -130,10 +128,9 @@ internal sealed class ReorderPlanCache
 
     public Entry? Lookup(
         CSharpCompilation compilation)
-        => _byCompilation
-            .TryGetValue(
-                compilation,
-                out var entry)
+        => _byCompilation.TryGetValue(
+            compilation,
+            out var entry)
         ? entry
         : null;
 
@@ -151,10 +148,9 @@ internal sealed class ReorderPlanCache
     public void Store(
         CSharpCompilation compilation,
         Entry entry)
-        => _byCompilation
-            .AddOrUpdate(
-                compilation,
-                entry);
+        => _byCompilation.AddOrUpdate(
+            compilation,
+            entry);
 
     public sealed record Entry(
         string NamesFingerprint,

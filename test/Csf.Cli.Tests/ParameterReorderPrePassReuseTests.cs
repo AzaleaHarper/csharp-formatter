@@ -130,8 +130,7 @@ public sealed class ParameterReorderPrePassReuseTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 

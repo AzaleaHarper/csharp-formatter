@@ -50,9 +50,8 @@ internal static class ObjectCreationVisitor
             return;
         }
 
-        docList
-            .Add(
-                ArgumentListVisitor.Build(argumentList));
+        docList.Add(
+            ArgumentListVisitor.Build(argumentList));
     }
 
     private static void AppendInitializer(
@@ -64,8 +63,7 @@ internal static class ObjectCreationVisitor
             return;
         }
 
-        docList
-            .Add(
-                InitializerVisitor.Build(initializer));
+        docList.Add(
+            InitializerVisitor.Build(initializer));
     }
 }

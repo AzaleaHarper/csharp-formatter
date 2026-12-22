@@ -31,8 +31,7 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
 
         using WorkspaceSessionPool pool
             = new(
-                onEvict: evictionEvent => evicted
-                    .TrySetResult(evictionEvent),
+                onEvict: evictionEvent => evicted.TrySetResult(evictionEvent),
                 sessionIdle: TimeSpan.FromMilliseconds(100));
 
         var root

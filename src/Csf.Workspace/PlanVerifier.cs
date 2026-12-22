@@ -54,8 +54,7 @@ internal static class PlanVerifier
                 compilations[index],
                 shadowCompilations[index]));
 
-        return blockedFamilyKeys
-            .ToHashSet(StringComparer.Ordinal);
+        return blockedFamilyKeys.ToHashSet(StringComparer.Ordinal);
     }
 
     // An in-set project reference is a CompilationReference snapshotted at load time, so
@@ -111,10 +110,9 @@ internal static class PlanVerifier
                 .References)
             {
                 if (metadataReference is not CompilationReference compilationReference
-                    || !indexByOriginal
-                        .TryGetValue(
-                            compilationReference.Compilation,
-                            out var peerIndex))
+                    || !indexByOriginal.TryGetValue(
+                        compilationReference.Compilation,
+                        out var peerIndex))
                 {
                     continue;
                 }
@@ -130,17 +128,15 @@ internal static class PlanVerifier
                 }
 
                 shadow
-                    = shadow
-                        .ReplaceReference(
-                            compilationReference,
-                            chainedPeer
-                                .ToMetadataReference(
-                                    compilationReference
-                                        .Properties
-                                        .Aliases,
-                                    compilationReference
-                                        .Properties
-                                        .EmbedInteropTypes));
+                    = shadow.ReplaceReference(
+                        compilationReference,
+                        chainedPeer.ToMetadataReference(
+                            compilationReference
+                                .Properties
+                                .Aliases,
+                            compilationReference
+                                .Properties
+                                .EmbedInteropTypes));
             }
 
             chained[index]
@@ -185,8 +181,7 @@ internal static class PlanVerifier
                     plan);
 
             var syntaxNode
-                = callSiteAndDeclarationRewriter
-                    .Visit(originalTree.GetRoot());
+                = callSiteAndDeclarationRewriter.Visit(originalTree.GetRoot());
 
             if (syntaxNode is null
                 || ReferenceEquals(
@@ -197,13 +192,11 @@ internal static class PlanVerifier
             }
 
             cSharpCompilation
-                = cSharpCompilation
-                    .ReplaceSyntaxTree(
-                        originalTree,
-                        originalTree
-                            .WithRootAndOptions(
-                                syntaxNode,
-                                originalTree.Options));
+                = cSharpCompilation.ReplaceSyntaxTree(
+                    originalTree,
+                    originalTree.WithRootAndOptions(
+                        syntaxNode,
+                        originalTree.Options));
         }
 
         return cSharpCompilation;
@@ -230,9 +223,8 @@ internal static class PlanVerifier
                 .GetDiagnostics()
                 .Where(IsError)
                 .Where(
-                    diagnostic => !baselineErrors
-                        .Contains(
-                            Fingerprint(diagnostic)))
+                    diagnostic => !baselineErrors.Contains(
+                        Fingerprint(diagnostic)))
                 .ToList();
 
         if (introducedErrors.Count == 0)
@@ -250,8 +242,7 @@ internal static class PlanVerifier
                 planKeysByInsensitiveKey,
                 shadowCompilation))
             {
-                blockedFamilyKeys
-                    .Add(familyKey);
+                blockedFamilyKeys.Add(familyKey);
             }
         }
     }
@@ -270,8 +261,7 @@ internal static class PlanVerifier
     private static bool IsError(
         Diagnostic diagnostic)
         => diagnostic.Severity == DiagnosticSeverity.Error
-        || HidingWarningIds
-            .Contains(diagnostic.Id);
+        || HidingWarningIds.Contains(diagnostic.Id);
 
     // No line or column: the rewrites shift them, and a pre-existing error must match
     // itself across the original and the shadow.
@@ -486,12 +476,10 @@ internal static class PlanVerifier
         string familyKey)
     {
         var open
-            = familyKey
-                .IndexOf('(');
+            = familyKey.IndexOf('(');
 
         if (open < 0
-            || !familyKey
-                .EndsWith(')'))
+            || !familyKey.EndsWith(')'))
         {
             return familyKey;
         }
@@ -501,8 +489,7 @@ internal static class PlanVerifier
                 familyKey[
                     (open + 1)..^1]);
 
-        segments
-            .Sort(StringComparer.Ordinal);
+        segments.Sort(StringComparer.Ordinal);
 
         return $"{familyKey[..open]}({string.Join(
             ",",
@@ -545,16 +532,14 @@ internal static class PlanVerifier
             else if (character == ','
                 && depth == 0)
             {
-                segments
-                    .Add(parameterList[start..index]);
+                segments.Add(parameterList[start..index]);
 
                 start
                     = index + 1;
             }
         }
 
-        segments
-            .Add(parameterList[start..]);
+        segments.Add(parameterList[start..]);
 
         return segments;
     }

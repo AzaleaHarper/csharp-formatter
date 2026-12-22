@@ -72,8 +72,7 @@ public sealed class DaemonBusyProcessTests
         using CancellationTokenSource stop = new();
 
         var serving
-            = daemonServer
-                .RunAsync(stop.Token);
+            = daemonServer.RunAsync(stop.Token);
 
         var file
             = Path.Combine(

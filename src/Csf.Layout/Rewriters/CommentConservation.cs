@@ -53,8 +53,7 @@ internal static class CommentConservation
         foreach (var rewriter in rewriters)
         {
             var next
-                = rewriter
-                    .Visit(node);
+                = rewriter.Visit(node);
 
             if (!ReferenceEquals(
                 next,
@@ -153,8 +152,7 @@ internal static class CommentConservation
         Dictionary<string, (int Count, string Text)> comments
             = new(StringComparer.Ordinal);
 
-        foreach (var trivia in root
-            .DescendantTrivia(descendIntoTrivia: true))
+        foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: true))
         {
             if (!CommentTrivia.IsAny(trivia))
             {
@@ -168,10 +166,9 @@ internal static class CommentConservation
                 = Key(text);
 
             comments[key]
-                = comments
-                    .TryGetValue(
-                        key,
-                        out var seen)
+                = comments.TryGetValue(
+                    key,
+                    out var seen)
                 ? (seen.Count + 1,
                    seen.Text)
                 : (1,
@@ -191,9 +188,8 @@ internal static class CommentConservation
         {
             if (!char.IsWhiteSpace(character))
             {
-                key
-                    .Append(
-                        char.ToLowerInvariant(character));
+                key.Append(
+                    char.ToLowerInvariant(character));
             }
         }
 
@@ -204,30 +200,26 @@ internal static class CommentConservation
         Dictionary<string, (int Count, string Text)> left,
         Dictionary<string, (int Count, string Text)> right)
         => left.Count == right.Count
-        && left
-            .All(
-                pair => right
-                    .TryGetValue(
-                        pair.Key,
-                        out var other)
-                    && other.Count
-                        == pair
-                            .Value
-                            .Count);
+        && left.All(
+            pair => right.TryGetValue(
+                pair.Key,
+                out var other)
+                && other.Count
+                    == pair
+                        .Value
+                        .Count);
 
     private static bool NoneAdded(
         Dictionary<string, (int Count, string Text)> after,
         Dictionary<string, (int Count, string Text)> before)
-        => after
-            .All(
-                pair => before
-                    .TryGetValue(
-                        pair.Key,
-                        out var other)
-                    && pair
-                        .Value
-                        .Count
-                        <= other.Count);
+        => after.All(
+            pair => before.TryGetValue(
+                pair.Key,
+                out var other)
+                && pair
+                    .Value
+                    .Count
+                    <= other.Count);
 
     private static string Message(
         Dictionary<string, (int Count, string Text)> after,
@@ -249,14 +241,12 @@ internal static class CommentConservation
 
         if (lost.Count > 0)
         {
-            parts
-                .Add($"drop {lost.Count} ({Sample(lost)})");
+            parts.Add($"drop {lost.Count} ({Sample(lost)})");
         }
 
         if (added.Count > 0)
         {
-            parts
-                .Add($"duplicate {added.Count} ({Sample(added)})");
+            parts.Add($"duplicate {added.Count} ({Sample(added)})");
         }
 
         return $"comment check failed: {culprit} would {string.Join(
@@ -272,10 +262,9 @@ internal static class CommentConservation
                 pair => pair
                     .Value
                     .Count
-                    > (to
-                        .TryGetValue(
-                            pair.Key,
-                            out var other)
+                    > (to.TryGetValue(
+                        pair.Key,
+                        out var other)
                         ? other.Count
                         : 0))
             .Select(

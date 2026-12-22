@@ -89,8 +89,7 @@ public sealed class SpecExamplesTests
 
     private static string WithoutTrailingNewlines(
         string text)
-        => text
-            .TrimEnd('\n');
+        => text.TrimEnd('\n');
 
     [Fact]
     public async Task DocumentPairsEveryExample()

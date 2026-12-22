@@ -32,16 +32,14 @@ public sealed class MemberReorderPreprocessorTests
 
         // Source order is preserved: Z still appears before A.
         var indexOfZ
-            = rewritten
-                .IndexOf(
-                    "void Z(",
-                    StringComparison.Ordinal);
+            = rewritten.IndexOf(
+                "void Z(",
+                StringComparison.Ordinal);
 
         var indexOfA
-            = rewritten
-                .IndexOf(
-                    "void A(",
-                    StringComparison.Ordinal);
+            = rewritten.IndexOf(
+                "void A(",
+                StringComparison.Ordinal);
 
         Assert.True(
             indexOfZ > 0,

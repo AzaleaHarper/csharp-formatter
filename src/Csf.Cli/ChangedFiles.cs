@@ -74,8 +74,7 @@ internal static class ChangedFiles
                     scopeIsFile)
                 && File.Exists(file))
             {
-                files
-                    .Add(file);
+                files.Add(file);
             }
         }
 
@@ -203,14 +202,12 @@ internal static class ChangedFiles
         }
 
         var folder
-            = scope
-                .EndsWith(Path.DirectorySeparatorChar)
+            = scope.EndsWith(Path.DirectorySeparatorChar)
             ? scope
             : $"{scope}{Path.DirectorySeparatorChar}";
 
-        return file
-            .StartsWith(
-                folder,
-                FileDiscovery.PathComparison);
+        return file.StartsWith(
+            folder,
+            FileDiscovery.PathComparison);
     }
 }

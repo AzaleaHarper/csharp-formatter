@@ -693,8 +693,7 @@ public sealed class DaemonParityTests
                 HasExited: false,
             })
         {
-            _daemon
-                .Kill(entireProcessTree: true);
+            _daemon.Kill(entireProcessTree: true);
 
             await _daemon.WaitForExitAsync();
         }
@@ -792,8 +791,7 @@ public sealed class DaemonParityTests
 
         lock (_daemonOutput)
         {
-            _daemonOutput
-                .AppendLine(line);
+            _daemonOutput.AppendLine(line);
         }
     }
 
@@ -1020,14 +1018,12 @@ public sealed class DaemonParityTests
                             '\\',
                             '/'))
                 .Where(
-                    path => !path
-                        .StartsWith(
-                            "obj/",
-                            StringComparison.Ordinal)
-                        && !path
-                            .Contains(
-                                "/obj/",
-                                StringComparison.Ordinal))
+                    path => !path.StartsWith(
+                        "obj/",
+                        StringComparison.Ordinal)
+                        && !path.Contains(
+                            "/obj/",
+                            StringComparison.Ordinal))
                 .Order(StringComparer.Ordinal)
                 .Select(
                     path => $"== {path}\n{File.ReadAllText(Path.Combine(folder, path))}"));
@@ -1061,10 +1057,9 @@ public sealed class DaemonParityTests
         => DaemonOutput()
             .Split('\n')
             .Count(
-                line => line
-                    .Contains(
-                        text,
-                        StringComparison.Ordinal));
+                line => line.Contains(
+                    text,
+                    StringComparison.Ordinal));
 
     private string DaemonOutput()
     {

@@ -128,8 +128,7 @@ public sealed class FormatRunner
             }
 
             var csfOptions
-                = _resolver
-                    ?.For(path)
+                = _resolver?.For(path)
                 ?? CsfOptions.Default;
 
             // Generated files are never formatted (spec § 15): the `.editorconfig` key
@@ -261,8 +260,7 @@ public sealed class FormatRunner
 
             var branchConfigurations
                 = BranchConfigurations.For(
-                    syntaxTree
-                        .GetRoot(cancellationToken));
+                    syntaxTree.GetRoot(cancellationToken));
 
             if (entirelyInactive
                 && branchConfigurations.Count == 0)
@@ -510,11 +508,10 @@ public sealed class FormatRunner
         var sourceText
             = syntaxTree.ToString();
 
-        return conditionalSymbols
-            .Any(
-                symbol => ParsesCleanlyWith(
-                    sourceText,
-                    symbol));
+        return conditionalSymbols.Any(
+            symbol => ParsesCleanlyWith(
+                sourceText,
+                symbol));
     }
 
     private static HashSet<string> ConditionalDirectiveSymbols(
@@ -549,11 +546,10 @@ public sealed class FormatRunner
             .DescendantNodesAndSelf()
             .OfType<IdentifierNameSyntax>())
         {
-            symbols
-                .Add(
-                    identifierName
-                        .Identifier
-                        .Text);
+            symbols.Add(
+                identifierName
+                    .Identifier
+                    .Text);
         }
     }
 
@@ -586,8 +582,7 @@ public sealed class FormatRunner
         && root
             .DescendantTrivia(descendIntoTrivia: true)
             .Any(
-                trivia => trivia
-                    .IsKind(SyntaxKind.DisabledTextTrivia));
+                trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia));
 
     /// <summary>
     /// Resolves what every pass of the per-file transform reads besides its text (see
@@ -641,8 +636,7 @@ public sealed class FormatRunner
         // binding too, where the rule's soundness floor stops it anyway.
         var fileHasDeadMemberCandidates
             = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles
-            || deadCandidateFiles
-                .Contains(path);
+            || deadCandidateFiles.Contains(path);
 
         return new PassInputs(
             BranchConfigurations: branchConfigurations,
@@ -788,9 +782,8 @@ public sealed class FormatRunner
                         options: parseOptions),
                     inputs.CancellationToken))
                 {
-                    skipped
-                        .Add(
-                            $"left the #if branches on under {shown} as written: the file does not parse with those symbols defined");
+                    skipped.Add(
+                        $"left the #if branches on under {shown} as written: the file does not parse with those symbols defined");
 
                     continue;
                 }
@@ -804,11 +797,10 @@ public sealed class FormatRunner
 
                 if (branchPass.RoundTripFailed || !branchPass.ReachedFixedPoint)
                 {
-                    skipped
-                        .Add(
-                            branchPass.RoundTripFailed
-                                ? $"left the #if branches on under {shown} as written: round-trip check failed ({branchPass.Reason})"
-                                : $"left the #if branches on under {shown} as written: formatting them did not reach a fixed point");
+                    skipped.Add(
+                        branchPass.RoundTripFailed
+                            ? $"left the #if branches on under {shown} as written: round-trip check failed ({branchPass.Reason})"
+                            : $"left the #if branches on under {shown} as written: formatting them did not reach a fixed point");
 
                     continue;
                 }
@@ -911,10 +903,9 @@ public sealed class FormatRunner
                         parseOptions: parseOptions,
                         text: passText);
             }
-            while (concatMergeLedger
-                .ExcludeMergesPastTheLimit(
-                    passFormatted,
-                    SpecConstants.MaxLineLength));
+            while (concatMergeLedger.ExcludeMergesPastTheLimit(
+                passFormatted,
+                SpecConstants.MaxLineLength));
 
             var tsRoundTrip
                 = PerfTimers.Now();
@@ -1009,8 +1000,7 @@ public sealed class FormatRunner
             tsParse);
 
         var passRoot
-            = (CompilationUnitSyntax)passTree
-                .GetRoot(inputs.CancellationToken);
+            = (CompilationUnitSyntax)passTree.GetRoot(inputs.CancellationToken);
 
         // Bound to this pass's tree: a model from an earlier pass throws or silently degrades
         // on the new nodes.
@@ -1139,8 +1129,7 @@ public sealed class FormatRunner
 
         var passFormatted
             = NormalizeNewlines(
-                passDocRenderer
-                    .Render(passDoc));
+                passDocRenderer.Render(passDoc));
 
         PerfTimers.Add(
             PerfPhase.Render,
@@ -1269,14 +1258,12 @@ public sealed class FormatRunner
         var withFinalNewline
             = whitespace.InsertFinalNewline
             ? lfText
-            : lfText
-                .TrimEnd('\n');
+            : lfText.TrimEnd('\n');
 
         return whitespace.LineEnding == LineEnding.Crlf
-            ? withFinalNewline
-                .Replace(
-                    "\n",
-                    "\r\n")
+            ? withFinalNewline.Replace(
+                "\n",
+                "\r\n")
             : withFinalNewline;
     }
 

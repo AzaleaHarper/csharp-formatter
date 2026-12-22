@@ -68,8 +68,7 @@ public sealed class DaemonStopCommandTests
             = new(_socketPath);
 
         var task
-            = daemonServer
-                .RunAsync(cancellationTokenSource.Token);
+            = daemonServer.RunAsync(cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
@@ -84,9 +83,8 @@ public sealed class DaemonStopCommandTests
 
         // The shutdown op cancelled the server's own shutdown source, so RunAsync
         // returns shortly without us touching cts.
-        await task
-            .WaitAsync(
-                TimeSpan.FromSeconds(5));
+        await task.WaitAsync(
+            TimeSpan.FromSeconds(5));
 
         Assert.False(cancellationTokenSource.IsCancellationRequested);
     }

@@ -90,8 +90,7 @@ public static class BlankLineNormalizer
                      copied < index;
                      copied++)
                 {
-                    items
-                        .Add(concat.Items[copied]);
+                    items.Add(concat.Items[copied]);
                 }
             }
 
@@ -105,8 +104,7 @@ public static class BlankLineNormalizer
                 continue;
             }
 
-            items
-                .Add(doc);
+            items.Add(doc);
         }
 
         return items is null
@@ -234,8 +232,10 @@ public static class BlankLineNormalizer
                 fallback,
                 docFirstFit.Fallback)
             ? docFirstFit
-            : new DocFirstFit(
-                preferred,
-                fallback);
+            : docFirstFit with
+            {
+                Fallback = fallback,
+                Preferred = preferred,
+            };
     }
 }

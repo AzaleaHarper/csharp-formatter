@@ -27,10 +27,9 @@ public class PatternVisitorTests
         // joined by `&&` are.
         Assert.Equal(
             pattern,
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern(pattern))));
+            _renderer.Render(
+                PatternVisitor.Build(
+                    ParsePattern(pattern))));
     }
 
     [Fact]
@@ -40,10 +39,9 @@ public class PatternVisitorTests
         // chain of two whose right operand has parts; the pair inside it stays whole.
         Assert.Equal(
             "1\n    or > 5 and < 10",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern("1 or > 5 and < 10"))));
+            _renderer.Render(
+                PatternVisitor.Build(
+                    ParsePattern("1 or > 5 and < 10"))));
     }
 
     [Theory]
@@ -57,10 +55,9 @@ public class PatternVisitorTests
     {
         Assert.Equal(
             pattern,
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern(pattern))));
+            _renderer.Render(
+                PatternVisitor.Build(
+                    ParsePattern(pattern))));
     }
 
     [Theory]
@@ -85,10 +82,9 @@ public class PatternVisitorTests
     {
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern(pattern))));
+            _renderer.Render(
+                PatternVisitor.Build(
+                    ParsePattern(pattern))));
     }
 
     [Fact]
@@ -115,9 +111,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "\n{\n    // above\n    Length: 1,\n    Rank: 2, // two\n}",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -130,9 +125,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "\n{\n    Length: 1, // one\n    Rank: 2\n}",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -145,9 +139,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "1\n    or 2\n    or 3",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -158,27 +151,24 @@ public class PatternVisitorTests
         // tighter combinator on the right still indents from its own line.
         Assert.Equal(
             "1\nor 2\nor 3",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern("1 or 2 or 3"),
-                        continuationIndent: 0)));
+            _renderer.Render(
+                PatternVisitor.Build(
+                    ParsePattern("1 or 2 or 3"),
+                    continuationIndent: 0)));
 
         Assert.Equal(
             "1\nor > 5\n    and < 10\n    and not 7",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern("1 or > 5 and < 10 and not 7"),
-                        continuationIndent: 0)));
+            _renderer.Render(
+                PatternVisitor.Build(
+                    ParsePattern("1 or > 5 and < 10 and not 7"),
+                    continuationIndent: 0)));
 
         Assert.Equal(
             "not (1\nor 2\nor 3)",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern("not (1 or 2 or 3)"),
-                        continuationIndent: 0)));
+            _renderer.Render(
+                PatternVisitor.Build(
+                    ParsePattern("not (1 or 2 or 3)"),
+                    continuationIndent: 0)));
     }
 
     [Fact]
@@ -189,9 +179,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "42",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -202,9 +191,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "string s",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -217,9 +205,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "_",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -230,9 +217,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "[]",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Theory]
@@ -284,9 +270,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "\n[\n    1,\n    2,\n    ..\n]",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -299,9 +284,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "[\n    1,\n    2,\n    ..\n]",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -312,9 +296,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "(> 0)",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -326,9 +309,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "\n{\n    X: 1,\n}",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -340,9 +322,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "Foo { }",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -355,9 +336,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "\n{\n    X: 1\n}",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -368,9 +348,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "\n{\n    X: 1,\n    Y: 2\n}",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -381,9 +360,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "Foo\n{\n    X: 1\n}",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -394,9 +372,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "> 0",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -410,9 +387,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "1\n    or > 5\n        and < 10\n        and not 7",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -425,9 +401,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "string",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     private static PatternSyntax ParseSwitchArmPattern(
@@ -452,9 +427,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "not null",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -465,9 +439,8 @@ public class PatternVisitorTests
 
         Assert.Equal(
             "var x",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(patternSyntax)));
+            _renderer.Render(
+                PatternVisitor.Build(patternSyntax)));
     }
 
     private static PatternSyntax ParsePattern(

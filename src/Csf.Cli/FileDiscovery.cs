@@ -96,8 +96,7 @@ public static class FileDiscovery
                 path,
                 warn))
             {
-                if (realPaths
-                    .IsFirst(file))
+                if (realPaths.IsFirst(file))
                 {
                     yield return file;
                 }
@@ -135,8 +134,7 @@ public static class FileDiscovery
 
             foreach (var file in found)
             {
-                if (!ignored
-                    .Contains(file))
+                if (!ignored.Contains(file))
                 {
                     yield return file;
                 }
@@ -163,12 +161,10 @@ public static class FileDiscovery
     /// <summary>Whether <paramref name="path"/> names a file csf formats (by extension).</summary>
     internal static bool IsSupported(
         string path)
-        => SupportedExtensions
-            .Any(
-                ext => path
-                    .EndsWith(
-                        ext,
-                        StringComparison.OrdinalIgnoreCase));
+        => SupportedExtensions.Any(
+            ext => path.EndsWith(
+                ext,
+                StringComparison.OrdinalIgnoreCase));
 
     private static bool IsGlob(
         string path)
@@ -186,10 +182,9 @@ public static class FileDiscovery
     {
         var normalized
             = Path.DirectorySeparatorChar == '\\'
-            ? glob
-                .Replace(
-                    '\\',
-                    '/')
+            ? glob.Replace(
+                '\\',
+                '/')
             : glob;
 
         var firstWildcard
@@ -200,10 +195,9 @@ public static class FileDiscovery
                     '?');
 
         var lastSeparatorBefore
-            = normalized
-                .LastIndexOf(
-                    '/',
-                    firstWildcard);
+            = normalized.LastIndexOf(
+                '/',
+                firstWildcard);
 
         var root
             = GlobRoot(
@@ -228,14 +222,13 @@ public static class FileDiscovery
         var found
             = SupportedFilesUnder(root)
                 .Where(
-                    file => regex
-                        .IsMatch(
-                            Path.GetRelativePath(
-                                rootFullPath,
-                                file)
-                                .Replace(
-                                    Path.DirectorySeparatorChar,
-                                    '/')))
+                    file => regex.IsMatch(
+                        Path.GetRelativePath(
+                            rootFullPath,
+                            file)
+                            .Replace(
+                                Path.DirectorySeparatorChar,
+                                '/')))
                 .ToList();
 
         if (found.Count == 0)
@@ -249,10 +242,8 @@ public static class FileDiscovery
                 root,
                 warn);
 
-        return found
-            .Where(
-                file => !ignored
-                    .Contains(file));
+        return found.Where(
+            file => !ignored.Contains(file));
     }
 
     // The folder the walk starts in: the literal folders before the glob's first wildcard,
@@ -300,11 +291,10 @@ public static class FileDiscovery
                         index + 2]
                         == '/';
 
-                regex
-                    .Append(
-                        crossesFolders
-                            ? "(?:.*/)?"
-                            : ".*");
+                regex.Append(
+                    crossesFolders
+                        ? "(?:.*/)?"
+                        : ".*");
 
                 index
                     += crossesFolders
@@ -313,14 +303,13 @@ public static class FileDiscovery
             }
             else
             {
-                regex
-                    .Append(
-                        c switch
-                        {
-                            '*' => "[^/]*",
-                            '?' => "[^/]",
-                            _ => Regex.Escape(c.ToString()),
-                        });
+                regex.Append(
+                    c switch
+                    {
+                        '*' => "[^/]*",
+                        '?' => "[^/]",
+                        _ => Regex.Escape(c.ToString()),
+                    });
             }
         }
 
@@ -360,10 +349,9 @@ public static class FileDiscovery
 
         foreach (var ext in SupportedExtensions)
         {
-            if (name
-                .EndsWith(
-                    ext,
-                    comparison))
+            if (name.EndsWith(
+                ext,
+                comparison))
             {
                 return true;
             }
@@ -388,10 +376,9 @@ public static class FileDiscovery
     {
         foreach (var excluded in ExcludedDirectoryNames)
         {
-            if (name
-                .Equals(
-                    excluded,
-                    StringComparison.OrdinalIgnoreCase))
+            if (name.Equals(
+                excluded,
+                StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -416,11 +403,10 @@ public static class FileDiscovery
 
         public bool IsFirst(
             string fullPath)
-            => _seen
-                .Add(
-                    RealPath(
-                        0,
-                        fullPath));
+            => _seen.Add(
+                RealPath(
+                    0,
+                    fullPath));
 
         private string RealPath(
             int depth,
@@ -451,10 +437,9 @@ public static class FileDiscovery
             int depth,
             string directory)
         {
-            if (_realDirectories
-                .TryGetValue(
-                    directory,
-                    out var known))
+            if (_realDirectories.TryGetValue(
+                directory,
+                out var known))
             {
                 return known;
             }
@@ -494,8 +479,7 @@ public static class FileDiscovery
                 }
 
                 var target
-                    = info
-                        .ResolveLinkTarget(returnFinalTarget: true);
+                    = info.ResolveLinkTarget(returnFinalTarget: true);
 
                 return target is null
                     ? null

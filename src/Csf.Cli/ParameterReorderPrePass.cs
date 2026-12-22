@@ -196,8 +196,7 @@ internal static class ParameterReorderPrePass
 
         foreach (var (path, text) in paramRewrites)
         {
-            if (!scopeSet
-                .Contains(path))
+            if (!scopeSet.Contains(path))
             {
                 outOfScope[path]
                     = text;
@@ -287,10 +286,9 @@ internal static class ParameterReorderPrePass
         var analyses
             = loadedWorkspace.Analyses;
 
-        if (analyses
-            ?.ReorderAnalysisOf(
-                loadedModel,
-                parameterReorderEnabled) is { } keptAnalysis)
+        if (analyses?.ReorderAnalysisOf(
+            loadedModel,
+            parameterReorderEnabled) is { } keptAnalysis)
         {
             RunConsole.DaemonError
                 .WriteLine("csf daemon: pre-pass reused");
@@ -321,11 +319,10 @@ internal static class ParameterReorderPrePass
 
         if (analyses is not null)
         {
-            analyses
-                .KeepReorderAnalysis(
-                    loadedModel,
-                    parameterReorderEnabled,
-                    analysis);
+            analyses.KeepReorderAnalysis(
+                loadedModel,
+                parameterReorderEnabled,
+                analysis);
 
             // The daemon's log says what each run planned: the whole workspace after a load,
             // the rebuilt cone after a refresh.
@@ -401,8 +398,7 @@ internal static class ParameterReorderPrePass
                 = WorkspacePhaseTimers.Now();
 
             var postReorderModel
-                = workspaceModel
-                    .WithRewrittenFiles(paramRewrites);
+                = workspaceModel.WithRewrittenFiles(paramRewrites);
 
             WorkspacePhaseTimers.Add(
                 WorkspacePhase.PostReorderFold,
@@ -474,12 +470,11 @@ internal static class ParameterReorderPrePass
         var names
             = string.Join(
                 ", ",
-                degraded
-                    .Select(
-                        outcome => $"{Path.GetFileNameWithoutExtension(
-                            outcome
-                                .Project
-                                .ProjectFilePath)} ({outcome.Detail})"));
+                degraded.Select(
+                    outcome => $"{Path.GetFileNameWithoutExtension(
+                        outcome
+                            .Project
+                            .ProjectFilePath)} ({outcome.Detail})"));
 
         var consequences
             = parameterReorderEnabled
@@ -499,8 +494,7 @@ internal static class ParameterReorderPrePass
             : null;
 
         var loadedWorkspace
-            = loader
-                .Load(scope);
+            = loader.Load(scope);
 
         if (loadStopwatch is not null)
         {
@@ -572,10 +566,9 @@ internal static class ParameterReorderPrePass
         string file,
         Dictionary<string, string> originalText,
         IReadOnlyDictionary<string, string> paramRewrites)
-        => paramRewrites
-            .TryGetValue(
-                file,
-                out string? rewritten)
+        => paramRewrites.TryGetValue(
+            file,
+            out string? rewritten)
         ? rewritten
         : originalText[file];
 

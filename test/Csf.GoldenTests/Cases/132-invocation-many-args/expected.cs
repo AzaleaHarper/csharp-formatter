@@ -2,9 +2,8 @@
 {
     public void M()
     {
-        repository
-            .Find(
-                userId,
-                cancellationToken);
+        repository.Find(
+            userId,
+            cancellationToken);
     }
 }

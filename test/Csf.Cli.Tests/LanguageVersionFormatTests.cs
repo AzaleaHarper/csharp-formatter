@@ -310,8 +310,7 @@ public sealed class LanguageVersionFormatTests
 
         Assert.Contains(
             "namespace N\n{",
-            formatted
-                .ReplaceLineEndings("\n"));
+            formatted.ReplaceLineEndings("\n"));
     }
 
     [Fact]

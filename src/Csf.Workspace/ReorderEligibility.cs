@@ -34,8 +34,7 @@ internal static class ReorderEligibility
             }
 
             var permutation
-                = plan
-                    .PermutationForFamilyKey(familyKey);
+                = plan.PermutationForFamilyKey(familyKey);
 
             if (permutation is null)
             {
@@ -55,12 +54,10 @@ internal static class ReorderEligibility
         IReadOnlyDictionary<string, string> declaringProjectPathByFamilyKey,
         string familyKey,
         ISet<string> reorderSafeProjectPaths)
-        => declaringProjectPathByFamilyKey
-            .TryGetValue(
-                familyKey,
-                out var declaringProjectPath)
-        && reorderSafeProjectPaths
-            .Contains(declaringProjectPath);
+        => declaringProjectPathByFamilyKey.TryGetValue(
+            familyKey,
+            out var declaringProjectPath)
+        && reorderSafeProjectPaths.Contains(declaringProjectPath);
 
     /// <summary>
     /// The projects whose families are safe to reorder: those no unsound project
@@ -70,16 +67,15 @@ internal static class ReorderEligibility
         IReadOnlyList<ProjectLoadOutcome> outcomes)
     {
         var dependenciesByPath
-            = outcomes
-                .ToDictionary(
-                    outcome => outcome
-                        .Project
-                        .ProjectFilePath,
-                    outcome => (IReadOnlyList<string>)outcome
-                        .Project
-                        .ProjectReferencePaths
-                        .ToList(),
-                    StringComparer.Ordinal);
+            = outcomes.ToDictionary(
+                outcome => outcome
+                    .Project
+                    .ProjectFilePath,
+                outcome => (IReadOnlyList<string>)outcome
+                    .Project
+                    .ProjectReferencePaths
+                    .ToList(),
+                StringComparer.Ordinal);
 
         HashSet<string> unsafePaths
             = new(StringComparer.Ordinal);
@@ -102,17 +98,15 @@ internal static class ReorderEligibility
 
         foreach (var outcome in outcomes)
         {
-            if (!unsafePaths
-                .Contains(
+            if (!unsafePaths.Contains(
+                outcome
+                    .Project
+                    .ProjectFilePath))
+            {
+                safePaths.Add(
                     outcome
                         .Project
-                        .ProjectFilePath))
-            {
-                safePaths
-                    .Add(
-                        outcome
-                            .Project
-                            .ProjectFilePath);
+                        .ProjectFilePath);
             }
         }
 
@@ -127,32 +121,28 @@ internal static class ReorderEligibility
         Queue<string> frontier
             = new();
 
-        frontier
-            .Enqueue(startPath);
+        frontier.Enqueue(startPath);
 
         while (frontier.Count > 0)
         {
             var path
                 = frontier.Dequeue();
 
-            if (!unsafePaths
-                .Add(path))
+            if (!unsafePaths.Add(path))
             {
                 continue;
             }
 
-            if (!dependenciesByPath
-                .TryGetValue(
-                    path,
-                    out var dependencies))
+            if (!dependenciesByPath.TryGetValue(
+                path,
+                out var dependencies))
             {
                 continue;
             }
 
             foreach (var dependency in dependencies)
             {
-                frontier
-                    .Enqueue(dependency);
+                frontier.Enqueue(dependency);
             }
         }
     }

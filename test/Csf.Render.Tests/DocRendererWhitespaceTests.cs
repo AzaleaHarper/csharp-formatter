@@ -26,8 +26,7 @@ public class DocRendererWhitespaceTests
 
         Assert.Equal(
             "a\n    b",
-            docRenderer
-                .Render(docConcat));
+            docRenderer.Render(docConcat));
     }
 
     [Fact]
@@ -51,8 +50,7 @@ public class DocRendererWhitespaceTests
 
         Assert.Equal(
             "a\n  b",
-            docRenderer
-                .Render(docConcat));
+            docRenderer.Render(docConcat));
     }
 
     [Fact]
@@ -76,8 +74,7 @@ public class DocRendererWhitespaceTests
 
         Assert.Equal(
             "a\n\t\tb",
-            docRenderer
-                .Render(docConcat));
+            docRenderer.Render(docConcat));
     }
 
     [Fact]
@@ -101,7 +98,6 @@ public class DocRendererWhitespaceTests
 
         Assert.Equal(
             "a\n\tb",
-            docRenderer
-                .Render(docConcat));
+            docRenderer.Render(docConcat));
     }
 }

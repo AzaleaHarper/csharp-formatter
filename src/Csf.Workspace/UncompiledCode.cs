@@ -43,13 +43,12 @@ internal static class UncompiledCode
                     continue;
                 }
 
-                if (!aliasTargets
-                    .TryGetValue(
-                        alias
-                            .Name
-                            .Identifier
-                            .ValueText,
-                        out var targets))
+                if (!aliasTargets.TryGetValue(
+                    alias
+                        .Name
+                        .Identifier
+                        .ValueText,
+                    out var targets))
                 {
                     targets
                         = new(StringComparer.Ordinal);
@@ -62,8 +61,7 @@ internal static class UncompiledCode
                         = targets;
                 }
 
-                targets
-                    .Add(constructedName);
+                targets.Add(constructedName);
             }
         }
 
@@ -99,23 +97,21 @@ internal static class UncompiledCode
         var treeList
             = trees.ToList();
 
-        foreach (var fileTrees in treeList
-            .GroupBy(
-                tree => tree
-                    .FilePath
-                    .Length
-                    > 0
-                    ? tree.FilePath
-                    : (object)tree))
+        foreach (var fileTrees in treeList.GroupBy(
+            tree => tree
+                .FilePath
+                .Length
+                > 0
+                ? tree.FilePath
+                : (object)tree))
         {
             ReadFile(
                 fileTrees.ToList(),
                 references);
         }
 
-        references
-            .NameAliasTargets(
-                AliasTargets(treeList));
+        references.NameAliasTargets(
+            AliasTargets(treeList));
 
         return references;
     }
@@ -124,18 +120,16 @@ internal static class UncompiledCode
         List<SyntaxTree> fileTrees,
         UncompiledReferences references)
     {
-        if (fileTrees
-            .Any(
-                tree => !SyntaxTreeErrors.HasError(tree)))
+        if (fileTrees.Any(
+            tree => !SyntaxTreeErrors.HasError(tree)))
         {
             return;
         }
 
-        references
-            .Read(
-                fileTrees[0]
-                    .GetText()
-                    .ToString());
+        references.Read(
+            fileTrees[0]
+                .GetText()
+                .ToString());
     }
 
     /// <summary>
@@ -150,14 +144,12 @@ internal static class UncompiledCode
         UncompiledReferences references
             = new();
 
-        references
-            .Read(
-                tree
-                    .GetText()
-                    .ToString(span));
+        references.Read(
+            tree
+                .GetText()
+                .ToString(span));
 
-        references
-            .NameAliasTargets(aliasTargets);
+        references.NameAliasTargets(aliasTargets);
 
         return references;
     }
@@ -183,8 +175,7 @@ internal static class UncompiledCode
         var inactive
             = InactiveSpans(compiled[0]);
 
-        foreach (var tree in compiled
-            .Skip(1))
+        foreach (var tree in compiled.Skip(1))
         {
             if (inactive.Count == 0)
             {
@@ -218,14 +209,12 @@ internal static class UncompiledCode
         while (firstIndex < first.Count
             && secondIndex < second.Count)
         {
-            if (first[firstIndex]
-                    .Intersection(second[secondIndex]) is
+            if (first[firstIndex].Intersection(second[secondIndex]) is
                 {
                     IsEmpty: false,
                 } overlap)
             {
-                both
-                    .Add(overlap);
+                both.Add(overlap);
             }
 
             if (first[firstIndex].End <= second[secondIndex].End)
@@ -256,8 +245,7 @@ internal static class UncompiledCode
         return root
             .DescendantTrivia()
             .Where(
-                trivia => trivia
-                    .IsKind(SyntaxKind.DisabledTextTrivia))
+                trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia))
             .Select(trivia => trivia.Span)
             .ToList();
     }
@@ -312,11 +300,10 @@ internal sealed class UncompiledReferences
             {
                 MethodKind: MethodKind.Constructor,
             } constructor => _constructsWithoutName
-                || _names
-                    .Contains(
-                        constructor
-                            .ContainingType
-                            .Name)
+                || _names.Contains(
+                    constructor
+                        .ContainingType
+                        .Name)
                 || IsNamedForReflection(constructor),
             IMethodSymbol method => CouldReachMethod(method),
             IPropertySymbol
@@ -335,8 +322,7 @@ internal sealed class UncompiledReferences
         var name
             = SimpleName(method);
 
-        return _names
-            .Contains(name)
+        return _names.Contains(name)
             || CouldBeCalledByCollectionInitializer(name)
             || CouldBeCalledByCollectionExpression(method)
             || IsNamedForReflection(method);
@@ -367,8 +353,7 @@ internal sealed class UncompiledReferences
     private bool IsNamedForReflection(
         ISymbol member)
         => member.ContainingType is { } containingType
-        && _reflectedTypeNames
-            .Contains(containingType.Name);
+        && _reflectedTypeNames.Contains(containingType.Name);
 
     /// <summary>
     /// Adds the targets of every alias an uncompiled identifier names, until no alias adds a
@@ -387,25 +372,19 @@ internal sealed class UncompiledReferences
 
             foreach (var (alias, targets) in aliasTargets)
             {
-                if (_names
-                    .Contains(alias)
-                    && !_names
-                        .IsSupersetOf(targets))
+                if (_names.Contains(alias)
+                    && !_names.IsSupersetOf(targets))
                 {
-                    _names
-                        .UnionWith(targets);
+                    _names.UnionWith(targets);
 
                     added
                         = true;
                 }
 
-                if (_reflectedTypeNames
-                    .Contains(alias)
-                    && !_reflectedTypeNames
-                        .IsSupersetOf(targets))
+                if (_reflectedTypeNames.Contains(alias)
+                    && !_reflectedTypeNames.IsSupersetOf(targets))
                 {
-                    _reflectedTypeNames
-                        .UnionWith(targets);
+                    _reflectedTypeNames.UnionWith(targets);
 
                     added
                         = true;
@@ -443,12 +422,10 @@ internal sealed class UncompiledReferences
                             index + 1,
                             tokens):
                 {
-                    _names
-                        .Add(tokens[index].ValueText);
+                    _names.Add(tokens[index].ValueText);
 
-                    _names
-                        .Add(
-                            tokens[index].ValueText + "Attribute");
+                    _names.Add(
+                        tokens[index].ValueText + "Attribute");
 
                     break;
                 }
@@ -484,8 +461,7 @@ internal sealed class UncompiledReferences
                         index,
                         tokens) is { } typeOfName:
                 {
-                    _reflectedTypeNames
-                        .Add(typeOfName);
+                    _reflectedTypeNames.Add(typeOfName);
 
                     break;
                 }
@@ -495,8 +471,7 @@ internal sealed class UncompiledReferences
                             index,
                             tokens) is { } typeArgumentNames:
                 {
-                    _reflectedTypeNames
-                        .UnionWith(typeArgumentNames);
+                    _reflectedTypeNames.UnionWith(typeArgumentNames);
 
                     break;
                 }
@@ -521,8 +496,7 @@ internal sealed class UncompiledReferences
     private static bool OpensAnEmptyCall(
         int index,
         SyntaxToken[] tokens)
-        => tokens[index]
-            .IsKind(SyntaxKind.OpenParenToken)
+        => tokens[index].IsKind(SyntaxKind.OpenParenToken)
         && NextIs(
             index,
             SyntaxKind.CloseParenToken,
@@ -617,8 +591,7 @@ internal sealed class UncompiledReferences
             {
                 case SyntaxKind.IdentifierToken:
                 {
-                    names
-                        .Add(tokens[next].ValueText);
+                    names.Add(tokens[next].ValueText);
 
                     break;
                 }

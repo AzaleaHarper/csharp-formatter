@@ -60,8 +60,7 @@ public sealed class ReorderEligibilityTests
             [
                 "Tools",
             ],
-            safe
-                .OrderBy(p => p));
+            safe.OrderBy(p => p));
     }
 
     [Fact]
@@ -92,8 +91,7 @@ public sealed class ReorderEligibilityTests
                 "Core",
                 "Lib",
             ],
-            safe
-                .OrderBy(p => p));
+            safe.OrderBy(p => p));
     }
 
     private static ProjectLoadOutcome Outcome(
@@ -159,9 +157,8 @@ public sealed class ReorderEligibilityTests
                 });
 
         Assert.Null(
-            pruned
-                .PermutationForFamilyKey(
-                    "M:Unknown.X.H(System.Int32,System.String)"));
+            pruned.PermutationForFamilyKey(
+                "M:Unknown.X.H(System.Int32,System.String)"));
     }
 
     [Fact]
@@ -202,14 +199,12 @@ public sealed class ReorderEligibilityTests
                 });
 
         Assert.Null(
-            pruned
-                .PermutationForFamilyKey(
-                    "M:Lib.A.F(System.Int32,System.String)"));
+            pruned.PermutationForFamilyKey(
+                "M:Lib.A.F(System.Int32,System.String)"));
 
         var permutation
-            = pruned
-                .PermutationForFamilyKey(
-                    "M:Core.B.G(System.Int32,System.String)");
+            = pruned.PermutationForFamilyKey(
+                "M:Core.B.G(System.Int32,System.String)");
 
         Assert.NotNull(permutation);
 

@@ -36,8 +36,7 @@ internal static class LocalDeclarationVisitor
                 Initializer: null,
                 ArgumentList: null,
             } variable
-            && declarationText
-                .EndsWith(';')
+            && declarationText.EndsWith(';')
             && HeadDoc(
                 afterName: DocEmpty.Instance,
                 declarator: variable,
@@ -127,8 +126,7 @@ internal static class LocalDeclarationVisitor
                     local.UsingKeyword,
                 }
                     .Where(
-                        keyword => !keyword
-                            .IsKind(SyntaxKind.None))
+                        keyword => !keyword.IsKind(SyntaxKind.None))
                     .Select(keyword => $"{keyword.ValueText} "))
                 + DeclarationHeadDoc.ModifiersText(local.Modifiers),
             type: local
@@ -160,8 +158,7 @@ internal static class LocalDeclarationVisitor
         var withoutInitializer
             = NormalizedText.FlatText(localDeclarationStatementSyntax);
 
-        return withoutInitializer
-            .EndsWith(';')
+        return withoutInitializer.EndsWith(';')
             ? withoutInitializer[..^1]
             : withoutInitializer;
     }

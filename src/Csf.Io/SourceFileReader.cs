@@ -114,11 +114,10 @@ public static class SourceFileReader
     {
         try
         {
-            return encoding
-                .GetString(
-                    bytes,
-                    start,
-                    bytes.Length - start);
+            return encoding.GetString(
+                bytes,
+                start,
+                bytes.Length - start);
         }
         catch (DecoderFallbackException decoderFallbackException)
         {

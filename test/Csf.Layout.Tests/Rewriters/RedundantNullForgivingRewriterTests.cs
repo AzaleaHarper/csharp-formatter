@@ -402,8 +402,7 @@ public sealed class RedundantNullForgivingRewriterTests
                         nullableContextOptions: NullableContextOptions.Enable));
 
         return new RedundantNullForgivingRewriter(
-            cSharpCompilation
-                .GetSemanticModel(syntaxTree))
+            cSharpCompilation.GetSemanticModel(syntaxTree))
             .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
@@ -544,8 +543,7 @@ public sealed class RedundantNullForgivingRewriterTests
                     syntaxTree,
                 ]);
 
-        return cSharpCompilation
-            .GetSemanticModel(boundTree);
+        return cSharpCompilation.GetSemanticModel(boundTree);
     }
 
     [Fact]

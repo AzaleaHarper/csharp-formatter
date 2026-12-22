@@ -29,8 +29,7 @@ public static class SourceFileWriter
                     "\r",
                     "\n");
 
-        if (!lf
-            .EndsWith('\n'))
+        if (!lf.EndsWith('\n'))
         {
             lf
                 += "\n";
