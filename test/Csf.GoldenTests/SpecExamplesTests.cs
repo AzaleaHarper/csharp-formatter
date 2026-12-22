@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using System.Text;
+using Xunit;
 
 namespace Csf.GoldenTests;
 
@@ -64,13 +65,21 @@ public sealed class SpecExamplesTests
 
         lock (RewriteLock)
         {
+            // File.ReadAllText drops the spec's byte order mark and WriteAllText writes
+            // none: the rewrite keeps it, so the diff shows only the after block.
+            var path
+                = SpecExamples.RepositoryDocumentPath;
+
             File.WriteAllText(
-                SpecExamples.RepositoryDocumentPath,
+                path,
                 SpecExamples.WithAfter(
                     actual,
                     File.ReadAllText(
-                        SpecExamples.RepositoryDocumentPath),
-                    id));
+                        path),
+                    id),
+                new UTF8Encoding(
+                    encoderShouldEmitUTF8Identifier: File.ReadAllBytes(
+                        path) is [0xEF, 0xBB, 0xBF, ..]));
         }
 
         Assert.Fail(
