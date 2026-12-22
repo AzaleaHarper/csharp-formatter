@@ -42,8 +42,7 @@ internal static class BenchmarkInputs
             = Assembly.GetExecutingAssembly();
 
         using var stream
-            = assembly
-                .GetManifestResourceStream(resourceName)
+            = assembly.GetManifestResourceStream(resourceName)
             ?? throw new InvalidOperationException(
                 $"Embedded benchmark input '{resourceName}' not found.");
 

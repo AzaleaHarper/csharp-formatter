@@ -88,8 +88,7 @@ public sealed class ProjectLoaderRestoreFallbackTests
         }
         finally
         {
-            rootDirectory
-                .Delete(recursive: true);
+            rootDirectory.Delete(recursive: true);
         }
     }
 }

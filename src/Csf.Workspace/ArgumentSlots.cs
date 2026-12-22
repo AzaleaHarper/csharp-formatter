@@ -168,10 +168,9 @@ internal sealed class ArgumentSlots
         IMethodSymbol callee,
         string name)
     {
-        if (!_parameterIndexByName
-            .TryGetValue(
-                callee,
-                out var byName))
+        if (!_parameterIndexByName.TryGetValue(
+            callee,
+            out var byName))
         {
             byName
                 = new(
@@ -198,10 +197,9 @@ internal sealed class ArgumentSlots
                 = byName;
         }
 
-        return byName
-            .TryGetValue(
-                name,
-                out int parameterIndex)
+        return byName.TryGetValue(
+            name,
+            out int parameterIndex)
             ? parameterIndex
             : -1;
     }

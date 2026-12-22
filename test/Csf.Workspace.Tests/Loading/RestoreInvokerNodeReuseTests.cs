@@ -56,9 +56,8 @@ public sealed class RestoreInvokerNodeReuseTests
             try
             {
                 restored
-                    = await restore
-                        .WaitAsync(
-                            TimeSpan.FromSeconds(90));
+                    = await restore.WaitAsync(
+                        TimeSpan.FromSeconds(90));
             }
             catch (TimeoutException)
             {

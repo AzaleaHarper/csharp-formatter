@@ -346,11 +346,10 @@ public sealed class DocRenderer
         int lineBreak;
 
         while ((lineBreak
-            = text
-                .IndexOf(
-                    "\r\n",
-                    start,
-                    StringComparison.Ordinal))
+            = text.IndexOf(
+                "\r\n",
+                start,
+                StringComparison.Ordinal))
             >= 0)
         {
             AppendVerbatim(
@@ -376,14 +375,12 @@ public sealed class DocRenderer
         RenderState renderState)
     {
         for (var index
-                 = text
-                     .IndexOf('\n');
+                 = text.IndexOf('\n');
              index >= 0;
              index
-                 = text
-                     .IndexOf(
-                         '\n',
-                         index + 1))
+                 = text.IndexOf(
+                     '\n',
+                     index + 1))
         {
             renderState
                 .VerbatimNewlines
@@ -400,8 +397,7 @@ public sealed class DocRenderer
 
         // A token's own line break (a verbatim string's) moves the cursor to that line.
         var lastNewline
-            = text
-                .LastIndexOf('\n');
+            = text.LastIndexOf('\n');
 
         renderState.CurrentColumn
             = lastNewline < 0
@@ -488,6 +484,21 @@ public sealed class DocRenderer
         bool isFlat,
         RenderState renderState)
     {
+        if (docFirstFit.Head is { } head)
+        {
+            Walk(
+                isFlat
+                    || HeadFits(
+                        head,
+                        renderState)
+                    ? docFirstFit.Preferred
+                    : docFirstFit.Fallback,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
         if (isFlat
             || renderState.TrialDepth >= MaxTrialDepth)
         {
@@ -527,11 +538,9 @@ public sealed class DocRenderer
                 return;
             }
 
-            start
-                .RollBack(renderState);
+            start.RollBack(renderState);
 
-            preferred
-                .PutBack(renderState);
+            preferred.PutBack(renderState);
         }
         finally
         {
@@ -545,6 +554,20 @@ public sealed class DocRenderer
                     .Clear();
             }
         }
+    }
+
+    // True when the head, written flat from the current column, fits in the width: what
+    // follows it is on its line only when that fits too, its groups judging that themselves.
+    private bool HeadFits(
+        Doc head,
+        RenderState renderState)
+    {
+        var budget
+            = _maxLineLength - renderState.CurrentColumn;
+
+        return MeasureFlat(
+            ref budget,
+            head);
     }
 
     /// <summary>
@@ -590,10 +613,9 @@ public sealed class DocRenderer
         while (true)
         {
             var lineEnd
-                = output
-                    .IndexOf(
-                        '\n',
-                        lineStart);
+                = output.IndexOf(
+                    '\n',
+                    lineStart);
 
             var end
                 = lineEnd < 0
@@ -1064,17 +1086,15 @@ public sealed class DocRenderer
                 var text
                     = docText.Value;
 
-                if (text
-                    .StartsWith(
-                        "//",
-                        StringComparison.Ordinal))
+                if (text.StartsWith(
+                    "//",
+                    StringComparison.Ordinal))
                 {
                     return RestMeasure.LineEnds;
                 }
 
                 var newline
-                    = text
-                        .IndexOf('\n');
+                    = text.IndexOf('\n');
 
                 var lineLength
                     = FirstLineLength(
@@ -1082,10 +1102,9 @@ public sealed class DocRenderer
                         newline);
 
                 var lineText
-                    = text
-                        .AsSpan(
-                            0,
-                            lineLength);
+                    = text.AsSpan(
+                        0,
+                        lineLength);
 
                 if (lineText
                     .TrimStart(' ')
@@ -1397,8 +1416,7 @@ public sealed class DocRenderer
         List<int> verbatimNewlines)
     {
         if (verbatimNewlines.Count == 0
-            || source
-                .Contains(VerbatimNewlineMask))
+            || source.Contains(VerbatimNewlineMask))
         {
             return PostProcess(source);
         }
@@ -1434,10 +1452,8 @@ public sealed class DocRenderer
         // rejects. The Doc IR cannot see it before rendering, so it is removed here. A file
         // that starts with a directive has no previous line: the column-zero line's newline
         // is then the whole first line, so an empty line 0 before a directive is stray too.
-        if (!source
-            .Contains("\n\n")
-            && !source
-                .StartsWith('\n'))
+        if (!source.Contains("\n\n")
+            && !source.StartsWith('\n'))
         {
             return source;
         }
@@ -1464,15 +1480,13 @@ public sealed class DocRenderer
             var lineLength
                 = i - lineStart;
 
-            lines
-                .Add(
-                    (lineStart,
-                     lineLength,
-                     StartsDirective(
-                         span
-                             .Slice(
-                                 lineStart,
-                                 lineLength))));
+            lines.Add(
+                (lineStart,
+                 lineLength,
+                 StartsDirective(
+                     span.Slice(
+                         lineStart,
+                         lineLength))));
 
             lineStart
                 = i + 1;
@@ -1495,18 +1509,15 @@ public sealed class DocRenderer
             var line
                 = lines[k];
 
-            stringBuilder
-                .Append(
-                    span
-                        .Slice(
-                            line.Start,
-                            line.Length));
+            stringBuilder.Append(
+                span.Slice(
+                    line.Start,
+                    line.Length));
 
             if (k
                 < lines.Count - 1)
             {
-                stringBuilder
-                    .Append('\n');
+                stringBuilder.Append('\n');
             }
         }
 
@@ -1565,8 +1576,7 @@ public sealed class DocRenderer
         // adjacent DocBlankLines, but cannot see a blank that emerges only at render time (a
         // DocBlankLine abutting a hard line across a group whose break it does not know), so
         // the rendered text is checked too.
-        if (!source
-            .Contains("\n\n\n"))
+        if (!source.Contains("\n\n\n"))
         {
             return source;
         }
@@ -1585,8 +1595,7 @@ public sealed class DocRenderer
 
                 if (consecutiveNewlines <= 2)
                 {
-                    stringBuilder
-                        .Append(character);
+                    stringBuilder.Append(character);
                 }
 
                 continue;
@@ -1595,8 +1604,7 @@ public sealed class DocRenderer
             consecutiveNewlines
                 = 0;
 
-            stringBuilder
-                .Append(character);
+            stringBuilder.Append(character);
         }
 
         return stringBuilder.ToString();
@@ -1607,8 +1615,7 @@ public sealed class DocRenderer
     {
         // Spec § 1: no trailing whitespace. EmitLine indents the next line as soon as it
         // breaks, which leaves indent on a line that turns out blank.
-        if (source
-            .IndexOf(' ')
+        if (source.IndexOf(' ')
             < 0)
         {
             return source;
@@ -1644,13 +1651,11 @@ public sealed class DocRenderer
                 lineEnd--;
             }
 
-            stringBuilder
-                .Append(span[lineStart..lineEnd]);
+            stringBuilder.Append(span[lineStart..lineEnd]);
 
             if (i < span.Length)
             {
-                stringBuilder
-                    .Append('\n');
+                stringBuilder.Append('\n');
             }
 
             lineStart

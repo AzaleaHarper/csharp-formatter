@@ -228,10 +228,9 @@ public static class DaemonAutoSpawn
             = DaemonRequest.Control(DaemonOp.Shutdown);
 
         _
-            = await daemonClient
-                .SendAsync(
-                    daemonRequest,
-                    cancellationToken);
+            = await daemonClient.SendAsync(
+                daemonRequest,
+                cancellationToken);
 
         await WaitForEndpointGoneAsync(
             endpoint,
@@ -329,10 +328,9 @@ public static class DaemonAutoSpawn
             = DaemonRequest.Control(DaemonOp.Ping);
 
         var contact
-            = await daemonClient
-                .ContactAsync(
-                    daemonRequest,
-                    cancellationToken);
+            = await daemonClient.ContactAsync(
+                daemonRequest,
+                cancellationToken);
 
         return new PingResult(
             Error: contact
@@ -384,9 +382,8 @@ public static class DaemonAutoSpawn
                     SocketType.Stream,
                     ProtocolType.Unspecified);
 
-            socket
-                .Connect(
-                    new UnixDomainSocketEndPoint(endpoint));
+            socket.Connect(
+                new UnixDomainSocketEndPoint(endpoint));
         }
         catch (SocketException socketException)
         when (socketException.SocketErrorCode == SocketError.ConnectionRefused)

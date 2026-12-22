@@ -37,10 +37,9 @@ public sealed record ProjectCompilation(
                 ref _treesByPath,
                 () => BuildTreesByPath(Compilation));
 
-        return treesByPath
-            .TryGetValue(
-                filePath,
-                out var syntaxTree)
+        return treesByPath.TryGetValue(
+            filePath,
+            out var syntaxTree)
             ? syntaxTree
             : null;
     }
@@ -53,10 +52,9 @@ public sealed record ProjectCompilation(
 
         foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
         {
-            treesByPath
-                .TryAdd(
-                    syntaxTree.FilePath,
-                    syntaxTree);
+            treesByPath.TryAdd(
+                syntaxTree.FilePath,
+                syntaxTree);
         }
 
         return treesByPath;

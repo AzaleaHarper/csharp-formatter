@@ -127,8 +127,7 @@ public sealed class RunScopeTests
     }
 
     public void Dispose()
-        => _directory
-            .Delete(recursive: true);
+        => _directory.Delete(recursive: true);
 
     [Fact]
     public void Outside_A_Run_Every_Parse_Reads_The_Project()

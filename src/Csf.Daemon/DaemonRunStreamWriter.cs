@@ -62,12 +62,11 @@ internal sealed class DaemonRunStreamWriter(
 
         start.Signal();
 
-        responses
-            .TryWrite(
-                DaemonResponse.OfStatus(DaemonStatus.Output) with
-                {
-                    Stream = stream,
-                    Text = text,
-                });
+        responses.TryWrite(
+            DaemonResponse.OfStatus(DaemonStatus.Output) with
+            {
+                Stream = stream,
+                Text = text,
+            });
     }
 }

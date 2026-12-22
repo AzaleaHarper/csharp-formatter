@@ -18,10 +18,9 @@ public readonly partial record struct TargetFramework(
         get
         {
             var dashIndex
-                = Moniker
-                    .IndexOf(
-                        '-',
-                        StringComparison.Ordinal);
+                = Moniker.IndexOf(
+                    '-',
+                    StringComparison.Ordinal);
 
             return dashIndex < 0
                 ? Moniker

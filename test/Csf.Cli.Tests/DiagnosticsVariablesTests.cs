@@ -50,10 +50,9 @@ public sealed partial class DiagnosticsVariablesTests
                 "*.cs",
                 SearchOption.AllDirectories)
                 .Where(
-                    path => !path
-                        .Contains(
-                            $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
-                            StringComparison.Ordinal))
+                    path => !path.Contains(
+                        $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
+                        StringComparison.Ordinal))
                 .SelectMany(
                     path => VariableName()
                         .Matches(
@@ -65,8 +64,7 @@ public sealed partial class DiagnosticsVariablesTests
                 .ToHashSet(StringComparer.Ordinal);
 
         Assert.Equal(
-            read
-                .Order(StringComparer.Ordinal),
+            read.Order(StringComparer.Ordinal),
             DiagnosticsVariables.Names
                 .Concat(NotDiagnostics)
                 .Order(StringComparer.Ordinal));

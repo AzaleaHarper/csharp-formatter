@@ -28,11 +28,10 @@ public class WorkspaceSessionPoolAddRemoveTests
         using WorkspaceSessionPool workspaceSessionPool = new();
 
         Assert.ThrowsAny<ArgumentException>(
-            () => workspaceSessionPool
-                .AddEagerly(
-                    Path.Combine(
-                        _tempRoot,
-                        "no-such-folder")));
+            () => workspaceSessionPool.AddEagerly(
+                Path.Combine(
+                    _tempRoot,
+                    "no-such-folder")));
 
         Assert.Equal(
             0,
@@ -52,12 +51,10 @@ public class WorkspaceSessionPoolAddRemoveTests
             = MakeWorkspace("ws-add-twice");
 
         var firstSnapshot
-            = workspaceSessionPool
-                .AddEagerly(workspaceRoot);
+            = workspaceSessionPool.AddEagerly(workspaceRoot);
 
         var secondSnapshot
-            = workspaceSessionPool
-                .AddEagerly(workspaceRoot);
+            = workspaceSessionPool.AddEagerly(workspaceRoot);
 
         Assert.Equal(
             firstSnapshot.LoadedAt,
@@ -70,8 +67,7 @@ public class WorkspaceSessionPoolAddRemoveTests
                 .SessionCount);
 
         var workspaceSession
-            = workspaceSessionPool
-                .GetSessionForTesting(workspaceRoot);
+            = workspaceSessionPool.GetSessionForTesting(workspaceRoot);
 
         Assert.Equal(
             1,
@@ -87,8 +83,7 @@ public class WorkspaceSessionPoolAddRemoveTests
             = MakeWorkspace("ws-add-fresh");
 
         var workspaceSnapshot
-            = workspaceSessionPool
-                .AddEagerly(workspaceRoot);
+            = workspaceSessionPool.AddEagerly(workspaceRoot);
 
         Assert.True(
             workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
@@ -100,8 +95,7 @@ public class WorkspaceSessionPoolAddRemoveTests
                 .SessionCount);
 
         var workspaceSession
-            = workspaceSessionPool
-                .GetSessionForTesting(workspaceRoot);
+            = workspaceSessionPool.GetSessionForTesting(workspaceRoot);
 
         Assert.NotNull(workspaceSession);
 
@@ -124,8 +118,7 @@ public class WorkspaceSessionPoolAddRemoveTests
             .Dispose();
 
         var workspaceSession
-            = workspaceSessionPool
-                .GetSessionForTesting(workspaceRoot);
+            = workspaceSessionPool.GetSessionForTesting(workspaceRoot);
 
         Assert.NotNull(workspaceSession);
 
@@ -135,8 +128,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         // AddEagerly on the existing entry triggers the load.
         var workspaceSnapshot
-            = workspaceSessionPool
-                .AddEagerly(workspaceRoot);
+            = workspaceSessionPool.AddEagerly(workspaceRoot);
 
         Assert.True(
             workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
@@ -183,16 +175,13 @@ public class WorkspaceSessionPoolAddRemoveTests
         // Single-Dispose lease: bind without `using` so the explicit Dispose
         // below is the only release — `WorkspaceSessionLease` is single-shot.
         var workspaceSessionLease
-            = workspaceSessionPool
-                .Acquire(workspaceRoot);
+            = workspaceSessionPool.Acquire(workspaceRoot);
 
         var firstOutcome
-            = workspaceSessionPool
-                .Remove(workspaceRoot);
+            = workspaceSessionPool.Remove(workspaceRoot);
 
         var secondOutcome
-            = workspaceSessionPool
-                .Remove(workspaceRoot);
+            = workspaceSessionPool.Remove(workspaceRoot);
 
         Assert.True(
             firstOutcome.Affected && firstOutcome.Deferred);
@@ -219,8 +208,7 @@ public class WorkspaceSessionPoolAddRemoveTests
         using WorkspaceSessionPool workspaceSessionPool = new();
 
         var removeOutcome
-            = workspaceSessionPool
-                .Remove("/nonexistent");
+            = workspaceSessionPool.Remove("/nonexistent");
 
         Assert.False(removeOutcome.Affected);
 
@@ -252,8 +240,7 @@ public class WorkspaceSessionPoolAddRemoveTests
             .Dispose();
 
         var removeOutcome
-            = workspaceSessionPool
-                .Remove(workspaceRoot);
+            = workspaceSessionPool.Remove(workspaceRoot);
 
         Assert.True(removeOutcome.Affected);
 
@@ -299,8 +286,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         // Pin the first workspace; LRU eviction will mark it (not dispose because pinned).
         var workspaceSessionLease
-            = workspaceSessionPool
-                .Acquire(firstRoot);
+            = workspaceSessionPool.Acquire(firstRoot);
 
         // Acquiring the second workspace at cap=1 triggers EvictWhileOverCap, which
         // sees the tail (firstRoot) is pinned and marks it for eviction with
@@ -315,8 +301,7 @@ public class WorkspaceSessionPoolAddRemoveTests
         // Now user explicitly Removes the LRU-marked entry. User intent should win:
         // the final EvictionEvent must carry Reason = "manual", not "lru".
         var removeOutcome
-            = workspaceSessionPool
-                .Remove(firstRoot);
+            = workspaceSessionPool.Remove(firstRoot);
 
         Assert.True(
             removeOutcome.Affected && removeOutcome.Deferred);
@@ -346,12 +331,10 @@ public class WorkspaceSessionPoolAddRemoveTests
         // Single-Dispose lease: bind without `using` so the explicit Dispose
         // below is the only release — `WorkspaceSessionLease` is single-shot.
         var workspaceSessionLease
-            = workspaceSessionPool
-                .Acquire(workspaceRoot);
+            = workspaceSessionPool.Acquire(workspaceRoot);
 
         var removeOutcome
-            = workspaceSessionPool
-                .Remove(workspaceRoot);
+            = workspaceSessionPool.Remove(workspaceRoot);
 
         Assert.True(removeOutcome.Affected);
 

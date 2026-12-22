@@ -172,8 +172,7 @@ public sealed class RewriterPipelineTests
             = new(Array.Empty<CSharpSyntaxRewriter>());
 
         var result
-            = rewriterPipeline
-                .Run(compilationUnitSyntax);
+            = rewriterPipeline.Run(compilationUnitSyntax);
 
         Assert.Equal(
             compilationUnitSyntax.ToFullString(),
@@ -231,10 +230,8 @@ public sealed class RewriterPipelineTests
     {
         public override SyntaxTrivia VisitTrivia(
             SyntaxTrivia trivia)
-            => trivia
-                .IsKind(SyntaxKind.SingleLineCommentTrivia)
+            => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
             ? default
-            : base
-                .VisitTrivia(trivia);
+            : base.VisitTrivia(trivia);
     }
 }

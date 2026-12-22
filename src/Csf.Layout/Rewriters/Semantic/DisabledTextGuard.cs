@@ -105,8 +105,7 @@ internal sealed class DisabledTextGuard
     {
         foreach (SyntaxTrivia trivia in root.DescendantTrivia())
         {
-            if (!trivia
-                .IsKind(SyntaxKind.DisabledTextTrivia))
+            if (!trivia.IsKind(SyntaxKind.DisabledTextTrivia))
             {
                 continue;
             }
@@ -134,10 +133,8 @@ internal sealed class DisabledTextGuard
     /// </summary>
     public bool MightReference(
         string name)
-        => name
-            .All(IsIdentifierChar)
-        ? _words
-            .Contains(name)
+        => name.All(IsIdentifierChar)
+        ? _words.Contains(name)
         : OccursAsAWholeWord(name);
 
     // The scan for a name holding a character the word set splits on (a combining mark, a
@@ -151,10 +148,9 @@ internal sealed class DisabledTextGuard
         }
 
         var index
-            = _disabledText
-                .IndexOf(
-                    name,
-                    System.StringComparison.Ordinal);
+            = _disabledText.IndexOf(
+                name,
+                System.StringComparison.Ordinal);
 
         while (index >= 0)
         {
@@ -166,11 +162,10 @@ internal sealed class DisabledTextGuard
             }
 
             index
-                = _disabledText
-                    .IndexOf(
-                        name,
-                        index + 1,
-                        System.StringComparison.Ordinal);
+                = _disabledText.IndexOf(
+                    name,
+                    index + 1,
+                    System.StringComparison.Ordinal);
         }
 
         return false;
@@ -225,12 +220,10 @@ internal sealed class DisabledTextGuard
             }
             else if (start >= 0)
             {
-                words
-                    .Add(
-                        text
-                            .Substring(
-                                start,
-                                index - start));
+                words.Add(
+                    text.Substring(
+                        start,
+                        index - start));
 
                 start
                     = -1;

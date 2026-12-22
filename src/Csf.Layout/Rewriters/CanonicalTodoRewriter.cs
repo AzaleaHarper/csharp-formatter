@@ -35,8 +35,7 @@ public sealed class CanonicalTodoRewriter
         string line)
     {
         var match
-            = MarkerRegex
-                .Match(line);
+            = MarkerRegex.Match(line);
 
         if (!match.Success)
         {

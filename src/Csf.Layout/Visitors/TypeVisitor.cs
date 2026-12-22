@@ -232,9 +232,8 @@ internal static class TypeVisitor
                 docList,
                 memberDeclarationSyntax);
 
-            docList
-                .Add(
-                    BuildMember(member));
+            docList.Add(
+                BuildMember(member));
 
             memberDeclarationSyntax
                 = member;
@@ -250,12 +249,10 @@ internal static class TypeVisitor
         // One blank line between members (spec § 8).
         if (previous is not null)
         {
-            docList
-                .Add(LayoutConstants.BlankLine());
+            docList.Add(LayoutConstants.BlankLine());
         }
 
-        docList
-            .Add(DocLine.Hard);
+        docList.Add(DocLine.Hard);
     }
 
     private static Doc BuildMember(
@@ -292,8 +289,7 @@ internal static class TypeVisitor
     /// </summary>
     internal static Doc StraySemicolon(
         SyntaxToken semicolon)
-        => semicolon
-            .IsKind(SyntaxKind.SemicolonToken)
+        => semicolon.IsKind(SyntaxKind.SemicolonToken)
         && !semicolon.IsMissing
         ? new DocText(";")
         : DocEmpty.Instance;

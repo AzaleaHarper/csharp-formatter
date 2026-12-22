@@ -21,8 +21,7 @@ internal sealed class TuiEventLog
             _entries.Dequeue();
         }
 
-        _entries
-            .Enqueue(entry);
+        _entries.Enqueue(entry);
     }
 
     public IReadOnlyList<TuiEventEntry> Snapshot()

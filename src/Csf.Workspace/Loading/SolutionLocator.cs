@@ -241,8 +241,7 @@ public static class SolutionLocator
             return;
         }
 
-        pending
-            .Enqueue(owningProject);
+        pending.Enqueue(owningProject);
     }
 
     private static string? OwningProject(
@@ -274,8 +273,7 @@ public static class SolutionLocator
                 = pending.Dequeue();
 
             if (!File.Exists(projectPath)
-                || !visited
-                    .Add(projectPath))
+                || !visited.Add(projectPath))
             {
                 continue;
             }
@@ -302,13 +300,11 @@ public static class SolutionLocator
                 continue;
             }
 
-            graph
-                .Add(projectPath);
+            graph.Add(projectPath);
 
             foreach (string reference in projectFile.ProjectReferencePaths)
             {
-                pending
-                    .Enqueue(reference);
+                pending.Enqueue(reference);
             }
         }
     }
@@ -357,8 +353,7 @@ public static class SolutionLocator
         var added
             = connected
                 .Where(
-                    project => !known
-                        .Contains(project))
+                    project => !known.Contains(project))
                 .OrderBy(
                     project => project,
                     StringComparer.Ordinal)
@@ -417,8 +412,7 @@ public static class SolutionLocator
 
         foreach (var projectPath in projectPaths)
         {
-            if (referencesByProject
-                .ContainsKey(projectPath)
+            if (referencesByProject.ContainsKey(projectPath)
                 || !File.Exists(projectPath))
             {
                 continue;
@@ -451,8 +445,7 @@ public static class SolutionLocator
         Stack<string> pending
             = new();
 
-        pending
-            .Push(root);
+        pending.Push(root);
 
         while (pending.Count > 0)
         {
@@ -491,17 +484,14 @@ public static class SolutionLocator
                 var name
                     = Path.GetFileName(subdirectory);
 
-                if (name
-                    .StartsWith('.')
-                    || SkippedFolderNames
-                        .Contains(name)
+                if (name.StartsWith('.')
+                    || SkippedFolderNames.Contains(name)
                     || new DirectoryInfo(subdirectory).LinkTarget is not null)
                 {
                     continue;
                 }
 
-                pending
-                    .Push(subdirectory);
+                pending.Push(subdirectory);
             }
         }
     }
@@ -518,8 +508,7 @@ public static class SolutionLocator
         {
             foreach (var reference in references)
             {
-                if (!referencesByProject
-                    .ContainsKey(reference))
+                if (!referencesByProject.ContainsKey(reference))
                 {
                     continue;
                 }
@@ -547,18 +536,15 @@ public static class SolutionLocator
             var project
                 = pending.Dequeue();
 
-            if (!connected
-                .Add(project))
+            if (!connected.Add(project))
             {
                 continue;
             }
 
-            foreach (var neighbour in neighbours
-                .GetValueOrDefault(project)
+            foreach (var neighbour in neighbours.GetValueOrDefault(project)
                 ?? [])
             {
-                pending
-                    .Enqueue(neighbour);
+                pending.Enqueue(neighbour);
             }
         }
 
@@ -569,10 +555,9 @@ public static class SolutionLocator
         Dictionary<string, List<string>> neighbours,
         string project)
     {
-        if (!neighbours
-            .TryGetValue(
-                project,
-                out var list))
+        if (!neighbours.TryGetValue(
+            project,
+            out var list))
         {
             list
                 = new();
@@ -637,10 +622,9 @@ public static class SolutionLocator
         public bool HoldsGit(
             string directory)
         {
-            if (!_holdsGit
-                .TryGetValue(
-                    directory,
-                    out var holdsGit))
+            if (!_holdsGit.TryGetValue(
+                directory,
+                out var holdsGit))
             {
                 var git
                     = Path.Combine(
@@ -661,10 +645,9 @@ public static class SolutionLocator
         public string? ProjectIn(
             string directory)
         {
-            if (!_projectIn
-                .TryGetValue(
-                    directory,
-                    out var project))
+            if (!_projectIn.TryGetValue(
+                directory,
+                out var project))
             {
                 project
                     = FirstCsprojIn(directory);
@@ -679,10 +662,9 @@ public static class SolutionLocator
         public string? SolutionIn(
             string directory)
         {
-            if (!_solutionIn
-                .TryGetValue(
-                    directory,
-                    out var solution))
+            if (!_solutionIn.TryGetValue(
+                directory,
+                out var solution))
             {
                 solution
                     = FirstSolutionIn(directory);

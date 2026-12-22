@@ -179,10 +179,9 @@ public static class WholeSetMemberReorder
             return [];
         }
 
-        if (initializerProofs
-            .For(
-                file.Path,
-                file.Source) is not { } fileProof)
+        if (initializerProofs.For(
+            file.Path,
+            file.Source) is not { } fileProof)
         {
             return [];
         }
@@ -195,13 +194,11 @@ public static class WholeSetMemberReorder
     private static SyntaxNode Marked(
         IEnumerable<MemberDeclarationSyntax> members,
         SyntaxNode root)
-        => root
-            .ReplaceNodes(
-                members,
-                (_,
-                 member) => member
-                     .WithAdditionalAnnotations(
-                         MemberReorderRewriter.ProvenToRunNoCode));
+        => root.ReplaceNodes(
+            members,
+            (_,
+             member) => member.WithAdditionalAnnotations(
+                 MemberReorderRewriter.ProvenToRunNoCode));
 
     private static FileText NewspaperRewriteFile(
         CSharpCompilation compilation,
@@ -215,8 +212,7 @@ public static class WholeSetMemberReorder
         }
 
         var semanticModel
-            = compilation
-                .GetSemanticModel(kindGroupedTree);
+            = compilation.GetSemanticModel(kindGroupedTree);
 
         var syntaxNode
             = new NewspaperOrderRewriter(semanticModel)

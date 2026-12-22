@@ -41,27 +41,21 @@ public sealed class AlphabetizeUsingsRewriter(
 
     public override SyntaxNode? VisitCompilationUnit(
         CompilationUnitSyntax node)
-        => base
-            .VisitCompilationUnit(
-                node
-                    .WithUsings(
-                        SortUsings(node.Usings)));
+        => base.VisitCompilationUnit(
+            node.WithUsings(
+                SortUsings(node.Usings)));
 
     public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
         FileScopedNamespaceDeclarationSyntax node)
-        => base
-            .VisitFileScopedNamespaceDeclaration(
-                node
-                    .WithUsings(
-                        SortUsings(node.Usings)));
+        => base.VisitFileScopedNamespaceDeclaration(
+            node.WithUsings(
+                SortUsings(node.Usings)));
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
-        => base
-            .VisitNamespaceDeclaration(
-                node
-                    .WithUsings(
-                        SortUsings(node.Usings)));
+        => base.VisitNamespaceDeclaration(
+            node.WithUsings(
+                SortUsings(node.Usings)));
 
     private SyntaxList<UsingDirectiveSyntax> SortUsings(
         SyntaxList<UsingDirectiveSyntax> usings)
@@ -98,12 +92,10 @@ public sealed class AlphabetizeUsingsRewriter(
                 = usings[0].GetLeadingTrivia();
 
             sorted[oldFirstIndex]
-                = usings[0]
-                    .WithLeadingTrivia(sorted[0].GetLeadingTrivia());
+                = usings[0].WithLeadingTrivia(sorted[0].GetLeadingTrivia());
 
             sorted[0]
-                = sorted[0]
-                    .WithLeadingTrivia(syntaxTriviaList);
+                = sorted[0].WithLeadingTrivia(syntaxTriviaList);
         }
 
         return SyntaxFactory.List(sorted);
@@ -113,13 +105,12 @@ public sealed class AlphabetizeUsingsRewriter(
     // re-pair them and move whatever follows into the wrong branch.
     private static bool BlockCarriesConditionalDirective(
         SyntaxList<UsingDirectiveSyntax> usings)
-        => usings
-            .Any(
-                usingDirective => usingDirective.ContainsDirectives
-                    && usingDirective
-                        .GetLeadingTrivia()
-                        .Concat(usingDirective.GetTrailingTrivia())
-                        .Any(ConditionalDirectives.IsConditionalDirective));
+        => usings.Any(
+            usingDirective => usingDirective.ContainsDirectives
+                && usingDirective
+                    .GetLeadingTrivia()
+                    .Concat(usingDirective.GetTrailingTrivia())
+                    .Any(ConditionalDirectives.IsConditionalDirective));
 
     private IEnumerable<UsingDirectiveSyntax> SortBlock(
         IGrouping<int, UsingDirectiveSyntax> block)
@@ -147,10 +138,9 @@ public sealed class AlphabetizeUsingsRewriter(
             ?? string.Empty;
 
         return name == "System"
-            || name
-                .StartsWith(
-                    "System.",
-                    StringComparison.Ordinal);
+            || name.StartsWith(
+                "System.",
+                StringComparison.Ordinal);
     }
 
     // A name wrapped across lines carries its wrap trivia in the node text, and a newline
@@ -167,8 +157,7 @@ public sealed class AlphabetizeUsingsRewriter(
             ?? string.Empty;
 
         return string.Concat(
-            name
-                .Where(
-                    character => !char.IsWhiteSpace(character)));
+            name.Where(
+                character => !char.IsWhiteSpace(character)));
     }
 }

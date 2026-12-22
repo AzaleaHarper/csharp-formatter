@@ -62,8 +62,7 @@ public sealed class ClientProcessStateTests
             var client
                 = ClientProcessState.Current();
 
-            client
-                .Remove(daemonOnly);
+            client.Remove(daemonOnly);
 
             client[clientOnly]
                 = "client";

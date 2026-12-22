@@ -62,19 +62,17 @@ public sealed class FormatBuildIdentityTests
         Stack<Assembly> pending
             = new();
 
-        pending
-            .Push(cliAssembly);
+        pending.Push(cliAssembly);
 
         while (pending.Count > 0)
         {
             var assembly
                 = pending.Pop();
 
-            if (!names
-                .Add(
-                    assembly
-                        .GetName()
-                        .Name!))
+            if (!names.Add(
+                assembly
+                    .GetName()
+                    .Name!))
             {
                 continue;
             }
@@ -88,9 +86,8 @@ public sealed class FormatBuildIdentityTests
                             "Csf.",
                             StringComparison.Ordinal)))
             {
-                pending
-                    .Push(
-                        Assembly.Load(reference));
+                pending.Push(
+                    Assembly.Load(reference));
             }
         }
 

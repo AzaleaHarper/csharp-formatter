@@ -31,10 +31,9 @@ public class TypeReferenceVisitorBuildTests
     {
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    TypeReferenceVisitor.Build(
-                        SyntaxFactory.ParseTypeName(type))));
+            _renderer.Render(
+                TypeReferenceVisitor.Build(
+                    SyntaxFactory.ParseTypeName(type))));
     }
 
     [Theory]
@@ -56,8 +55,7 @@ public class TypeReferenceVisitorBuildTests
 
         Assert.Equal(
             TypeReferenceVisitor.Render(syntax),
-            _renderer
-                .Render(
-                    TypeReferenceVisitor.Build(syntax)));
+            _renderer.Render(
+                TypeReferenceVisitor.Build(syntax)));
     }
 }

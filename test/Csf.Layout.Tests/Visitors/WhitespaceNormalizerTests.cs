@@ -24,10 +24,9 @@ public sealed class WhitespaceNormalizerTests
                 "*.cs",
                 SearchOption.AllDirectories)
                 .Where(
-                    static path => !path
-                        .EndsWith(
-                            "WhitespaceNormalizer.cs",
-                            StringComparison.Ordinal))
+                    static path => !path.EndsWith(
+                        "WhitespaceNormalizer.cs",
+                        StringComparison.Ordinal))
                 .SelectMany(
                     static path => File.ReadLines(path)
                         .Select(

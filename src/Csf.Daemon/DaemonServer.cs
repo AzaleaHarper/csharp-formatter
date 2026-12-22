@@ -251,8 +251,7 @@ public sealed class DaemonServer
         MarkActive();
 
         using var iDaemonListener
-            = _transportFactory
-                .CreateListener(_socketPath);
+            = _transportFactory.CreateListener(_socketPath);
 
         iDaemonListener.Start();
 
@@ -273,8 +272,7 @@ public sealed class DaemonServer
             while (!linkedToken.IsCancellationRequested)
             {
                 var stream
-                    = await iDaemonListener
-                        .AcceptAsync(linkedToken);
+                    = await iDaemonListener.AcceptAsync(linkedToken);
 
                 MarkActive();
 
@@ -288,18 +286,16 @@ public sealed class DaemonServer
                             linkedToken),
                         CancellationToken.None);
 
-                _connections
-                    .TryAdd(
-                        connection,
-                        0);
+                _connections.TryAdd(
+                    connection,
+                    0);
 
                 _
-                    = connection
-                        .ContinueWith(
-                            ConnectionEnded,
-                            CancellationToken.None,
-                            TaskContinuationOptions.ExecuteSynchronously,
-                            TaskScheduler.Default);
+                    = connection.ContinueWith(
+                        ConnectionEnded,
+                        CancellationToken.None,
+                        TaskContinuationOptions.ExecuteSynchronously,
+                        TaskScheduler.Default);
             }
         }
         catch (OperationCanceledException)
@@ -340,8 +336,7 @@ public sealed class DaemonServer
         using PeriodicTimer periodicTimer
             = new(checkInterval);
 
-        while (await periodicTimer
-            .WaitForNextTickAsync(token))
+        while (await periodicTimer.WaitForNextTickAsync(token))
         {
             var lastActivityTicks
                 = System.Threading.Interlocked.Read(ref _lastActivityTicksUtc);
@@ -465,9 +460,8 @@ public sealed class DaemonServer
             var daemonResponse
                 = HandleRequest(daemonRequest);
 
-            await streamWriter
-                .WriteLineAsync(
-                    DaemonSerializer.SerializeResponse(daemonResponse));
+            await streamWriter.WriteLineAsync(
+                DaemonSerializer.SerializeResponse(daemonResponse));
         }
         catch (OperationCanceledException)
         {
@@ -479,9 +473,8 @@ public sealed class DaemonServer
                 var errorResponse
                     = ErrorResponse(ex.Message);
 
-                await streamWriter
-                    .WriteLineAsync(
-                        DaemonSerializer.SerializeResponse(errorResponse));
+                await streamWriter.WriteLineAsync(
+                    DaemonSerializer.SerializeResponse(errorResponse));
             }
             catch
             {
@@ -506,10 +499,9 @@ public sealed class DaemonServer
         while (true)
         {
             var read
-                = await streamReader
-                    .ReadAsync(
-                        buffer,
-                        cancellationToken);
+                = await streamReader.ReadAsync(
+                    buffer,
+                    cancellationToken);
 
             if (read == 0)
             {
@@ -519,14 +511,12 @@ public sealed class DaemonServer
             }
 
             var chunk
-                = buffer
-                    .AsSpan(
-                        0,
-                        read);
+                = buffer.AsSpan(
+                    0,
+                    read);
 
             var newline
-                = chunk
-                    .IndexOf('\n');
+                = chunk.IndexOf('\n');
 
             var taken
                 = newline < 0
@@ -540,8 +530,7 @@ public sealed class DaemonServer
                     $"request longer than {MaxRequestLineLength / (1024 * 1024)} MiB: the daemon takes one request line of at most that");
             }
 
-            line
-                .Append(taken);
+            line.Append(taken);
 
             if (newline < 0)
             {
@@ -577,10 +566,9 @@ public sealed class DaemonServer
             return;
         }
 
-        if (!await _runGate
-            .WaitAsync(
-                TimeSpan.Zero,
-                cancellationToken))
+        if (!await _runGate.WaitAsync(
+            TimeSpan.Zero,
+            cancellationToken))
         {
             await WriteResponseAsync(
                 StatusResponse(DaemonStatus.Busy),
@@ -644,8 +632,7 @@ public sealed class DaemonServer
         {
             await Console.Error
                 .WriteLineAsync(
-                    $"csf daemon: a run failed: {exception}"
-                        .AsMemory(),
+                    $"csf daemon: a run failed: {exception}".AsMemory(),
                     CancellationToken.None);
 
             closing
@@ -755,9 +742,8 @@ public sealed class DaemonServer
     private static async Task WriteResponseAsync(
         DaemonResponse daemonResponse,
         StreamWriter streamWriter)
-        => await streamWriter
-            .WriteLineAsync(
-                DaemonSerializer.SerializeResponse(daemonResponse));
+        => await streamWriter.WriteLineAsync(
+            DaemonSerializer.SerializeResponse(daemonResponse));
 
     private static DaemonResponse AddWorkspace(
         Func<string, WorkspaceSessionInfo> sessionAddEager,
@@ -855,8 +841,7 @@ public sealed class DaemonServer
 
         if (daemonRequest.Workspace is { } workspaceHint)
         {
-            _sessionInvalidateOne
-                ?.Invoke(workspaceHint);
+            _sessionInvalidateOne?.Invoke(workspaceHint);
         }
         else
         {
@@ -947,10 +932,9 @@ public sealed class DaemonServer
     private void ConnectionEnded(
         Task served)
     {
-        _connections
-            .TryRemove(
-                served,
-                out _);
+        _connections.TryRemove(
+            served,
+            out _);
 
         if (served.IsFaulted)
         {

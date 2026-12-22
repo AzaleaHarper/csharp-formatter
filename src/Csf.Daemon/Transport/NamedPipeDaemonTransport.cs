@@ -38,8 +38,8 @@ public sealed class NamedPipeDaemonListener
 
         try
         {
-            await namedPipeServerStream
-                .WaitForConnectionAsync(cancellationToken);
+            await namedPipeServerStream.WaitForConnectionAsync(
+                cancellationToken);
         }
         catch
         {
@@ -113,12 +113,11 @@ public sealed class NamedPipeDaemonListener
             ?? throw new InvalidOperationException(
                 "Could not resolve the current Windows user SID for the daemon pipe ACL.");
 
-        pipeSecurity
-            .AddAccessRule(
-                new PipeAccessRule(
-                    securityIdentifier,
-                    PipeAccessRights.FullControl,
-                    AccessControlType.Allow));
+        pipeSecurity.AddAccessRule(
+            new PipeAccessRule(
+                securityIdentifier,
+                PipeAccessRights.FullControl,
+                AccessControlType.Allow));
 
         return NamedPipeServerStreamAcl.Create(
             _pipeName,
@@ -164,10 +163,9 @@ public sealed class NamedPipeDaemonConnector
 
         try
         {
-            await namedPipeClientStream
-                .ConnectAsync(
-                    (int)ConnectTimeout.TotalMilliseconds,
-                    cancellationToken);
+            await namedPipeClientStream.ConnectAsync(
+                (int)ConnectTimeout.TotalMilliseconds,
+                cancellationToken);
         }
         catch
         {

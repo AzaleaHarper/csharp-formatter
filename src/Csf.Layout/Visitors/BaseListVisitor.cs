@@ -50,32 +50,25 @@ internal static class BaseListVisitor
              typeIndex < types.Count;
              typeIndex++)
         {
-            items
-                .Add(
-                    new DocText(","));
+            items.Add(
+                new DocText(","));
 
-            items
-                .Add(
-                    CommentVisitor.BuildTrailing(
-                        types
-                            .GetSeparator(
-                                typeIndex - 1)));
+            items.Add(
+                CommentVisitor.BuildTrailing(
+                    types.GetSeparator(
+                        typeIndex - 1)));
 
-            items
-                .Add(DocLine.Hard);
+            items.Add(DocLine.Hard);
 
-            items
-                .Add(
-                    CommentVisitor.BuildArgumentLeading(types[typeIndex]));
+            items.Add(
+                CommentVisitor.BuildArgumentLeading(types[typeIndex]));
 
-            items
-                .Add(
-                    BaseTypeDoc(types[typeIndex]));
+            items.Add(
+                BaseTypeDoc(types[typeIndex]));
         }
 
-        items
-            .Add(
-                CommentVisitor.BuildTrailing(types[^1]));
+        items.Add(
+            CommentVisitor.BuildTrailing(types[^1]));
 
         return new DocConcat(items);
     }

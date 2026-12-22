@@ -33,8 +33,7 @@ public static class DaemonEndpointProbe
         try
         {
             stream
-                = await connector
-                    .ConnectAsync(cancellationToken);
+                = await connector.ConnectAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         when (cancellationToken.IsCancellationRequested)

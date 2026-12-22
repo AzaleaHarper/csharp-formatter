@@ -21,9 +21,8 @@ public class CommentVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public N D(\n        N node)\n        => first + second; // a note long enough to push this line past eighty columns\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -34,9 +33,8 @@ public class CommentVisitorTests
 
         Assert.Equal(
             "/* hello */\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
+            _renderer.Render(
+                CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
@@ -51,15 +49,13 @@ public class CommentVisitorTests
 
         Assert.Equal(
             " /* x */ // y",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildTrailing(token)));
+            _renderer.Render(
+                CommentVisitor.BuildTrailing(token)));
 
         Assert.Equal(
             " /* x */ // y",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildSameLineTrailing(token)));
+            _renderer.Render(
+                CommentVisitor.BuildSameLineTrailing(token)));
     }
 
     // The trivia inside the part set aside does not count; its first token's leading trivia
@@ -109,9 +105,8 @@ public class CommentVisitorTests
 
         Assert.Equal(
             "// first\n// second\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
+            _renderer.Render(
+                CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
@@ -122,9 +117,8 @@ public class CommentVisitorTests
 
         Assert.Equal(
             "",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
+            _renderer.Render(
+                CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
@@ -135,9 +129,8 @@ public class CommentVisitorTests
 
         Assert.Equal(
             "// hello\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
+            _renderer.Render(
+                CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
@@ -151,9 +144,8 @@ public class CommentVisitorTests
 
         Assert.Equal(
             "/// <summary>\n/// Does the thing.\n/// </summary>\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
+            _renderer.Render(
+                CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     [Fact]
@@ -164,9 +156,8 @@ public class CommentVisitorTests
 
         Assert.Equal(
             "/// <summary>Hi.</summary>\n",
-            _renderer
-                .Render(
-                    CommentVisitor.BuildLeading(classDeclarationSyntax)));
+            _renderer.Render(
+                CommentVisitor.BuildLeading(classDeclarationSyntax)));
     }
 
     private static ClassDeclarationSyntax ParseClass(

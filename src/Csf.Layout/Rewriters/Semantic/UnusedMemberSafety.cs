@@ -77,8 +77,7 @@ internal static class UnusedMemberSafety
         SyntaxTree syntaxTree)
     {
         var semanticModel
-            = compilation
-                .GetSemanticModel(syntaxTree);
+            = compilation.GetSemanticModel(syntaxTree);
 
         var descendants
             = syntaxTree
@@ -192,19 +191,16 @@ internal static class UnusedMemberSafety
             return false;
         }
 
-        return names
-            .Contains(attributeName)
-            || names
-                .Contains(
-                    StripAttributeSuffix(attributeName));
+        return names.Contains(attributeName)
+            || names.Contains(
+                StripAttributeSuffix(attributeName));
     }
 
     private static string StripAttributeSuffix(
         string attributeName)
-        => attributeName
-            .EndsWith(
-                "Attribute",
-                System.StringComparison.Ordinal)
+        => attributeName.EndsWith(
+            "Attribute",
+            System.StringComparison.Ordinal)
         ? attributeName[
             ..^"Attribute".Length]
         : attributeName;

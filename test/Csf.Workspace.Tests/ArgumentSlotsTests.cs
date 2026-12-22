@@ -220,24 +220,21 @@ public sealed class ArgumentSlotsTests
 
         Assert.Equal(
             1,
-            argumentSlots
-                .ParameterIndexOfName(
-                    callee,
-                    "b"));
+            argumentSlots.ParameterIndexOfName(
+                callee,
+                "b"));
 
         Assert.Equal(
             0,
-            argumentSlots
-                .ParameterIndexOfName(
-                    callee,
-                    "a"));
+            argumentSlots.ParameterIndexOfName(
+                callee,
+                "a"));
 
         Assert.Equal(
             -1,
-            argumentSlots
-                .ParameterIndexOfName(
-                    callee,
-                    "rest"));
+            argumentSlots.ParameterIndexOfName(
+                callee,
+                "rest"));
     }
 
     [Theory]

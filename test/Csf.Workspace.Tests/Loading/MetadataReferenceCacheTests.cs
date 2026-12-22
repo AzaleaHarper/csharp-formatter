@@ -80,8 +80,7 @@ public sealed class MetadataReferenceCacheTests
         }
         finally
         {
-            directory
-                .Delete(recursive: true);
+            directory.Delete(recursive: true);
         }
     }
 

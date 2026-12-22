@@ -144,8 +144,7 @@ public sealed class UnusedPrivateMemberRunStringsTests
         {
             ClearWorkspace();
 
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 

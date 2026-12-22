@@ -535,8 +535,7 @@ public sealed class InactiveCodeReorderTests
         string[] after
             =
             [
-                rewrites
-                    .GetValueOrDefault(CalcPath)
+                rewrites.GetValueOrDefault(CalcPath)
                     ?? Extensions,
                 rewrites[UsePath],
             ];
@@ -705,11 +704,9 @@ public sealed class InactiveCodeReorderTests
         string[] after
             =
             [
-                rewrites
-                    .GetValueOrDefault(CalcPath)
+                rewrites.GetValueOrDefault(CalcPath)
                     ?? before[0],
-                rewrites
-                    .GetValueOrDefault(UsePath)
+                rewrites.GetValueOrDefault(UsePath)
                     ?? before[1],
             ];
 
@@ -941,11 +938,9 @@ public sealed class InactiveCodeReorderTests
         string[] after
             =
             [
-                rewrites
-                    .GetValueOrDefault(CalcPath)
+                rewrites.GetValueOrDefault(CalcPath)
                     ?? before[0],
-                rewrites
-                    .GetValueOrDefault(UsePath)
+                rewrites.GetValueOrDefault(UsePath)
                     ?? before[1],
             ];
 
@@ -1073,11 +1068,9 @@ public sealed class InactiveCodeReorderTests
         string[] after
             =
             [
-                rewrites
-                    .GetValueOrDefault(CalcPath)
+                rewrites.GetValueOrDefault(CalcPath)
                     ?? before[0],
-                rewrites
-                    .GetValueOrDefault(UsePath)
+                rewrites.GetValueOrDefault(UsePath)
                     ?? before[1],
             ];
 
@@ -1171,11 +1164,9 @@ public sealed class InactiveCodeReorderTests
         string[] after
             =
             [
-                rewrites
-                    .GetValueOrDefault(LibPath)
+                rewrites.GetValueOrDefault(LibPath)
                     ?? lib,
-                rewrites
-                    .GetValueOrDefault(AppPath)
+                rewrites.GetValueOrDefault(AppPath)
                     ?? AppProbe,
             ];
 
@@ -1348,36 +1339,34 @@ public sealed class InactiveCodeReorderTests
                     "P.csproj"),
                 ProjectReferences: [],
                 TargetFrameworks: [
-                    ..targets
-                        .Select(
-                            target => new TargetFramework(target.Framework)),
+                    ..targets.Select(
+                        target => new TargetFramework(target.Framework)),
                 ]);
 
         return new(
             Compilations: [
-                ..targets
-                    .Select(
-                        target =>
-                        {
-                            var parseOptions
-                                = CSharpParseOptions.Default
-                                    .WithPreprocessorSymbols(target.Symbols);
+                ..targets.Select(
+                    target =>
+                    {
+                        var parseOptions
+                            = CSharpParseOptions.Default
+                                .WithPreprocessorSymbols(target.Symbols);
 
-                            return new ProjectCompilation(
-                                FileSetCompilation.Create(
-                                    [
-                                        CSharpSyntaxTree.ParseText(
-                                            calc,
-                                            parseOptions,
-                                            CalcPath),
-                                        CSharpSyntaxTree.ParseText(
-                                            use,
-                                            parseOptions,
-                                            UsePath),
-                                    ]),
-                                projectFile,
-                                new TargetFramework(target.Framework));
-                        }),
+                        return new ProjectCompilation(
+                            FileSetCompilation.Create(
+                                [
+                                    CSharpSyntaxTree.ParseText(
+                                        calc,
+                                        parseOptions,
+                                        CalcPath),
+                                    CSharpSyntaxTree.ParseText(
+                                        use,
+                                        parseOptions,
+                                        UsePath),
+                                ]),
+                            projectFile,
+                            new TargetFramework(target.Framework));
+                    }),
             ],
             FormattingScope: [
                 CalcPath,

@@ -8,9 +8,9 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds the Doc IR for a conditional-access chain, <c>receiver?.a.b()</c>, which breaks
 /// one link per line as a <c>.</c> chain does (spec § 4); a single <c>?.</c> member, element
-/// access or argument-free call is an atom with its receiver and stays on the receiver's
-/// line (spec § 3), unless the receiver itself breaks (<c>Make(</c> / <c>    1)</c> /
-/// <c>    ?.Id</c>).
+/// access or argument-free call is an atom with its receiver, and a single <c>?.</c> call on an
+/// atom keeps its link there too; both stay on the receiver's line (spec § 3, § 4) unless
+/// the receiver itself breaks (<c>Make(</c> / <c>    1,</c> / <c>    2)</c> / <c>    ?.Id</c>).
 /// </summary>
 /// <remarks>
 /// Roslyn shapes a <c>?.</c> chain as a <see cref="ConditionalAccessExpressionSyntax"/>
@@ -42,68 +42,67 @@ internal static class ConditionalAccessVisitor
         var receiver
             = ExpressionVisitor.Build(conditionalAccess.Expression);
 
-        // A single access leaves a one-line receiver no line of its own to start; after a
-        // receiver that breaks it starts one as any link does (spec § 4).
-        var linksChop
-            = !IsSingleAccess(conditionalAccess.WhenNotNull)
-            || DocShape.IsMultiLine(receiver);
+        // A single call on an atom keeps its link on the receiver's line as a `.` call does
+        // (`_handler?.Invoke(args)`) while `receiver?.Name(` fits in 80 columns; a call with
+        // no arguments, while its whole line fits or a line of its own would not help (§ 4).
+        if (IsSingleCallOnAtom(conditionalAccess))
+        {
+            var invocation
+                = (InvocationExpressionSyntax)conditionalAccess.WhenNotNull;
 
-        var links
-            = TryFlattenLinks(
+            return BuildLinks(
                 conditionalAccess,
-                linksChop,
-                out var tailAssignment);
-
-        if (links is null)
-        {
-            return BuildInline(conditionalAccess);
-        }
-
-        List<Doc> docList
-            = new(
-                links.Count * 2
-                    + 2)
-            {
                 receiver,
-            };
-
-        foreach (var link in links)
-        {
-            if (linksChop)
-            {
-                docList
-                    .Add(DocLine.Hard);
-
-                docList
-                    .Add(
-                        new DocText(LinkIndentText));
-            }
-
-            docList
-                .AddRange(link);
-        }
-
-        if (tailAssignment is not null)
-        {
-            // `receiver?.chain = rhs` parses as a conditional access containing the
-            // assignment, so it never reaches AssignmentVisitor.BuildStatement; the `=`
-            // continuation line is emitted here (spec § 4).
-            docList
-                .Add(
-                    new DocIndent(
-                        1,
-                        new DocConcat(
+                linksChop: false) is { } preferred
+                && BuildLinks(
+                    conditionalAccess,
+                    receiver,
+                    linksChop: true) is { } fallback
+                ? new DocFirstFit(
+                    Fallback: fallback,
+                    Head: invocation
+                        .ArgumentList
+                        .Arguments
+                        .Count
+                        > 0
+                        ? new DocConcat(
                             [
-                                DocLine.Hard,
+                                receiver,
                                 new DocText(
-                                    $"{tailAssignment
+                                    $"{conditionalAccess
                                         .OperatorToken
-                                        .Text} "),
-                                ExpressionVisitor.Build(tailAssignment.Right),
-                            ])));
+                                        .Text}{NormalizedText.SafeFlatText(invocation.Expression)}{invocation
+                                        .ArgumentList
+                                        .OpenParenToken
+                                        .Text}"),
+                            ])
+                        : null,
+                    Preferred: preferred)
+                : BuildInline(conditionalAccess);
         }
 
-        return new DocConcat(docList);
+        // A receiver that keeps a single call's link on its line while it fits takes its links
+        // along: they stay on the joined form's line and chop below the broken one.
+        if (receiver is DocFirstFit receiverFit)
+        {
+            return BuildLinksAfter(
+                conditionalAccess,
+                receiverFit.Preferred) is { } preferredLinks
+                && BuildLinksAfter(
+                    conditionalAccess,
+                    receiverFit.Fallback) is { } fallbackLinks
+                ? receiverFit with
+                {
+                    Fallback = fallbackLinks,
+                    Preferred = preferredLinks,
+                }
+                : BuildInline(conditionalAccess);
+        }
+
+        return BuildLinksAfter(
+            conditionalAccess,
+            receiver)
+            ?? BuildInline(conditionalAccess);
     }
 
     private static DocConcat BuildInline(
@@ -207,48 +206,94 @@ internal static class ConditionalAccessVisitor
     // call with an empty argument list: an atom with its receiver (spec § 3). An
     // assignment's target is judged the same way, since `o?.Id = v` keeps `o?.Id` whole as
     // `o.Id = v` does.
-    private static bool IsSingleAccess(
-        ExpressionSyntax whenNotNull)
+    // A comment between the receiver and `?.` needs the link's own line.
+    private static bool IsSingleCallOnAtom(
+        ConditionalAccessExpressionSyntax conditionalAccess)
+        => conditionalAccess.WhenNotNull is InvocationExpressionSyntax
+        {
+            Expression: MemberBindingExpressionSyntax,
+        }
+        && ChainChop.KeepsASingleCallOnItsLine(conditionalAccess.Expression)
+        && !conditionalAccess
+            .Expression
+            .GetLastToken()
+            .TrailingTrivia
+            .Any(CommentTrivia.IsAny)
+        && !conditionalAccess
+            .OperatorToken
+            .LeadingTrivia
+            .Any(CommentTrivia.IsAny);
+
+    // A single access leaves a one-line receiver no line of its own to start; after a
+    // receiver that breaks it starts one as any link does (spec § 4).
+    private static DocConcat? BuildLinksAfter(
+        ConditionalAccessExpressionSyntax conditionalAccess,
+        Doc receiver)
+        => BuildLinks(
+            conditionalAccess,
+            receiver,
+            linksChop: !IsSingleAccess(conditionalAccess.WhenNotNull)
+                || DocShape.IsMultiLine(receiver));
+
+    // The receiver and its links, each starting a line of its own when they chop; null when
+    // the shape holds a node kind the decomposition does not recognise.
+    private static DocConcat? BuildLinks(
+        ConditionalAccessExpressionSyntax conditionalAccess,
+        Doc receiver,
+        bool linksChop)
     {
-        var expression
-            = whenNotNull switch
+        var links
+            = TryFlattenLinks(
+                conditionalAccess,
+                linksChop,
+                out var tailAssignment);
+
+        if (links is null)
+        {
+            return null;
+        }
+
+        List<Doc> docList
+            = new(
+                links.Count * 2
+                    + 2)
             {
-                AssignmentExpressionSyntax assignment => assignment.Left,
-                InvocationExpressionSyntax
-                {
-                    Expression: MemberBindingExpressionSyntax binding,
-                    ArgumentList.Arguments.Count: 0,
-                } => binding,
-                _ => whenNotNull,
+                receiver,
             };
 
-        while (true)
+        foreach (var link in links)
         {
-            switch (expression)
+            if (linksChop)
             {
-                case ElementAccessExpressionSyntax elementAccess:
-                {
-                    expression
-                        = elementAccess.Expression;
+                docList.Add(DocLine.Hard);
 
-                    continue;
-                }
-                case PostfixUnaryExpressionSyntax
-                    {
-                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression,
-                    } suppression:
-                {
-                    expression
-                        = suppression.Operand;
-
-                    continue;
-                }
-                default:
-                {
-                    return expression is MemberBindingExpressionSyntax or ElementBindingExpressionSyntax;
-                }
+                docList.Add(
+                    new DocText(LinkIndentText));
             }
+
+            docList.AddRange(link);
         }
+
+        if (tailAssignment is not null)
+        {
+            // `receiver?.chain = rhs` parses as a conditional access containing the
+            // assignment, so it never reaches AssignmentVisitor.BuildStatement; the `=`
+            // continuation line is emitted here (spec § 4).
+            docList.Add(
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            DocLine.Hard,
+                            new DocText(
+                                $"{tailAssignment
+                                    .OperatorToken
+                                    .Text} "),
+                            ExpressionVisitor.Build(tailAssignment.Right),
+                        ])));
+        }
+
+        return new DocConcat(docList);
     }
 
     // One entry per link: `a?.b!.c[i](x)` gives `["?.b!", ".c[i](x)"]`, an invocation's
@@ -315,34 +360,31 @@ internal static class ConditionalAccessVisitor
                     return false;
                 }
 
-                links
-                    .Add(
-                        [
-                            new DocText(
-                                $"{operatorText}{CommentVisitor.InlineBlockCommentsAfter(
-                                    memberBinding.OperatorToken)}{SimpleNameRendering.TextWithoutTrivia(
-                                    memberBinding.Name)}"),
-                            CommentAfter(
-                                memberBinding
-                                    .Name
-                                    .GetLastToken(),
-                                state),
-                        ]);
+                links.Add(
+                    [
+                        new DocText(
+                            $"{operatorText}{CommentVisitor.InlineBlockCommentsAfter(
+                                memberBinding.OperatorToken)}{SimpleNameRendering.TextWithoutTrivia(
+                                memberBinding.Name)}"),
+                        CommentAfter(
+                            memberBinding
+                                .Name
+                                .GetLastToken(),
+                            state),
+                    ]);
 
                 return true;
             }
             case ElementBindingExpressionSyntax elementBinding:
             {
-                links
-                    .Add(
-                        [
-                            new DocText(
-                                operatorText
-                                    .TrimEnd('.')),
-                            Brackets(
-                                elementBinding.ArgumentList,
-                                state),
-                        ]);
+                links.Add(
+                    [
+                        new DocText(
+                            operatorText.TrimEnd('.')),
+                        Brackets(
+                            elementBinding.ArgumentList,
+                            state),
+                    ]);
 
                 return true;
             }
@@ -383,7 +425,9 @@ internal static class ConditionalAccessVisitor
                         newLink: false,
                         part: ArgumentListVisitor.Build(
                             invocation.ArgumentList,
-                            LinkIndentText))
+                            state.LinksChop
+                                ? LinkIndentText
+                                : ""))
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: false,
@@ -408,8 +452,8 @@ internal static class ConditionalAccessVisitor
                             state));
             }
             case PostfixUnaryExpressionSyntax postfixUnary
-                when postfixUnary
-                    .IsKind(SyntaxKind.SuppressNullableWarningExpression):
+                when postfixUnary.IsKind(
+                    SyntaxKind.SuppressNullableWarningExpression):
             {
                 return AppendLinks(
                     postfixUnary.Operand,
@@ -468,19 +512,61 @@ internal static class ConditionalAccessVisitor
 
         if (newLink)
         {
-            links
-                .Add(
-                    [
-                        part,
-                    ]);
+            links.Add(
+                [
+                    part,
+                ]);
         }
         else
         {
-            links[^1]
-                .Add(part);
+            links[^1].Add(part);
         }
 
         return true;
+    }
+
+    private static bool IsSingleAccess(
+        ExpressionSyntax whenNotNull)
+    {
+        var expression
+            = whenNotNull switch
+            {
+                AssignmentExpressionSyntax assignment => assignment.Left,
+                InvocationExpressionSyntax
+                {
+                    Expression: MemberBindingExpressionSyntax binding,
+                    ArgumentList.Arguments.Count: 0,
+                } => binding,
+                _ => whenNotNull,
+            };
+
+        while (true)
+        {
+            switch (expression)
+            {
+                case ElementAccessExpressionSyntax elementAccess:
+                {
+                    expression
+                        = elementAccess.Expression;
+
+                    continue;
+                }
+                case PostfixUnaryExpressionSyntax
+                    {
+                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression,
+                    } suppression:
+                {
+                    expression
+                        = suppression.Operand;
+
+                    continue;
+                }
+                default:
+                {
+                    return expression is MemberBindingExpressionSyntax or ElementBindingExpressionSyntax;
+                }
+            }
+        }
     }
 
     // Carries what the link walk cannot see from one node: the chain's last token, whether

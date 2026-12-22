@@ -36,8 +36,7 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax node)
     {
         var switchStatementSyntax
-            = (SwitchStatementSyntax)base
-                .VisitSwitchStatement(node)!;
+            = (SwitchStatementSyntax)base.VisitSwitchStatement(node)!;
 
         if (ConvertToReturn(
             switchStatementSyntax) is ReturnStatementSyntax returnStatement)
@@ -72,10 +71,9 @@ public sealed class SwitchToExpressionRewriter
                 return null;
             }
 
-            arms
-                .Add(
-                    (section,
-                     expression));
+            arms.Add(
+                (section,
+                 expression));
         }
 
         var switchExpressionSyntax
@@ -145,10 +143,9 @@ public sealed class SwitchToExpressionRewriter
                 return null;
             }
 
-            arms
-                .Add(
-                    (section,
-                     assignment.Right));
+            arms.Add(
+                (section,
+                 assignment.Right));
         }
 
         if (expressionSyntax is null)
@@ -202,10 +199,8 @@ public sealed class SwitchToExpressionRewriter
     private static bool IsGotoCaseOrDefault(
         SyntaxNode node)
         => node is GotoStatementSyntax
-        && (node
-            .IsKind(SyntaxKind.GotoCaseStatement)
-            || node
-                .IsKind(SyntaxKind.GotoDefaultStatement));
+        && (node.IsKind(SyntaxKind.GotoCaseStatement)
+            || node.IsKind(SyntaxKind.GotoDefaultStatement));
 
     private bool IsExhaustive(
         SwitchStatementSyntax switchStatement)
@@ -257,13 +252,11 @@ public sealed class SwitchToExpressionRewriter
                 .GetSymbolInfo(label.Value)
                 .Symbol is IFieldSymbol field)
             {
-                coveredMembers
-                    .Add(field);
+                coveredMembers.Add(field);
             }
         }
 
-        return coveredMembers
-            .IsSupersetOf(declaredMembers);
+        return coveredMembers.IsSupersetOf(declaredMembers);
     }
 
     private static IEnumerable<CaseSwitchLabelSyntax> UnguardedConstantLabels(
@@ -311,11 +304,10 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
     {
         var expressionArms
-            = arms
-                .Select(
-                    arm => BuildArm(
-                        arm.Section,
-                        arm.Value));
+            = arms.Select(
+                arm => BuildArm(
+                    arm.Section,
+                    arm.Value));
 
         return SwitchExpression(
             switchStatement

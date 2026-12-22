@@ -18,14 +18,12 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(source);
 
         Assert.True(
-            output
-                .IndexOf(
-                    "Alpha",
-                    StringComparison.Ordinal)
-                < output
-                    .IndexOf(
-                        """Zed""",
-                        StringComparison.Ordinal));
+            output.IndexOf(
+                "Alpha",
+                StringComparison.Ordinal)
+                < output.IndexOf(
+                    """Zed""",
+                    StringComparison.Ordinal));
     }
 
     [Fact]
@@ -46,14 +44,12 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(source);
 
         Assert.True(
-            output
-                .IndexOf(
-                    "_mutableStatic",
-                    StringComparison.Ordinal)
-                < output
-                    .IndexOf(
-                        """_instance""",
-                        StringComparison.Ordinal));
+            output.IndexOf(
+                "_mutableStatic",
+                StringComparison.Ordinal)
+                < output.IndexOf(
+                    """_instance""",
+                    StringComparison.Ordinal));
     }
 
     [Fact]
@@ -75,34 +71,29 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(source);
 
         var idxConst
-            = output
-                .IndexOf(
-                    "const int A",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "const int A",
+                StringComparison.Ordinal);
 
         var idxField
-            = output
-                .IndexOf(
-                    "int _f",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "int _f",
+                StringComparison.Ordinal);
 
         var idxCtor
-            = output
-                .IndexOf(
-                    "public C()",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "public C()",
+                StringComparison.Ordinal);
 
         var idxProp
-            = output
-                .IndexOf(
-                    "int X",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "int X",
+                StringComparison.Ordinal);
 
         var idxMethod
-            = output
-                .IndexOf(
-                    "void F()",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "void F()",
+                StringComparison.Ordinal);
 
         Assert.True(
             idxConst < idxField);
@@ -141,52 +132,44 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(source);
 
         var idxConst
-            = output
-                .IndexOf(
-                    "const int K",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "const int K",
+                StringComparison.Ordinal);
 
         var idxStatic
-            = output
-                .IndexOf(
-                    "_static",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "_static",
+                StringComparison.Ordinal);
 
         var idxInstance
-            = output
-                .IndexOf(
-                    "_instance",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "_instance",
+                StringComparison.Ordinal);
 
         var idxCtor
-            = output
-                .IndexOf(
-                    "public C()",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "public C()",
+                StringComparison.Ordinal);
 
         var idxProp
-            = output
-                .IndexOf(
-                    "int P",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "int P",
+                StringComparison.Ordinal);
 
         var idxEvent
-            = output
-                .IndexOf(
-                    "event System.Action E",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "event System.Action E",
+                StringComparison.Ordinal);
 
         var idxMethod
-            = output
-                .IndexOf(
-                    "void M()",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "void M()",
+                StringComparison.Ordinal);
 
         var idxNested
-            = output
-                .IndexOf(
-                    "class Nested",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "class Nested",
+                StringComparison.Ordinal);
 
         Assert.True(
             idxConst < idxStatic,
@@ -389,22 +372,19 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(source);
 
         var idx0
-            = output
-                .IndexOf(
-                    "public C()",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "public C()",
+                StringComparison.Ordinal);
 
         var idx1
-            = output
-                .IndexOf(
-                    "public C(int a)",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "public C(int a)",
+                StringComparison.Ordinal);
 
         var idx2
-            = output
-                .IndexOf(
-                    "public C(int a, int b)",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "public C(int a, int b)",
+                StringComparison.Ordinal);
 
         Assert.True(
             idx0 < idx1
@@ -482,14 +462,12 @@ public sealed class MemberReorderRewriterTests
             = Rewrite(source);
 
         Assert.True(
-            output
-                .IndexOf(
-                    "_b",
-                    StringComparison.Ordinal)
-                < output
-                    .IndexOf(
-                        "_a",
-                        StringComparison.Ordinal));
+            output.IndexOf(
+                "_b",
+                StringComparison.Ordinal)
+                < output.IndexOf(
+                    "_a",
+                    StringComparison.Ordinal));
     }
 
     [Theory]
@@ -676,23 +654,20 @@ public sealed class MemberReorderRewriterTests
                 .GetRoot();
 
         var marked
-            = root
-                .ReplaceNodes(
-                    root
-                        .DescendantNodes()
-                        .OfType<FieldDeclarationSyntax>()
-                        .Where(
-                            field => names
-                                .Contains(
-                                    field
-                                        .Declaration
-                                        .Variables[0]
-                                        .Identifier
-                                        .ValueText)),
-                    (_,
-                     field) => field
-                         .WithAdditionalAnnotations(
-                             MemberReorderRewriter.ProvenToRunNoCode));
+            = root.ReplaceNodes(
+                root
+                    .DescendantNodes()
+                    .OfType<FieldDeclarationSyntax>()
+                    .Where(
+                        field => names.Contains(
+                            field
+                                .Declaration
+                                .Variables[0]
+                                .Identifier
+                                .ValueText)),
+                (_,
+                 field) => field.WithAdditionalAnnotations(
+                     MemberReorderRewriter.ProvenToRunNoCode));
 
         return new MemberReorderRewriter()
             .Visit(marked)

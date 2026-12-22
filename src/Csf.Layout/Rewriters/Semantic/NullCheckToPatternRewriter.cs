@@ -41,8 +41,7 @@ public sealed class NullCheckToPatternRewriter
         BinaryExpressionSyntax node)
     {
         var binaryExpressionSyntax
-            = (BinaryExpressionSyntax)base
-                .VisitBinaryExpression(node)!;
+            = (BinaryExpressionSyntax)base.VisitBinaryExpression(node)!;
 
         if (!IsRewritableNullComparison(node))
         {
@@ -50,8 +49,7 @@ public sealed class NullCheckToPatternRewriter
         }
 
         // The `not` pattern needs C# 9 (CS8370 below); the constant pattern only C# 7.
-        if (node
-            .IsKind(SyntaxKind.NotEqualsExpression)
+        if (node.IsKind(SyntaxKind.NotEqualsExpression)
             && !_isNotPatternAllowed)
         {
             return binaryExpressionSyntax;
@@ -83,10 +81,8 @@ public sealed class NullCheckToPatternRewriter
 
     private static bool IsEqualityComparison(
         BinaryExpressionSyntax binaryExpression)
-        => binaryExpression
-            .IsKind(SyntaxKind.EqualsExpression)
-        || binaryExpression
-            .IsKind(SyntaxKind.NotEqualsExpression);
+        => binaryExpression.IsKind(SyntaxKind.EqualsExpression)
+        || binaryExpression.IsKind(SyntaxKind.NotEqualsExpression);
 
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
@@ -291,8 +287,8 @@ public sealed class NullCheckToPatternRewriter
 
         var patternSyntax
             = BuildPattern(
-                negated: binaryExpression
-                    .IsKind(SyntaxKind.NotEqualsExpression));
+                negated: binaryExpression.IsKind(
+                    SyntaxKind.NotEqualsExpression));
 
         var syntaxToken
             = Token(SyntaxKind.IsKeyword)
@@ -309,8 +305,7 @@ public sealed class NullCheckToPatternRewriter
 
     private static bool IsNullLiteral(
         ExpressionSyntax expression)
-        => expression
-            .IsKind(SyntaxKind.NullLiteralExpression);
+        => expression.IsKind(SyntaxKind.NullLiteralExpression);
 
     private static PatternSyntax BuildPattern(
         bool negated)

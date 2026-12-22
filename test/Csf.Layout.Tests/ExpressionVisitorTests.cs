@@ -26,9 +26,8 @@ public class ExpressionVisitorTests
 
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(expressionSyntax)));
+            _renderer.Render(
+                ExpressionVisitor.Build(expressionSyntax)));
     }
 
     [Fact]
@@ -40,9 +39,8 @@ public class ExpressionVisitorTests
 
         Assert.Equal(
             "from o in orders\n    where o.Ok\n    select o",
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(expressionSyntax)));
+            _renderer.Render(
+                ExpressionVisitor.Build(expressionSyntax)));
     }
 
     [Fact]
@@ -53,9 +51,8 @@ public class ExpressionVisitorTests
 
         Assert.Equal(
             "stackalloc int[]\n{\n    1\n}",
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(expressionSyntax)));
+            _renderer.Render(
+                ExpressionVisitor.Build(expressionSyntax)));
     }
 
     [Theory]
@@ -79,9 +76,8 @@ public class ExpressionVisitorTests
 
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(expressionSyntax)));
+            _renderer.Render(
+                ExpressionVisitor.Build(expressionSyntax)));
     }
 
     [Fact]
@@ -93,8 +89,7 @@ public class ExpressionVisitorTests
 
         Assert.Equal(
             "a\n    ? b\n    : c",
-            _renderer
-                .Render(
-                    ExpressionVisitor.Build(expressionSyntax)));
+            _renderer.Render(
+                ExpressionVisitor.Build(expressionSyntax)));
     }
 }

@@ -25,14 +25,13 @@ public sealed class LabelPrinter(
     public void Map(
         IEndpointRouteBuilder app)
     {
-        app
-            .MapGet(
-                "/track",
-                async ([FromQuery(Name = "carrier-code-for-the-shipment")]
-                       string carrierCode,
-                       CancellationToken cancellationToken) => await Track(
-                           carrierCode,
-                           cancellationToken));
+        app.MapGet(
+            "/track",
+            async ([FromQuery(Name = "carrier-code-for-the-shipment")]
+                   string carrierCode,
+                   CancellationToken cancellationToken) => await Track(
+                       carrierCode,
+                       cancellationToken));
     }
 
     public void Print(

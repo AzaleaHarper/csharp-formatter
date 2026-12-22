@@ -15,8 +15,7 @@ public static class SequenceExtensions
     {
         public int this[
             int index]
-            => sequence
-                .ElementAt(index);
+            => sequence.ElementAt(index);
 
         public int this[
             int column,
@@ -24,9 +23,8 @@ public static class SequenceExtensions
         {
             get
             {
-                return sequence
-                    .ElementAt(
-                        row + column);
+                return sequence.ElementAt(
+                    row + column);
             }
         }
 
@@ -52,10 +50,9 @@ public static class SequenceExtensions
             TValue? fallback,
             TKey key)
         {
-            return dictionary
-                .TryGetValue(
-                    key,
-                    out var value)
+            return dictionary.TryGetValue(
+                key,
+                out var value)
                 ? value
                 : fallback;
         }

@@ -95,18 +95,16 @@ internal sealed class CompilationUsageIndex
 
         if (stringValuesOfTheRun is null)
         {
-            return Cache
-                .GetValue(
-                    compilation,
-                    computedCompilation => Compute(
-                        computedCompilation,
-                        stringValuesOfTheRun: null));
+            return Cache.GetValue(
+                compilation,
+                computedCompilation => Compute(
+                    computedCompilation,
+                    stringValuesOfTheRun: null));
         }
 
-        if (CacheWithTheRun
-            .TryGetValue(
-                compilation,
-                out var compilationUsageIndex)
+        if (CacheWithTheRun.TryGetValue(
+            compilation,
+            out var compilationUsageIndex)
             && ReferenceEquals(
                 compilationUsageIndex._stringValuesOfTheRun,
                 stringValuesOfTheRun))
@@ -119,10 +117,9 @@ internal sealed class CompilationUsageIndex
                 compilation,
                 stringValuesOfTheRun);
 
-        CacheWithTheRun
-            .AddOrUpdate(
-                compilation,
-                computedIndex);
+        CacheWithTheRun.AddOrUpdate(
+            compilation,
+            computedIndex);
 
         return computedIndex;
     }
@@ -155,8 +152,7 @@ internal sealed class CompilationUsageIndex
                     name,
                     stringValues,
                     stringValuesOfTheRun)
-                    || disabledText
-                        .MightReference(name),
+                    || disabledText.MightReference(name),
                 reachabilityGraph,
                 syntaxTree);
         }
@@ -174,8 +170,7 @@ internal sealed class CompilationUsageIndex
         SyntaxTree syntaxTree)
     {
         var semanticModel
-            = compilation
-                .GetSemanticModel(syntaxTree);
+            = compilation.GetSemanticModel(syntaxTree);
 
         foreach (var reference in ReferenceNodes(syntaxTree))
         {
@@ -208,8 +203,7 @@ internal sealed class CompilationUsageIndex
                 .Where(
                     simpleName => !IsInsideCref(simpleName));
 
-        return crefs
-            .Concat<SyntaxNode>(simpleNames);
+        return crefs.Concat<SyntaxNode>(simpleNames);
     }
 
     private static bool IsInsideCref(
@@ -242,10 +236,9 @@ internal sealed class CompilationUsageIndex
 
         foreach (var referencedMethod in referencedMethods)
         {
-            reachabilityGraph
-                .Record(
-                    iMethodSymbol,
-                    referencedMethod);
+            reachabilityGraph.Record(
+                iMethodSymbol,
+                referencedMethod);
         }
     }
 
@@ -253,8 +246,7 @@ internal sealed class CompilationUsageIndex
         SyntaxNode reference,
         SemanticModel semanticModel)
         => CandidateMethodSymbols(
-            semanticModel
-                .GetSymbolInfo(reference))
+            semanticModel.GetSymbolInfo(reference))
             .Where(IsRemovalCandidateMethod);
 
     private static IEnumerable<IMethodSymbol> CandidateMethodSymbols(
@@ -285,9 +277,8 @@ internal sealed class CompilationUsageIndex
             return null;
         }
 
-        if (semanticModel
-            .GetDeclaredSymbol(
-                memberDeclarationSyntax) is not IMethodSymbol enclosingMethod)
+        if (semanticModel.GetDeclaredSymbol(
+            memberDeclarationSyntax) is not IMethodSymbol enclosingMethod)
         {
             return null;
         }
@@ -337,20 +328,17 @@ internal sealed class CompilationUsageIndex
             }
 
             semanticModel
-                ??= compilation
-                    .GetSemanticModel(syntaxTree);
+                ??= compilation.GetSemanticModel(syntaxTree);
 
-            if (semanticModel
-                .GetDeclaredSymbol(method) is not { } methodSymbol
+            if (semanticModel.GetDeclaredSymbol(method) is not { } methodSymbol
                 || !IsRemovalCandidateMethod(methodSymbol))
             {
                 continue;
             }
 
-            reachabilityGraph
-                .Record(
-                    null,
-                    DeclaredDefinitionOf(methodSymbol));
+            reachabilityGraph.Record(
+                null,
+                DeclaredDefinitionOf(methodSymbol));
         }
     }
 
@@ -371,9 +359,8 @@ internal sealed class CompilationUsageIndex
     {
         ArgumentNullException.ThrowIfNull(method);
 
-        return _liveMethods
-            .Contains(
-                DeclaredDefinitionOf(method));
+        return _liveMethods.Contains(
+            DeclaredDefinitionOf(method));
     }
 
     // Every shape that denotes one method must collapse to one node, on the recording side and the
@@ -408,10 +395,8 @@ internal sealed class CompilationUsageIndex
         string name,
         HashSet<string> stringValues,
         IReadOnlySet<string>? stringValuesOfTheRun)
-        => stringValues
-            .Contains(name)
-        || stringValuesOfTheRun
-            ?.Contains(name)
+        => stringValues.Contains(name)
+        || stringValuesOfTheRun?.Contains(name)
             == true;
 
     /// <summary>
@@ -421,6 +406,5 @@ internal sealed class CompilationUsageIndex
     /// </summary>
     public bool IsNamedInDisabledText(
         string name)
-        => _disabledText
-            .MightReference(name);
+        => _disabledText.MightReference(name);
 }

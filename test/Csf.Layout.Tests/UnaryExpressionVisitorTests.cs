@@ -24,10 +24,8 @@ public class UnaryExpressionVisitorTests
 
         Assert.Equal(
             "i++",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(
-                        postfixUnaryExpressionSyntax)));
+            _renderer.Render(
+                UnaryExpressionVisitor.Build(postfixUnaryExpressionSyntax)));
     }
 
     [Fact]
@@ -39,10 +37,8 @@ public class UnaryExpressionVisitorTests
 
         Assert.Equal(
             "value!",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(
-                        postfixUnaryExpressionSyntax)));
+            _renderer.Render(
+                UnaryExpressionVisitor.Build(postfixUnaryExpressionSyntax)));
     }
 
     [Fact]
@@ -54,9 +50,8 @@ public class UnaryExpressionVisitorTests
 
         Assert.Equal(
             "++i",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
+            _renderer.Render(
+                UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
     }
 
     [Fact]
@@ -68,9 +63,8 @@ public class UnaryExpressionVisitorTests
 
         Assert.Equal(
             "!flag",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
+            _renderer.Render(
+                UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
     }
 
     [Fact]
@@ -82,8 +76,7 @@ public class UnaryExpressionVisitorTests
 
         Assert.Equal(
             "-x",
-            _renderer
-                .Render(
-                    UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
+            _renderer.Render(
+                UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
     }
 }

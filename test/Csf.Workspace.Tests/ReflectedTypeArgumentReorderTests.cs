@@ -432,8 +432,7 @@ public sealed class ReflectedTypeArgumentReorderTests
 
     private static string Marked(
         string kinds)
-        => Pipeline
-            .Replace(
-                "KINDS",
-                kinds);
+        => Pipeline.Replace(
+            "KINDS",
+            kinds);
 }

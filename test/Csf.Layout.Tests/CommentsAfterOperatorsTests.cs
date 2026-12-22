@@ -89,27 +89,23 @@ public class CommentsAfterOperatorsTests
             = Render($"public class C\n{{\n    {member}\n}}\n");
 
         Assert.True(
-            output
-                .Contains(
-                    expected,
-                    StringComparison.Ordinal),
+            output.Contains(
+                expected,
+                StringComparison.Ordinal),
             $"{because}:\n{output}");
 
         var comment
-            = member
-                .Contains(
-                    "/* block */",
-                    StringComparison.Ordinal)
+            = member.Contains(
+                "/* block */",
+                StringComparison.Ordinal)
             ? "/* block */"
-            : member
-                .Contains(
-                    "/* inline */",
-                    StringComparison.Ordinal)
+            : member.Contains(
+                "/* inline */",
+                StringComparison.Ordinal)
                 ? "/* inline */"
-                : member
-                    .Contains(
-                        "/* why */",
-                        StringComparison.Ordinal)
+                : member.Contains(
+                    "/* why */",
+                    StringComparison.Ordinal)
                     ? "/* why */"
                     : "// why";
 
@@ -143,16 +139,14 @@ public class CommentsAfterOperatorsTests
             = Render($"public class C\n{{\n    {member}\n}}\n");
 
         Assert.True(
-            output
-                .Contains(
-                    expected,
-                    StringComparison.Ordinal),
+            output.Contains(
+                expected,
+                StringComparison.Ordinal),
             $"{because}:\n{output}");
     }
 
     private string Render(
         string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder.BuildFromSource(source));
+        => _renderer.Render(
+            CSharpDocBuilder.BuildFromSource(source));
 }

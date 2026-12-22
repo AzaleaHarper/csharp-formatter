@@ -43,10 +43,9 @@ public static class GeneratedCode
     public static bool? FromEditorConfig(
         IReadOnlyDictionary<string, string>? editorConfig)
         => editorConfig is not null
-        && editorConfig
-            .TryGetValue(
-                EditorConfigKey,
-                out var value)
+        && editorConfig.TryGetValue(
+            EditorConfigKey,
+            out var value)
         && bool.TryParse(
             value,
             out var generated)
@@ -56,12 +55,10 @@ public static class GeneratedCode
     /// <summary>True when a comment before the text's first token marks it generated.</summary>
     public static bool HasGeneratedHeader(
         string text)
-        => HeaderMarkers
-            .Any(
-                marker => text
-                    .Contains(
-                        marker,
-                        StringComparison.OrdinalIgnoreCase))
+        => HeaderMarkers.Any(
+            marker => text.Contains(
+                marker,
+                StringComparison.OrdinalIgnoreCase))
         && SyntaxFactory.ParseLeadingTrivia(text)
             .Any(IsHeaderComment);
 
@@ -77,10 +74,9 @@ public static class GeneratedCode
         var fileName
             = Path.GetFileName(path);
 
-        if (fileName
-            .StartsWith(
-                "TemporaryGeneratedFile_",
-                StringComparison.OrdinalIgnoreCase))
+        if (fileName.StartsWith(
+            "TemporaryGeneratedFile_",
+            StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
@@ -93,12 +89,10 @@ public static class GeneratedCode
         var stem
             = Path.GetFileNameWithoutExtension(fileName);
 
-        return GeneratedNameEndings
-            .Any(
-                ending => stem
-                    .EndsWith(
-                        ending,
-                        StringComparison.OrdinalIgnoreCase));
+        return GeneratedNameEndings.Any(
+            ending => stem.EndsWith(
+                ending,
+                StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -132,11 +126,10 @@ public static class GeneratedCode
     private static bool IsHeaderComment(
         SyntaxTrivia trivia)
         => CommentTrivia.IsAny(trivia)
-        && HeaderMarkers
-            .Any(
-                marker => trivia
-                    .ToString()
-                    .Contains(
-                        marker,
-                        StringComparison.OrdinalIgnoreCase));
+        && HeaderMarkers.Any(
+            marker => trivia
+                .ToString()
+                .Contains(
+                    marker,
+                    StringComparison.OrdinalIgnoreCase));
 }

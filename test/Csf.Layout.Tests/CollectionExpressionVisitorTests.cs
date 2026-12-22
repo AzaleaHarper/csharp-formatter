@@ -26,10 +26,9 @@ public class CollectionExpressionVisitorTests
 
         Assert.Equal(
             "\n[\n    1,\n    2,\n    3\n]",
-            _renderer
-                .Render(
-                    CollectionExpressionVisitor.BuildBlock(
-                        collectionExpressionSyntax)));
+            _renderer.Render(
+                CollectionExpressionVisitor.BuildBlock(
+                    collectionExpressionSyntax)));
     }
 
     [Fact]
@@ -41,10 +40,9 @@ public class CollectionExpressionVisitorTests
 
         Assert.Equal(
             "\n[\n    5\n]",
-            _renderer
-                .Render(
-                    CollectionExpressionVisitor.BuildBlock(
-                        collectionExpressionSyntax)));
+            _renderer.Render(
+                CollectionExpressionVisitor.BuildBlock(
+                    collectionExpressionSyntax)));
     }
 
     [Fact]
@@ -56,10 +54,8 @@ public class CollectionExpressionVisitorTests
 
         Assert.Equal(
             "[]",
-            _renderer
-                .Render(
-                    CollectionExpressionVisitor.Build(
-                        collectionExpressionSyntax)));
+            _renderer.Render(
+                CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
     }
 
     [Fact]
@@ -71,10 +67,8 @@ public class CollectionExpressionVisitorTests
 
         Assert.Equal(
             "[\n    1,\n    2,\n    3\n]",
-            _renderer
-                .Render(
-                    CollectionExpressionVisitor.Build(
-                        collectionExpressionSyntax)));
+            _renderer.Render(
+                CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
     }
 
     [Fact]
@@ -86,10 +80,8 @@ public class CollectionExpressionVisitorTests
 
         Assert.Equal(
             "[\n    1\n]",
-            _renderer
-                .Render(
-                    CollectionExpressionVisitor.Build(
-                        collectionExpressionSyntax)));
+            _renderer.Render(
+                CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
     }
 
     [Fact]
@@ -101,10 +93,8 @@ public class CollectionExpressionVisitorTests
 
         Assert.Equal(
             "[\n    ..source\n]",
-            _renderer
-                .Render(
-                    CollectionExpressionVisitor.Build(
-                        collectionExpressionSyntax)));
+            _renderer.Render(
+                CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
     }
 
     [Fact]
@@ -116,10 +106,8 @@ public class CollectionExpressionVisitorTests
 
         Assert.Equal(
             "[\n    with(\n        comparer,\n        4),\n    \"a\",\n    ..rest\n]",
-            _renderer
-                .Render(
-                    CollectionExpressionVisitor.Build(
-                        collectionExpressionSyntax)));
+            _renderer.Render(
+                CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
     }
 
     [Fact]
@@ -131,9 +119,7 @@ public class CollectionExpressionVisitorTests
 
         Assert.Equal(
             "[\n    with(),\n    1\n]",
-            _renderer
-                .Render(
-                    CollectionExpressionVisitor.Build(
-                        collectionExpressionSyntax)));
+            _renderer.Render(
+                CollectionExpressionVisitor.Build(collectionExpressionSyntax)));
     }
 }

@@ -25,9 +25,8 @@ internal static class InitializerProof
                 .ToList();
 
         return initializers.Count > 0
-            && initializers
-                .All(
-                    initializer => IsProvableSyntax(initializer.Value));
+            && initializers.All(
+                initializer => IsProvableSyntax(initializer.Value));
     }
 
     private static bool IsProvableSyntax(
@@ -53,12 +52,12 @@ internal static class InitializerProof
                         or ArrayCreationExpressionSyntax
                         or ImplicitArrayCreationExpressionSyntax
                         or OmittedArraySizeExpressionSyntax => true,
-                    MemberAccessExpressionSyntax access => access
-                        .IsKind(SyntaxKind.SimpleMemberAccessExpression),
+                    MemberAccessExpressionSyntax access => access.IsKind(
+                        SyntaxKind.SimpleMemberAccessExpression),
                     InitializerExpressionSyntax initializer => initializer
                         .IsKind(SyntaxKind.ArrayInitializerExpression),
-                    PostfixUnaryExpressionSyntax postfix => postfix
-                        .IsKind(SyntaxKind.SuppressNullableWarningExpression),
+                    PostfixUnaryExpressionSyntax postfix => postfix.IsKind(
+                        SyntaxKind.SuppressNullableWarningExpression),
                     PrefixUnaryExpressionSyntax prefix => ExpressionShapes.IsPureUnaryOperator(
                         prefix.Kind()),
                     InvocationExpressionSyntax invocation => ExpressionShapes.IsNameOf(
@@ -77,16 +76,14 @@ internal static class InitializerProof
                 .ToList();
 
         return initializers.Count > 0
-            && initializers
-                .All(
-                    initializer => semanticModel
-                        .GetOperation(
-                            initializer,
-                            cancellationToken) is ISymbolInitializerOperation
-                    {
-                        Value: { } value,
-                    }
-                        && RunsNoCode(value));
+            && initializers.All(
+                initializer => semanticModel.GetOperation(
+                    initializer,
+                    cancellationToken) is ISymbolInitializerOperation
+                {
+                    Value: { } value,
+                }
+                    && RunsNoCode(value));
     }
 
     private static IEnumerable<EqualsValueClauseSyntax> Initializers(

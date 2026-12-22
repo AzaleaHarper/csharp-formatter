@@ -75,8 +75,6 @@ public sealed class RedundantLambdaParenthesesRewriter
         => parameterList
             .DescendantTrivia()
             .Any(
-                trivia => !trivia
-                    .IsKind(SyntaxKind.WhitespaceTrivia)
-                    && !trivia
-                        .IsKind(SyntaxKind.EndOfLineTrivia));
+                trivia => !trivia.IsKind(SyntaxKind.WhitespaceTrivia)
+                    && !trivia.IsKind(SyntaxKind.EndOfLineTrivia));
 }

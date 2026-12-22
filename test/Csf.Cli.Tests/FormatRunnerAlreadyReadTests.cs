@@ -33,26 +33,24 @@ public sealed class FormatRunnerAlreadyReadTests
                 = new();
 
             var cleanGiven
-                = await formatRunner
-                    .FormatAsync(
-                        alreadyRead: new SourceFile(
-                            path,
-                            SourceEncoding.Utf8NoBom,
-                            Clean),
-                        checkOnly: true,
-                        path: path,
-                        useWorkspace: false);
+                = await formatRunner.FormatAsync(
+                    alreadyRead: new SourceFile(
+                        path,
+                        SourceEncoding.Utf8NoBom,
+                        Clean),
+                    checkOnly: true,
+                    path: path,
+                    useWorkspace: false);
 
             Assert.Equal(
                 FormatStatus.NoChange,
                 cleanGiven.Status);
 
             var diskRead
-                = await formatRunner
-                    .FormatAsync(
-                        checkOnly: true,
-                        path: path,
-                        useWorkspace: false);
+                = await formatRunner.FormatAsync(
+                    checkOnly: true,
+                    path: path,
+                    useWorkspace: false);
 
             Assert.Equal(
                 FormatStatus.Changed,

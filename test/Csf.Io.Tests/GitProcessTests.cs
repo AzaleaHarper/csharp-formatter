@@ -96,8 +96,7 @@ public sealed class GitProcessTests
         var result
             = GitProcess.Run(
                 string.Concat(
-                    paths
-                        .Select(path => $"{path}\0")),
+                    paths.Select(path => $"{path}\0")),
                 TimeSpan.FromMinutes(1),
                 _repository,
                 "check-ignore",

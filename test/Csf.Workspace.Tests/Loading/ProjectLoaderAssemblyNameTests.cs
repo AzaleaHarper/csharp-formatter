@@ -88,8 +88,7 @@ public sealed class ProjectLoaderAssemblyNameTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 }
@@ -143,8 +142,7 @@ public sealed class ProjectFileAssemblyNameTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 }

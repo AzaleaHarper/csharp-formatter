@@ -18,8 +18,7 @@ public sealed class Inventory
     public event Action? Emptied;
 
     public int CountEmpty()
-        => _counts
-            .Count(IsEmpty);
+        => _counts.Count(IsEmpty);
 
     private static bool IsEmpty(
         int count)
@@ -37,8 +36,7 @@ public sealed class Inventory
 
     private void Log(
         string id)
-        => _counts
-            .Add(id.Length);
+        => _counts.Add(id.Length);
 
     public string Name()
         => nameof(Unused);
@@ -65,12 +63,10 @@ public sealed class Inventory
         => Emptied += OnEmptied;
 
     private void OnEmptied()
-        => _counts
-            .Add(0);
+        => _counts.Add(0);
 
     private void Seed()
-        => _counts
-            .AddRange(Defaults());
+        => _counts.AddRange(Defaults());
 
     private static int[] Defaults()
         =>

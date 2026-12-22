@@ -95,11 +95,16 @@ public sealed record DocAlign(
 /// it would render from the current column, with what follows it on its last line, and a
 /// <c>//</c> comment counts for nothing, as in a group's fit test. A list hugged to its
 /// parentheses prefers that form and falls back to <c>(</c> ending its line where lining up
-/// under a <c>(</c> far to the right would pass the width (spec § 2).
+/// under a <c>(</c> far to the right would pass the width (spec § 2). With
+/// <paramref name="Head"/>, nothing is tried: <paramref name="Preferred"/> while
+/// <paramref name="Head"/>, the text its first line holds whatever its groups do, fits flat
+/// from the current column, else <paramref name="Fallback"/>; a single call on an atom keeps
+/// <c>receiver.Name(</c> on one line that way (spec § 4).
 /// </summary>
 public sealed record DocFirstFit(
     Doc Preferred,
-    Doc Fallback)
+    Doc Fallback,
+    Doc? Head = null)
     : Doc;
 
 /// <summary>

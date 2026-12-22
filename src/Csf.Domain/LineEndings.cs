@@ -97,9 +97,8 @@ public static class LineEndings
         LineEndingStyle style,
         string text)
         => style == LineEndingStyle.Crlf
-        ? text
-            .Replace(
-                "\r\n",
-                "\n")
+        ? text.Replace(
+            "\r\n",
+            "\n")
         : text;
 }

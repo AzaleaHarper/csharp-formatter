@@ -26,8 +26,8 @@ public sealed class InitializerProofs(
         string path,
         string source)
     {
-        if (workspaceModel
-            .EveryCompilationOf(path) is not { } projectCompilations)
+        if (workspaceModel.EveryCompilationOf(
+            path) is not { } projectCompilations)
         {
             return null;
         }
@@ -37,8 +37,7 @@ public sealed class InitializerProofs(
 
         foreach (var projectCompilation in projectCompilations)
         {
-            if (projectCompilation
-                .SyntaxTreeFor(path) is not { } syntaxTree)
+            if (projectCompilation.SyntaxTreeFor(path) is not { } syntaxTree)
             {
                 return null;
             }
@@ -53,10 +52,9 @@ public sealed class InitializerProofs(
                 return null;
             }
 
-            bindings
-                .Add(
-                    (projectCompilation.Compilation,
-                     syntaxTree));
+            bindings.Add(
+                (projectCompilation.Compilation,
+                 syntaxTree));
         }
 
         return bindings.Count == 0
@@ -74,17 +72,16 @@ internal sealed class FileInitializerProof(
 {
     internal bool RunsNoCode(
         MemberDeclarationSyntax member)
-        => bindings
-            .All(
-                binding => BindsTheSameMember(
-                    binding,
-                    out var bound,
-                    member)
-                    && InitializerProof.RunsNoCode(
-                        binding
-                            .Compilation
-                            .GetSemanticModel(binding.Tree),
-                        bound));
+        => bindings.All(
+            binding => BindsTheSameMember(
+                binding,
+                out var bound,
+                member)
+                && InitializerProof.RunsNoCode(
+                    binding
+                        .Compilation
+                        .GetSemanticModel(binding.Tree),
+                    bound));
 
     // `member` is from a tree parsed from the same text, so the member the compilation
     // holds has the same span and kind; one parsed differently (a region `#if` leaves out

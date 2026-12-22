@@ -123,10 +123,9 @@ public sealed class BranchConfigurationsTests
             expected,
             string.Join(
                 " | ",
-                sets
-                    .Select(
-                        set => string.Join(
-                            ",",
-                            set))));
+                sets.Select(
+                    set => string.Join(
+                        ",",
+                        set))));
     }
 }

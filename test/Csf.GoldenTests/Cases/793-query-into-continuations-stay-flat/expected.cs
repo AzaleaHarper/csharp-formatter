@@ -13,8 +13,7 @@ public class Queries
         var names
             = from o in orders
                 group o by o.Kind into g
-                where g
-                    .Any(x => x.Ok)
+                where g.Any(x => x.Ok)
                 select g
                     .Key
                     .ToString();

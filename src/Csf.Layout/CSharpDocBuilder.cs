@@ -66,8 +66,7 @@ public static class CSharpDocBuilder
 
         if (doc is not DocEmpty)
         {
-            sections
-                .Add(doc);
+            sections.Add(doc);
 
             if (compilationUnit
                 .AttributeLists
@@ -78,8 +77,7 @@ public static class CSharpDocBuilder
                     .Count
                     > 0)
             {
-                sections
-                    .Add(DocLine.Hard);
+                sections.Add(DocLine.Hard);
             }
         }
 
@@ -88,19 +86,17 @@ public static class CSharpDocBuilder
             .Count
             > 0)
         {
-            sections
-                .Add(
-                    AttributeVisitor.Build(
-                        compilationUnit.AttributeLists,
-                        includeFirstListLeadingComment: true));
+            sections.Add(
+                AttributeVisitor.Build(
+                    compilationUnit.AttributeLists,
+                    includeFirstListLeadingComment: true));
 
             if (compilationUnit
                 .Members
                 .Count
                 > 0)
             {
-                sections
-                    .Add(DocLine.Hard);
+                sections.Add(DocLine.Hard);
             }
         }
 
@@ -125,15 +121,13 @@ public static class CSharpDocBuilder
                 previousMember,
                 previousStatementDoc))
             {
-                sections
-                    .Add(LayoutConstants.BlankLine());
+                sections.Add(LayoutConstants.BlankLine());
             }
 
-            sections
-                .Add(
-                    statementDoc is null
-                        ? BuildTopLevelMember(member)
-                        : GlobalStatementVisitor.Build(statementDoc));
+            sections.Add(
+                statementDoc is null
+                    ? BuildTopLevelMember(member)
+                    : GlobalStatementVisitor.Build(statementDoc));
 
             previousMember
                 = member;
@@ -144,9 +138,8 @@ public static class CSharpDocBuilder
 
         // A trailing `#pragma` or comment at end of file is leading trivia of the
         // EndOfFileToken, which the member loop never sees.
-        sections
-            .Add(
-                CommentVisitor.BuildLeading(compilationUnit.EndOfFileToken));
+        sections.Add(
+            CommentVisitor.BuildLeading(compilationUnit.EndOfFileToken));
 
         return BlankLineNormalizer.Normalize(
             new DocConcat(sections));
@@ -306,8 +299,7 @@ public static class CSharpDocBuilder
 
             return InTheInputsTree(
                 compilationUnit,
-                rewriterPipeline
-                    .Run(compilationUnit));
+                rewriterPipeline.Run(compilationUnit));
         }
 
         // Idempotency: VarVsExplicitRewriter skips a multi-variable declaration, and the
@@ -320,8 +312,7 @@ public static class CSharpDocBuilder
             = new();
 
         var normalizedForSemantics
-            = (CompilationUnitSyntax)splitter
-                .Visit(compilationUnit);
+            = (CompilationUnitSyntax)splitter.Visit(compilationUnit);
 
         CommentConservation.Verify(
             compilationUnit,
@@ -354,10 +345,9 @@ public static class CSharpDocBuilder
             = PerfTimers.Now();
 
         var semanticallyRewritten
-            = semanticRewriterPipeline
-                .Run(
-                    normalizedForSemantics,
-                    out var semanticPipelineModel);
+            = semanticRewriterPipeline.Run(
+                normalizedForSemantics,
+                out var semanticPipelineModel);
 
         PerfTimers.Add(
             PerfPhase.SemanticPipeline,
@@ -373,8 +363,7 @@ public static class CSharpDocBuilder
             = PerfTimers.Now();
 
         var syntacticallyRewritten
-            = rewriterPipeline
-                .Run(semanticallyRewritten);
+            = rewriterPipeline.Run(semanticallyRewritten);
 
         PerfTimers.Add(
             PerfPhase.SyntacticPipeline,
@@ -461,8 +450,8 @@ public static class CSharpDocBuilder
 
     private static bool VarVsExplicitSettlePassEnabled(
         IReadOnlySet<string> disabledRuleIds)
-        => !disabledRuleIds
-            .Contains(SemanticRewriterPipeline.VarVsExplicitRuleId);
+        => !disabledRuleIds.Contains(
+            SemanticRewriterPipeline.VarVsExplicitRuleId);
 
     private static CompilationUnitSyntax NoSettlePass(
         CompilationUnitSyntax compilationUnit,

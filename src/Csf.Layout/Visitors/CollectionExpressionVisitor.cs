@@ -113,29 +113,24 @@ internal static class CollectionExpressionVisitor
                 = index
                 == elements.Count - 1;
 
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    CommentVisitor.BuildLeading(elements[index]));
+            docList.Add(
+                CommentVisitor.BuildLeading(elements[index]));
 
-            docList
-                .Add(
-                    BuildElement(elements[index]));
+            docList.Add(
+                BuildElement(elements[index]));
 
             if (!isLast || hasTrailingComma)
             {
-                docList
-                    .Add(
-                        new DocText(","));
+                docList.Add(
+                    new DocText(","));
             }
 
-            docList
-                .Add(
-                    TrailingComment(
-                        elements,
-                        index));
+            docList.Add(
+                TrailingComment(
+                    elements,
+                    index));
         }
 
         return new DocConcat(docList);
@@ -174,8 +169,7 @@ internal static class CollectionExpressionVisitor
         {
             var doc
                 = CommentVisitor.BuildTrailing(
-                    elements
-                        .GetSeparator(index));
+                    elements.GetSeparator(index));
 
             if (doc is not DocEmpty)
             {

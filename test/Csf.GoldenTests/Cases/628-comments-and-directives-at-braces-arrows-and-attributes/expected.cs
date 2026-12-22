@@ -28,16 +28,14 @@ public class Channel
         string message)
 #pragma warning restore CA1822 // Mark members as static
     {
-        if (!_queue
-            .TryPeek(out _))
+        if (!_queue.TryPeek(out _))
         // only reason this would fail with an unbounded queue
         // is that the channel is closed
         {
             throw new InvalidOperationException();
         }
 
-        _queue
-            .Enqueue(message);
+        _queue.Enqueue(message);
     }
 
     public void Route(

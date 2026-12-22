@@ -51,10 +51,9 @@ public static class DaemonAdminCommand
                 Workspace: workspaceRoot);
 
         var daemonResponse
-            = await daemonClient
-                .SendAsync(
-                    daemonRequest,
-                    cancellationToken);
+            = await daemonClient.SendAsync(
+                daemonRequest,
+                cancellationToken);
 
         if (DaemonReturnedError(daemonResponse))
         {

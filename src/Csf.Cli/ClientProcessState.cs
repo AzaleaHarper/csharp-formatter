@@ -70,8 +70,7 @@ internal sealed class ClientProcessState
         foreach (var name in Current()
             .Keys
             .Where(
-                name => !environment
-                    .ContainsKey(name)))
+                name => !environment.ContainsKey(name)))
         {
             Environment.SetEnvironmentVariable(
                 name,

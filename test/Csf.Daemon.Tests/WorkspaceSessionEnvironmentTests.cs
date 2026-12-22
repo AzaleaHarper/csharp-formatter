@@ -64,16 +64,15 @@ public sealed class WorkspaceSessionEnvironmentTests
     }
 
     private WarmWorkspace Use()
-        => _session
-            .Use(
+        => _session.Use(
+            [
+                _root,
+            ],
+            _ => LoadResult.FileOnly,
+            SolutionLocator.Locate(
                 [
                     _root,
-                ],
-                _ => LoadResult.FileOnly,
-                SolutionLocator.Locate(
-                    [
-                        _root,
-                    ]));
+                ]));
 
     public void Dispose()
     {

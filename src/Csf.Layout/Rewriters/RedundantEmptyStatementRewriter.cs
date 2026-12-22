@@ -19,8 +19,7 @@ public sealed class RedundantEmptyStatementRewriter
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
         => WithoutStraySemicolon(
-            (ClassDeclarationSyntax)base
-                .VisitClassDeclaration(node)!);
+            (ClassDeclarationSyntax)base.VisitClassDeclaration(node)!);
 
     public override SyntaxNode? VisitEmptyStatement(
         EmptyStatementSyntax node)
@@ -41,47 +40,40 @@ public sealed class RedundantEmptyStatementRewriter
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
-        => triviaList
-            .Any(CommentTrivia.IsPlain);
+        => triviaList.Any(CommentTrivia.IsPlain);
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
         => WithoutStraySemicolon(
-            (EnumDeclarationSyntax)base
-                .VisitEnumDeclaration(node)!);
+            (EnumDeclarationSyntax)base.VisitEnumDeclaration(node)!);
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
         => WithoutStraySemicolon(
-            (InterfaceDeclarationSyntax)base
-                .VisitInterfaceDeclaration(node)!);
+            (InterfaceDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
     {
         var namespaceDeclarationSyntax
-            = (NamespaceDeclarationSyntax)base
-                .VisitNamespaceDeclaration(node)!;
+            = (NamespaceDeclarationSyntax)base.VisitNamespaceDeclaration(node)!;
 
         return IsStrayBodySemicolon(
             namespaceDeclarationSyntax.OpenBraceToken,
             namespaceDeclarationSyntax.SemicolonToken)
-            ? namespaceDeclarationSyntax
-                .WithSemicolonToken(default)
+            ? namespaceDeclarationSyntax.WithSemicolonToken(default)
             : namespaceDeclarationSyntax;
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
         => WithoutStraySemicolon(
-            (RecordDeclarationSyntax)base
-                .VisitRecordDeclaration(node)!);
+            (RecordDeclarationSyntax)base.VisitRecordDeclaration(node)!);
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
         => WithoutStraySemicolon(
-            (StructDeclarationSyntax)base
-                .VisitStructDeclaration(node)!);
+            (StructDeclarationSyntax)base.VisitStructDeclaration(node)!);
 
     private static TNode WithoutStraySemicolon<TNode>(
         TNode node)
@@ -89,8 +81,7 @@ public sealed class RedundantEmptyStatementRewriter
         => IsStrayBodySemicolon(
             node.OpenBraceToken,
             node.SemicolonToken)
-        ? (TNode)node
-            .WithSemicolonToken(default)
+        ? (TNode)node.WithSemicolonToken(default)
         : node;
 
     // A bodyless declaration (`record R(int X);`, `class C;`) has no braces and its
@@ -98,11 +89,9 @@ public sealed class RedundantEmptyStatementRewriter
     private static bool IsStrayBodySemicolon(
         SyntaxToken openBrace,
         SyntaxToken semicolon)
-        => openBrace
-            .IsKind(SyntaxKind.OpenBraceToken)
+        => openBrace.IsKind(SyntaxKind.OpenBraceToken)
         && !openBrace.IsMissing
-        && semicolon
-            .IsKind(SyntaxKind.SemicolonToken)
+        && semicolon.IsKind(SyntaxKind.SemicolonToken)
         && !semicolon.IsMissing
         && !semicolon
             .LeadingTrivia

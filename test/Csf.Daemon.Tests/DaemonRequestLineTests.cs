@@ -88,8 +88,7 @@ public sealed class DaemonRequestLineTests
         using CancellationTokenSource stop = new();
 
         var serving
-            = daemonServer
-                .RunAsync(stop.Token);
+            = daemonServer.RunAsync(stop.Token);
 
         await connection
             .Closed
@@ -223,8 +222,7 @@ public sealed class DaemonRequestLineTests
         {
             _closed.TrySetResult();
 
-            base
-                .Dispose(disposing);
+            base.Dispose(disposing);
         }
 
         public override void Flush() { }
@@ -285,10 +283,9 @@ public sealed class DaemonRequestLineTests
             byte[] buffer,
             int offset,
             int count)
-            => _written
-                .Write(
-                    buffer,
-                    offset,
-                    count);
+            => _written.Write(
+                buffer,
+                offset,
+                count);
     }
 }

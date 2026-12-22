@@ -82,8 +82,7 @@ internal sealed class TempGitRepository
                 = value;
         }
 
-        foreach (var argument in Configuration
-            .Concat(arguments))
+        foreach (var argument in Configuration.Concat(arguments))
         {
             startInfo
                 .ArgumentList

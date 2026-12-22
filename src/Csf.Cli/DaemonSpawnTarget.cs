@@ -51,18 +51,16 @@ public sealed record DaemonSpawnTarget(
     {
         var fileName
             = processPath[
-                (processPath
-                    .LastIndexOfAny(
-                        [
-                            '/',
-                            '\\',
-                        ])
+                (processPath.LastIndexOfAny(
+                    [
+                        '/',
+                        '\\',
+                    ])
                     + 1)..];
 
-        if (fileName
-            .EndsWith(
-                ".exe",
-                StringComparison.OrdinalIgnoreCase))
+        if (fileName.EndsWith(
+            ".exe",
+            StringComparison.OrdinalIgnoreCase))
         {
             fileName
                 = fileName[..^4];
@@ -89,10 +87,9 @@ public sealed record DaemonSpawnTarget(
             = Environment.GetCommandLineArgs();
 
         return commandLine.Length > 0
-            && commandLine[0]
-                .EndsWith(
-                    ".dll",
-                    StringComparison.OrdinalIgnoreCase)
+            && commandLine[0].EndsWith(
+                ".dll",
+                StringComparison.OrdinalIgnoreCase)
             ? Path.GetFullPath(commandLine[0])
             : null;
     }
@@ -101,6 +98,5 @@ public sealed record DaemonSpawnTarget(
     public override string ToString()
         => string.Join(
             ' ',
-            LeadingArguments
-                .Prepend(FileName));
+            LeadingArguments.Prepend(FileName));
 }

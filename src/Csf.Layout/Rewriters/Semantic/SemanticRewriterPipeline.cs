@@ -291,8 +291,7 @@ public sealed class SemanticRewriterPipeline
                 stringValuesOfTheRun: stringValuesOfTheRun,
                 workspaceIsFullySound: workspaceIsFullySound)
                 .Where(
-                    ruleFactory => !disabledRuleIds
-                        .Contains(ruleFactory.Id))
+                    ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
                 .ToList();
 
         return new SemanticRewriterPipeline(
@@ -313,8 +312,7 @@ public sealed class SemanticRewriterPipeline
             targetTypedDefaultAllowed: true,
             targetTypedNewAllowed: true)
             .Where(
-                ruleFactory => !disabledRuleIds
-                    .Contains(ruleFactory.Id))
+                ruleFactory => !disabledRuleIds.Contains(ruleFactory.Id))
             .Select(ruleFactory => ruleFactory.Id)
             .ToList();
 
@@ -355,24 +353,21 @@ public sealed class SemanticRewriterPipeline
                     semanticModel);
 
             var cSharpSyntaxRewriter
-                = ruleFactory
-                    .Create(semanticModel);
+                = ruleFactory.Create(semanticModel);
 
             var rewritten
-                = cSharpSyntaxRewriter
-                    .Visit(syntaxNode);
+                = cSharpSyntaxRewriter.Visit(syntaxNode);
 
             if (!ReferenceEquals(
                 rewritten,
                 syntaxNode))
             {
-                steps
-                    .Add(
-                        new CommentConservation.RewriteStep(
-                            MayDropComments: CommentDroppingRuleIds
-                                .Contains(ruleFactory.Id),
-                            Name: $"the {ruleFactory.Id} rewrite",
-                            Output: rewritten));
+                steps.Add(
+                    new CommentConservation.RewriteStep(
+                        MayDropComments: CommentDroppingRuleIds.Contains(
+                            ruleFactory.Id),
+                        Name: $"the {ruleFactory.Id} rewrite",
+                        Output: rewritten));
             }
 
             syntaxNode
@@ -388,8 +383,7 @@ public sealed class SemanticRewriterPipeline
         // The later, syntactic case-brace rule may hoist a local shared by switch sections only
         // when splitting its declaration cannot change what compiles; for a named type that
         // means knowing it is not a ref struct, which only binding tells.
-        if (kindsPresent
-            .Contains(SyntaxKind.SwitchStatement)
+        if (kindsPresent.Contains(SyntaxKind.SwitchStatement)
             && CaseBodyBraceRewriter.HasLocalsToProve(syntaxNode))
         {
             (semanticModel,
@@ -424,8 +418,7 @@ public sealed class SemanticRewriterPipeline
 
         foreach (var node in root.DescendantNodesAndSelf())
         {
-            kindsPresent
-                .Add(node.Kind());
+            kindsPresent.Add(node.Kind());
         }
 
         return kindsPresent;
@@ -435,8 +428,7 @@ public sealed class SemanticRewriterPipeline
         HashSet<SyntaxKind> kindsPresent,
         RuleFactory ruleFactory)
         => ruleFactory.PrefilterKind is { } prefilterKind
-        && !kindsPresent
-            .Contains(prefilterKind);
+        && !kindsPresent.Contains(prefilterKind);
 
     private void CollectWarnings(
         CSharpSyntaxRewriter rewriter)
@@ -446,8 +438,7 @@ public sealed class SemanticRewriterPipeline
             return;
         }
 
-        _warnings
-            .AddRange(warningSource.Warnings);
+        _warnings.AddRange(warningSource.Warnings);
     }
 
     /// <summary>
@@ -579,8 +570,7 @@ public sealed class SemanticRewriterPipeline
                     previousTree,
                     root.SyntaxTree);
 
-        return (compilation
-                    .GetSemanticModel(root.SyntaxTree),
+        return (compilation.GetSemanticModel(root.SyntaxTree),
                 root);
     }
 }

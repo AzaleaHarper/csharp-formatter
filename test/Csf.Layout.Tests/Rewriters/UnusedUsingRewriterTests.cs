@@ -292,8 +292,7 @@ public sealed class UnusedUsingRewriterTests
                     syntaxTree,
                 ]);
 
-        return cSharpCompilation
-            .GetSemanticModel(boundTree);
+        return cSharpCompilation.GetSemanticModel(boundTree);
     }
 
     [Fact]

@@ -29,10 +29,9 @@ public class FormatRunnerTests
                 "X.cs");
 
         var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         Assert.Equal(
             FormatStatus.NoChange,
@@ -50,10 +49,9 @@ public class FormatRunnerTests
                 """X.cs""");
 
         var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -83,10 +81,9 @@ public class FormatRunnerTests
                 "X.cs");
 
         var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         Assert.Equal(
             FormatStatus.NoChange,
@@ -111,10 +108,9 @@ public class FormatRunnerTests
                 "X.cs");
 
         var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: true,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: true,
+                path: path);
 
         Assert.Equal(
             FormatStatus.Changed,
@@ -148,10 +144,9 @@ public class FormatRunnerTests
                 "X.cs");
 
         var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         Assert.Equal(
             FormatStatus.Changed,
@@ -187,10 +182,9 @@ public class FormatRunnerTests
                 "X.cs");
 
         var firstResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -200,10 +194,9 @@ public class FormatRunnerTests
             = await File.ReadAllTextAsync(path);
 
         var secondResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         var afterSecondFormat
             = await File.ReadAllTextAsync(path);
@@ -241,10 +234,9 @@ public class FormatRunnerTests
                 "X.cs");
 
         var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -277,10 +269,9 @@ public class FormatRunnerTests
                 "X.cs");
 
         var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         Assert.Equal(
             FormatStatus.Changed,
@@ -291,8 +282,7 @@ public class FormatRunnerTests
 
         // Account for the BOM the writer adds:
         var withoutBom
-            = afterFormat
-                .TrimStart('﻿');
+            = afterFormat.TrimStart('﻿');
 
         Assert.Equal(
             "namespace Foo;\n\npublic class Bar { }\n",
@@ -308,10 +298,9 @@ public class FormatRunnerTests
                 "X.cs");
 
         var formatResult
-            = await _runner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path);
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
 
         Assert.Equal(
             FormatStatus.Errored,

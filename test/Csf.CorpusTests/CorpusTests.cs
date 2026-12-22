@@ -48,8 +48,7 @@ public class CorpusTests
     {
         if (!IsOptedIn())
         {
-            _output
-                .WriteLine("CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
+            _output.WriteLine("CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
 
             return;
         }
@@ -59,16 +58,14 @@ public class CorpusTests
 
         if (corpusRoot is null)
         {
-            _output
-                .WriteLine("CSF_CORPUS_ROOT is not set — skipping.");
+            _output.WriteLine("CSF_CORPUS_ROOT is not set — skipping.");
 
             return;
         }
 
         if (!Directory.Exists(corpusRoot))
         {
-            _output
-                .WriteLine($"corpus root missing: {corpusRoot} — skipping.");
+            _output.WriteLine($"corpus root missing: {corpusRoot} — skipping.");
 
             return;
         }
@@ -76,11 +73,9 @@ public class CorpusTests
         var files
             = DiscoverFiles(corpusRoot);
 
-        _output
-            .WriteLine($"corpus root: {corpusRoot}");
+        _output.WriteLine($"corpus root: {corpusRoot}");
 
-        _output
-            .WriteLine($"file count: {files.Count}");
+        _output.WriteLine($"file count: {files.Count}");
 
         var stopwatch
             = Stopwatch.StartNew();
@@ -93,21 +88,18 @@ public class CorpusTests
         var passRate
             = (double)corpusResult.Passed / files.Count;
 
-        _output
-            .WriteLine(
-                $"passed: {corpusResult.Passed}/{files.Count} ({passRate:P1})");
+        _output.WriteLine(
+            $"passed: {corpusResult.Passed}/{files.Count} ({passRate:P1})");
 
-        _output
-            .WriteLine(
-                $"failed: {corpusResult
-                    .Failed
-                    .Count}");
+        _output.WriteLine(
+            $"failed: {corpusResult
+                .Failed
+                .Count}");
 
-        _output
-            .WriteLine(
-                $"elapsed: {stopwatch
-                    .Elapsed
-                    .TotalSeconds:F1} s");
+        _output.WriteLine(
+            $"elapsed: {stopwatch
+                .Elapsed
+                .TotalSeconds:F1} s");
 
         for (var failureIndex = 0;
              failureIndex
@@ -121,8 +113,8 @@ public class CorpusTests
             var corpusFailure
                 = corpusResult.Failed[failureIndex];
 
-            _output
-                .WriteLine($"  - {corpusFailure.Path}: {corpusFailure.Reason}");
+            _output.WriteLine(
+                $"  - {corpusFailure.Path}: {corpusFailure.Reason}");
         }
 
         Assert.True(
@@ -162,26 +154,22 @@ public class CorpusTests
     private static bool IsSourceFile(
         string path)
     {
-        if (path
-            .Contains(
-                "/bin/",
-                StringComparison.Ordinal)
-            || path
-                .Contains(
-                    """/obj/""",
-                    StringComparison.Ordinal))
+        if (path.Contains(
+            "/bin/",
+            StringComparison.Ordinal)
+            || path.Contains(
+                """/obj/""",
+                StringComparison.Ordinal))
         {
             return false;
         }
 
-        if (path
-            .EndsWith(
-                ".g.cs",
-                StringComparison.Ordinal)
-            || path
-                .EndsWith(
-                    """.designer.cs""",
-                    StringComparison.Ordinal))
+        if (path.EndsWith(
+            ".g.cs",
+            StringComparison.Ordinal)
+            || path.EndsWith(
+                """.designer.cs""",
+                StringComparison.Ordinal))
         {
             return false;
         }
@@ -226,19 +214,17 @@ public class CorpusTests
                         overwrite: true);
 
                     var formatResult
-                        = await formatRunner
-                            .FormatAsync(
-                                cancellationToken: ct,
-                                checkOnly: false,
-                                path: tempPath);
+                        = await formatRunner.FormatAsync(
+                            cancellationToken: ct,
+                            checkOnly: false,
+                            path: tempPath);
 
                     if (formatResult.Status == FormatStatus.Errored)
                     {
-                        failed
-                            .Add(
-                                new CorpusFailure(
-                                    path,
-                                    formatResult.ErrorMessage ?? """unknown"""));
+                        failed.Add(
+                            new CorpusFailure(
+                                path,
+                                formatResult.ErrorMessage ?? """unknown"""));
 
                         return;
                     }
@@ -247,13 +233,12 @@ public class CorpusTests
                 }
                 catch (Exception ex)
                 {
-                    failed
-                        .Add(
-                            new CorpusFailure(
-                                path,
-                                $"exception: {ex
-                                    .GetType()
-                                    .Name}: {ex.Message}"));
+                    failed.Add(
+                        new CorpusFailure(
+                            path,
+                            $"exception: {ex
+                                .GetType()
+                                .Name}: {ex.Message}"));
                 }
                 finally
                 {
@@ -283,8 +268,7 @@ public class CorpusTests
     {
         if (!IsOptedIn())
         {
-            _output
-                .WriteLine("CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
+            _output.WriteLine("CSF_RUN_CORPUS != 1 — skipping (opt-in only).");
 
             return;
         }
@@ -294,16 +278,14 @@ public class CorpusTests
 
         if (corpusRoot is null)
         {
-            _output
-                .WriteLine("CSF_CORPUS_ROOT is not set — skipping.");
+            _output.WriteLine("CSF_CORPUS_ROOT is not set — skipping.");
 
             return;
         }
 
         if (!Directory.Exists(corpusRoot))
         {
-            _output
-                .WriteLine($"corpus root missing: {corpusRoot} — skipping.");
+            _output.WriteLine($"corpus root missing: {corpusRoot} — skipping.");
 
             return;
         }
@@ -317,8 +299,7 @@ public class CorpusTests
 
         if (repoRoot is null)
         {
-            _output
-                .WriteLine($"{corpusRoot} is not in a git repo — skipping.");
+            _output.WriteLine($"{corpusRoot} is not in a git repo — skipping.");
 
             return;
         }
@@ -348,8 +329,7 @@ public class CorpusTests
                 worktree,
                 "master") is null)
             {
-                _output
-                    .WriteLine("git worktree add failed — skipping.");
+                _output.WriteLine("git worktree add failed — skipping.");
 
                 return;
             }

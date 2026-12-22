@@ -43,8 +43,7 @@ public sealed class UnixSocketDaemonListener
                 "Start() must be called before AcceptAsync().");
 
         var connection
-            = await socket
-                .AcceptAsync(cancellationToken);
+            = await socket.AcceptAsync(cancellationToken);
 
         return new NetworkStream(
             connection,
@@ -115,9 +114,8 @@ public sealed class UnixSocketDaemonListener
 
         try
         {
-            socket
-                .Bind(
-                    new UnixDomainSocketEndPoint(_socketPath));
+            socket.Bind(
+                new UnixDomainSocketEndPoint(_socketPath));
 
             socket.Listen();
         }
@@ -180,10 +178,9 @@ public sealed class UnixSocketDaemonConnector
 
         try
         {
-            await socket
-                .ConnectAsync(
-                    new UnixDomainSocketEndPoint(_socketPath),
-                    cancellationToken);
+            await socket.ConnectAsync(
+                new UnixDomainSocketEndPoint(_socketPath),
+                cancellationToken);
         }
         catch
         {

@@ -111,8 +111,7 @@ public sealed class WorkspaceLoaderSeamTests
         public LoadedWorkspace Load(
             IReadOnlyList<string> formattingScope)
         {
-            Scopes
-                .Add(formattingScope);
+            Scopes.Add(formattingScope);
 
             return new LoadedWorkspace(
                 null,

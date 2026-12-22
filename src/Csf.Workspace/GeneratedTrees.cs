@@ -26,8 +26,7 @@ internal static class GeneratedTrees
             = new(
                 () => Resolve(trees));
 
-        return tree => test
-            .Value(tree);
+        return tree => test.Value(tree);
     }
 
     private static Func<SyntaxTree, bool> Resolve(
@@ -43,8 +42,7 @@ internal static class GeneratedTrees
         var resolver
             = CsfConfigResolver.ForScope(paths);
 
-        if (!resolver
-            .AnyConfigSets(GeneratedCode.EditorConfigKey))
+        if (!resolver.AnyConfigSets(GeneratedCode.EditorConfigKey))
         {
             return tree => GeneratedCode.IsGenerated(
                 editorConfig: null,

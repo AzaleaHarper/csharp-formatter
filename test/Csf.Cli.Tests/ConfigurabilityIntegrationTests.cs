@@ -147,9 +147,8 @@ public sealed class ConfigurabilityIntegrationTests
                 ]);
 
         var csfOptions
-            = csfConfigResolver
-                .For(
-                    Path.GetFullPath(filePath));
+            = csfConfigResolver.For(
+                Path.GetFullPath(filePath));
 
         FormatRunner formatRunner
             = new(
@@ -157,11 +156,10 @@ public sealed class ConfigurabilityIntegrationTests
                 resolver: csfConfigResolver);
 
         var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: filePath,
-                    useWorkspace: true);
+            = await formatRunner.FormatAsync(
+                checkOnly: false,
+                path: filePath,
+                useWorkspace: true);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -461,10 +459,9 @@ public sealed class ConfigurabilityIntegrationTests
 
     private static string Crlf(
         string lfText)
-        => lfText
-            .Replace(
-                "\n",
-                "\r\n");
+        => lfText.Replace(
+            "\n",
+            "\r\n");
 
     private static void AssertAllCrlf(
         string text)
@@ -476,17 +473,15 @@ public sealed class ConfigurabilityIntegrationTests
         // Stripping every \r\n leaves no lone \n (and no lone \r).
         Assert.DoesNotContain(
             '\n',
-            text
-                .Replace(
-                    "\r\n",
-                    ""));
+            text.Replace(
+                "\r\n",
+                ""));
 
         Assert.DoesNotContain(
             '\r',
-            text
-                .Replace(
-                    "\r\n",
-                    ""));
+            text.Replace(
+                "\r\n",
+                ""));
     }
 
     [Fact]
@@ -521,8 +516,7 @@ public sealed class ConfigurabilityIntegrationTests
             = await File.ReadAllTextAsync(path);
 
         Assert.False(
-            text
-                .EndsWith('\n'),
+            text.EndsWith('\n'),
             "insert_final_newline = false must strip the trailing newline");
     }
 
@@ -546,10 +540,9 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.Contains(
             formatResult.Warnings,
-            warning => warning
-                .Contains(
-                    "mixes line endings",
-                    StringComparison.Ordinal));
+            warning => warning.Contains(
+                "mixes line endings",
+                StringComparison.Ordinal));
 
         Assert.Equal(
             before,
@@ -662,14 +655,12 @@ public sealed class ConfigurabilityIntegrationTests
             = await File.ReadAllTextAsync(orderPath);
 
         Assert.True(
-            text
-                .IndexOf(
-                    "using Microsoft.X;",
-                    StringComparison.Ordinal)
-                < text
-                    .IndexOf(
-                        "using System;",
-                        StringComparison.Ordinal),
+            text.IndexOf(
+                "using Microsoft.X;",
+                StringComparison.Ordinal)
+                < text.IndexOf(
+                    "using System;",
+                    StringComparison.Ordinal),
             "with sort_system_first = false, Microsoft sorts before System");
     }
 
@@ -716,10 +707,9 @@ public sealed class ConfigurabilityIntegrationTests
             text);
 
         Assert.False(
-            text
-                .EndsWith(
-                    "\n\n",
-                    StringComparison.Ordinal),
+            text.EndsWith(
+                "\n\n",
+                StringComparison.Ordinal),
             "the default output ends with exactly one final newline");
     }
 
@@ -751,11 +741,10 @@ public sealed class ConfigurabilityIntegrationTests
             = new(resolver: csfConfigResolver);
 
         var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: path,
-                    useWorkspace: false);
+            = await formatRunner.FormatAsync(
+                checkOnly: false,
+                path: path,
+                useWorkspace: false);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -817,11 +806,10 @@ public sealed class ConfigurabilityIntegrationTests
                 resolver: csfConfigResolver);
 
         var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: barPath,
-                    useWorkspace: false);
+            = await formatRunner.FormatAsync(
+                checkOnly: false,
+                path: barPath,
+                useWorkspace: false);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -832,14 +820,12 @@ public sealed class ConfigurabilityIntegrationTests
     // True when the source order survived (no reorder).
     private static bool MembersStayInSourceOrder(
         string formatted)
-        => formatted
-            .IndexOf(
-                "Method",
-                StringComparison.Ordinal)
-        < formatted
-            .IndexOf(
-                "Field",
-                StringComparison.Ordinal);
+        => formatted.IndexOf(
+            "Method",
+            StringComparison.Ordinal)
+        < formatted.IndexOf(
+            "Field",
+            StringComparison.Ordinal);
 
     [Fact]
     public async Task Without_The_Disable_The_Unused_Using_Is_Removed()
@@ -915,11 +901,10 @@ public sealed class ConfigurabilityIntegrationTests
             = new(resolver: csfConfigResolver);
 
         var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: bazPath,
-                    useWorkspace: false);
+            = await formatRunner.FormatAsync(
+                checkOnly: false,
+                path: bazPath,
+                useWorkspace: false);
 
         Assert.NotEqual(
             FormatStatus.Errored,
@@ -1009,11 +994,10 @@ public sealed class ConfigurabilityIntegrationTests
             = new(resolver: csfConfigResolver);
 
         var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    checkOnly: false,
-                    path: fooPath,
-                    useWorkspace: true);
+            = await formatRunner.FormatAsync(
+                checkOnly: false,
+                path: fooPath,
+                useWorkspace: true);
 
         Assert.NotEqual(
             FormatStatus.Errored,

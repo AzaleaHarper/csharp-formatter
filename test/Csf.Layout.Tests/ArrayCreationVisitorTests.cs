@@ -26,9 +26,8 @@ public class ArrayCreationVisitorTests
 
         Assert.Equal(
             "new int[]\n{\n    1,\n    2\n}",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(arrayCreationExpressionSyntax)));
+            _renderer.Render(
+                ArrayCreationVisitor.Build(arrayCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -40,9 +39,8 @@ public class ArrayCreationVisitorTests
 
         Assert.Equal(
             "new int[3]",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(arrayCreationExpressionSyntax)));
+            _renderer.Render(
+                ArrayCreationVisitor.Build(arrayCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -54,10 +52,9 @@ public class ArrayCreationVisitorTests
 
         Assert.Equal(
             "new[]\n{\n    1,\n    2,\n    3\n}",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(
-                        implicitArrayCreationExpressionSyntax)));
+            _renderer.Render(
+                ArrayCreationVisitor.Build(
+                    implicitArrayCreationExpressionSyntax)));
     }
 
     [Fact]
@@ -65,11 +62,10 @@ public class ArrayCreationVisitorTests
     {
         Assert.Equal(
             "stackalloc[]\n{\n    1,\n    2\n}",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(
-                        SyntaxFactory.ParseExpression(
-                            """stackalloc[] { 1, 2 }"""))));
+            _renderer.Render(
+                ArrayCreationVisitor.Build(
+                    SyntaxFactory.ParseExpression(
+                        """stackalloc[] { 1, 2 }"""))));
     }
 
     [Fact]
@@ -77,11 +73,10 @@ public class ArrayCreationVisitorTests
     {
         Assert.Equal(
             "stackalloc byte[]\n{\n    1,\n    2\n}",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(
-                        SyntaxFactory.ParseExpression(
-                            """stackalloc byte[] { 1, 2 }"""))));
+            _renderer.Render(
+                ArrayCreationVisitor.Build(
+                    SyntaxFactory.ParseExpression(
+                        """stackalloc byte[] { 1, 2 }"""))));
     }
 
     [Fact]
@@ -89,10 +84,9 @@ public class ArrayCreationVisitorTests
     {
         Assert.Equal(
             "stackalloc int[count]",
-            _renderer
-                .Render(
-                    ArrayCreationVisitor.Build(
-                        SyntaxFactory.ParseExpression(
-                            """stackalloc int[count]"""))));
+            _renderer.Render(
+                ArrayCreationVisitor.Build(
+                    SyntaxFactory.ParseExpression(
+                        """stackalloc int[count]"""))));
     }
 }

@@ -181,13 +181,12 @@ public sealed class CleanFileMemoRunTests
                 = SolutionLocator.Locate(formattingScope);
 
             Last
-                = session
-                    .Use(
-                        formattingScope,
-                        scope => ProjectLoader.Load(
-                            scope,
-                            solutionScope),
-                        solutionScope);
+                = session.Use(
+                    formattingScope,
+                    scope => ProjectLoader.Load(
+                        scope,
+                        solutionScope),
+                    solutionScope);
 
             return new LoadedWorkspace(
                 Last.Analyses,

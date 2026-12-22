@@ -23,9 +23,8 @@ public class AssignmentVisitorTests
 
         Assert.Equal(
             "count += 1",
-            _renderer
-                .Render(
-                    AssignmentVisitor.Build(assignmentExpressionSyntax)));
+            _renderer.Render(
+                AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 
     [Fact]
@@ -40,9 +39,8 @@ public class AssignmentVisitorTests
 
         Assert.Equal(
             "State.x = 1",
-            _renderer
-                .Render(
-                    AssignmentVisitor.Build(assignmentExpressionSyntax)));
+            _renderer.Render(
+                AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 
     [Fact]
@@ -54,9 +52,8 @@ public class AssignmentVisitorTests
 
         Assert.Equal(
             "value ??= fallback",
-            _renderer
-                .Render(
-                    AssignmentVisitor.Build(assignmentExpressionSyntax)));
+            _renderer.Render(
+                AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 
     [Fact]
@@ -68,8 +65,7 @@ public class AssignmentVisitorTests
 
         Assert.Equal(
             "x = 1",
-            _renderer
-                .Render(
-                    AssignmentVisitor.Build(assignmentExpressionSyntax)));
+            _renderer.Render(
+                AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 }

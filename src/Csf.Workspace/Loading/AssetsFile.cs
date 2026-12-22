@@ -98,18 +98,16 @@ public sealed partial record AssetsFile(
         List<string> folders
             = new();
 
-        if (!root
-            .TryGetProperty(
-                "packageFolders",
-                out var packageFolders))
+        if (!root.TryGetProperty(
+            "packageFolders",
+            out var packageFolders))
         {
             return folders;
         }
 
         foreach (var folder in packageFolders.EnumerateObject())
         {
-            folders
-                .Add(folder.Name);
+            folders.Add(folder.Name);
         }
 
         return folders;
@@ -121,10 +119,9 @@ public sealed partial record AssetsFile(
         Dictionary<string, string> paths
             = new(StringComparer.Ordinal);
 
-        if (!root
-            .TryGetProperty(
-                "libraries",
-                out var libraries))
+        if (!root.TryGetProperty(
+            "libraries",
+            out var libraries))
         {
             return paths;
         }
@@ -155,10 +152,9 @@ public sealed partial record AssetsFile(
         List<AssetsReference> references
             = new();
 
-        if (!root
-            .TryGetProperty(
-                "targets",
-                out var targets))
+        if (!root.TryGetProperty(
+            "targets",
+            out var targets))
         {
             return references;
         }
@@ -193,10 +189,9 @@ public sealed partial record AssetsFile(
                 continue;
             }
 
-            if (!libraryPaths
-                .TryGetValue(
-                    libraryProperty.Name,
-                    out var libraryPath))
+            if (!libraryPaths.TryGetValue(
+                libraryProperty.Name,
+                out var libraryPath))
             {
                 continue;
             }
@@ -221,12 +216,10 @@ public sealed partial record AssetsFile(
 
     private static bool IsPackageLibrary(
         JsonElement libraryElement)
-        => libraryElement
-            .TryGetProperty(
-                "type",
-                out var type)
-        && type
-            .ValueEquals("package");
+        => libraryElement.TryGetProperty(
+            "type",
+            out var type)
+        && type.ValueEquals("package");
 
     private static void CollectCompileReferences(
         JsonElement compile,
@@ -258,11 +251,10 @@ public sealed partial record AssetsFile(
                     compileProperty.Name,
                     libraryRoot);
 
-            references
-                .Add(
-                    new AssetsReference(
-                        dllPath,
-                        targetFramework));
+            references.Add(
+                new AssetsReference(
+                    dllPath,
+                    targetFramework));
         }
     }
 
@@ -273,10 +265,9 @@ public sealed partial record AssetsFile(
         IReadOnlyList<string> packageFolders)
     {
         var normalizedLibraryPath
-            = libraryPath
-                .Replace(
-                    '/',
-                    Path.DirectorySeparatorChar);
+            = libraryPath.Replace(
+                '/',
+                Path.DirectorySeparatorChar);
 
         string? firstCandidate
             = null;
@@ -303,10 +294,9 @@ public sealed partial record AssetsFile(
 
     private static bool IsPlaceholder(
         string compileKey)
-        => compileKey
-            .EndsWith(
-                CompilePlaceholder,
-                System.StringComparison.Ordinal);
+        => compileKey.EndsWith(
+            CompilePlaceholder,
+            System.StringComparison.Ordinal);
 
     private static string ResolveDllPath(
         string compileKey,
@@ -318,10 +308,9 @@ public sealed partial record AssetsFile(
         }
 
         var normalizedCompileKey
-            = compileKey
-                .Replace(
-                    '/',
-                    Path.DirectorySeparatorChar);
+            = compileKey.Replace(
+                '/',
+                Path.DirectorySeparatorChar);
 
         return Path.GetFullPath(
             Path.Combine(
@@ -338,14 +327,12 @@ public sealed partial record AssetsFile(
         List<FrameworkReferenceUse> frameworkReferences
             = new();
 
-        if (!root
-            .TryGetProperty(
-                "project",
-                out var project)
-            || !project
-                .TryGetProperty(
-                    "frameworks",
-                    out var frameworks))
+        if (!root.TryGetProperty(
+            "project",
+            out var project)
+            || !project.TryGetProperty(
+                "frameworks",
+                out var frameworks))
         {
             return frameworkReferences;
         }
@@ -366,11 +353,10 @@ public sealed partial record AssetsFile(
 
             foreach (var refProperty in refs.EnumerateObject())
             {
-                frameworkReferences
-                    .Add(
-                        new FrameworkReferenceUse(
-                            refProperty.Name,
-                            targetFramework));
+                frameworkReferences.Add(
+                    new FrameworkReferenceUse(
+                        refProperty.Name,
+                        targetFramework));
             }
         }
 
@@ -382,18 +368,15 @@ public sealed partial record AssetsFile(
     private static string? AssemblyNameOrNull(
         JsonElement root)
     {
-        if (!root
-            .TryGetProperty(
-                "project",
-                out var project)
-            || !project
-                .TryGetProperty(
-                    "restore",
-                    out var restore)
-            || !restore
-                .TryGetProperty(
-                    "projectName",
-                    out var projectName))
+        if (!root.TryGetProperty(
+            "project",
+            out var project)
+            || !project.TryGetProperty(
+                "restore",
+                out var restore)
+            || !restore.TryGetProperty(
+                "projectName",
+                out var projectName))
         {
             return null;
         }
@@ -409,10 +392,9 @@ public sealed partial record AssetsFile(
         SortedSet<string> names
             = new(StringComparer.OrdinalIgnoreCase);
 
-        if (!root
-            .TryGetProperty(
-                "libraries",
-                out var libraries)
+        if (!root.TryGetProperty(
+            "libraries",
+            out var libraries)
             || libraries.ValueKind != JsonValueKind.Object)
         {
             return [];
@@ -440,11 +422,10 @@ public sealed partial record AssetsFile(
                         Success: true,
                     } match)
                 {
-                    names
-                        .Add(
-                            match
-                                .Groups["name"]
-                                .Value);
+                    names.Add(
+                        match
+                            .Groups["name"]
+                            .Value);
                 }
             }
         }
@@ -463,10 +444,9 @@ public sealed partial record AssetsFile(
         List<string> errors
             = new();
 
-        if (!root
-            .TryGetProperty(
-                "logs",
-                out var logs)
+        if (!root.TryGetProperty(
+            "logs",
+            out var logs)
             || logs.ValueKind != JsonValueKind.Array)
         {
             return errors;
@@ -474,10 +454,9 @@ public sealed partial record AssetsFile(
 
         foreach (var log in logs.EnumerateArray())
         {
-            if (!log
-                .TryGetProperty(
-                    "level",
-                    out var level)
+            if (!log.TryGetProperty(
+                "level",
+                out var level)
                 || level.ValueKind != JsonValueKind.String
                 || level.GetString() != "Error")
             {
@@ -494,19 +473,18 @@ public sealed partial record AssetsFile(
                     log,
                     "message");
 
-            errors
-                .Add(
-                    (code,
-                     message) switch
-                    {
-                        (null,
-                         null) => "an error without code or message",
-                        (null,
-                         _) => message,
-                        (_,
-                         null) => code,
-                        _ => $"{code}: {message}",
-                    });
+            errors.Add(
+                (code,
+                 message) switch
+                {
+                    (null,
+                     null) => "an error without code or message",
+                    (null,
+                     _) => message,
+                    (_,
+                     null) => code,
+                    _ => $"{code}: {message}",
+                });
         }
 
         return errors;
@@ -515,10 +493,9 @@ public sealed partial record AssetsFile(
     private static string? StringOrNull(
         JsonElement element,
         string propertyName)
-        => element
-            .TryGetProperty(
-                propertyName,
-                out var value)
+        => element.TryGetProperty(
+            propertyName,
+            out var value)
         && value.ValueKind == JsonValueKind.String
         ? value.GetString()
         : null;
@@ -541,10 +518,9 @@ public sealed partial record AssetsFile(
         }
 
         var normalizedLibraryPath
-            = libraryPath
-                .Replace(
-                    '/',
-                    Path.DirectorySeparatorChar);
+            = libraryPath.Replace(
+                '/',
+                Path.DirectorySeparatorChar);
 
         foreach (string packageFolderRoot in PackageFolderRoots)
         {
@@ -584,10 +560,9 @@ public sealed partial record AssetsFile(
         string packageId)
     {
         var slashIndex
-            = libraryKey
-                .IndexOf(
-                    '/',
-                    StringComparison.Ordinal);
+            = libraryKey.IndexOf(
+                '/',
+                StringComparison.Ordinal);
 
         var libraryId
             = slashIndex < 0

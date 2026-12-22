@@ -42,8 +42,7 @@ public sealed class VarVsExplicitRewriter
         VariableDeclarationSyntax node)
     {
         var variableDeclarationSyntax
-            = (VariableDeclarationSyntax)base
-                .VisitVariableDeclaration(node)!;
+            = (VariableDeclarationSyntax)base.VisitVariableDeclaration(node)!;
 
         if (!IsConvertibleLocalDeclaration(node))
         {
@@ -116,9 +115,8 @@ public sealed class VarVsExplicitRewriter
             return visitedDeclaration;
         }
 
-        return visitedDeclaration
-            .WithType(
-                BuildVarType(visitedDeclaration.Type));
+        return visitedDeclaration.WithType(
+            BuildVarType(visitedDeclaration.Type));
     }
 
     private bool InitializerTypeEqualsDeclaredType(

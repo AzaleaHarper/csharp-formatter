@@ -61,8 +61,7 @@ internal static class ExtensionImplementation
         =>
         [
             0,
-            ..permutation
-                .Select(
-                    newIndex => newIndex + 1),
+            ..permutation.Select(
+                newIndex => newIndex + 1),
         ];
 }

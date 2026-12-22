@@ -9,16 +9,15 @@ public class Hugs
         RuleBuilder ruleBuilder,
         Func<object, object> allowedMethodsAccessor)
     {
-        return ruleBuilder
-            .MustAsync(
-                (instance,
-                 loginPolicy,
+        return ruleBuilder.MustAsync(
+            (instance,
+             loginPolicy,
+             context,
+             cancellationToken) => AreMeetableAsync(
+                 allowedMethodsAccessor(instance),
                  context,
-                 cancellationToken) => AreMeetableAsync(
-                     allowedMethodsAccessor(instance),
-                     context,
-                     loginPolicy,
-                     cancellationToken));
+                 loginPolicy,
+                 cancellationToken));
     }
 
     public void Comments(
@@ -68,11 +67,10 @@ public class Hugs
         Builder builder,
         Flow flow)
     {
-        builder
-            .AddTrustedDeviceServiceMock(
-                authorizeTrustedDeviceAsyncFunc: () => (
-                    TrustedDeviceMock.Identity,
-                    AuthorizeFailedReason.None));
+        builder.AddTrustedDeviceServiceMock(
+            authorizeTrustedDeviceAsyncFunc: () => (
+                TrustedDeviceMock.Identity,
+                AuthorizeFailedReason.None));
 
         var title
             = flow switch
@@ -83,13 +81,12 @@ public class Hugs
                       Resources.WindowTitle_Step_Default),
             };
 
-        builder
-            .Register(
-                handlerForTheTrustedDeviceFlowWithAVeryLongName: (
+        builder.Register(
+            handlerForTheTrustedDeviceFlowWithAVeryLongName: (
+                trustedDeviceIdentity,
+                cancellationToken) => Handle(
                     trustedDeviceIdentity,
-                    cancellationToken) => Handle(
-                        trustedDeviceIdentity,
-                        cancellationToken));
+                    cancellationToken));
     }
 
     public void Positions(

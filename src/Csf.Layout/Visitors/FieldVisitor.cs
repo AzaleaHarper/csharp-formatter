@@ -47,8 +47,7 @@ internal static class FieldVisitor
                 Initializer: null,
                 ArgumentList: null,
             } variable
-            && bodyText
-                .EndsWith(';')
+            && bodyText.EndsWith(';')
             && HeadDoc(
                 afterName: DocEmpty.Instance,
                 declarator: variable,
@@ -166,8 +165,7 @@ internal static class FieldVisitor
         var withoutInitializer
             = NormalizedText.FlatText(baseFieldDeclarationSyntax);
 
-        return withoutInitializer
-            .EndsWith(';')
+        return withoutInitializer.EndsWith(';')
             ? withoutInitializer[..^1]
             : withoutInitializer;
     }

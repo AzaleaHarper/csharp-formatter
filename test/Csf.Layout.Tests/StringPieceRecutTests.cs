@@ -261,8 +261,7 @@ public sealed class StringPieceRecutTests
                 LiteralValues(output));
 
             Assert.All(
-                output
-                    .Split('\n'),
+                output.Split('\n'),
                 line => Assert.True(
                     line.Length <= Limit,
                     line));
@@ -351,8 +350,8 @@ public sealed class StringPieceRecutTests
                 .DescendantNodes()
                 .OfType<LiteralExpressionSyntax>()
                 .Where(
-                    literal => literal
-                        .IsKind(SyntaxKind.StringLiteralExpression))
+                    literal => literal.IsKind(
+                        SyntaxKind.StringLiteralExpression))
                 .Select(
                     literal => literal
                         .Token

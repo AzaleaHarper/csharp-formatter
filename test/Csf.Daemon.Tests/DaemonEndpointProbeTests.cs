@@ -37,25 +37,22 @@ public sealed class DaemonEndpointProbeTests
     public async Task A_Listener_That_Takes_The_Connection_And_Does_Not_Answer_Is_Listening()
     {
         using var listener
-            = SocketFactory
-                .CreateListener(SocketPath);
+            = SocketFactory.CreateListener(SocketPath);
 
         listener.Start();
 
         Assert.True(
-            await SocketFactory
-                .IsListeningAsync(
-                    SocketPath,
-                    CancellationToken.None));
+            await SocketFactory.IsListeningAsync(
+                SocketPath,
+                CancellationToken.None));
     }
 
     [Fact]
     public async Task A_Pipe_Nobody_Holds_Is_Not_Listening()
         => Assert.False(
-            await PipeFactory
-                .IsListeningAsync(
-                    PipeName,
-                    CancellationToken.None));
+            await PipeFactory.IsListeningAsync(
+                PipeName,
+                CancellationToken.None));
 
     /// <summary>
     /// A socket file left behind by a daemon that died is not listening: read as listening, it
@@ -69,19 +66,17 @@ public sealed class DaemonEndpointProbeTests
             "");
 
         Assert.False(
-            await SocketFactory
-                .IsListeningAsync(
-                    SocketPath,
-                    CancellationToken.None));
+            await SocketFactory.IsListeningAsync(
+                SocketPath,
+                CancellationToken.None));
     }
 
     [Fact]
     public async Task A_Socket_Path_Without_A_File_Is_Not_Listening()
         => Assert.False(
-            await SocketFactory
-                .IsListeningAsync(
-                    SocketPath,
-                    CancellationToken.None));
+            await SocketFactory.IsListeningAsync(
+                SocketPath,
+                CancellationToken.None));
 
     /// <summary>
     /// A daemon that accepted and stopped reading still holds the endpoint, and the probe
@@ -133,8 +128,7 @@ public sealed class DaemonEndpointProbeTests
         string endpoint)
     {
         using var listener
-            = factory
-                .CreateListener(endpoint);
+            = factory.CreateListener(endpoint);
 
         listener.Start();
 
@@ -142,15 +136,13 @@ public sealed class DaemonEndpointProbeTests
             = ServeOneRequestAsync(listener);
 
         var listening
-            = await factory
-                .IsListeningAsync(
-                    endpoint,
-                    CancellationToken.None);
+            = await factory.IsListeningAsync(
+                endpoint,
+                CancellationToken.None);
 
         var request
-            = await served
-                .WaitAsync(
-                    TimeSpan.FromSeconds(5));
+            = await served.WaitAsync(
+                TimeSpan.FromSeconds(5));
 
         Assert.True(listening);
 
@@ -167,8 +159,7 @@ public sealed class DaemonEndpointProbeTests
         IDaemonListener listener)
     {
         await using var connection
-            = await listener
-                .AcceptAsync(CancellationToken.None);
+            = await listener.AcceptAsync(CancellationToken.None);
 
         using StreamReader streamReader
             = new(
@@ -203,10 +194,9 @@ public sealed class DaemonEndpointProbeTests
                     NewLine = "\n",
                 };
 
-            await streamWriter
-                .WriteLineAsync(
-                    DaemonSerializer.SerializeResponse(
-                        DaemonResponse.OfStatus(DaemonStatus.Ok)));
+            await streamWriter.WriteLineAsync(
+                DaemonSerializer.SerializeResponse(
+                    DaemonResponse.OfStatus(DaemonStatus.Ok)));
         }
         catch (Exception exception)
         when (exception is IOException or ObjectDisposedException)
@@ -244,8 +234,7 @@ public sealed class DaemonEndpointProbeTests
         : MemoryStream
     {
         private readonly byte[] _answer
-            = "{\"ok\":true}\n"u8
-                .ToArray();
+            = "{\"ok\":true}\n"u8.ToArray();
 
         private int _answered;
 
@@ -277,8 +266,7 @@ public sealed class DaemonEndpointProbeTests
             ReadOnlyMemory<byte> buffer,
             CancellationToken cancellationToken = default)
         {
-            WriteTokensCouldCancel
-                .Add(cancellationToken.CanBeCanceled);
+            WriteTokensCouldCancel.Add(cancellationToken.CanBeCanceled);
 
             if (writeNeverCompletes)
             {

@@ -194,15 +194,13 @@ public sealed class ReceiverClassifierTests
         string otherFile = "")
     {
         var at
-            = marked
-                .IndexOf('^');
+            = marked.IndexOf('^');
 
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
-                marked
-                    .Remove(
-                        at,
-                        1));
+                marked.Remove(
+                    at,
+                    1));
 
         var receiver
             = syntaxTree

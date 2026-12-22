@@ -17,11 +17,10 @@ public sealed class FileScopedNamespaceRewriterTests
 
         Assert.Equal(
             input,
-            output
-                .TrimEnd(
-                    '\n',
-                    '\r',
-                    ' '));
+            output.TrimEnd(
+                '\n',
+                '\r',
+                ' '));
     }
 
     [Fact]

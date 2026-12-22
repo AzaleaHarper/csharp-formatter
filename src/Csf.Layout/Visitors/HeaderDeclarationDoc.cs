@@ -150,16 +150,13 @@ internal static class HeaderDeclarationDoc
              index < variables.Count;
              index++)
         {
-            docs
-                .Add(
-                    new DocText(","));
+            docs.Add(
+                new DocText(","));
 
-            docs
-                .Add(DocLine.Hard);
+            docs.Add(DocLine.Hard);
 
-            docs
-                .Add(
-                    Declarator(variables[index]));
+            docs.Add(
+                Declarator(variables[index]));
         }
 
         return new DocConcat(docs);

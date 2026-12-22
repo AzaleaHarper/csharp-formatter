@@ -25,12 +25,10 @@ public class DocRendererIndentCacheTests
             = new();
 
         var firstIndent
-            = first
-                .IndentStringFor(3);
+            = first.IndentStringFor(3);
 
         var secondIndent
-            = second
-                .IndentStringFor(3);
+            = second.IndentStringFor(3);
 
         Assert.Equal(
             firstIndent,
@@ -49,17 +47,14 @@ public class DocRendererIndentCacheTests
             = new();
 
         var earlyEntry
-            = docRenderer
-                .IndentStringFor(5);
+            = docRenderer.IndentStringFor(5);
 
         // Force a growth past 5.
         var deepEntry
-            = docRenderer
-                .IndentStringFor(30);
+            = docRenderer.IndentStringFor(30);
 
         var earlyEntryAfterGrowth
-            = docRenderer
-                .IndentStringFor(5);
+            = docRenderer.IndentStringFor(5);
 
         Assert.Same(
             earlyEntry,
@@ -81,8 +76,7 @@ public class DocRendererIndentCacheTests
             = new();
 
         var indent
-            = docRenderer
-                .IndentStringFor(-3);
+            = docRenderer.IndentStringFor(-3);
 
         Assert.Equal(
             string.Empty,
@@ -98,12 +92,10 @@ public class DocRendererIndentCacheTests
             = new();
 
         var first
-            = docRenderer
-                .IndentStringFor(30);
+            = docRenderer.IndentStringFor(30);
 
         var second
-            = docRenderer
-                .IndentStringFor(30);
+            = docRenderer.IndentStringFor(30);
 
         Assert.Same(
             first,
@@ -123,8 +115,7 @@ public class DocRendererIndentCacheTests
             = new();
 
         var indent
-            = docRenderer
-                .IndentStringFor(30);
+            = docRenderer.IndentStringFor(30);
 
         Assert.Equal(
             new string(
@@ -141,8 +132,7 @@ public class DocRendererIndentCacheTests
             = new(indentWidth: 2);
 
         var indent
-            = docRenderer
-                .IndentStringFor(4);
+            = docRenderer.IndentStringFor(4);
 
         Assert.Equal(
             new string(
@@ -158,8 +148,7 @@ public class DocRendererIndentCacheTests
             = new(indentStyle: IndentStyle.Tab);
 
         var indent
-            = docRenderer
-                .IndentStringFor(5);
+            = docRenderer.IndentStringFor(5);
 
         Assert.Equal(
             new string(
@@ -177,12 +166,10 @@ public class DocRendererIndentCacheTests
             = new();
 
         var first
-            = docRenderer
-                .IndentStringFor(0);
+            = docRenderer.IndentStringFor(0);
 
         var second
-            = docRenderer
-                .IndentStringFor(0);
+            = docRenderer.IndentStringFor(0);
 
         Assert.Same(
             first,
@@ -202,12 +189,10 @@ public class DocRendererIndentCacheTests
             = new();
 
         var first
-            = docRenderer
-                .IndentStringFor(3);
+            = docRenderer.IndentStringFor(3);
 
         var second
-            = docRenderer
-                .IndentStringFor(3);
+            = docRenderer.IndentStringFor(3);
 
         Assert.Same(
             first,
@@ -229,12 +214,10 @@ public class DocRendererIndentCacheTests
             = new(indentWidth: 2);
 
         var first
-            = docRenderer
-                .IndentStringFor(3);
+            = docRenderer.IndentStringFor(3);
 
         var second
-            = docRenderer
-                .IndentStringFor(3);
+            = docRenderer.IndentStringFor(3);
 
         Assert.Same(
             first,
@@ -256,12 +239,10 @@ public class DocRendererIndentCacheTests
             = new(indentStyle: IndentStyle.Tab);
 
         var first
-            = docRenderer
-                .IndentStringFor(5);
+            = docRenderer.IndentStringFor(5);
 
         var second
-            = docRenderer
-                .IndentStringFor(5);
+            = docRenderer.IndentStringFor(5);
 
         Assert.Same(
             first,

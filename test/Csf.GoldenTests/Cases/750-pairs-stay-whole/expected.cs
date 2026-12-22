@@ -165,11 +165,10 @@ public class Pairs
             (a * b)
                 * (c * d));
 
-        people
-            .Where(
-                p => p.Ok
-                    && p.Paid
-                    && p.Age >= 18);
+        people.Where(
+            p => p.Ok
+                && p.Paid
+                && p.Age >= 18);
 
         return o switch
         {
@@ -269,37 +268,29 @@ public class Pairs
         int b,
         int c)
     {
-        people
-            .Where(
-                p => p.Age >= 18);
+        people.Where(
+            p => p.Age >= 18);
 
-        people
-            .Select(
-                p => p.Age + b);
+        people.Select(
+            p => p.Age + b);
 
-        people
-            .Where(
-                p => p.Count == 1);
+        people.Where(
+            p => p.Count == 1);
 
-        people
-            .Select(
-                p => p.Flags & Mask);
+        people.Select(
+            p => p.Flags & Mask);
 
-        people
-            .Where(
-                p => p.Ok && c);
+        people.Where(
+            p => p.Ok && c);
 
-        people
-            .Where(
-                p => p.Ok || c);
+        people.Where(
+            p => p.Ok || c);
 
-        people
-            .Select(
-                p => p.Name ?? "none");
+        people.Select(
+            p => p.Name ?? "none");
 
-        people
-            .Where(
-                p => p is Child or Teen);
+        people.Where(
+            p => p is Child or Teen);
     }
 
     public bool Less(

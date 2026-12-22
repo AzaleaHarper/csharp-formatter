@@ -28,8 +28,7 @@ public sealed class AssetsFileTests
         }
         finally
         {
-            directory
-                .Delete(recursive: true);
+            directory.Delete(recursive: true);
         }
     }
 
@@ -73,8 +72,7 @@ public sealed class AssetsFileTests
         }
         finally
         {
-            directory
-                .Delete(recursive: true);
+            directory.Delete(recursive: true);
         }
     }
 
@@ -137,13 +135,11 @@ public sealed class AssetsFileTests
                     }
                   },
                   "libraries": { "Pkg/1.0.0": { "type": "package", "path": "pkg/1.0.0" } },
-                  "packageFolders": { "{{firstFolder
-                    .Replace(
-                        '\\',
-                        '/')}}": {}, "{{secondFolder
-                    .Replace(
-                        '\\',
-                        '/')}}": {} }
+                  "packageFolders": { "{{firstFolder.Replace(
+                    '\\',
+                    '/')}}": {}, "{{secondFolder.Replace(
+                    '\\',
+                    '/')}}": {} }
                 }
                 """);
 
@@ -159,8 +155,7 @@ public sealed class AssetsFileTests
         }
         finally
         {
-            directory
-                .Delete(recursive: true);
+            directory.Delete(recursive: true);
         }
     }
 
@@ -196,10 +191,9 @@ public sealed class AssetsFileTests
                     "Serilog/3.1.1": { "type": "package", "path": "serilog/3.1.1" },
                     "MyLib/1.0.0": { "type": "project" }
                   },
-                  "packageFolders": { "{{packagesFolder
-                    .Replace(
-                        "\\",
-                        "\\\\")}}": {} }
+                  "packageFolders": { "{{packagesFolder.Replace(
+                    "\\",
+                    "\\\\")}}": {} }
                 }
                 """);
 
@@ -233,8 +227,7 @@ public sealed class AssetsFileTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -274,10 +267,9 @@ public sealed class AssetsFileTests
                 $$"""
                 {
                   "libraries": { "NETStandard.Library/2.0.3": { "type": "package", "path": "netstandard.library/2.0.3" } },
-                  "packageFolders": { "{{packageFolder
-                    .Replace(
-                        '\\',
-                        '/')}}": {} }
+                  "packageFolders": { "{{packageFolder.Replace(
+                    '\\',
+                    '/')}}": {} }
                 }
                 """);
 
@@ -285,8 +277,7 @@ public sealed class AssetsFileTests
                 = AssetsFile.Parse(assetsPath);
 
             var resolved
-                = assetsFile
-                    .ResolvePackageFolder("netstandard.library");
+                = assetsFile.ResolvePackageFolder("netstandard.library");
 
             Assert.NotNull(resolved);
 
@@ -299,8 +290,7 @@ public sealed class AssetsFileTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -329,10 +319,9 @@ public sealed class AssetsFileTests
                 $$"""
                 {
                   "libraries": { "NETStandard.Library/2.0.3": { "type": "package", "path": "netstandard.library/2.0.3" } },
-                  "packageFolders": { "{{packageFolder
-                    .Replace(
-                        '\\',
-                        '/')}}": {} }
+                  "packageFolders": { "{{packageFolder.Replace(
+                    '\\',
+                    '/')}}": {} }
                 }
                 """);
 
@@ -340,13 +329,11 @@ public sealed class AssetsFileTests
                 = AssetsFile.Parse(assetsPath);
 
             Assert.Null(
-                assetsFile
-                    .ResolvePackageFolder("No.Such.Package"));
+                assetsFile.ResolvePackageFolder("No.Such.Package"));
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 }

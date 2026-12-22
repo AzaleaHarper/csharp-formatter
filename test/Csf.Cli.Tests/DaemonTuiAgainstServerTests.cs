@@ -90,14 +90,12 @@ public sealed class DaemonTuiAgainstServerTests
 
             // The poll tick: the daemon's own list is what the table shows.
             var listResponse
-                = await daemonClient
-                    .SendAsync(
-                        new DaemonRequest(
-                            Op: DaemonOp.ListSessions,
-                            Workspace: null));
+                = await daemonClient.SendAsync(
+                    new DaemonRequest(
+                        Op: DaemonOp.ListSessions,
+                        Workspace: null));
 
-            tuiState
-                .UpdateFromList(listResponse.Sessions);
+            tuiState.UpdateFromList(listResponse.Sessions);
         }
 
         var snapshot
@@ -139,8 +137,7 @@ public sealed class DaemonTuiAgainstServerTests
                             $"no project here: {workspaceRoot}");
                     }
 
-                    _receivedRoots
-                        .Add(workspaceRoot);
+                    _receivedRoots.Add(workspaceRoot);
 
                     return new WorkspaceSessionInfo(
                         LastAcquiredAt: null,
@@ -163,8 +160,7 @@ public sealed class DaemonTuiAgainstServerTests
                     .ToList());
 
         _serverTask
-            = daemonServer
-                .RunAsync(_cancellationTokenSource.Token);
+            = daemonServer.RunAsync(_cancellationTokenSource.Token);
 
         var daemonClient
             = DaemonClient.FromExplicitPath(_socketPath);
@@ -174,11 +170,10 @@ public sealed class DaemonTuiAgainstServerTests
              i++)
         {
             var pingResponse
-                = await daemonClient
-                    .SendAsync(
-                        new DaemonRequest(
-                            Op: DaemonOp.Ping,
-                            Workspace: null));
+                = await daemonClient.SendAsync(
+                    new DaemonRequest(
+                        Op: DaemonOp.Ping,
+                        Workspace: null));
 
             if (pingResponse.Status != DaemonStatus.Errored)
             {
@@ -259,23 +254,21 @@ public sealed class DaemonTuiAgainstServerTests
         {
             _keys
                 = new Queue<ConsoleKeyInfo>(
-                    path
-                        .Select(
-                            character => new ConsoleKeyInfo(
-                                character,
-                                default,
-                                alt: false,
-                                control: false,
-                                shift: false)));
+                    path.Select(
+                        character => new ConsoleKeyInfo(
+                            character,
+                            default,
+                            alt: false,
+                            control: false,
+                            shift: false)));
 
-            _keys
-                .Enqueue(
-                    new ConsoleKeyInfo(
-                        '\r',
-                        ConsoleKey.Enter,
-                        alt: false,
-                        control: false,
-                        shift: false));
+            _keys.Enqueue(
+                new ConsoleKeyInfo(
+                    '\r',
+                    ConsoleKey.Enter,
+                    alt: false,
+                    control: false,
+                    shift: false));
         }
 
         public Task<ConsoleKeyInfo> ReadKeyAsync(

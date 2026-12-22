@@ -56,8 +56,7 @@ public sealed class ProjectLoaderRestoreErrorsTests
         }
         finally
         {
-            rootDirectory
-                .Delete(recursive: true);
+            rootDirectory.Delete(recursive: true);
         }
     }
 }

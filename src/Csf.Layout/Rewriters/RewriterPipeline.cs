@@ -87,8 +87,7 @@ public sealed class RewriterPipeline
     private static bool AnySyntacticRuleDisabled(
         IReadOnlySet<string>? disabledRuleIds)
         => disabledRuleIds is not null
-        && SyntacticRuleIds
-            .Any(disabledRuleIds.Contains);
+        && SyntacticRuleIds.Any(disabledRuleIds.Contains);
 
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,
@@ -108,67 +107,58 @@ public sealed class RewriterPipeline
 
         if (fileScopedNamespacesAllowed && codeMovesAllowed)
         {
-            rewriters
-                .Add(new FileScopedNamespaceRewriter());
+            rewriters.Add(new FileScopedNamespaceRewriter());
         }
 
         if (RuleEnabled(
             disabledRuleIds,
             "explicit_access"))
         {
-            rewriters
-                .Add(new ExplicitAccessRewriter());
+            rewriters.Add(new ExplicitAccessRewriter());
         }
 
         if (RuleEnabled(
             disabledRuleIds,
             "modifier_order"))
         {
-            rewriters
-                .Add(new ModifierOrderRewriter());
+            rewriters.Add(new ModifierOrderRewriter());
         }
 
         if (codeMovesAllowed)
         {
-            rewriters
-                .AddRange(
-                    [
-                        new AlphabetizeUsingsRewriter(
-                            sortSystemDirectivesFirst),
-                        new AlphabetizeSwitchCasesRewriter(),
-                    ]);
+            rewriters.AddRange(
+                [
+                    new AlphabetizeUsingsRewriter(sortSystemDirectivesFirst),
+                    new AlphabetizeSwitchCasesRewriter(),
+                ]);
         }
 
         if (memberReorderAllowed && codeMovesAllowed)
         {
-            rewriters
-                .Add(new MemberReorderRewriter());
+            rewriters.Add(new MemberReorderRewriter());
         }
 
-        rewriters
-            .AddRange(
-                [
-                    new BareEmbeddedStatementBraceRewriter(),
-                    new CaseBodyBraceRewriter(),
-                ]);
+        rewriters.AddRange(
+            [
+                new BareEmbeddedStatementBraceRewriter(),
+                new CaseBodyBraceRewriter(),
+            ]);
 
         // LocalFunctionPlacementRewriter reorders only inside a block, so it must follow the
         // two brace rewriters or a local function in a bare body moves only on the next run.
         if (codeMovesAllowed)
         {
-            rewriters
-                .Add(new LocalFunctionPlacementRewriter());
+            rewriters.Add(new LocalFunctionPlacementRewriter());
         }
 
-        rewriters
-            .AddRange(
-                [
-                    new CanonicalTodoRewriter(),
-                    new EmptyObjectInitializerRewriter(),
-                    new EmptyPropertyPatternRewriter(typePatternsAllowed),
-                    new RedundantEmptyStatementRewriter(),
-                    new RedundantLambdaParenthesesRewriter(),
-                ]);
+        rewriters.AddRange(
+            [
+                new CanonicalTodoRewriter(),
+                new EmptyObjectInitializerRewriter(),
+                new EmptyPropertyPatternRewriter(typePatternsAllowed),
+                new RedundantEmptyStatementRewriter(),
+                new RedundantLambdaParenthesesRewriter(),
+            ]);
 
         // Below C# 12 a collection expression does not compile (CS8652); the rewriter
         // precedes the trailing-comma pass so the new list gets its comma in the same run.
@@ -177,12 +167,10 @@ public sealed class RewriterPipeline
                 disabledRuleIds,
                 "array_initializer_to_collection"))
         {
-            rewriters
-                .Add(new ArrayInitializerToCollectionRewriter());
+            rewriters.Add(new ArrayInitializerToCollectionRewriter());
         }
 
-        rewriters
-            .Add(new TrailingCommaRewriter());
+        rewriters.Add(new TrailingCommaRewriter());
 
         return new RewriterPipeline(rewriters);
     }
@@ -191,8 +179,7 @@ public sealed class RewriterPipeline
         IReadOnlySet<string>? disabledRuleIds,
         string ruleId)
         => disabledRuleIds is null
-        || !disabledRuleIds
-            .Contains(ruleId);
+        || !disabledRuleIds.Contains(ruleId);
 
     /// <summary>
     /// Runs every rewriter in order, then checks that no comment was dropped or duplicated:
@@ -207,8 +194,7 @@ public sealed class RewriterPipeline
         foreach (CSharpSyntaxRewriter rewriter in _rewriters)
         {
             syntaxNode
-                = rewriter
-                    .Visit(syntaxNode);
+                = rewriter.Visit(syntaxNode);
         }
 
         var rewritten

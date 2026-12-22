@@ -39,10 +39,9 @@ public sealed class StringPieceRecutRuleTests
         using TempDirectory directory = new();
 
         var file
-            = directory
-                .Write(
-                    "Messages.cs",
-                    Source);
+            = directory.Write(
+                "Messages.cs",
+                Source);
 
         Assert.Equal(
             FormatStatus.Changed,
@@ -52,8 +51,7 @@ public sealed class StringPieceRecutRuleTests
             = await File.ReadAllTextAsync(file);
 
         Assert.All(
-            formatted
-                .Split('\n'),
+            formatted.Split('\n'),
             line => Assert.True(
                 line
                     .TrimEnd('\r')
@@ -75,16 +73,14 @@ public sealed class StringPieceRecutRuleTests
     {
         using TempDirectory directory = new();
 
-        directory
-            .Write(
-                ".editorconfig",
-                "root = true\n\n[*.cs]\ncsf_rule_recut_string_pieces = false\n");
+        directory.Write(
+            ".editorconfig",
+            "root = true\n\n[*.cs]\ncsf_rule_recut_string_pieces = false\n");
 
         var file
-            = directory
-                .Write(
-                    "Messages.cs",
-                    Source);
+            = directory.Write(
+                "Messages.cs",
+                Source);
 
         await FormatAsync(file);
 
@@ -112,8 +108,7 @@ public sealed class StringPieceRecutRuleTests
             = Directory.CreateTempSubdirectory("csf-recut-");
 
         public void Dispose()
-            => _root
-                .Delete(recursive: true);
+            => _root.Delete(recursive: true);
 
         public string Write(
             string relativePath,

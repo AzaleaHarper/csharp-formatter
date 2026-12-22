@@ -33,8 +33,7 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.False(
-            index
-                .IsNamedInDisabledText("M"));
+            index.IsNamedInDisabledText("M"));
     }
 
     [Fact]
@@ -49,12 +48,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsNamedByAString("_count"));
+            index.IsNamedByAString("_count"));
 
         Assert.False(
-            index
-                .IsNamedByAString("_other"));
+            index.IsNamedByAString("_other"));
     }
 
     [Fact]
@@ -67,11 +64,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "M",
+                    type)));
     }
 
     [Fact]
@@ -88,11 +84,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Helper",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Helper",
+                    type)));
     }
 
     [Fact]
@@ -108,11 +103,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Helper",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Helper",
+                    type)));
     }
 
     [Fact]
@@ -126,18 +120,16 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "A",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "A",
+                    type)));
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "B",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "B",
+                    type)));
     }
 
     [Fact]
@@ -152,15 +144,13 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsNamedByAString("Secret"));
+            index.IsNamedByAString("Secret"));
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Secret",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Secret",
+                    type)));
     }
 
     [Fact]
@@ -175,11 +165,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Callee",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Callee",
+                    type)));
     }
 
     [Fact]
@@ -206,22 +195,19 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsNamedInDisabledText("Hidden"));
+            index.IsNamedInDisabledText("Hidden"));
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Hidden",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Hidden",
+                    type)));
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Callee",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Callee",
+                    type)));
     }
 
     [Fact]
@@ -234,11 +220,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "M",
+                    type)));
     }
 
     [Fact]
@@ -253,11 +238,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "M",
+                    type)));
     }
 
     [Fact]
@@ -270,11 +254,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "M",
+                    type)));
     }
 
     [Fact]
@@ -287,11 +270,10 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.False(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "M",
+                    type)));
     }
 
     [Fact]
@@ -306,18 +288,16 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.False(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "A",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "A",
+                    type)));
 
         Assert.False(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "B",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "B",
+                    type)));
     }
 
     [Fact]
@@ -333,11 +313,10 @@ public sealed class CompilationUsageIndexTests
                 typeName: "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "M",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "M",
+                    type)));
     }
 
     [Fact]
@@ -356,15 +335,13 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsNamedByAString("Secret"));
+            index.IsNamedByAString("Secret"));
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Secret",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Secret",
+                    type)));
     }
 
     private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForTypeWithTheRun(
@@ -400,15 +377,13 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.False(
-            index
-                .IsNamedByAString("Secret"));
+            index.IsNamedByAString("Secret"));
 
         Assert.False(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Secret",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Secret",
+                    type)));
     }
 
     [Fact]
@@ -433,16 +408,13 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsNamedInDisabledText("HiddenHelper"));
+            index.IsNamedInDisabledText("HiddenHelper"));
 
         Assert.False(
-            index
-                .IsNamedInDisabledText("Hidden"));
+            index.IsNamedInDisabledText("Hidden"));
 
         Assert.False(
-            index
-                .IsNamedInDisabledText("Visible"));
+            index.IsNamedInDisabledText("Visible"));
     }
 
     [Fact]
@@ -457,20 +429,18 @@ public sealed class CompilationUsageIndexTests
                 "C");
 
         Assert.True(
-            index
-                .IsLive(
-                    OverloadWithParameterType(
-                        "M",
-                        "Int32",
-                        type)));
+            index.IsLive(
+                OverloadWithParameterType(
+                    "M",
+                    "Int32",
+                    type)));
 
         Assert.False(
-            index
-                .IsLive(
-                    OverloadWithParameterType(
-                        "M",
-                        "String",
-                        type)));
+            index.IsLive(
+                OverloadWithParameterType(
+                    "M",
+                    "String",
+                    type)));
     }
 
     private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForType(
@@ -530,15 +500,13 @@ public sealed class CompilationUsageIndexTests
                 typeName: "C");
 
         Assert.True(
-            index
-                .IsNamedInDisabledText("Hidden"));
+            index.IsNamedInDisabledText("Hidden"));
 
         Assert.True(
-            index
-                .IsLive(
-                    MethodNamed(
-                        "Hidden",
-                        type)));
+            index.IsLive(
+                MethodNamed(
+                    "Hidden",
+                    type)));
     }
 
     private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForTwoTreeType(

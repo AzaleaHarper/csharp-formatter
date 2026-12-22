@@ -77,8 +77,7 @@ public sealed class RedundantCastRewriter
         CastExpressionSyntax node)
     {
         var castExpressionSyntax
-            = (CastExpressionSyntax)base
-                .VisitCastExpression(node)!;
+            = (CastExpressionSyntax)base.VisitCastExpression(node)!;
 
         // Binding reads the original node: each model is bound to the pre-pass tree.
         if (!IsRemovableIdentityCast(node))
@@ -95,11 +94,10 @@ public sealed class RedundantCastRewriter
     private bool IsRemovableIdentityCast(
         CastExpressionSyntax node)
     {
-        if (!_models
-            .All(
-                model => IsIdentityCastUnder(
-                    model,
-                    node)))
+        if (!_models.All(
+            model => IsIdentityCastUnder(
+                model,
+                node)))
         {
             return false;
         }
@@ -179,8 +177,7 @@ public sealed class RedundantCastRewriter
                 = parenthesizedExpression.Expression;
         }
 
-        return expressionSyntax
-            .IsKind(SyntaxKind.DefaultLiteralExpression)
+        return expressionSyntax.IsKind(SyntaxKind.DefaultLiteralExpression)
             || expressionSyntax is ImplicitObjectCreationExpressionSyntax;
     }
 

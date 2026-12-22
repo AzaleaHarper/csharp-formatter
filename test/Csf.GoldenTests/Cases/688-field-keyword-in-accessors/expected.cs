@@ -66,10 +66,9 @@ public class Account
                     0,
                     10);
 
-            RetriesChanged
-                ?.Invoke(
-                    this,
-                    EventArgs.Empty);
+            RetriesChanged?.Invoke(
+                this,
+                EventArgs.Empty);
         }
     }
 

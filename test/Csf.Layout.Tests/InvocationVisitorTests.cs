@@ -23,9 +23,8 @@ public class InvocationVisitorTests
 
         Assert.Equal(
             "f(x)",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -39,9 +38,8 @@ public class InvocationVisitorTests
 
         Assert.Equal(
             "a\n    .B(x)\n    .C(y)",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -53,25 +51,23 @@ public class InvocationVisitorTests
 
         Assert.Equal(
             "f()",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
-    public void Many_Argument_Invocation_Through_Instance_Receiver_Chops_The_Link()
+    public void Many_Argument_Invocation_On_An_Atom_Keeps_The_Link_On_Its_Line()
     {
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """repository.Find(userId, cancellationToken)""");
 
-        // `repository` is a value (lower-case identifier), so the `.Find` link chops onto its own
-        // +4 line and the argument list a further +4 past `.Find(`.
+        // `repository` is a value, and a single call on an atom keeps `.Find(` on its line as
+        // a call on a type does; the arguments chop one level in from that line (spec § 4).
         Assert.Equal(
-            "repository\n    .Find(\n        userId,\n        cancellationToken)",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            "repository.Find(\n    userId,\n    cancellationToken)",
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -85,9 +81,8 @@ public class InvocationVisitorTests
         // inline; only the argument list chops, per spec § 3.
         Assert.Equal(
             "Repository.Find(\n    userId,\n    cancellationToken)",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -99,10 +94,9 @@ public class InvocationVisitorTests
                 """obj.Method(arg)""");
 
         Assert.Equal(
-            "obj\n    .Method(arg)",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            "obj.Method(arg)",
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -115,9 +109,8 @@ public class InvocationVisitorTests
 
         Assert.Equal(
             "Type.Method(arg)",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -129,9 +122,8 @@ public class InvocationVisitorTests
 
         Assert.Equal(
             "source\n    .A()\n    .B()\n    .C()",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 
     [Fact]
@@ -145,8 +137,7 @@ public class InvocationVisitorTests
 
         Assert.Equal(
             "users\n    .Where()\n    .ToList()",
-            _renderer
-                .Render(
-                    InvocationVisitor.Build(invocationExpressionSyntax)));
+            _renderer.Render(
+                InvocationVisitor.Build(invocationExpressionSyntax)));
     }
 }

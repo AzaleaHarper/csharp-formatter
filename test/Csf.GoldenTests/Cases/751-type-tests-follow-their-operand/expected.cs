@@ -103,11 +103,10 @@ public class TypeTests
                 2,
                 1) as object);
 
-        people
-            .Select(
-                p => p
-                    .Owner
-                    .Name as string);
+        people.Select(
+            p => p
+                .Owner
+                .Name as string);
 
         return o switch
         {

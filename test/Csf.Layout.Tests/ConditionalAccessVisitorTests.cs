@@ -41,14 +41,13 @@ public class ConditionalAccessVisitorTests
         // line a level past the link however short.
         var conditionalAccessExpressionSyntax
             = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                """widget?.Configure(first, second)""");
+                """widget?.Settings.Configure(first, second)""");
 
         Assert.Equal(
-            "widget\n    ?.Configure(\n        first,\n        second)",
-            _renderer
-                .Render(
-                    ConditionalAccessVisitor.Build(
-                        conditionalAccessExpressionSyntax)));
+            "widget\n    ?.Settings\n    .Configure(\n        first,\n        second)",
+            _renderer.Render(
+                ConditionalAccessVisitor.Build(
+                    conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -61,10 +60,9 @@ public class ConditionalAccessVisitorTests
 
         Assert.Equal(
             "w\n    ?.Inner /* mid */\n    ?.Inner",
-            _renderer
-                .Render(
-                    ConditionalAccessVisitor.Build(
-                        conditionalAccessExpressionSyntax)));
+            _renderer.Render(
+                ConditionalAccessVisitor.Build(
+                    conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -76,10 +74,9 @@ public class ConditionalAccessVisitorTests
 
         Assert.Equal(
             "w\n    ?.Inner // first\n    ?.Inner",
-            _renderer
-                .Render(
-                    ConditionalAccessVisitor.Build(
-                        conditionalAccessExpressionSyntax)));
+            _renderer.Render(
+                ConditionalAccessVisitor.Build(
+                    conditionalAccessExpressionSyntax)));
     }
 
     [Theory]
@@ -97,7 +94,7 @@ public class ConditionalAccessVisitorTests
         "Make(1)?.Reset()")]
     [InlineData(
         "o?.Reset(1)",
-        "o\n    ?.Reset(1)")]
+        "o?.Reset(1)")]
     public void A_Single_Access_Leaves_Its_Receiver_Only_When_The_Receiver_Breaks(
         string expression,
         string expected)
@@ -106,11 +103,26 @@ public class ConditionalAccessVisitorTests
         // a receiver that breaks the one link starts a line of its own (spec § 4).
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    ConditionalAccessVisitor.Build(
-                        (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                            expression))));
+            _renderer.Render(
+                ConditionalAccessVisitor.Build(
+                    (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                        expression))));
+    }
+
+    [Fact]
+    public void A_Single_Call_On_An_Atom_Keeps_Its_Link_And_Chops_Its_Arguments_From_There()
+    {
+        // `widget?.Configure(` stays whole as `widget.Configure(` does, its arguments one level
+        // in from that line (spec § 4).
+        var conditionalAccessExpressionSyntax
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """widget?.Configure(first, second)""");
+
+        Assert.Equal(
+            "widget?.Configure(\n    first,\n    second)",
+            _renderer.Render(
+                ConditionalAccessVisitor.Build(
+                    conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -123,10 +135,9 @@ public class ConditionalAccessVisitorTests
 
         Assert.Equal(
             "a?[0]",
-            _renderer
-                .Render(
-                    ConditionalAccessVisitor.Build(
-                        conditionalAccessExpressionSyntax)));
+            _renderer.Render(
+                ConditionalAccessVisitor.Build(
+                    conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -139,9 +150,8 @@ public class ConditionalAccessVisitorTests
 
         Assert.Equal(
             "s?.Length",
-            _renderer
-                .Render(
-                    ConditionalAccessVisitor.Build(
-                        conditionalAccessExpressionSyntax)));
+            _renderer.Render(
+                ConditionalAccessVisitor.Build(
+                    conditionalAccessExpressionSyntax)));
     }
 }

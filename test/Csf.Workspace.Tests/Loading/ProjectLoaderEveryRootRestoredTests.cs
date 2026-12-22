@@ -50,8 +50,7 @@ public sealed class ProjectLoaderEveryRootRestoredTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 

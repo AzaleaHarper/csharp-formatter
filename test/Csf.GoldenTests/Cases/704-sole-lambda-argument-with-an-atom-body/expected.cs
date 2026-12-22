@@ -3,20 +3,16 @@ using System.Linq;
 public class Visitors
 {
     public bool Any()
-        => visitors
-            .Any(v => v.HasTicket);
+        => visitors.Any(v => v.HasTicket);
 
     public void Run()
     {
-        items
-            .Select(dbl);
+        items.Select(dbl);
 
-        items
-            .Where(p => p.IsActive);
+        items.Where(p => p.IsActive);
 
-        items
-            .ForEach(
-                x => Use(x));
+        items.ForEach(
+            x => Use(x));
 
         var names
             = people
@@ -34,9 +30,8 @@ public class Visitors
         Register(
             x => x.NameThatRunsToTheWidthWithItsSemicolonXXXXXXXXXXXXXXXXX);
 
-        services
-            .AddSingleton<IVeryLongServiceInterfaceName>(
-                serviceProvider => serviceProvider.GetRequiredService<VeryLongImplementationName>());
+        services.AddSingleton<IVeryLongServiceInterfaceName>(
+            serviceProvider => serviceProvider.GetRequiredService<VeryLongImplementationName>());
 
         Lazy<Clock> lazy
             = new(() => Clock.Default);

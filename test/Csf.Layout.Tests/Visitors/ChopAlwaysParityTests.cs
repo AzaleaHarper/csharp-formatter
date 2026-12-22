@@ -184,7 +184,7 @@ public sealed class ChopAlwaysParityTests
             = Format(source);
 
         Assert.Contains(
-            "x => x\n                    .Parent\n                    .Id\n                    == id",
+            "x => x\n                .Parent\n                .Id\n                == id",
             formatted);
     }
 

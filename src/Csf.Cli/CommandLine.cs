@@ -156,8 +156,7 @@ public sealed record CommandLineOptions(
             daemonServer
                 = true;
 
-            argList
-                .RemoveAt(0);
+            argList.RemoveAt(0);
         }
 
         // `csf tui` is the one way to open the dashboard.
@@ -167,8 +166,7 @@ public sealed record CommandLineOptions(
             showTui
                 = true;
 
-            argList
-                .RemoveAt(0);
+            argList.RemoveAt(0);
         }
 
         for (var i = 0;
@@ -409,22 +407,19 @@ public sealed record CommandLineOptions(
                     {
                         i++;
 
-                        workspaceRoots
-                            .Add(argList[i]);
+                        workspaceRoots.Add(argList[i]);
                     }
 
                     break;
                 }
                 default:
                 {
-                    if (arg
-                        .StartsWith('-'))
+                    if (arg.StartsWith('-'))
                     {
                         throw new ArgumentException($"Unknown option: {arg}");
                     }
 
-                    paths
-                        .Add(arg);
+                    paths.Add(arg);
 
                     break;
                 }
@@ -436,26 +431,22 @@ public sealed record CommandLineOptions(
 
         if (daemonStatus)
         {
-            adminVerbs
-                .Add("--status");
+            adminVerbs.Add("--status");
         }
 
         if (daemonStop)
         {
-            adminVerbs
-                .Add("--stop");
+            adminVerbs.Add("--stop");
         }
 
         if (daemonAddWorkspace is not null)
         {
-            adminVerbs
-                .Add("--add-workspace");
+            adminVerbs.Add("--add-workspace");
         }
 
         if (daemonRemoveWorkspace is not null)
         {
-            adminVerbs
-                .Add("--remove-workspace");
+            adminVerbs.Add("--remove-workspace");
         }
 
         if (adminVerbs.Count > 1)
@@ -664,20 +655,17 @@ public sealed record CommandLineOptions(
 
         if (since is not null)
         {
-            selections
-                .Add("--since");
+            selections.Add("--since");
         }
 
         if (staged)
         {
-            selections
-                .Add("--staged");
+            selections.Add("--staged");
         }
 
         if (stdin)
         {
-            selections
-                .Add("--stdin");
+            selections.Add("--stdin");
         }
 
         if (selections.Count > 1)

@@ -103,8 +103,7 @@ public sealed class GeneratedSourceTreesTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -191,8 +190,7 @@ public sealed class GeneratedSourceTreesTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -247,8 +245,7 @@ public sealed class GeneratedSourceTreesTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -322,8 +319,7 @@ public sealed class GeneratedSourceTreesTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -413,8 +409,7 @@ public sealed class GeneratedSourceTreesTests
         }
         finally
         {
-            rootDirectory
-                .Delete(recursive: true);
+            rootDirectory.Delete(recursive: true);
         }
     }
 
@@ -478,8 +473,7 @@ public sealed class GeneratedSourceTreesTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -541,8 +535,7 @@ public sealed class GeneratedSourceTreesTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -614,8 +607,7 @@ public sealed class GeneratedSourceTreesTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 

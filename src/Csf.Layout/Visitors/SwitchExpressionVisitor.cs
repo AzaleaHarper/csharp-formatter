@@ -84,25 +84,21 @@ internal static class SwitchExpressionVisitor
                 = index
                 == arms.Count - 1;
 
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    BuildArm(arms[index]));
+            docList.Add(
+                BuildArm(arms[index]));
 
             if (!isLast || hasTrailingComma)
             {
-                docList
-                    .Add(
-                        new DocText(","));
+                docList.Add(
+                    new DocText(","));
             }
 
-            docList
-                .Add(
-                    BuildArmTrailingComment(
-                        arms,
-                        index));
+            docList.Add(
+                BuildArmTrailingComment(
+                    arms,
+                    index));
         }
 
         return new DocConcat(docList);
@@ -303,8 +299,7 @@ internal static class SwitchExpressionVisitor
         {
             var doc
                 = CommentVisitor.BuildTrailing(
-                    arms
-                        .GetSeparator(index));
+                    arms.GetSeparator(index));
 
             if (doc is not DocEmpty)
             {

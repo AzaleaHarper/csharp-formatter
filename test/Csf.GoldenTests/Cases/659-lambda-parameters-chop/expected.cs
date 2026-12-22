@@ -35,28 +35,24 @@ public static class Endpoints
                     cancellationToken);
             };
 
-        app
-            .MapGet(
-                "/track",
-                async (string trackingNumber,
-                       [FromQuery(Name = "carrier")] string carrierCode,
-                       CancellationToken cancellationToken) => await Track(
-                           trackingNumber,
-                           carrierCode,
-                           cancellationToken));
+        app.MapGet(
+            "/track",
+            async (string trackingNumber,
+                   [FromQuery(Name = "carrier")] string carrierCode,
+                   CancellationToken cancellationToken) => await Track(
+                       trackingNumber,
+                       carrierCode,
+                       cancellationToken));
 
-        app
-            .MapGet(
-                "/admin",
-                [Authorize] () => "secret");
+        app.MapGet(
+            "/admin",
+            [Authorize] () => "secret");
 
-        app
-            .MapPost(
-                "/admin/rates",
-                [Authorize(Roles = "Administrator")] async (
-                    RateTableUpload upload,
-                    IRateTableStore store) => await store
-                        .Save(upload));
+        app.MapPost(
+            "/admin/rates",
+            [Authorize(Roles = "Administrator")] async (
+                RateTableUpload upload,
+                IRateTableStore store) => await store.Save(upload));
 
         Func<int, int, int, int> pick
             = (firstOperandWithALongName,

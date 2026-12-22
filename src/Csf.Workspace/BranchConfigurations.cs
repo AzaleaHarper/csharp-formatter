@@ -71,8 +71,7 @@ internal static class BranchConfigurations
         var covered
             = branches
                 .Select(
-                    branch => compiledUnder
-                        .Any(branch.IsActive))
+                    branch => compiledUnder.Any(branch.IsActive))
                 .ToArray();
 
         List<IReadOnlyList<string>> sets
@@ -80,8 +79,7 @@ internal static class BranchConfigurations
 
         foreach (var switched in SetsBySize(symbols))
         {
-            if (covered
-                .All(isCovered => isCovered))
+            if (covered.All(isCovered => isCovered))
             {
                 break;
             }
@@ -91,8 +89,7 @@ internal static class BranchConfigurations
                     compiledUnder[0],
                     StringComparer.Ordinal);
 
-            defined
-                .SymmetricExceptWith(switched);
+            defined.SymmetricExceptWith(switched);
 
             var turnsOnNew
                 = false;
@@ -102,8 +99,7 @@ internal static class BranchConfigurations
                  index++)
             {
                 if (!covered[index]
-                    && branches[index]
-                        .IsActive(defined))
+                    && branches[index].IsActive(defined))
                 {
                     covered[index]
                         = true;
@@ -115,11 +111,10 @@ internal static class BranchConfigurations
 
             if (turnsOnNew)
             {
-                sets
-                    .Add(
-                        defined
-                            .Order(StringComparer.Ordinal)
-                            .ToList());
+                sets.Add(
+                    defined
+                        .Order(StringComparer.Ordinal)
+                        .ToList());
             }
         }
 
@@ -153,12 +148,11 @@ internal static class BranchConfigurations
             {
                 case IfDirectiveTriviaSyntax ifDirective:
                 {
-                    chains
-                        .Push(
-                            ([
-                                 ifDirective.Condition,
-                             ],
-                             current));
+                    chains.Push(
+                        ([
+                             ifDirective.Condition,
+                         ],
+                         current));
 
                     current
                         = new Branch(
@@ -166,8 +160,7 @@ internal static class BranchConfigurations
                             current,
                             []);
 
-                    branches
-                        .Add(current);
+                    branches.Add(current);
 
                     break;
                 }
@@ -193,8 +186,7 @@ internal static class BranchConfigurations
                         .Conditions
                         .Add(elifDirective.Condition);
 
-                    branches
-                        .Add(current);
+                    branches.Add(current);
 
                     break;
                 }
@@ -216,8 +208,7 @@ internal static class BranchConfigurations
                                 ..elseChain.Conditions,
                             ]);
 
-                    branches
-                        .Add(current);
+                    branches.Add(current);
 
                     break;
                 }
@@ -329,14 +320,13 @@ internal static class BranchConfigurations
 
             if (directive is IfDirectiveTriviaSyntax)
             {
-                chains
-                    .Push(
-                        ([
-                             condition!,
-                         ],
-                         directive
-                             .FullSpan
-                             .End));
+                chains.Push(
+                    ([
+                         condition!,
+                     ],
+                     directive
+                         .FullSpan
+                         .End));
 
                 continue;
             }
@@ -357,15 +347,14 @@ internal static class BranchConfigurations
                  start)
                 = chains.Pop();
 
-            regions
-                .Add(
-                    new ConditionalRegion(
-                        SymbolsNamedBy(conditions),
-                        TextSpan.FromBounds(
-                            start,
-                            directive
-                                .FullSpan
-                                .Start)));
+            regions.Add(
+                new ConditionalRegion(
+                    SymbolsNamedBy(conditions),
+                    TextSpan.FromBounds(
+                        start,
+                        directive
+                            .FullSpan
+                            .Start)));
 
             if (directive is EndIfDirectiveTriviaSyntax)
             {
@@ -374,16 +363,14 @@ internal static class BranchConfigurations
 
             if (condition is not null)
             {
-                conditions
-                    .Add(condition);
+                conditions.Add(condition);
             }
 
-            chains
-                .Push(
-                    (conditions,
-                     directive
-                         .FullSpan
-                         .End));
+            chains.Push(
+                (conditions,
+                 directive
+                     .FullSpan
+                     .End));
         }
 
         return chains.Count == 0
@@ -432,13 +419,11 @@ internal static class BranchConfigurations
         public bool IsActive(
             IReadOnlySet<string> defined)
             => (Parent is null
-                || Parent
-                    .IsActive(defined))
-            && !EarlierConditions
-                .Any(
-                    condition => Holds(
-                        condition,
-                        defined))
+                || Parent.IsActive(defined))
+            && !EarlierConditions.Any(
+                condition => Holds(
+                    condition,
+                    defined))
             && (Condition is null
                 || Holds(
                     Condition,
@@ -449,16 +434,14 @@ internal static class BranchConfigurations
             IReadOnlySet<string> defined)
             => condition switch
             {
-                IdentifierNameSyntax identifier => defined
-                    .Contains(
-                        identifier
-                            .Identifier
-                            .ValueText),
-                LiteralExpressionSyntax literal => literal
-                    .IsKind(SyntaxKind.TrueLiteralExpression),
+                IdentifierNameSyntax identifier => defined.Contains(
+                    identifier
+                        .Identifier
+                        .ValueText),
+                LiteralExpressionSyntax literal => literal.IsKind(
+                    SyntaxKind.TrueLiteralExpression),
                 PrefixUnaryExpressionSyntax prefixUnary
-                    when prefixUnary
-                        .IsKind(SyntaxKind.LogicalNotExpression)
+                    when prefixUnary.IsKind(SyntaxKind.LogicalNotExpression)
                     => !Holds(
                         prefixUnary.Operand,
                         defined),

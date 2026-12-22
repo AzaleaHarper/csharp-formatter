@@ -88,9 +88,8 @@ public class FieldVisitorTests
                 $"private string a = {corruptingInitializer}, b = \"z\";")!;
 
         var rendered
-            = _renderer
-                .Render(
-                    FieldVisitor.Build(baseFieldDeclarationSyntax));
+            = _renderer.Render(
+                FieldVisitor.Build(baseFieldDeclarationSyntax));
 
         Assert.Contains(
             corruptingInitializer,
@@ -121,7 +120,6 @@ public class FieldVisitorTests
 
     private string Render(
         string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder.BuildFromSource(source));
+        => _renderer.Render(
+            CSharpDocBuilder.BuildFromSource(source));
 }

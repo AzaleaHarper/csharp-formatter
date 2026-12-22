@@ -18,13 +18,12 @@ public class DaemonTuiUnitTests
                  < TuiEventLog.Capacity + 1;
              i++)
         {
-            tuiState
-                .AddEvent(
-                    new TuiEventEntry(
-                        Op: "list-sessions",
-                        Status: "ok",
-                        Summary: $"i={i}",
-                        Timestamp: DateTimeOffset.UtcNow));
+            tuiState.AddEvent(
+                new TuiEventEntry(
+                    Op: "list-sessions",
+                    Status: "ok",
+                    Summary: $"i={i}",
+                    Timestamp: DateTimeOffset.UtcNow));
         }
 
         var entries
@@ -53,12 +52,11 @@ public class DaemonTuiUnitTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                [
-                    Session("/ws/one"),
-                    Session("/ws/two"),
-                ]);
+        tuiState.UpdateFromList(
+            [
+                Session("/ws/one"),
+                Session("/ws/two"),
+            ]);
 
         QueuedKeyReader queuedKeyReader
             = new(
@@ -80,15 +78,14 @@ public class DaemonTuiUnitTests
                 tuiState);
 
         var shouldContinue
-            = await tuiKeyHandler
-                .HandleKeyAsync(
-                    new ConsoleKeyInfo(
-                        'a',
-                        ConsoleKey.A,
-                        alt: false,
-                        control: false,
-                        shift: false),
-                    CancellationToken.None);
+            = await tuiKeyHandler.HandleKeyAsync(
+                new ConsoleKeyInfo(
+                    'a',
+                    ConsoleKey.A,
+                    alt: false,
+                    control: false,
+                    shift: false),
+                CancellationToken.None);
 
         var snapshot
             = tuiState.Snapshot();
@@ -142,15 +139,14 @@ public class DaemonTuiUnitTests
                 tuiState);
 
         var shouldContinue
-            = await tuiKeyHandler
-                .HandleKeyAsync(
-                    new ConsoleKeyInfo(
-                        'a',
-                        ConsoleKey.A,
-                        alt: false,
-                        control: false,
-                        shift: false),
-                    CancellationToken.None);
+            = await tuiKeyHandler.HandleKeyAsync(
+                new ConsoleKeyInfo(
+                    'a',
+                    ConsoleKey.A,
+                    alt: false,
+                    control: false,
+                    shift: false),
+                CancellationToken.None);
 
         var snapshot
             = tuiState.Snapshot();
@@ -178,15 +174,14 @@ public class DaemonTuiUnitTests
                 new TuiState());
 
         var shouldContinue
-            = await tuiKeyHandler
-                .HandleKeyAsync(
-                    new ConsoleKeyInfo(
-                        'q',
-                        ConsoleKey.Q,
-                        alt: true,
-                        control: false,
-                        shift: false),
-                    CancellationToken.None);
+            = await tuiKeyHandler.HandleKeyAsync(
+                new ConsoleKeyInfo(
+                    'q',
+                    ConsoleKey.Q,
+                    alt: true,
+                    control: false,
+                    shift: false),
+                CancellationToken.None);
 
         Assert.False(shouldContinue);
     }
@@ -223,15 +218,14 @@ public class DaemonTuiUnitTests
                 },
                 tuiState);
 
-        await tuiKeyHandler
-            .HandleKeyAsync(
-                new ConsoleKeyInfo(
-                    'a',
-                    ConsoleKey.A,
-                    alt: false,
-                    control: false,
-                    shift: false),
-                CancellationToken.None);
+        await tuiKeyHandler.HandleKeyAsync(
+            new ConsoleKeyInfo(
+                'a',
+                ConsoleKey.A,
+                alt: false,
+                control: false,
+                shift: false),
+            CancellationToken.None);
 
         Assert.Equal(
             "/ws",
@@ -274,8 +268,7 @@ public class DaemonTuiUnitTests
                 tuiSnapshot,
                 height: 40);
 
-        testConsole
-            .Write(layout);
+        testConsole.Write(layout);
 
         var output
             = testConsole.Output;
@@ -317,8 +310,7 @@ public class DaemonTuiUnitTests
                 tuiSnapshot,
                 height: 40);
 
-        testConsole
-            .Write(layout);
+        testConsole.Write(layout);
 
         Assert.Contains(
             "DISCONNECTED",
@@ -363,8 +355,7 @@ public class DaemonTuiUnitTests
                 tuiSnapshot,
                 height: 40);
 
-        testConsole
-            .Write(layout);
+        testConsole.Write(layout);
 
         // Tokyo Night error red is #f7768e → ANSI true-color RGB 247;118;142.
         Assert.Contains(
@@ -399,8 +390,7 @@ public class DaemonTuiUnitTests
                 tuiSnapshot,
                 height: 40);
 
-        testConsole
-            .Write(layout);
+        testConsole.Write(layout);
 
         var output
             = testConsole.Output;
@@ -482,8 +472,7 @@ public class DaemonTuiUnitTests
                 tuiSnapshot,
                 height: 40);
 
-        testConsole
-            .Write(layout);
+        testConsole.Write(layout);
 
         var output
             = testConsole.Output;
@@ -530,11 +519,10 @@ public class DaemonTuiUnitTests
             .Height
             = 8;
 
-        testConsole
-            .Write(
-                TuiRenderer.BuildLayout(
-                    EmptySnapshot(),
-                    height: 8));
+        testConsole.Write(
+            TuiRenderer.BuildLayout(
+                EmptySnapshot(),
+                height: 8));
 
         Assert.Contains(
             "the terminal has 8 rows, 11 are needed",
@@ -558,11 +546,10 @@ public class DaemonTuiUnitTests
             .Height
             = 14;
 
-        testConsole
-            .Write(
-                TuiRenderer.BuildLayout(
-                    EmptySnapshot(),
-                    height: 14));
+        testConsole.Write(
+            TuiRenderer.BuildLayout(
+                EmptySnapshot(),
+                height: 14));
 
         Assert.Contains(
             "csf daemon",
@@ -612,20 +599,18 @@ public class DaemonTuiUnitTests
              i < 12;
              i++)
         {
-            tuiState
-                .AddEvent(
-                    new TuiEventEntry(
-                        Op: $"reload /ws/{i}",
-                        Status: "ok",
-                        Summary: "",
-                        Timestamp: DateTimeOffset.UtcNow));
+            tuiState.AddEvent(
+                new TuiEventEntry(
+                    Op: $"reload /ws/{i}",
+                    Status: "ok",
+                    Summary: "",
+                    Timestamp: DateTimeOffset.UtcNow));
         }
 
-        testConsole
-            .Write(
-                TuiRenderer.BuildLayout(
-                    tuiState.Snapshot(),
-                    height: 40));
+        testConsole.Write(
+            TuiRenderer.BuildLayout(
+                tuiState.Snapshot(),
+                height: 40));
 
         // All 12 rows fit a 12-row log (10 lines inside the panel's frame at least).
         Assert.True(
@@ -645,8 +630,7 @@ public class DaemonTuiUnitTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .SetAddModalInput("stale");
+        tuiState.SetAddModalInput("stale");
 
         tuiState.OpenAddModal();
 
@@ -666,13 +650,12 @@ public class DaemonTuiUnitTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo("a"),
-                    MakeInfo("b"),
-                    MakeInfo("c"),
-                ]);
+        tuiState.UpdateFromList(
+            [
+                MakeInfo("a"),
+                MakeInfo("b"),
+                MakeInfo("c"),
+            ]);
 
         tuiState.SelectLast();
 
@@ -683,11 +666,10 @@ public class DaemonTuiUnitTests
                 .SelectionIndex);
 
         // Sessions shrink to 1; selection should clamp.
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo("a"),
-                ]);
+        tuiState.UpdateFromList(
+            [
+                MakeInfo("a"),
+            ]);
 
         Assert.Equal(
             0,
@@ -702,13 +684,12 @@ public class DaemonTuiUnitTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .UpdateFromList(
-                [
-                    MakeInfo("a"),
-                    MakeInfo("b"),
-                    MakeInfo("c"),
-                ]);
+        tuiState.UpdateFromList(
+            [
+                MakeInfo("a"),
+                MakeInfo("b"),
+                MakeInfo("c"),
+            ]);
 
         tuiState.SelectDown();
 
@@ -756,8 +737,7 @@ public class DaemonTuiUnitTests
 
         tuiState.OpenAddModal();
 
-        tuiState
-            .SetAddModalInput("/tmp/ws");
+        tuiState.SetAddModalInput("/tmp/ws");
 
         var tuiSnapshot
             = tuiState.Snapshot();
@@ -789,8 +769,7 @@ public class DaemonTuiUnitTests
                 Text: null,
                 Workspace: null);
 
-        tuiState
-            .UpdateFromPing(daemonResponse);
+        tuiState.UpdateFromPing(daemonResponse);
 
         var tuiSnapshot
             = tuiState.Snapshot();

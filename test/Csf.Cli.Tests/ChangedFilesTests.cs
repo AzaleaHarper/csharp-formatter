@@ -17,42 +17,35 @@ public sealed class ChangedFilesTests
 
     public ChangedFilesTests()
     {
-        _repository
-            .Write(
-                "Lib/A.cs",
-                Source);
+        _repository.Write(
+            "Lib/A.cs",
+            Source);
 
-        _repository
-            .Write(
-                "Lib/B.cs",
-                Source);
+        _repository.Write(
+            "Lib/B.cs",
+            Source);
 
-        _repository
-            .Write(
-                "Lib/Gone.cs",
-                Source);
+        _repository.Write(
+            "Lib/Gone.cs",
+            Source);
 
-        _repository
-            .Write(
-                "Lib/notes.txt",
-                "x\n");
+        _repository.Write(
+            "Lib/notes.txt",
+            "x\n");
 
-        _repository
-            .Stage(".");
+        _repository.Stage(".");
 
-        _repository
-            .Commit("base");
+        _repository.Commit("base");
     }
 
     [Fact]
     public void A_Deleted_File_Is_Not_Listed()
     {
-        _repository
-            .Git(
-                "rm",
-                "-q",
-                "--",
-                "Lib/Gone.cs");
+        _repository.Git(
+            "rm",
+            "-q",
+            "--",
+            "Lib/Gone.cs");
 
         Assert.Empty(Staged());
     }
@@ -89,8 +82,7 @@ public sealed class ChangedFilesTests
     public void A_Path_That_Is_Not_There_Is_An_Error()
         => Assert.Throws<FileNotFoundException>(
             () => ChangedFiles.Discover(
-                _repository
-                    .Path("Missing"),
+                _repository.Path("Missing"),
                 since: null));
 
     [Fact]
@@ -124,8 +116,7 @@ public sealed class ChangedFilesTests
 
         Assert.False(
             File.Exists(
-                _repository
-                    .Path("written-by-git")));
+                _repository.Path("written-by-git")));
     }
 
     [Fact]
@@ -133,12 +124,10 @@ public sealed class ChangedFilesTests
     {
         Change("Lib/Gone.cs");
 
-        _repository
-            .Stage("Lib/Gone.cs");
+        _repository.Stage("Lib/Gone.cs");
 
         File.Delete(
-            _repository
-                .Path("Lib/Gone.cs"));
+            _repository.Path("Lib/Gone.cs"));
 
         Assert.Empty(Staged());
     }
@@ -146,27 +135,22 @@ public sealed class ChangedFilesTests
     [Fact]
     public void A_Staged_File_Outside_The_Path_Is_Left_Out()
     {
-        _repository
-            .Write(
-                "Other/D.cs",
-                Source);
+        _repository.Write(
+            "Other/D.cs",
+            Source);
 
-        _repository
-            .Stage("Other/D.cs");
+        _repository.Stage("Other/D.cs");
 
         Change("Lib/A.cs");
 
-        _repository
-            .Stage("Lib/A.cs");
+        _repository.Stage("Lib/A.cs");
 
         Assert.Equal(
             [
-                _repository
-                    .Path("Lib/A.cs"),
+                _repository.Path("Lib/A.cs"),
             ],
             ChangedFiles.Discover(
-                _repository
-                    .Path("Lib"),
+                _repository.Path("Lib"),
                 since: null));
     }
 
@@ -175,15 +159,13 @@ public sealed class ChangedFilesTests
     {
         Change("Lib/A.cs");
 
-        _repository
-            .Stage("Lib/A.cs");
+        _repository.Stage("Lib/A.cs");
 
         Change("Lib/B.cs");
 
         Assert.Equal(
             [
-                _repository
-                    .Path("Lib/A.cs"),
+                _repository.Path("Lib/A.cs"),
             ],
             Staged());
     }
@@ -203,25 +185,20 @@ public sealed class ChangedFilesTests
 
         Change("Lib/A.cs");
 
-        _repository
-            .Stage("Lib/A.cs");
+        _repository.Stage("Lib/A.cs");
 
-        _repository
-            .Commit("change A");
+        _repository.Commit("change A");
 
         Change("Lib/B.cs");
 
-        _repository
-            .Write(
-                "Lib/Untracked.cs",
-                Source);
+        _repository.Write(
+            "Lib/Untracked.cs",
+            Source);
 
         Assert.Equal(
             [
-                _repository
-                    .Path("Lib/A.cs"),
-                _repository
-                    .Path("Lib/B.cs"),
+                _repository.Path("Lib/A.cs"),
+                _repository.Path("Lib/B.cs"),
             ],
             ChangedFiles.Discover(
                 _repository.Root,
@@ -235,47 +212,39 @@ public sealed class ChangedFilesTests
 
         Change("Lib/B.cs");
 
-        _repository
-            .Stage(".");
+        _repository.Stage(".");
 
         Assert.Equal(
             [
-                _repository
-                    .Path("Lib/B.cs"),
+                _repository.Path("Lib/B.cs"),
             ],
             ChangedFiles.Discover(
-                _repository
-                    .Path("Lib/B.cs"),
+                _repository.Path("Lib/B.cs"),
                 since: null));
     }
 
     private void Change(
         string relative)
         => File.AppendAllText(
-            _repository
-                .Path(relative),
+            _repository.Path(relative),
             "// changed\n");
 
     [Fact]
     public void Staged_Lists_A_New_File_And_Not_A_Non_Source_One()
     {
-        _repository
-            .Write(
-                "Lib/New.cs",
-                Source);
+        _repository.Write(
+            "Lib/New.cs",
+            Source);
 
-        _repository
-            .Write(
-                "Lib/notes.txt",
-                "y\n");
+        _repository.Write(
+            "Lib/notes.txt",
+            "y\n");
 
-        _repository
-            .Stage(".");
+        _repository.Stage(".");
 
         Assert.Equal(
             [
-                _repository
-                    .Path("Lib/New.cs"),
+                _repository.Path("Lib/New.cs"),
             ],
             Staged());
     }

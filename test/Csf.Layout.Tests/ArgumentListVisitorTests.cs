@@ -23,9 +23,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(\n    a + b)",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(argumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Theory]
@@ -40,10 +39,9 @@ public class ArgumentListVisitorTests
         // Spec § 3, exception 2.
         Assert.Equal(
             list,
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(
-                        ParseAttributeArgumentList(list))));
+            _renderer.Render(
+                ArgumentListVisitor.Build(
+                    ParseAttributeArgumentList(list))));
     }
 
     [Theory]
@@ -64,10 +62,9 @@ public class ArgumentListVisitorTests
         // would (spec § 3); the commas are the tree's, the rewriter having run before layout.
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(
-                        ParseAttributeArgumentList(list))));
+            _renderer.Render(
+                ArgumentListVisitor.Build(
+                    ParseAttributeArgumentList(list))));
     }
 
     [Theory]
@@ -88,10 +85,9 @@ public class ArgumentListVisitorTests
         // and a token spanning lines chop as before (spec § 3, exception 9).
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(
-                        ParseArgumentList(source))));
+            _renderer.Render(
+                ArgumentListVisitor.Build(
+                    ParseArgumentList(source))));
     }
 
     [Theory]
@@ -111,10 +107,9 @@ public class ArgumentListVisitorTests
         // An atom has no parts for a broken list to show (spec § 3, exception 9).
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(
-                        ParseArgumentList(source))));
+            _renderer.Render(
+                ArgumentListVisitor.Build(
+                    ParseArgumentList(source))));
     }
 
     [Theory]
@@ -141,10 +136,9 @@ public class ArgumentListVisitorTests
         // width: the list chops as any list of arguments does (spec § 3).
         Assert.Equal(
             expected,
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(
-                        ParseArgumentList(source))));
+            _renderer.Render(
+                ArgumentListVisitor.Build(
+                    ParseArgumentList(source))));
     }
 
     [Fact]
@@ -156,9 +150,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(x => x.IsActive)",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(argumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -176,9 +169,8 @@ public class ArgumentListVisitorTests
                 + "InvokeSomethingWithAnExtremelyLongMethodNameHere(\n"
                 + "        firstArgumentValue,\n"
                 + "        secondArgumentValue))",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(argumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -190,9 +182,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(name: \"x\")",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(attributeArgumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(attributeArgumentListSyntax)));
     }
 
     [Fact]
@@ -204,9 +195,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(Skip = \"x\")",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(attributeArgumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(attributeArgumentListSyntax)));
     }
 
     [Fact]
@@ -218,9 +208,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(\n    \"x\",\n    Skip = \"y\",\n    Reason = \"z\")",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(attributeArgumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(attributeArgumentListSyntax)));
     }
 
     [Theory]
@@ -259,9 +248,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "()",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(argumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -272,9 +260,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "()",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(attributeArgumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(attributeArgumentListSyntax)));
     }
 
     private static AttributeArgumentListSyntax ParseAttributeArgumentList(
@@ -303,9 +290,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(\n    x,\n    y,\n    z)",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(argumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -316,9 +302,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(name: value)",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(argumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -330,9 +315,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(out var result)",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(argumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     [Fact]
@@ -343,9 +327,8 @@ public class ArgumentListVisitorTests
 
         Assert.Equal(
             "(ref x)",
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(argumentListSyntax)));
+            _renderer.Render(
+                ArgumentListVisitor.Build(argumentListSyntax)));
     }
 
     private static ArgumentListSyntax ParseArgumentList(

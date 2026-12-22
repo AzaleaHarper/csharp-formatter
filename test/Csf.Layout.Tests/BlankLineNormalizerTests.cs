@@ -36,8 +36,7 @@ public class BlankLineNormalizerTests
 
         Assert.Equal(
             "a\n\nb",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 
     [Fact]
@@ -60,8 +59,7 @@ public class BlankLineNormalizerTests
 
         Assert.Equal(
             "a\n\nb\n\nc",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 
     [Fact]
@@ -83,8 +81,7 @@ public class BlankLineNormalizerTests
 
         Assert.Equal(
             "a\n\nb",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 
     [Fact]
@@ -110,8 +107,7 @@ public class BlankLineNormalizerTests
 
         Assert.Equal(
             "(a\n\n b",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 
     [Fact]
@@ -134,8 +130,7 @@ public class BlankLineNormalizerTests
 
         Assert.Equal(
             "a\n\n    b",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 
     [Fact]
@@ -155,7 +150,6 @@ public class BlankLineNormalizerTests
 
         Assert.Equal(
             "a\n\nb",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 }

@@ -168,19 +168,18 @@ public sealed class WorkspaceSessionCleanFileMemoTests
     }
 
     private WarmWorkspace Use()
-        => _session
-            .Use(
+        => _session.Use(
+            [
+                Path.Combine(
+                    _projectFolder,
+                    "A.cs"),
+            ],
+            FakeLoad,
+            new SolutionScope(
                 [
-                    Path.Combine(
-                        _projectFolder,
-                        "A.cs"),
+                    _projectPath,
                 ],
-                FakeLoad,
-                new SolutionScope(
-                    [
-                        _projectPath,
-                    ],
-                    SolutionPath: null));
+                SolutionPath: null));
 
     private LoadResult FakeLoad(
         IReadOnlyList<string> formattingScope)
@@ -214,11 +213,10 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         var compilation
             = CSharpCompilation.Create(
                 "App",
-                files
-                    .Select(
-                        file => CSharpSyntaxTree.ParseText(
-                            File.ReadAllText(file),
-                            path: file)));
+                files.Select(
+                    file => CSharpSyntaxTree.ParseText(
+                        File.ReadAllText(file),
+                        path: file)));
 
         return new LoadResult(
             new WorkspaceModel(

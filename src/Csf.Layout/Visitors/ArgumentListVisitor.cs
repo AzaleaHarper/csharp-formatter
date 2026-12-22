@@ -96,19 +96,16 @@ internal static class ArgumentListVisitor
         {
             if (index > 0)
             {
-                docList
-                    .Add(
-                        new DocText(", "));
+                docList.Add(
+                    new DocText(", "));
             }
 
-            docList
-                .Add(
-                    RenderArgument(arguments[index]));
+            docList.Add(
+                RenderArgument(arguments[index]));
         }
 
-        docList
-            .Add(
-                new DocText(")"));
+        docList.Add(
+            new DocText(")"));
 
         return new DocConcat(docList);
     }
@@ -162,13 +159,12 @@ internal static class ArgumentListVisitor
                 ReturnType: null,
                 ParameterList.Parameters: var parameters,
             } => parameters.Count <= 1
-                && parameters
-                    .All(
-                        parameter => parameter
-                            .AttributeLists
-                            .Count
-                            == 0
-                            && parameter.Default is null),
+                && parameters.All(
+                    parameter => parameter
+                        .AttributeLists
+                        .Count
+                        == 0
+                        && parameter.Default is null),
             _ => false,
         }
         && Atoms.IsAtom(body)
@@ -395,27 +391,24 @@ internal static class ArgumentListVisitor
             if (index > 0
                 || !firstOnOpenLine)
             {
-                docList
-                    .Add(DocLine.Hard);
+                docList.Add(DocLine.Hard);
             }
 
             if (linePrefix.Length > 0)
             {
-                docList
-                    .Add(
-                        new DocText(linePrefix));
+                docList.Add(
+                    new DocText(linePrefix));
             }
 
             // In a chain segment the prefix positions only the argument's first line; its
             // own continuation lines must still sit one level past the receiver, not flush
             // with it.
-            docList
-                .Add(
-                    linePrefix.Length > 0
-                        ? new DocIndent(
-                            1,
-                            argumentDocs[index])
-                        : argumentDocs[index]);
+            docList.Add(
+                linePrefix.Length > 0
+                    ? new DocIndent(
+                        1,
+                        argumentDocs[index])
+                    : argumentDocs[index]);
 
             if (isLast)
             {
@@ -424,42 +417,34 @@ internal static class ArgumentListVisitor
 
                 // A `//` comment after the last argument runs to end of line, so the
                 // closing bracket must drop to the next line or it is swallowed.
-                docList
-                    .Add(doc);
+                docList.Add(doc);
 
                 if (closeLeading is not DocEmpty)
                 {
-                    docList
-                        .Add(DocLine.Hard);
+                    docList.Add(DocLine.Hard);
 
-                    docList
-                        .Add(closeLeading);
+                    docList.Add(closeLeading);
                 }
                 else if (doc is not DocEmpty)
                 {
-                    docList
-                        .Add(DocLine.Hard);
+                    docList.Add(DocLine.Hard);
                 }
 
-                docList
-                    .Add(
-                        new DocText(closeBracket));
+                docList.Add(
+                    new DocText(closeBracket));
 
                 if (afterClose is not null)
                 {
-                    docList
-                        .Add(afterClose);
+                    docList.Add(afterClose);
                 }
 
                 continue;
             }
 
-            docList
-                .Add(
-                    new DocText(","));
+            docList.Add(
+                new DocText(","));
 
-            docList
-                .Add(separatorComments[index]);
+            docList.Add(separatorComments[index]);
         }
 
         return new DocConcat(docList);
@@ -627,19 +612,17 @@ internal static class ArgumentListVisitor
              index < arguments.Count;
              index++)
         {
-            argumentDocs
-                .Add(
-                    new DocConcat(
-                        [
-                            PrependPrecedingLabel(
-                                renderArgument(arguments[index]),
-                                PrecedingToken(
-                                    arguments,
-                                    index,
-                                    openParenToken)),
-                            CommentVisitor.BuildItemBlockComments(
-                                arguments[index]),
-                        ]));
+            argumentDocs.Add(
+                new DocConcat(
+                    [
+                        PrependPrecedingLabel(
+                            renderArgument(arguments[index]),
+                            PrecedingToken(
+                                arguments,
+                                index,
+                                openParenToken)),
+                        CommentVisitor.BuildItemBlockComments(arguments[index]),
+                    ]));
         }
 
         return argumentDocs;
@@ -673,9 +656,8 @@ internal static class ArgumentListVisitor
         where TNode : SyntaxNode
         => index == 0
         ? openParenToken
-        : arguments
-            .GetSeparator(
-                index - 1);
+        : arguments.GetSeparator(
+            index - 1);
 
     /// <summary>
     /// Builds the comment emitted after each item's comma: the item's own <c>//</c> comment,
@@ -702,8 +684,7 @@ internal static class ArgumentListVisitor
                     [
                         CommentVisitor.BuildItemLineComments(nodes[index]),
                         CommentVisitor.BuildTrailingExcludingInlineBlock(
-                            nodes
-                                .GetSeparator(index)),
+                            nodes.GetSeparator(index)),
                     ])
                 : CommentVisitor.BuildItemLineComments(nodes[index]);
         }

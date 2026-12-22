@@ -105,26 +105,22 @@ internal static class EnumVisitor
              index < members.Count;
              index++)
         {
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
 
-            docList
-                .Add(
-                    BuildMember(members[index]));
+            docList.Add(
+                BuildMember(members[index]));
 
             // A comment between the member and its comma is the member's trailing trivia;
             // one after the comma is the separator's. Both go after the emitted `,`, the
             // member's first.
-            docList
-                .Add(
-                    CommentVisitor.SameLineTrailingComments(
-                        members[index].GetLastToken()));
+            docList.Add(
+                CommentVisitor.SameLineTrailingComments(
+                    members[index].GetLastToken()));
 
-            docList
-                .Add(
-                    TrailingSeparatorComment(
-                        index,
-                        members));
+            docList.Add(
+                TrailingSeparatorComment(
+                    index,
+                    members));
         }
 
         return new DocConcat(docList);
@@ -208,7 +204,6 @@ internal static class EnumVisitor
         }
 
         return CommentVisitor.BuildTrailing(
-            members
-                .GetSeparator(index));
+            members.GetSeparator(index));
     }
 }

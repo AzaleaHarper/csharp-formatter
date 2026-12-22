@@ -80,29 +80,25 @@ public sealed class UncompiledCodeTests
             [
                 "Box",
             ],
-            aliasTargets["B"]
-                .Order(StringComparer.Ordinal));
+            aliasTargets["B"].Order(StringComparer.Ordinal));
 
         Assert.Equal(
             [
                 "Qualified",
             ],
-            aliasTargets["Q"]
-                .Order(StringComparer.Ordinal));
+            aliasTargets["Q"].Order(StringComparer.Ordinal));
 
         Assert.Equal(
             [
                 "Thing",
             ],
-            aliasTargets["G"]
-                .Order(StringComparer.Ordinal));
+            aliasTargets["G"].Order(StringComparer.Ordinal));
 
         Assert.Equal(
             [
                 "Keyed",
             ],
-            aliasTargets["K"]
-                .Order(StringComparer.Ordinal));
+            aliasTargets["K"].Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -120,8 +116,7 @@ public sealed class UncompiledCodeTests
                 "Box",
                 "Crate",
             ],
-            aliasTargets["B"]
-                .Order(StringComparer.Ordinal));
+            aliasTargets["B"].Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -148,20 +143,18 @@ public sealed class UncompiledCodeTests
                 ]);
 
         Assert.True(
-            references
-                .CouldReach(
-                    Member(
-                        compilation,
-                        ".ctor",
-                        "Box")));
+            references.CouldReach(
+                Member(
+                    compilation,
+                    ".ctor",
+                    "Box")));
 
         Assert.False(
-            references
-                .CouldReach(
-                    Member(
-                        compilation,
-                        ".ctor",
-                        "Crate")));
+            references.CouldReach(
+                Member(
+                    compilation,
+                    ".ctor",
+                    "Crate")));
     }
 
     [Fact]
@@ -193,12 +186,11 @@ public sealed class UncompiledCodeTests
                 ]);
 
         Assert.False(
-            references
-                .CouldReach(
-                    Member(
-                        compilation,
-                        "Make",
-                        "Lib")));
+            references.CouldReach(
+                Member(
+                    compilation,
+                    "Make",
+                    "Lib")));
     }
 
     [Fact]
@@ -225,20 +217,18 @@ public sealed class UncompiledCodeTests
                 ]);
 
         Assert.True(
-            references
-                .CouldReach(
-                    Member(
-                        compilation,
-                        "Make",
-                        "Lib")));
+            references.CouldReach(
+                Member(
+                    compilation,
+                    "Make",
+                    "Lib")));
 
         Assert.False(
-            references
-                .CouldReach(
-                    Member(
-                        compilation,
-                        "Other",
-                        "Lib")));
+            references.CouldReach(
+                Member(
+                    compilation,
+                    "Other",
+                    "Lib")));
     }
 
     private static SyntaxTree ParseFile(

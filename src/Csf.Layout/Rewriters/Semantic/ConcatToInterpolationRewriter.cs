@@ -53,14 +53,12 @@ public sealed class ConcatToInterpolationRewriter
     {
         if (IsInsideAnotherConcatChain(node))
         {
-            return base
-                .VisitBinaryExpression(node);
+            return base.VisitBinaryExpression(node);
         }
 
         if (!IsRewritableConcatChain(node))
         {
-            return base
-                .VisitBinaryExpression(node);
+            return base.VisitBinaryExpression(node);
         }
 
         var interpolated
@@ -75,15 +73,12 @@ public sealed class ConcatToInterpolationRewriter
 
         if (_ledger is not null)
         {
-            if (_ledger
-                .IsExcluded(merged))
+            if (_ledger.IsExcluded(merged))
             {
-                return base
-                    .VisitBinaryExpression(node);
+                return base.VisitBinaryExpression(node);
             }
 
-            _ledger
-                .Record(merged);
+            _ledger.Record(merged);
         }
 
         return interpolated;
@@ -91,8 +86,7 @@ public sealed class ConcatToInterpolationRewriter
 
     private static bool IsInsideAnotherConcatChain(
         BinaryExpressionSyntax binaryExpression)
-        => binaryExpression
-            .IsKind(SyntaxKind.AddExpression)
+        => binaryExpression.IsKind(SyntaxKind.AddExpression)
         && binaryExpression.Parent is BinaryExpressionSyntax
         {
             RawKind: (int)SyntaxKind.AddExpression,
@@ -101,8 +95,7 @@ public sealed class ConcatToInterpolationRewriter
     private bool IsRewritableConcatChain(
         BinaryExpressionSyntax chainRoot)
     {
-        if (!chainRoot
-            .IsKind(SyntaxKind.AddExpression))
+        if (!chainRoot.IsKind(SyntaxKind.AddExpression))
         {
             return false;
         }
@@ -377,12 +370,11 @@ public sealed class ConcatToInterpolationRewriter
         // then `.Name`), a hole carrying that break would split the string, and the merged text
         // that names the merge in the ledger would change with the layout, so an excluded merge
         // would be made in the next pass after all.
-        contents
-            .Add(
-                Interpolation(
-                    operand
-                        .WithoutTrivia()
-                        .NormalizeSpacing()));
+        contents.Add(
+            Interpolation(
+                operand
+                    .WithoutTrivia()
+                    .NormalizeSpacing()));
     }
 
     private static bool IsStringLiteral(
@@ -440,14 +432,13 @@ public sealed class ConcatToInterpolationRewriter
             return;
         }
 
-        contents
-            .Add(
-                InterpolatedStringText(
-                    InterpolatedTextToken(
-                        text,
-                        stringLiteral
-                            .Token
-                            .ValueText)));
+        contents.Add(
+            InterpolatedStringText(
+                InterpolatedTextToken(
+                    text,
+                    stringLiteral
+                        .Token
+                        .ValueText)));
     }
 
     private static string EscapeForInterpolatedText(
@@ -458,9 +449,8 @@ public sealed class ConcatToInterpolationRewriter
 
         foreach (char character in value)
         {
-            stringBuilder
-                .Append(
-                    EscapeCharacter(character));
+            stringBuilder.Append(
+                EscapeCharacter(character));
         }
 
         return stringBuilder.ToString();
@@ -510,8 +500,8 @@ public sealed class ConcatToInterpolationRewriter
         ParenthesizedExpressionSyntax node)
     {
         var visited
-            = (ParenthesizedExpressionSyntax)base
-                .VisitParenthesizedExpression(node)!;
+            = (ParenthesizedExpressionSyntax)base.VisitParenthesizedExpression(
+                node)!;
 
         if (!node
             .Expression

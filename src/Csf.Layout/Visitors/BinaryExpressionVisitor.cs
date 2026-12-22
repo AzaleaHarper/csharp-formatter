@@ -102,9 +102,8 @@ internal static class BinaryExpressionVisitor
              index < operands.Count;
              index++)
         {
-            continuationLines
-                .Add(
-                    BuildOperatorLine(operands[index]));
+            continuationLines.Add(
+                BuildOperatorLine(operands[index]));
         }
 
         if (LastOperandEndsItsLine(operands))
@@ -201,15 +200,12 @@ internal static class BinaryExpressionVisitor
     // the same line (`;`, `)`), so the terminator is forced onto the next line.
     private static void AppendTerminatorBreak(
         List<Doc> docList)
-        => docList
-            .Add(DocLine.Hard);
+        => docList.Add(DocLine.Hard);
 
     private static bool IsTypeTest(
         BinaryExpressionSyntax binary)
-        => binary
-            .IsKind(SyntaxKind.IsExpression)
-        || binary
-            .IsKind(SyntaxKind.AsExpression);
+        => binary.IsKind(SyntaxKind.IsExpression)
+        || binary.IsKind(SyntaxKind.AsExpression);
 
     // The left operand breaks as it would anywhere and ` is T` follows on its last line
     // (spec § 3: a type test is a postfix on its operand). A comment or directive the laid
@@ -300,19 +296,16 @@ internal static class BinaryExpressionVisitor
         foreach (var (operatorToken, operand) in Joints(binary)
             .Skip(1))
         {
-            placed
-                .Add(
-                    operatorToken!.Value);
+            placed.Add(
+                operatorToken!.Value);
 
-            placed
-                .Add(operand.GetFirstToken());
+            placed.Add(operand.GetFirstToken());
         }
 
         return binary
             .DescendantTokens()
             .Any(
-                token => !placed
-                    .Contains(token)
+                token => !placed.Contains(token)
                     && CarriesComment(token));
     }
 
@@ -331,31 +324,27 @@ internal static class BinaryExpressionVisitor
 
         if (IsRightAssociative(syntaxKind))
         {
-            joints
-                .Add(
-                    (null,
-                     binary.Left));
+            joints.Add(
+                (null,
+                 binary.Left));
 
             var current
                 = binary;
 
             while (current.Right is BinaryExpressionSyntax inner
-                && inner
-                    .IsKind(syntaxKind))
+                && inner.IsKind(syntaxKind))
             {
-                joints
-                    .Add(
-                        (current.OperatorToken,
-                         inner.Left));
+                joints.Add(
+                    (current.OperatorToken,
+                     inner.Left));
 
                 current
                     = inner;
             }
 
-            joints
-                .Add(
-                    (current.OperatorToken,
-                     current.Right));
+            joints.Add(
+                (current.OperatorToken,
+                 current.Right));
 
             return joints;
         }
@@ -364,22 +353,19 @@ internal static class BinaryExpressionVisitor
             = binary;
 
         while (expressionSyntax is BinaryExpressionSyntax spine
-            && spine
-                .IsKind(syntaxKind))
+            && spine.IsKind(syntaxKind))
         {
-            joints
-                .Add(
-                    (spine.OperatorToken,
-                     spine.Right));
+            joints.Add(
+                (spine.OperatorToken,
+                 spine.Right));
 
             expressionSyntax
                 = spine.Left;
         }
 
-        joints
-            .Add(
-                (null,
-                 expressionSyntax));
+        joints.Add(
+            (null,
+             expressionSyntax));
 
         joints.Reverse();
 
@@ -412,12 +398,9 @@ internal static class BinaryExpressionVisitor
                 .DescendantTrivia(binary.Span)
                 .ToList();
 
-        return inside
-            .Any(
-                static trivia => trivia
-                    .IsKind(SyntaxKind.SingleLineCommentTrivia))
-            && !inside
-                .Any(static trivia => trivia.IsDirective)
+        return inside.Any(
+            static trivia => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia))
+            && !inside.Any(static trivia => trivia.IsDirective)
             && !HasCommentTheWrappedFormCannotPlace(binary);
     }
 
@@ -451,8 +434,7 @@ internal static class BinaryExpressionVisitor
             = binary;
 
         while (expression is BinaryExpressionSyntax inner
-            && inner
-                .IsKind(syntaxKind))
+            && inner.IsKind(syntaxKind))
         {
             if (inner != binary
                 && CommentVisitor.HasSameLineTrailingComment(

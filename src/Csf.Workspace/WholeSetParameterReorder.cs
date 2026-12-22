@@ -49,8 +49,7 @@ public static class WholeSetParameterReorder
         // A file with parse errors is never rewritten (RewriteFile skips its tree),
         // but it stays in the compilation: the plan builder reads it for the calls it could
         // make (UncompiledCode), which a reorder would otherwise leave in the old order.
-        if (trees
-            .All(SyntaxTreeErrors.HasError))
+        if (trees.All(SyntaxTreeErrors.HasError))
         {
             return files;
         }
@@ -120,11 +119,10 @@ public static class WholeSetParameterReorder
             }
 
             wholeSetReorderPlan
-                = wholeSetReorderPlan
-                    .Without(
-                        disagreeing
-                            .Keys
-                            .ToHashSet(StringComparer.Ordinal));
+                = wholeSetReorderPlan.Without(
+                    disagreeing
+                        .Keys
+                        .ToHashSet(StringComparer.Ordinal));
         }
 
         return files;
@@ -167,8 +165,7 @@ public static class WholeSetParameterReorder
             foreach (var variant in variants)
             {
                 paths[
-                    variant
-                        .VariantTreeOf(trees[index])]
+                    variant.VariantTreeOf(trees[index])]
                     = files[index].Path;
             }
         }
@@ -253,8 +250,7 @@ public static class WholeSetParameterReorder
                 // A variant bound a call of these families differently from its base
                 // compilation: the plan goes again without them.
                 wholeSetReorderPlan
-                    = wholeSetReorderPlan
-                        .Without(disagreeing);
+                    = wholeSetReorderPlan.Without(disagreeing);
 
                 if (wholeSetReorderPlan.IsEmpty)
                 {
@@ -303,13 +299,12 @@ public static class WholeSetParameterReorder
                         unboundReference.Position,
                         UnboundMessage(unboundReference)))
                 .Concat(
-                    uncombined
-                        .Select(
-                            symbols => Warning(
-                                pathOf,
-                                symbols.Tree,
-                                symbols.Position,
-                                $"this code can be built with {symbols.Symbols.Count} #if symbols ({string.Join(", ", symbols.Symbols)}), more than the {InactiveCodeVariants.CombinedSymbolLimit} csf builds in every combination: it switches each alone, so check the calls two of them together could send to another overload")))
+                    uncombined.Select(
+                        symbols => Warning(
+                            pathOf,
+                            symbols.Tree,
+                            symbols.Position,
+                            $"this code can be built with {symbols.Symbols.Count} #if symbols ({string.Join(", ", symbols.Symbols)}), more than the {InactiveCodeVariants.CombinedSymbolLimit} csf builds in every combination: it switches each alone, so check the calls two of them together could send to another overload")))
                 .Distinct()
                 .OrderBy(
                     warning => warning.Path,
@@ -318,8 +313,7 @@ public static class WholeSetParameterReorder
 
         foreach (var warning in found)
         {
-            warnings
-                .Add(warning);
+            warnings.Add(warning);
         }
     }
 

@@ -26,34 +26,28 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
-        => base
-            .VisitClassDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.InternalKeyword,
-                    node));
+        => base.VisitClassDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.InternalKeyword,
+                node));
 
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
         => HasStaticModifier(node.Modifiers)
-        ? base
-            .VisitConstructorDeclaration(node)
-        : base
-            .VisitConstructorDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+        ? base.VisitConstructorDeclaration(node)
+        : base.VisitConstructorDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.PrivateKeyword,
+                node));
 
     private static bool HasStaticModifier(
         SyntaxTokenList modifiers)
-        => modifiers
-            .Any(
-                t => t
-                    .IsKind(SyntaxKind.StaticKeyword));
+        => modifiers.Any(
+            t => t.IsKind(SyntaxKind.StaticKeyword));
 
     public override SyntaxNode? VisitConversionOperatorDeclaration(
         ConversionOperatorDeclarationSyntax node)
-        => base
-            .VisitConversionOperatorDeclaration(node); // operators have no access slot
+        => base.VisitConversionOperatorDeclaration(node); // operators have no access slot
 
     public override SyntaxNode? VisitDelegateDeclaration(
         DelegateDeclarationSyntax node)
@@ -63,8 +57,7 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitDestructorDeclaration(
         DestructorDeclarationSyntax node)
-        => base
-            .VisitDestructorDeclaration(node); // finalizers have no access slot
+        => base.VisitDestructorDeclaration(node); // finalizers have no access slot
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
@@ -75,40 +68,34 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitEventDeclaration(
         EventDeclarationSyntax node)
         => HasExplicitInterfaceSpec(node)
-        ? base
-            .VisitEventDeclaration(node)
-        : base
-            .VisitEventDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+        ? base.VisitEventDeclaration(node)
+        : base.VisitEventDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.PrivateKeyword,
+                node));
 
     public override SyntaxNode? VisitEventFieldDeclaration(
         EventFieldDeclarationSyntax node)
-        => base
-            .VisitEventFieldDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+        => base.VisitEventFieldDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.PrivateKeyword,
+                node));
 
     public override SyntaxNode? VisitFieldDeclaration(
         FieldDeclarationSyntax node)
-        => base
-            .VisitFieldDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+        => base.VisitFieldDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.PrivateKeyword,
+                node));
 
     public override SyntaxNode? VisitIndexerDeclaration(
         IndexerDeclarationSyntax node)
         => HasExplicitInterfaceSpec(node)
-        ? base
-            .VisitIndexerDeclaration(node)
-        : base
-            .VisitIndexerDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+        ? base.VisitIndexerDeclaration(node)
+        : base.VisitIndexerDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.PrivateKeyword,
+                node));
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
@@ -120,29 +107,24 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
         => HasExplicitInterfaceSpec(node)
-        ? base
-            .VisitMethodDeclaration(node)
-        : base
-            .VisitMethodDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+        ? base.VisitMethodDeclaration(node)
+        : base.VisitMethodDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.PrivateKeyword,
+                node));
 
     public override SyntaxNode? VisitOperatorDeclaration(
         OperatorDeclarationSyntax node)
-        => base
-            .VisitOperatorDeclaration(node); // operators must be public static — no slot
+        => base.VisitOperatorDeclaration(node); // operators must be public static — no slot
 
     public override SyntaxNode? VisitPropertyDeclaration(
         PropertyDeclarationSyntax node)
         => HasExplicitInterfaceSpec(node)
-        ? base
-            .VisitPropertyDeclaration(node)
-        : base
-            .VisitPropertyDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.PrivateKeyword,
-                    node));
+        ? base.VisitPropertyDeclaration(node)
+        : base.VisitPropertyDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.PrivateKeyword,
+                node));
 
     private static bool HasExplicitInterfaceSpec(
         MemberDeclarationSyntax member)
@@ -157,27 +139,24 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
-        => base
-            .VisitRecordDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.InternalKeyword,
-                    node));
+        => base.VisitRecordDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.InternalKeyword,
+                node));
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
-        => base
-            .VisitStructDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.InternalKeyword,
-                    node));
+        => base.VisitStructDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.InternalKeyword,
+                node));
 
     public override SyntaxNode? VisitUnionDeclaration(
         UnionDeclarationSyntax node)
-        => base
-            .VisitUnionDeclaration(
-                WithExplicitAccess(
-                    SyntaxKind.InternalKeyword,
-                    node));
+        => base.VisitUnionDeclaration(
+            WithExplicitAccess(
+                SyntaxKind.InternalKeyword,
+                node));
 
     private static T WithExplicitAccess<T>(
         SyntaxKind accessKind,
@@ -201,38 +180,31 @@ public sealed class ExplicitAccessRewriter
                 .WithTrailingTrivia(SyntaxFactory.Space);
 
         node
-            = node
-                .ReplaceToken(
-                    anchorToken,
-                    anchorToken.WithLeadingTrivia());
+            = node.ReplaceToken(
+                anchorToken,
+                anchorToken.WithLeadingTrivia());
 
-        return (T)node
-            .WithModifiers(
-                node
-                    .Modifiers
-                    .Insert(
-                        0,
-                        accessToken));
+        return (T)node.WithModifiers(
+            node
+                .Modifiers
+                .Insert(
+                    0,
+                    accessToken));
     }
 
     private static bool HasAccessModifier(
         SyntaxTokenList modifiers)
-        => modifiers
-            .Any(
-                t => AccessKinds
-                    .Contains(t.Kind()));
+        => modifiers.Any(
+            t => AccessKinds.Contains(t.Kind()));
 
     // A `file` type cannot carry an access modifier (CS9052), and a `partial` type may
     // declare its access on a sibling in another file, which a file-by-file pass cannot
     // see (CS0262).
     private static bool ForbidsExplicitAccess(
         SyntaxTokenList modifiers)
-        => modifiers
-            .Any(
-                t => t
-                    .IsKind(SyntaxKind.FileKeyword)
-                    || t
-                        .IsKind(SyntaxKind.PartialKeyword));
+        => modifiers.Any(
+            t => t.IsKind(SyntaxKind.FileKeyword)
+                || t.IsKind(SyntaxKind.PartialKeyword));
 
     // Modifiers follow the attribute lists; anchoring on GetFirstToken() would move the
     // `[`'s leading trivia (the doc comment) past the attribute.

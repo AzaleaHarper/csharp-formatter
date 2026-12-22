@@ -16,14 +16,12 @@ public sealed class AlphabetizeUsingsRewriterTests
             = Rewrite(input);
 
         Assert.True(
-            output
-                .IndexOf(
-                    "Alpha",
-                    StringComparison.Ordinal)
-                < output
-                    .IndexOf(
-                        """Zed""",
-                        StringComparison.Ordinal));
+            output.IndexOf(
+                "Alpha",
+                StringComparison.Ordinal)
+                < output.IndexOf(
+                    """Zed""",
+                    StringComparison.Ordinal));
     }
 
     [Fact]
@@ -41,25 +39,21 @@ public sealed class AlphabetizeUsingsRewriterTests
             = Rewrite(input);
 
         Assert.True(
-            output
-                .IndexOf(
-                    "Apple",
-                    StringComparison.Ordinal)
-                < output
-                    .IndexOf(
-                        "Banana",
-                        StringComparison.Ordinal),
+            output.IndexOf(
+                "Apple",
+                StringComparison.Ordinal)
+                < output.IndexOf(
+                    "Banana",
+                    StringComparison.Ordinal),
             "Apple must sort before Banana");
 
         Assert.True(
-            output
-                .IndexOf(
-                    "Banana",
-                    StringComparison.Ordinal)
-                < output
-                    .IndexOf(
-                        "Cherry",
-                        StringComparison.Ordinal),
+            output.IndexOf(
+                "Banana",
+                StringComparison.Ordinal)
+                < output.IndexOf(
+                    "Cherry",
+                    StringComparison.Ordinal),
             "Banana must sort before the line-wrapped Cherry");
     }
 
@@ -73,22 +67,19 @@ public sealed class AlphabetizeUsingsRewriterTests
             = Rewrite(input);
 
         var idxSystem
-            = output
-                .IndexOf(
-                    "using System;",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "using System;",
+                StringComparison.Ordinal);
 
         var idxSystemText
-            = output
-                .IndexOf(
-                    "using System.Text;",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "using System.Text;",
+                StringComparison.Ordinal);
 
         var idxFoo
-            = output
-                .IndexOf(
-                    "using Foo;",
-                    StringComparison.Ordinal);
+            = output.IndexOf(
+                "using Foo;",
+                StringComparison.Ordinal);
 
         Assert.True(
             idxSystem < idxSystemText);

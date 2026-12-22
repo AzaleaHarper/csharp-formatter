@@ -23,10 +23,9 @@ public class ParenthesizedExpressionVisitorTests
 
         Assert.Equal(
             "((x))",
-            _renderer
-                .Render(
-                    ParenthesizedExpressionVisitor.Build(
-                        parenthesizedExpressionSyntax)));
+            _renderer.Render(
+                ParenthesizedExpressionVisitor.Build(
+                    parenthesizedExpressionSyntax)));
     }
 
     [Fact]
@@ -38,10 +37,9 @@ public class ParenthesizedExpressionVisitorTests
 
         Assert.Equal(
             "(x)",
-            _renderer
-                .Render(
-                    ParenthesizedExpressionVisitor.Build(
-                        parenthesizedExpressionSyntax)));
+            _renderer.Render(
+                ParenthesizedExpressionVisitor.Build(
+                    parenthesizedExpressionSyntax)));
     }
 
     [Fact]
@@ -53,9 +51,8 @@ public class ParenthesizedExpressionVisitorTests
 
         Assert.Equal(
             "(42)",
-            _renderer
-                .Render(
-                    ParenthesizedExpressionVisitor.Build(
-                        parenthesizedExpressionSyntax)));
+            _renderer.Render(
+                ParenthesizedExpressionVisitor.Build(
+                    parenthesizedExpressionSyntax)));
     }
 }

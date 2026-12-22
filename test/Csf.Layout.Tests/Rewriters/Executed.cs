@@ -53,8 +53,7 @@ internal static class Executed
         {
             return Invoke(
                 RunMethod(
-                    assemblyLoadContext
-                        .LoadFromStream(image)));
+                    assemblyLoadContext.LoadFromStream(image)));
         }
         finally
         {
@@ -95,10 +94,9 @@ internal static class Executed
     {
         try
         {
-            return (string?)run
-                .Invoke(
-                    null,
-                    null)
+            return (string?)run.Invoke(
+                null,
+                null)
                 ?? "null";
         }
         catch (TargetInvocationException exception)
@@ -130,11 +128,10 @@ internal static class Executed
         Assert.NotNull(probe);
 
         var run
-            = probe
-                .GetMethod(
-                    "Run",
-                    BindingFlags.Public | BindingFlags.Static,
-                    Type.EmptyTypes);
+            = probe.GetMethod(
+                "Run",
+                BindingFlags.Public | BindingFlags.Static,
+                Type.EmptyTypes);
 
         Assert.NotNull(run);
 

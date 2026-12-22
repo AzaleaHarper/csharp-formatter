@@ -190,8 +190,7 @@ public sealed class TreeOriginTests
             restored.ToFullString());
 
         Assert.True(
-            restored
-                .IsEquivalentTo(rewritten));
+            restored.IsEquivalentTo(rewritten));
 
         Assert.Same(
             restored,
@@ -270,10 +269,9 @@ public sealed class TreeOriginTests
                 .Identifier;
 
         var edited
-            = root
-                .ReplaceToken(
-                    identifier,
-                    RenamedIdentifier(identifier));
+            = root.ReplaceToken(
+                identifier,
+                RenamedIdentifier(identifier));
 
         Assert.NotSame(
             origin,
@@ -308,8 +306,7 @@ public sealed class TreeOriginTests
     {
         public override SyntaxNode VisitMethodDeclaration(
             MethodDeclarationSyntax node)
-            => node
-                .WithIdentifier(
-                    RenamedIdentifier(node.Identifier));
+            => node.WithIdentifier(
+                RenamedIdentifier(node.Identifier));
     }
 }

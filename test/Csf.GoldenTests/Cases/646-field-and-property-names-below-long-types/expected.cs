@@ -107,8 +107,7 @@ public sealed class AccountService
     public async Task<IReadOnlyCollection<AccountTransaction>> GetTransactionsForAccountAsync(
         Guid accountId)
     {
-        return await _repository
-            .GetAsync(accountId);
+        return await _repository.GetAsync(accountId);
     }
 
     public void Record(

@@ -66,8 +66,7 @@ public sealed class DaemonDepartedClientTests
         using CancellationTokenSource stop = new();
 
         var serving
-            = server
-                .RunAsync(stop.Token);
+            = server.RunAsync(stop.Token);
 
         try
         {
@@ -116,8 +115,7 @@ public sealed class DaemonDepartedClientTests
         {
             await stop.CancelAsync();
 
-            await serving
-                .WaitAsync(Budget);
+            await serving.WaitAsync(Budget);
         }
     }
 
@@ -161,9 +159,8 @@ public sealed class DaemonDepartedClientTests
                 NewLine = "\n",
             };
 
-        await streamWriter
-            .WriteLineAsync(
-                DaemonSerializer.SerializeRequest(request));
+        await streamWriter.WriteLineAsync(
+            DaemonSerializer.SerializeRequest(request));
     }
 
     private static async Task WaitUntilAsync(

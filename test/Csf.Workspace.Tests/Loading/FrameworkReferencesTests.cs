@@ -40,10 +40,9 @@ public sealed class FrameworkReferencesTests
             });
 
         Assert.Equal(
-            refAssemblies
-                .OrderBy(
-                    path => path,
-                    StringComparer.Ordinal),
+            refAssemblies.OrderBy(
+                path => path,
+                StringComparer.Ordinal),
             refAssemblies);
     }
 

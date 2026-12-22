@@ -17,12 +17,9 @@ internal static class Native
 
     public static bool Matches(
         ReadOnlySpan<byte> line)
-        => line
-            .StartsWith("GET "u8)
-        || line
-            .StartsWith("HEAD"u8)
-        || line
-            .SequenceEqual(Prefix);
+        => line.StartsWith("GET "u8)
+        || line.StartsWith("HEAD"u8)
+        || line.SequenceEqual(Prefix);
 
     public static void Use()
     {

@@ -103,9 +103,8 @@ public sealed class LineEndingsTests
         // Restoring CRLF gives back every byte, the string's contents included.
         Assert.Equal(
             Crlf,
-            pipelineText
-                .Replace(
-                    "\n",
-                    "\r\n"));
+            pipelineText.Replace(
+                "\n",
+                "\r\n"));
     }
 }

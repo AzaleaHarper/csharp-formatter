@@ -51,8 +51,7 @@ public sealed class StripRedundantParensRewriter
         SyntaxNode? node)
     {
         var visitedNode
-            = base
-                .Visit(node);
+            = base.Visit(node);
 
         if (node is null
             || visitedNode is null
@@ -169,8 +168,8 @@ public sealed class StripRedundantParensRewriter
         ParenthesizedExpressionSyntax node)
     {
         var parenthesizedExpressionSyntax
-            = (ParenthesizedExpressionSyntax)base
-                .VisitParenthesizedExpression(node)!;
+            = (ParenthesizedExpressionSyntax)base.VisitParenthesizedExpression(
+                node)!;
 
         if (!ParensAreRedundant(
             node,

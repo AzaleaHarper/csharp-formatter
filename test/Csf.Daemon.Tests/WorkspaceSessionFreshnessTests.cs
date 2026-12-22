@@ -110,23 +110,22 @@ public sealed class WorkspaceSessionFreshnessTests
         Use();
 
         var warmWorkspace
-            = _session
-                .Use(
+            = _session.Use(
+                [
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs"),
+                ],
+                FakeLoad,
+                new SolutionScope(
                     [
+                        _projectPath,
                         Path.Combine(
-                            _projectFolder,
-                            "A.cs"),
+                            _root,
+                            "Other",
+                            "Other.csproj"),
                     ],
-                    FakeLoad,
-                    new SolutionScope(
-                        [
-                            _projectPath,
-                            Path.Combine(
-                                _root,
-                                "Other",
-                                "Other.csproj"),
-                        ],
-                        SolutionPath: null));
+                    SolutionPath: null));
 
         Assert.Equal(
             WorkspaceUse.Loaded,
@@ -365,19 +364,18 @@ public sealed class WorkspaceSessionFreshnessTests
     }
 
     private WarmWorkspace Use()
-        => _session
-            .Use(
+        => _session.Use(
+            [
+                Path.Combine(
+                    _projectFolder,
+                    "A.cs"),
+            ],
+            FakeLoad,
+            new SolutionScope(
                 [
-                    Path.Combine(
-                        _projectFolder,
-                        "A.cs"),
+                    _projectPath,
                 ],
-                FakeLoad,
-                new SolutionScope(
-                    [
-                        _projectPath,
-                    ],
-                    SolutionPath: null));
+                SolutionPath: null));
 
     // A load of the tests' own: the project's .cs files as they are on disk, in one compilation.
     private LoadResult FakeLoad(
@@ -414,11 +412,10 @@ public sealed class WorkspaceSessionFreshnessTests
         var compilation
             = CSharpCompilation.Create(
                 "App",
-                files
-                    .Select(
-                        file => CSharpSyntaxTree.ParseText(
-                            File.ReadAllText(file),
-                            path: file)));
+                files.Select(
+                    file => CSharpSyntaxTree.ParseText(
+                        File.ReadAllText(file),
+                        path: file)));
 
         return new LoadResult(
             new WorkspaceModel(

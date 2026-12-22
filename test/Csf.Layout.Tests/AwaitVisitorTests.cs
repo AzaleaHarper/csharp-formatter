@@ -20,9 +20,8 @@ public class AwaitVisitorTests
 
         Assert.Equal(
             "await task",
-            _renderer
-                .Render(
-                    AwaitVisitor.Build(awaitExpressionSyntax)));
+            _renderer.Render(
+                AwaitVisitor.Build(awaitExpressionSyntax)));
     }
 
     [Fact]
@@ -34,9 +33,8 @@ public class AwaitVisitorTests
 
         Assert.Equal(
             "await FetchAsync()",
-            _renderer
-                .Render(
-                    AwaitVisitor.Build(awaitExpressionSyntax)));
+            _renderer.Render(
+                AwaitVisitor.Build(awaitExpressionSyntax)));
     }
 
     [Fact]
@@ -51,8 +49,7 @@ public class AwaitVisitorTests
 
         Assert.Equal(
             "await Client.GetAsync()",
-            _renderer
-                .Render(
-                    AwaitVisitor.Build(awaitExpressionSyntax)));
+            _renderer.Render(
+                AwaitVisitor.Build(awaitExpressionSyntax)));
     }
 }

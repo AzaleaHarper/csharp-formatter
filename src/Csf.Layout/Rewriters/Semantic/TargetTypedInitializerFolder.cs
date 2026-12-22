@@ -65,8 +65,7 @@ public abstract class TargetTypedInitializerFolder<TValue>
         VariableDeclarationSyntax node)
     {
         var variableDeclarationSyntax
-            = (VariableDeclarationSyntax)base
-                .VisitVariableDeclaration(node)!;
+            = (VariableDeclarationSyntax)base.VisitVariableDeclaration(node)!;
 
         if (node
             .Type
@@ -87,13 +86,12 @@ public abstract class TargetTypedInitializerFolder<TValue>
                          node.Variables[index],
                          visitedDeclarator));
 
-        return variableDeclarationSyntax
-            .WithVariables(
-                SeparatedList(
-                    variableDeclaratorSyntaxes,
-                    variableDeclarationSyntax
-                        .Variables
-                        .GetSeparators()));
+        return variableDeclarationSyntax.WithVariables(
+            SeparatedList(
+                variableDeclaratorSyntaxes,
+                variableDeclarationSyntax
+                    .Variables
+                    .GetSeparators()));
     }
 
     private VariableDeclaratorSyntax FoldDeclarator(
@@ -116,11 +114,10 @@ public abstract class TargetTypedInitializerFolder<TValue>
             return visitedDeclarator;
         }
 
-        return visitedDeclarator
-            .WithInitializer(
-                visitedDeclarator
-                    .Initializer!
-                    .WithValue(
-                        FoldToTargetTyped(value)));
+        return visitedDeclarator.WithInitializer(
+            visitedDeclarator
+                .Initializer!
+                .WithValue(
+                    FoldToTargetTyped(value)));
     }
 }

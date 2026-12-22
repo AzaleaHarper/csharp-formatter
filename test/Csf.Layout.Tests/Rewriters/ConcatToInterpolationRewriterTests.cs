@@ -59,24 +59,21 @@ public sealed class ConcatToInterpolationRewriterTests
             ledger);
 
         var line
-            = "$\"x {a}\";"
-                .PadLeft(80);
+            = "$\"x {a}\";".PadLeft(80);
 
         Assert.False(
-            ledger
-                .ExcludeMergesPastTheLimit(
-                    $"{line}\n",
-                    80));
+            ledger.ExcludeMergesPastTheLimit(
+                $"{line}\n",
+                80));
 
         Rewrite(
             "class C { string F(string a) => \"x \" + a; }",
             ledger);
 
         Assert.True(
-            ledger
-                .ExcludeMergesPastTheLimit(
-                    $" {line}\n",
-                    80));
+            ledger.ExcludeMergesPastTheLimit(
+                $" {line}\n",
+                80));
     }
 
     [Fact]
@@ -93,10 +90,9 @@ public sealed class ConcatToInterpolationRewriterTests
             ledger);
 
         Assert.True(
-            ledger
-                .ExcludeMergesPastTheLimit(
-                    $"    string F() => $\"long {{this.Name}}\";{new string(' ', 70)}\n",
-                    80));
+            ledger.ExcludeMergesPastTheLimit(
+                $"    string F() => $\"long {{this.Name}}\";{new string(' ', 70)}\n",
+                80));
 
         var again
             = Rewrite(
@@ -157,8 +153,7 @@ public sealed class ConcatToInterpolationRewriterTests
 
         Assert.DoesNotContain(
             rewritten.DescendantTokens(),
-            static token => token
-                .IsKind(SyntaxKind.InterpolatedStringTextToken)
+            static token => token.IsKind(SyntaxKind.InterpolatedStringTextToken)
                 && token
                     .Text
                     .Length
@@ -409,18 +404,15 @@ public sealed class ConcatToInterpolationRewriterTests
             = $"        var x = $\"long {{a}}\";{new string(' ', 60)}\n        var y = $\"short {{b}}\";\n";
 
         Assert.True(
-            ledger
-                .ExcludeMergesPastTheLimit(
-                    rendered,
-                    80));
+            ledger.ExcludeMergesPastTheLimit(
+                rendered,
+                80));
 
         Assert.True(
-            ledger
-                .IsExcluded("$\"long {a}\""));
+            ledger.IsExcluded("$\"long {a}\""));
 
         Assert.False(
-            ledger
-                .IsExcluded("$\"short {b}\""));
+            ledger.IsExcluded("$\"short {b}\""));
 
         var again
             = Rewrite(
@@ -437,10 +429,9 @@ public sealed class ConcatToInterpolationRewriterTests
 
         // Nothing more past the limit: the pass is done.
         Assert.False(
-            ledger
-                .ExcludeMergesPastTheLimit(
-                    "        var y = $\"short {b}\";\n",
-                    80));
+            ledger.ExcludeMergesPastTheLimit(
+                "        var y = $\"short {b}\";\n",
+                80));
     }
 
     [Fact]
@@ -660,18 +651,16 @@ public sealed class ConcatToInterpolationRewriterTests
             ledger);
 
         Assert.False(
-            ledger
-                .ExcludeMergesPastTheLimit(
-                    "    $\"x {a}\";\n",
-                    80));
+            ledger.ExcludeMergesPastTheLimit(
+                "    $\"x {a}\";\n",
+                80));
 
         // The merge was measured and fit: a later check with no merge since has nothing to
         // measure, however long the line now is.
         Assert.False(
-            ledger
-                .ExcludeMergesPastTheLimit(
-                    $"{new string(' ', 80)}$\"x {{a}}\";\n",
-                    80));
+            ledger.ExcludeMergesPastTheLimit(
+                $"{new string(' ', 80)}$\"x {{a}}\";\n",
+                80));
     }
 
     [Fact]

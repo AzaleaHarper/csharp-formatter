@@ -76,7 +76,6 @@ internal static class DeclarationHeadDoc
         ? ""
         : string.Join(
             " ",
-            modifiers
-                .Select(modifier => modifier.ValueText))
+            modifiers.Select(modifier => modifier.ValueText))
             + " ";
 }

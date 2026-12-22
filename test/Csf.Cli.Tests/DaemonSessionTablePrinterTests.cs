@@ -191,10 +191,9 @@ public sealed class DaemonSessionTablePrinterTests
 
     private static string Wire(
         DateTimeOffset time)
-        => time
-            .ToString(
-                "o",
-                CultureInfo.InvariantCulture);
+        => time.ToString(
+            "o",
+            CultureInfo.InvariantCulture);
 
     [Fact]
     public void Idle_Is_A_Dash_When_The_Daemon_Sent_No_Time()

@@ -25,10 +25,8 @@ public class IsPatternExpressionVisitorTests
 
         Assert.Equal(
             "x is 42",
-            _renderer
-                .Render(
-                    IsPatternExpressionVisitor.Build(
-                        isPatternExpressionSyntax)));
+            _renderer.Render(
+                IsPatternExpressionVisitor.Build(isPatternExpressionSyntax)));
     }
 
     [Fact]
@@ -42,10 +40,8 @@ public class IsPatternExpressionVisitorTests
 
         Assert.Equal(
             "o is\n[\n    1,\n    2\n]",
-            _renderer
-                .Render(
-                    IsPatternExpressionVisitor.Build(
-                        isPatternExpressionSyntax)));
+            _renderer.Render(
+                IsPatternExpressionVisitor.Build(isPatternExpressionSyntax)));
     }
 
     [Fact]
@@ -57,10 +53,8 @@ public class IsPatternExpressionVisitorTests
 
         Assert.Equal(
             "x is not null",
-            _renderer
-                .Render(
-                    IsPatternExpressionVisitor.Build(
-                        isPatternExpressionSyntax)));
+            _renderer.Render(
+                IsPatternExpressionVisitor.Build(isPatternExpressionSyntax)));
     }
 
     [Fact]
@@ -72,10 +66,8 @@ public class IsPatternExpressionVisitorTests
 
         Assert.Equal(
             "x is null",
-            _renderer
-                .Render(
-                    IsPatternExpressionVisitor.Build(
-                        isPatternExpressionSyntax)));
+            _renderer.Render(
+                IsPatternExpressionVisitor.Build(isPatternExpressionSyntax)));
     }
 
     [Fact]
@@ -88,9 +80,7 @@ public class IsPatternExpressionVisitorTests
 
         Assert.Equal(
             "x is\n{\n    Y: 1\n}",
-            _renderer
-                .Render(
-                    IsPatternExpressionVisitor.Build(
-                        isPatternExpressionSyntax)));
+            _renderer.Render(
+                IsPatternExpressionVisitor.Build(isPatternExpressionSyntax)));
     }
 }

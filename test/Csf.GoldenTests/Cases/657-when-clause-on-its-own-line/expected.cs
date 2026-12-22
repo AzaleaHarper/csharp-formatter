@@ -30,8 +30,7 @@ public static class Dispatch
             }
             case ShipmentState.Delayed
                 when shipment.EstimatedArrivalAtTheDepot
-                    < today
-                        .AddDays(-3):
+                    < today.AddDays(-3):
             {
                 Log(count);
 
@@ -39,8 +38,7 @@ public static class Dispatch
             }
             case ShipmentState.Lost
                 when shipment.EstimatedArrivalAtTheDepot
-                    < today
-                        .AddDays(-3)
+                    < today.AddDays(-3)
                     && shipment.Priority > 2:
             {
                 Log(count);
@@ -78,29 +76,24 @@ public static class Dispatch
                 => 3,
             ShipmentState.Delayed
                 when shipment.EstimatedArrival
-                    < today
-                        .AddDays(-3)
+                    < today.AddDays(-3)
                 => 4,
             ShipmentState.Delayed
                 when shipment.EstimatedArrivalAtTheDepot
-                    < today
-                        .AddDays(-3)
+                    < today.AddDays(-3)
                     && shipment.Priority > 2
                 => 5,
             ShipmentState.Lost
-                when shipment
-                    .IsOverdue(today)
+                when shipment.IsOverdue(today)
                 => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
             ShipmentState.Damaged
                 when shipment.EstimatedArrivalAtTheDepot
-                    < today
-                        .AddDays(-3)
+                    < today.AddDays(-3)
                 => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
             ShipmentState.Returned
                 or ShipmentState.Refused
                 or ShipmentState.ReturnedToSender
-                when shipment
-                    .IsOverdueSince(today)
+                when shipment.IsOverdueSince(today)
                 => 6,
             ShipmentState.Held
                 when shipment

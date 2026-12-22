@@ -64,8 +64,7 @@ internal static class CsfProcess
 
         try
         {
-            await process
-                .WaitForExitAsync(timeout.Token);
+            await process.WaitForExitAsync(timeout.Token);
 
             await Task.WhenAll(
                 standardOutput,
@@ -76,8 +75,7 @@ internal static class CsfProcess
         {
             if (!process.HasExited)
             {
-                process
-                    .Kill(entireProcessTree: true);
+                process.Kill(entireProcessTree: true);
             }
 
             throw new TimeoutException(

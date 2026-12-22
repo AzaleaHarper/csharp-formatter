@@ -25,9 +25,8 @@ public class CastVisitorTests
 
         Assert.Equal(
             "(string)X.Value",
-            _renderer
-                .Render(
-                    CastVisitor.Build(castExpressionSyntax)));
+            _renderer.Render(
+                CastVisitor.Build(castExpressionSyntax)));
     }
 
     [Fact]
@@ -39,9 +38,8 @@ public class CastVisitorTests
 
         Assert.Equal(
             "(System.Int32)o",
-            _renderer
-                .Render(
-                    CastVisitor.Build(castExpressionSyntax)));
+            _renderer.Render(
+                CastVisitor.Build(castExpressionSyntax)));
     }
 
     [Fact]
@@ -52,8 +50,7 @@ public class CastVisitorTests
 
         Assert.Equal(
             "(int)o",
-            _renderer
-                .Render(
-                    CastVisitor.Build(castExpressionSyntax)));
+            _renderer.Render(
+                CastVisitor.Build(castExpressionSyntax)));
     }
 }

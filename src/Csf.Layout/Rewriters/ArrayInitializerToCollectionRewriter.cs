@@ -23,20 +23,17 @@ public sealed class ArrayInitializerToCollectionRewriter
         EqualsValueClauseSyntax node)
     {
         node
-            = (EqualsValueClauseSyntax)base
-                .VisitEqualsValueClause(node)!;
+            = (EqualsValueClauseSyntax)base.VisitEqualsValueClause(node)!;
 
         if (node.Value is not InitializerExpressionSyntax initializer
-            || !initializer
-                .IsKind(SyntaxKind.ArrayInitializerExpression)
+            || !initializer.IsKind(SyntaxKind.ArrayInitializerExpression)
             || !DeclaresASingleDimensionArray(node))
         {
             return node;
         }
 
-        return node
-            .WithValue(
-                ToCollectionExpression(initializer));
+        return node.WithValue(
+            ToCollectionExpression(initializer));
     }
 
     // Only a declaration with an explicit array type takes a bare `{ }` value: a variable
@@ -93,9 +90,8 @@ public sealed class ArrayInitializerToCollectionRewriter
                 == nodesAndSeparators.Count - 1)
             {
                 nodeOrToken
-                    = nodeOrToken
-                        .WithTrailingTrivia(
-                            WithoutPadding(nodeOrToken.GetTrailingTrivia()));
+                    = nodeOrToken.WithTrailingTrivia(
+                        WithoutPadding(nodeOrToken.GetTrailingTrivia()));
             }
 
             elements[index]
@@ -133,10 +129,8 @@ public sealed class ArrayInitializerToCollectionRewriter
 
     private static SyntaxTriviaList WithoutPadding(
         SyntaxTriviaList trivia)
-        => trivia
-            .All(
-                static item => item
-                    .IsKind(SyntaxKind.WhitespaceTrivia))
+        => trivia.All(
+            static item => item.IsKind(SyntaxKind.WhitespaceTrivia))
         ? SyntaxTriviaList.Empty
         : trivia;
 }

@@ -25,13 +25,13 @@ public class CSharpDocBuilderTests
                 .GetRoot();
 
         var output
-            = _renderer
-                .Render(
-                    CSharpDocBuilder.Build(
-                        CSharpDocBuilder.Rewrite(compilationUnitSyntax)));
+            = _renderer.Render(
+                CSharpDocBuilder.Build(
+                    CSharpDocBuilder.Rewrite(compilationUnitSyntax)));
 
-        Assert.Contains(
-            "                holder.Id,",
+        // The argument takes a line of its own whole: `holder.Id` never splits at its dot.
+        Assert.Matches(
+            @"\n +holder\.Id,\n",
             output);
     }
 
@@ -44,9 +44,8 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "namespace Foo;\n\npublic class Bar { }\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -57,9 +56,8 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "namespace Foo;\n\npublic delegate void D();\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -70,8 +68,7 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 
     [Fact]
@@ -82,9 +79,8 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "namespace Foo;\n\npublic enum Color\n{\n    Red,\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -98,8 +94,7 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "namespace Foo;\n\npublic class Bar { }\n",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 
     // A hole the author wrote across lines (C# 11+) is laid out as code: its chain chops
@@ -115,12 +110,11 @@ public class CSharpDocBuilderTests
                 .GetRoot();
 
         var output
-            = _renderer
-                .Render(
-                    CSharpDocBuilder.Build(
-                        CSharpDocBuilder.Rewrite(compilationUnitSyntax),
-                        model: null,
-                        newlinesInInterpolationsAllowed: true));
+            = _renderer.Render(
+                CSharpDocBuilder.Build(
+                    CSharpDocBuilder.Rewrite(compilationUnitSyntax),
+                    model: null,
+                    newlinesInInterpolationsAllowed: true));
 
         Assert.Contains(
             "{someObject\n",
@@ -141,12 +135,11 @@ public class CSharpDocBuilderTests
                 .GetRoot();
 
         var output
-            = _renderer
-                .Render(
-                    CSharpDocBuilder.Build(
-                        CSharpDocBuilder.Rewrite(compilationUnitSyntax),
-                        model: null,
-                        newlinesInInterpolationsAllowed: true));
+            = _renderer.Render(
+                CSharpDocBuilder.Build(
+                    CSharpDocBuilder.Rewrite(compilationUnitSyntax),
+                    model: null,
+                    newlinesInInterpolationsAllowed: true));
 
         Assert.Contains(
             "$\"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!\"",
@@ -166,12 +159,11 @@ public class CSharpDocBuilderTests
                 .GetRoot();
 
         var output
-            = _renderer
-                .Render(
-                    CSharpDocBuilder.Build(
-                        CSharpDocBuilder.Rewrite(compilationUnitSyntax),
-                        model: null,
-                        newlinesInInterpolationsAllowed: false));
+            = _renderer.Render(
+                CSharpDocBuilder.Build(
+                    CSharpDocBuilder.Rewrite(compilationUnitSyntax),
+                    model: null,
+                    newlinesInInterpolationsAllowed: false));
 
         Assert.Contains(
             "$\"result is {someObject.WithAVeryLongMethodName().AndAnotherLongOne().AndYetMoreChaining()}!\"",
@@ -226,8 +218,7 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "using System;\n",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 
     [Fact]
@@ -238,9 +229,8 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "public delegate void D();\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -251,9 +241,8 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "public enum Color\n{\n    Red,\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -274,7 +263,6 @@ public class CSharpDocBuilderTests
 
         Assert.Equal(
             "using System;\n\nnamespace Foo;\n\npublic class Bar { }\n",
-            _renderer
-                .Render(doc));
+            _renderer.Render(doc));
     }
 }

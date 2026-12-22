@@ -39,8 +39,7 @@ public sealed class ConcatMergeLedger
 
         foreach (var merged in _made)
         {
-            if (_excluded
-                .Contains(merged))
+            if (_excluded.Contains(merged))
             {
                 continue;
             }
@@ -50,8 +49,7 @@ public sealed class ConcatMergeLedger
                 lineLimit,
                 merged))
             {
-                _excluded
-                    .Add(merged);
+                _excluded.Add(merged);
 
                 excludedAny
                     = true;
@@ -69,32 +67,28 @@ public sealed class ConcatMergeLedger
         string merged)
     {
         for (var at
-                 = formatted
-                     .IndexOf(
-                         merged,
-                         StringComparison.Ordinal);
+                 = formatted.IndexOf(
+                     merged,
+                     StringComparison.Ordinal);
              at >= 0;
              at
-                 = formatted
-                     .IndexOf(
-                         merged,
-                         at + merged.Length,
-                         StringComparison.Ordinal))
+                 = formatted.IndexOf(
+                     merged,
+                     at + merged.Length,
+                     StringComparison.Ordinal))
         {
             var lineStart
-                = formatted
-                    .LastIndexOf(
-                        '\n',
-                        Math.Max(
-                            at - 1,
-                            0))
+                = formatted.LastIndexOf(
+                    '\n',
+                    Math.Max(
+                        at - 1,
+                        0))
                 + 1;
 
             var lineEnd
-                = formatted
-                    .IndexOf(
-                        '\n',
-                        at + merged.Length);
+                = formatted.IndexOf(
+                    '\n',
+                    at + merged.Length);
 
             var lineLength
                 = (lineEnd < 0
@@ -114,12 +108,10 @@ public sealed class ConcatMergeLedger
     /// <summary>True when the rewriter must keep the concatenation that would merge into <paramref name="merged"/>.</summary>
     public bool IsExcluded(
         string merged)
-        => _excluded
-            .Contains(merged);
+        => _excluded.Contains(merged);
 
     /// <summary>Notes that the rewriter merged a concatenation into <paramref name="merged"/>.</summary>
     public void Record(
         string merged)
-        => _made
-            .Add(merged);
+        => _made.Add(merged);
 }

@@ -24,12 +24,10 @@ public sealed class CsfOptionsTests
         Assert.True(csfOptions.ReorderParameters);
 
         Assert.True(
-            csfOptions
-                .RuleEnabled("null_forgiving"));
+            csfOptions.RuleEnabled("null_forgiving"));
 
         Assert.True(
-            csfOptions
-                .RuleEnabled("unused_private_member"));
+            csfOptions.RuleEnabled("unused_private_member"));
     }
 
     [Fact]
@@ -82,11 +80,9 @@ public sealed class CsfOptionsTests
             };
 
         Assert.False(
-            csfOptions
-                .RuleEnabled("unused_using"));
+            csfOptions.RuleEnabled("unused_using"));
 
         Assert.True(
-            csfOptions
-                .RuleEnabled("null_forgiving"));
+            csfOptions.RuleEnabled("null_forgiving"));
     }
 }

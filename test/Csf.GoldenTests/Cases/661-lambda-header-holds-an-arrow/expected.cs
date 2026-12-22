@@ -15,10 +15,9 @@ public static class Arrows
                    separator,
                    second);
 
-        app
-            .MapGet(
-                "/rates",
-                [EndpointSummary("Maps a carrier => its rate table")] (string carrierCode) => Rates(
-                    carrierCode));
+        app.MapGet(
+            "/rates",
+            [EndpointSummary("Maps a carrier => its rate table")] (string carrierCode) => Rates(
+                carrierCode));
     }
 }

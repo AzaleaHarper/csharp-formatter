@@ -28,8 +28,7 @@ public class IdentifierVisitorTests
 
         Assert.Equal(
             source,
-            _renderer
-                .Render(
-                    IdentifierVisitor.Build(identifierNameSyntax)));
+            _renderer.Render(
+                IdentifierVisitor.Build(identifierNameSyntax)));
     }
 }

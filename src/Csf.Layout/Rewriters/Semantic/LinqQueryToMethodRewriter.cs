@@ -44,8 +44,7 @@ public sealed class LinqQueryToMethodRewriter
         QueryExpressionSyntax node)
     {
         var queryExpressionSyntax
-            = (QueryExpressionSyntax)base
-                .VisitQueryExpression(node)!;
+            = (QueryExpressionSyntax)base.VisitQueryExpression(node)!;
 
         // Binding reads the original node: the model is bound to the pre-pass tree.
         if (!IsMechanicallyTranslatable(node))
@@ -131,8 +130,7 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxNode node)
     {
         if (node is not DefaultExpressionSyntax
-            && !node
-                .IsKind(SyntaxKind.DefaultLiteralExpression))
+            && !node.IsKind(SyntaxKind.DefaultLiteralExpression))
         {
             return false;
         }
@@ -302,8 +300,7 @@ public sealed class LinqQueryToMethodRewriter
         OrderingSyntax ordering)
     {
         var isDescending
-            = ordering
-                .IsKind(SyntaxKind.DescendingOrdering);
+            = ordering.IsKind(SyntaxKind.DescendingOrdering);
 
         return (isFirstKey,
                 isDescending) switch

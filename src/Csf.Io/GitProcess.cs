@@ -129,13 +129,11 @@ public static class GitProcess
                     process,
                     standardInput ?? "");
 
-            if (!process
-                .WaitForExit(timeout))
+            if (!process.WaitForExit(timeout))
             {
                 try
                 {
-                    process
-                        .Kill(entireProcessTree: true);
+                    process.Kill(entireProcessTree: true);
                 }
                 catch (InvalidOperationException)
                 {

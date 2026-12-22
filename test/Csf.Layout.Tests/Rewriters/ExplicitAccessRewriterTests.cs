@@ -68,22 +68,19 @@ public sealed class ExplicitAccessRewriterTests
             = Rewrite(source);
 
         var doc
-            = output
-                .IndexOf(
-                    "<summary>",
-                    System.StringComparison.Ordinal);
+            = output.IndexOf(
+                "<summary>",
+                System.StringComparison.Ordinal);
 
         var attr
-            = output
-                .IndexOf(
-                    "[System.Obsolete]",
-                    System.StringComparison.Ordinal);
+            = output.IndexOf(
+                "[System.Obsolete]",
+                System.StringComparison.Ordinal);
 
         var priv
-            = output
-                .IndexOf(
-                    "private void F",
-                    System.StringComparison.Ordinal);
+            = output.IndexOf(
+                "private void F",
+                System.StringComparison.Ordinal);
 
         Assert.True(
             doc < attr

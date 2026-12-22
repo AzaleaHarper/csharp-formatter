@@ -23,9 +23,8 @@ public class TernaryVisitorTests
 
         Assert.Equal(
             "a == b\n    ? x\n    : y",
-            _renderer
-                .Render(
-                    TernaryVisitor.Build(conditionalExpressionSyntax)));
+            _renderer.Render(
+                TernaryVisitor.Build(conditionalExpressionSyntax)));
     }
 
     [Fact]
@@ -37,9 +36,8 @@ public class TernaryVisitorTests
 
         Assert.Equal(
             "a\n    ? b\n    : c",
-            _renderer
-                .Render(
-                    TernaryVisitor.Build(conditionalExpressionSyntax)));
+            _renderer.Render(
+                TernaryVisitor.Build(conditionalExpressionSyntax)));
     }
 
     [Fact]
@@ -53,8 +51,7 @@ public class TernaryVisitorTests
 
         Assert.Equal(
             "flag\n    ? (foo)\n    : Bar.baz",
-            _renderer
-                .Render(
-                    TernaryVisitor.Build(conditionalExpressionSyntax)));
+            _renderer.Render(
+                TernaryVisitor.Build(conditionalExpressionSyntax)));
     }
 }

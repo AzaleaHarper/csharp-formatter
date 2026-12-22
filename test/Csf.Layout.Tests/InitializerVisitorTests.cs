@@ -25,9 +25,8 @@ public class InitializerVisitorTests
 
         Assert.Equal(
             "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
-            _renderer
-                .Render(
-                    InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer.Render(
+                InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -38,9 +37,8 @@ public class InitializerVisitorTests
 
         Assert.Equal(
             "\n{\n    1,\n    2,\n    3\n}",
-            _renderer
-                .Render(
-                    InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer.Render(
+                InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -51,9 +49,8 @@ public class InitializerVisitorTests
 
         Assert.Equal(
             " { }",
-            _renderer
-                .Render(
-                    InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer.Render(
+                InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -66,9 +63,8 @@ public class InitializerVisitorTests
 
         Assert.Equal(
             "\n{\n    Inner\n        = new Inner\n        {\n            X = 1\n        }\n}",
-            _renderer
-                .Render(
-                    InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer.Render(
+                InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -79,9 +75,8 @@ public class InitializerVisitorTests
 
         Assert.Equal(
             "\n{\n    X = 1,\n    Y = 2,\n}",
-            _renderer
-                .Render(
-                    InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer.Render(
+                InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -92,9 +87,8 @@ public class InitializerVisitorTests
 
         Assert.Equal(
             "\n{\n    X = 1,\n    Y = 2\n}",
-            _renderer
-                .Render(
-                    InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer.Render(
+                InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -105,9 +99,8 @@ public class InitializerVisitorTests
 
         Assert.Equal(
             "\n{\n    X = 1\n}",
-            _renderer
-                .Render(
-                    InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer.Render(
+                InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     [Fact]
@@ -120,9 +113,8 @@ public class InitializerVisitorTests
 
         Assert.Equal(
             "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
-            _renderer
-                .Render(
-                    InitializerVisitor.Build(initializerExpressionSyntax)));
+            _renderer.Render(
+                InitializerVisitor.Build(initializerExpressionSyntax)));
     }
 
     private static InitializerExpressionSyntax ParseInitializer(

@@ -95,8 +95,8 @@ public sealed class MemberReorderRewriter
                 parenthesized.Expression),
             CheckedExpressionSyntax @checked => RunsNoCode(@checked.Expression),
             PostfixUnaryExpressionSyntax postfix
-                when postfix
-                    .IsKind(SyntaxKind.SuppressNullableWarningExpression)
+                when postfix.IsKind(
+                    SyntaxKind.SuppressNullableWarningExpression)
                 => RunsNoCode(postfix.Operand),
             PrefixUnaryExpressionSyntax prefix
                 when ExpressionShapes.IsPureUnaryOperator(prefix.Kind())
@@ -163,8 +163,8 @@ public sealed class MemberReorderRewriter
             ParenthesizedExpressionSyntax parenthesized => Unwrapped(
                 parenthesized.Expression),
             PostfixUnaryExpressionSyntax postfix
-                when postfix
-                    .IsKind(SyntaxKind.SuppressNullableWarningExpression)
+                when postfix.IsKind(
+                    SyntaxKind.SuppressNullableWarningExpression)
                 => Unwrapped(postfix.Operand),
             _ => value,
         };
@@ -185,16 +185,14 @@ public sealed class MemberReorderRewriter
         ClassDeclarationSyntax node)
     {
         node
-            = (ClassDeclarationSyntax)base
-                .VisitClassDeclaration(node)!;
+            = (ClassDeclarationSyntax)base.VisitClassDeclaration(node)!;
 
-        return node
-            .WithMembers(
-                ReorderMembers(
-                    node.Members,
-                    KeepsLayout(
-                        node.AttributeLists,
-                        isValueType: false)));
+        return node.WithMembers(
+            ReorderMembers(
+                node.Members,
+                KeepsLayout(
+                    node.AttributeLists,
+                    isValueType: false)));
     }
 
     // Sorts within the block only: a member's receiver is its block, so it never crosses one.
@@ -205,55 +203,48 @@ public sealed class MemberReorderRewriter
             = (ExtensionBlockDeclarationSyntax)base
                 .VisitExtensionBlockDeclaration(node)!;
 
-        return node
-            .WithMembers(
-                ReorderMembers(node.Members));
+        return node.WithMembers(
+            ReorderMembers(node.Members));
     }
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
     {
         node
-            = (InterfaceDeclarationSyntax)base
-                .VisitInterfaceDeclaration(node)!;
+            = (InterfaceDeclarationSyntax)base.VisitInterfaceDeclaration(node)!;
 
-        return node
-            .WithMembers(
-                ReorderMembers(node.Members));
+        return node.WithMembers(
+            ReorderMembers(node.Members));
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
     {
         node
-            = (RecordDeclarationSyntax)base
-                .VisitRecordDeclaration(node)!;
+            = (RecordDeclarationSyntax)base.VisitRecordDeclaration(node)!;
 
-        return node
-            .WithMembers(
-                ReorderMembers(
-                    node.Members,
-                    KeepsLayout(
-                        node.AttributeLists,
-                        isValueType: node
-                            .ClassOrStructKeyword
-                            .IsKind(SyntaxKind.StructKeyword))));
+        return node.WithMembers(
+            ReorderMembers(
+                node.Members,
+                KeepsLayout(
+                    node.AttributeLists,
+                    isValueType: node
+                        .ClassOrStructKeyword
+                        .IsKind(SyntaxKind.StructKeyword))));
     }
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
     {
         node
-            = (StructDeclarationSyntax)base
-                .VisitStructDeclaration(node)!;
+            = (StructDeclarationSyntax)base.VisitStructDeclaration(node)!;
 
-        return node
-            .WithMembers(
-                ReorderMembers(
-                    node.Members,
-                    KeepsLayout(
-                        node.AttributeLists,
-                        isValueType: true)));
+        return node.WithMembers(
+            ReorderMembers(
+                node.Members,
+                KeepsLayout(
+                    node.AttributeLists,
+                    isValueType: true)));
     }
 
     // A struct's fields are laid out in the order written unless the type says otherwise; a
@@ -283,9 +274,8 @@ public sealed class MemberReorderRewriter
             return isValueType;
         }
 
-        return !layoutKinds
-            .All(
-                kind => kind is "Auto" or "Explicit");
+        return !layoutKinds.All(
+            kind => kind is "Auto" or "Explicit");
     }
 
     // Null for anything but a name or a member access.
@@ -315,14 +305,12 @@ public sealed class MemberReorderRewriter
         UnionDeclarationSyntax node)
     {
         node
-            = (UnionDeclarationSyntax)base
-                .VisitUnionDeclaration(node)!;
+            = (UnionDeclarationSyntax)base.VisitUnionDeclaration(node)!;
 
-        return node
-            .WithMembers(
-                ReorderMembers(
-                    node.Members,
-                    keepsLayout: true));
+        return node.WithMembers(
+            ReorderMembers(
+                node.Members,
+                keepsLayout: true));
     }
 
     private static SyntaxList<MemberDeclarationSyntax> ReorderMembers(
@@ -362,8 +350,7 @@ public sealed class MemberReorderRewriter
             && !members
                 .Where(IsInstanceStorage)
                 .SequenceEqual(
-                    sorted
-                        .Where(IsInstanceStorage)))
+                    sorted.Where(IsInstanceStorage)))
         {
             return members;
         }
@@ -388,8 +375,7 @@ public sealed class MemberReorderRewriter
     {
         HashSet<string> siblingNames
             = new(
-                members
-                    .SelectMany(MemberNames),
+                members.SelectMany(MemberNames),
                 StringComparer.Ordinal);
 
         return members
@@ -399,11 +385,10 @@ public sealed class MemberReorderRewriter
                     .DescendantNodesAndSelf()
                     .OfType<IdentifierNameSyntax>())
             .Any(
-                identifier => siblingNames
-                    .Contains(
-                        identifier
-                            .Identifier
-                            .ValueText));
+                identifier => siblingNames.Contains(
+                    identifier
+                        .Identifier
+                        .ValueText));
     }
 
     private static IEnumerable<string> MemberNames(
@@ -507,9 +492,8 @@ public sealed class MemberReorderRewriter
                 .WithAdditionalAnnotations(
                     new SyntaxAnnotation(
                         WrittenMethodSlotKind,
-                        slot
-                            .ToString(
-                                System.Globalization.CultureInfo.InvariantCulture)));
+                        slot.ToString(
+                            System.Globalization.CultureInfo.InvariantCulture)));
 
             slot++;
         }
@@ -623,8 +607,7 @@ public sealed class MemberReorderRewriter
                         member))
                 .ToList();
 
-        if (!sequence
-            .Any(MayRunCode))
+        if (!sequence.Any(MayRunCode))
         {
             return true;
         }
@@ -656,8 +639,7 @@ public sealed class MemberReorderRewriter
                 0,
                 sorted.Count)
                 .Where(
-                    index => segments
-                        .ContainsKey(sorted[index]))
+                    index => segments.ContainsKey(sorted[index]))
                 .ToList();
 
         var ordered
@@ -722,8 +704,7 @@ public sealed class MemberReorderRewriter
 
     private static bool MayRunCode(
         MemberDeclarationSyntax member)
-        => !member
-            .HasAnnotation(ProvenToRunNoCode)
+        => !member.HasAnnotation(ProvenToRunNoCode)
         && MayRunCodeBySyntax(member);
 
     private static MemberGroup GroupOf(

@@ -588,13 +588,11 @@ public sealed class BuildCheckScriptTests
 
         try
         {
-            await process
-                .WaitForExitAsync(timeout.Token);
+            await process.WaitForExitAsync(timeout.Token);
         }
         catch (OperationCanceledException)
         {
-            process
-                .Kill(entireProcessTree: true);
+            process.Kill(entireProcessTree: true);
 
             throw;
         }

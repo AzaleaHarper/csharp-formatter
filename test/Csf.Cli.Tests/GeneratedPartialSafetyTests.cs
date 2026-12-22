@@ -88,8 +88,7 @@ public sealed class GeneratedPartialSafetyTests
                                 StringComparison.Ordinal));
 
             var semanticModel
-                = cSharpCompilation
-                    .GetSemanticModel(syntaxTree);
+                = cSharpCompilation.GetSemanticModel(syntaxTree);
 
             // `_seed` inside the generated partial does NOT dangle (no CS0103): it binds to the
             // hand-written part's private field.
@@ -127,8 +126,7 @@ public sealed class GeneratedPartialSafetyTests
         }
         finally
         {
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -184,8 +182,7 @@ public sealed class GeneratedPartialSafetyTests
         {
             SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 
@@ -275,8 +272,7 @@ public sealed class GeneratedPartialSafetyTests
         {
             SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
-            directoryInfo
-                .Delete(recursive: true);
+            directoryInfo.Delete(recursive: true);
         }
     }
 

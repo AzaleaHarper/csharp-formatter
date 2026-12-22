@@ -64,10 +64,9 @@ internal static class LambdaVisitor
         var listText
             = ListText(parameterList);
 
-        return text
-            .EndsWith(
-                listText,
-                StringComparison.Ordinal)
+        return text.EndsWith(
+            listText,
+            StringComparison.Ordinal)
             ? new LambdaHeader(
                 LaidOutList: parameterList,
                 LaidOutListText: listText,

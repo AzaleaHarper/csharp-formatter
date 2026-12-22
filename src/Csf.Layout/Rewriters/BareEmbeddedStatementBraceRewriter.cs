@@ -21,53 +21,45 @@ public sealed class BareEmbeddedStatementBraceRewriter
         DoStatementSyntax node)
     {
         node
-            = (DoStatementSyntax)base
-                .VisitDoStatement(node)!;
+            = (DoStatementSyntax)base.VisitDoStatement(node)!;
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitElseClause(
         ElseClauseSyntax node)
     {
         node
-            = (ElseClauseSyntax)base
-                .VisitElseClause(node)!;
+            = (ElseClauseSyntax)base.VisitElseClause(node)!;
 
         if (node.Statement is IfStatementSyntax)
         {
             return node;
         }
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitFixedStatement(
         FixedStatementSyntax node)
     {
         node
-            = (FixedStatementSyntax)base
-                .VisitFixedStatement(node)!;
+            = (FixedStatementSyntax)base.VisitFixedStatement(node)!;
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitForEachStatement(
         ForEachStatementSyntax node)
     {
         node
-            = (ForEachStatementSyntax)base
-                .VisitForEachStatement(node)!;
+            = (ForEachStatementSyntax)base.VisitForEachStatement(node)!;
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitForEachVariableStatement(
@@ -77,74 +69,63 @@ public sealed class BareEmbeddedStatementBraceRewriter
             = (ForEachVariableStatementSyntax)base
                 .VisitForEachVariableStatement(node)!;
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitForStatement(
         ForStatementSyntax node)
     {
         node
-            = (ForStatementSyntax)base
-                .VisitForStatement(node)!;
+            = (ForStatementSyntax)base.VisitForStatement(node)!;
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitIfStatement(
         IfStatementSyntax node)
     {
         node
-            = (IfStatementSyntax)base
-                .VisitIfStatement(node)!;
+            = (IfStatementSyntax)base.VisitIfStatement(node)!;
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitLockStatement(
         LockStatementSyntax node)
     {
         node
-            = (LockStatementSyntax)base
-                .VisitLockStatement(node)!;
+            = (LockStatementSyntax)base.VisitLockStatement(node)!;
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitUsingStatement(
         UsingStatementSyntax node)
     {
         node
-            = (UsingStatementSyntax)base
-                .VisitUsingStatement(node)!;
+            = (UsingStatementSyntax)base.VisitUsingStatement(node)!;
 
         if (node.Statement is UsingStatementSyntax)
         {
             return node;
         }
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     public override SyntaxNode? VisitWhileStatement(
         WhileStatementSyntax node)
     {
         node
-            = (WhileStatementSyntax)base
-                .VisitWhileStatement(node)!;
+            = (WhileStatementSyntax)base.VisitWhileStatement(node)!;
 
-        return node
-            .WithStatement(
-                Brace(node.Statement));
+        return node.WithStatement(
+            Brace(node.Statement));
     }
 
     private static StatementSyntax Brace(

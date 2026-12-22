@@ -56,13 +56,11 @@ public sealed class CleanFileMemo
         IReadOnlyList<ProjectCompilation> compilations)
         => string.Join(
             ',',
-            compilations
-                .Select(
-                    projectCompilation => _tokens
-                        .GetValue(
-                            projectCompilation.Compilation,
-                            _ => Guid.NewGuid()
-                                .ToString("N"))));
+            compilations.Select(
+                projectCompilation => _tokens.GetValue(
+                    projectCompilation.Compilation,
+                    _ => Guid.NewGuid()
+                        .ToString("N"))));
 
     /// <summary>
     /// Names a file's bytes: a hash of its decoded <paramref name="text"/> with the
@@ -91,10 +89,9 @@ public sealed class CleanFileMemo
         CleanFileKey key,
         out IReadOnlyList<string> warnings)
     {
-        if (_byPath
-            .TryGetValue(
-                path,
-                out var entry)
+        if (_byPath.TryGetValue(
+            path,
+            out var entry)
             && entry.Key == key)
         {
             warnings

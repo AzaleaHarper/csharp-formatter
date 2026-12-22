@@ -53,10 +53,9 @@ public sealed class CanonicalTodoRewriterTests
             compilationUnitSyntax.ToFullString());
 
         Assert.DoesNotContain(
-            input
-                .Replace(
-                    expected,
-                    "DROP"),
+            input.Replace(
+                expected,
+                "DROP"),
             compilationUnitSyntax.ToFullString());
     }
 

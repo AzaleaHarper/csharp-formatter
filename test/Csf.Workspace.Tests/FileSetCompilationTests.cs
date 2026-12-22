@@ -174,8 +174,7 @@ public sealed class FileSetCompilationTests
                 .Type;
 
         var typeInfo
-            = semanticModel
-                .GetTypeInfo(typeSyntax);
+            = semanticModel.GetTypeInfo(typeSyntax);
 
         // Resolving the BCL `string` to System.String proves the platform
         // references are decoded and wired into the shared compilation.
@@ -209,8 +208,7 @@ public sealed class FileSetCompilationTests
                 .Single();
 
         var iNamedTypeSymbol
-            = semanticModel
-                .GetDeclaredSymbol(classDeclarationSyntax);
+            = semanticModel.GetDeclaredSymbol(classDeclarationSyntax);
 
         Assert.NotNull(iNamedTypeSymbol);
 
@@ -296,8 +294,7 @@ public sealed class FileSetCompilationTests
                 .Single();
 
         var iSymbol
-            = semanticModel
-                .GetDeclaredSymbol(variableDeclaratorSyntax);
+            = semanticModel.GetDeclaredSymbol(variableDeclaratorSyntax);
 
         Assert.NotNull(iSymbol);
     }
@@ -328,9 +325,8 @@ public sealed class FileSetCompilationTests
 
         Assert.DoesNotContain(
             referencePaths,
-            path => path
-                .StartsWith(
-                    AppContext.BaseDirectory,
-                    StringComparison.Ordinal));
+            path => path.StartsWith(
+                AppContext.BaseDirectory,
+                StringComparison.Ordinal));
     }
 }

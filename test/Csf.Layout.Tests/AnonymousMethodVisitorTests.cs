@@ -26,9 +26,8 @@ public class AnonymousMethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public System.Action Noop\n        => delegate { /* nothing yet */ };\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -59,9 +58,8 @@ public class AnonymousMethodVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public System.Action Noop\n        => delegate { };\n}\n",
-            _renderer
-                .Render(
-                    CSharpDocBuilder.BuildFromSource(source)));
+            _renderer.Render(
+                CSharpDocBuilder.BuildFromSource(source)));
     }
 
     [Fact]
@@ -78,9 +76,8 @@ public class AnonymousMethodVisitorTests
 
     private string Render(
         string source)
-        => _renderer
-            .Render(
-                AnonymousMethodVisitor.Build(
-                    (AnonymousMethodExpressionSyntax)SyntaxFactory.ParseExpression(
-                        source)));
+        => _renderer.Render(
+            AnonymousMethodVisitor.Build(
+                (AnonymousMethodExpressionSyntax)SyntaxFactory.ParseExpression(
+                    source)));
 }

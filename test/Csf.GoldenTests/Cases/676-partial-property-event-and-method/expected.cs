@@ -53,9 +53,8 @@ partial class Widget
     partial void OnChanged(
         string name)
     {
-        changed
-            ?.Invoke(
-                this,
-                EventArgs.Empty);
+        changed?.Invoke(
+            this,
+            EventArgs.Empty);
     }
 }

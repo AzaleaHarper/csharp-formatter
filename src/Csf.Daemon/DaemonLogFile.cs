@@ -88,8 +88,7 @@ public static class DaemonLogFile
                 inner.Dispose();
             }
 
-            base
-                .Dispose(disposing);
+            base.Dispose(disposing);
         }
 
         public override void Flush()
@@ -100,8 +99,7 @@ public static class DaemonLogFile
         {
             StampLineStart();
 
-            inner
-                .Write(value);
+            inner.Write(value);
 
             _atLineStart
                 = value == '\n';
@@ -112,10 +110,9 @@ public static class DaemonLogFile
             int index,
             int count)
             => Write(
-                buffer
-                    .AsSpan(
-                        index,
-                        count));
+                buffer.AsSpan(
+                    index,
+                    count));
 
         public override void Write(
             ReadOnlySpan<char> buffer)
@@ -125,8 +122,7 @@ public static class DaemonLogFile
                 StampLineStart();
 
                 var newline
-                    = buffer
-                        .IndexOf('\n');
+                    = buffer.IndexOf('\n');
 
                 var line
                     = newline < 0
@@ -134,8 +130,7 @@ public static class DaemonLogFile
                     : buffer[
                         ..(newline + 1)];
 
-                inner
-                    .Write(line);
+                inner.Write(line);
 
                 _atLineStart
                     = newline >= 0;
@@ -152,12 +147,11 @@ public static class DaemonLogFile
                 return;
             }
 
-            inner
-                .Write(
-                    DateTime.UtcNow
-                        .ToString(
-                            "yyyy-MM-dd'T'HH:mm:ss.fff'Z' ",
-                            CultureInfo.InvariantCulture));
+            inner.Write(
+                DateTime.UtcNow
+                    .ToString(
+                        "yyyy-MM-dd'T'HH:mm:ss.fff'Z' ",
+                        CultureInfo.InvariantCulture));
 
             _atLineStart
                 = false;

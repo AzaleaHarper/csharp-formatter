@@ -76,23 +76,19 @@ internal static class TuiRenderer
                     new SpectreLayout("Keys")
                         .Size(1));
 
-        layout["Header"]
-            .Update(
-                BuildHeader(snapshot));
+        layout["Header"].Update(
+            BuildHeader(snapshot));
 
-        layout["Sessions"]
-            .Update(
-                snapshot.AddModalVisible
-                    ? (IRenderable)BuildAddModalPanel(snapshot)
-                    : (IRenderable)BuildSessionsTable(snapshot));
+        layout["Sessions"].Update(
+            snapshot.AddModalVisible
+                ? (IRenderable)BuildAddModalPanel(snapshot)
+                : (IRenderable)BuildSessionsTable(snapshot));
 
-        layout["EventLog"]
-            .Update(
-                BuildEventLogPanel(snapshot));
+        layout["EventLog"].Update(
+            BuildEventLogPanel(snapshot));
 
-        layout["Keys"]
-            .Update(
-                BuildKeyHints(snapshot));
+        layout["Keys"].Update(
+            BuildKeyHints(snapshot));
 
         return layout;
     }
@@ -124,8 +120,7 @@ internal static class TuiRenderer
 
         if (snapshot.Evictions is { } evictions)
         {
-            headerParts
-                .Add($"{evictions} evictions");
+            headerParts.Add($"{evictions} evictions");
         }
 
         return new Markup(
@@ -173,59 +168,51 @@ internal static class TuiRenderer
                 .BorderColor(TuiTheme.TableBorder)
                 .Expand();
 
-        table
-            .AddColumn(" ");
+        table.AddColumn(" ");
 
-        table
-            .AddColumn(
-                TuiTheme.Themed(
-                    TuiTheme.TableHeader,
-                    "Workspace"));
+        table.AddColumn(
+            TuiTheme.Themed(
+                TuiTheme.TableHeader,
+                "Workspace"));
 
-        table
-            .AddColumn(
-                TuiTheme.Themed(
-                    TuiTheme.TableHeader,
-                    "Loaded"));
+        table.AddColumn(
+            TuiTheme.Themed(
+                TuiTheme.TableHeader,
+                "Loaded"));
 
-        table
-            .AddColumn(
-                TuiTheme.Themed(
-                    TuiTheme.TableHeader,
-                    "Files"));
+        table.AddColumn(
+            TuiTheme.Themed(
+                TuiTheme.TableHeader,
+                "Files"));
 
-        table
-            .AddColumn(
-                TuiTheme.Themed(
-                    TuiTheme.TableHeader,
-                    "Leases"));
+        table.AddColumn(
+            TuiTheme.Themed(
+                TuiTheme.TableHeader,
+                "Leases"));
 
-        table
-            .AddColumn(
-                TuiTheme.Themed(
-                    TuiTheme.TableHeader,
-                    "Idle"));
+        table.AddColumn(
+            TuiTheme.Themed(
+                TuiTheme.TableHeader,
+                "Idle"));
 
-        table
-            .AddColumn(
-                TuiTheme.Themed(
-                    TuiTheme.TableHeader,
-                    "Marked"));
+        table.AddColumn(
+            TuiTheme.Themed(
+                TuiTheme.TableHeader,
+                "Marked"));
 
         if (snapshot
             .Sessions
             .Count
             == 0)
         {
-            table
-                .AddRow(
-                    "",
-                    "(no warm sessions)",
-                    "",
-                    "",
-                    "",
-                    "",
-                    "");
+            table.AddRow(
+                "",
+                "(no warm sessions)",
+                "",
+                "",
+                "",
+                "",
+                "");
 
             return table;
         }
@@ -264,20 +251,19 @@ internal static class TuiRenderer
                     "marked")
                 : "";
 
-            table
-                .AddRow(
-                    selectionMarker,
-                    workspaceCell,
-                    Markup.Escape(
-                        workspaceSessionInfo.LoadedAt ?? ""),
-                    workspaceSessionInfo
-                        .TrackedFileCount
-                        .ToString(),
-                    workspaceSessionInfo
-                        .LeaseCount
-                        .ToString(),
-                    FormatIdle(workspaceSessionInfo.LastAcquiredAt),
-                    markedCell);
+            table.AddRow(
+                selectionMarker,
+                workspaceCell,
+                Markup.Escape(
+                    workspaceSessionInfo.LoadedAt ?? ""),
+                workspaceSessionInfo
+                    .TrackedFileCount
+                    .ToString(),
+                workspaceSessionInfo
+                    .LeaseCount
+                    .ToString(),
+                FormatIdle(workspaceSessionInfo.LastAcquiredAt),
+                markedCell);
         }
 
         return table;

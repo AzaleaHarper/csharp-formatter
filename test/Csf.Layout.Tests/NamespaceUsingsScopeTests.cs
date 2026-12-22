@@ -56,8 +56,7 @@ public sealed class NamespaceUsingsScopeTests
 
     private static int OpenBraceIndex(
         string formatted)
-        => formatted
-            .IndexOf('{');
+        => formatted.IndexOf('{');
 
     [Fact]
     public void Does_Not_Hoist_Ordinary_Using_Above_Global_Using_In_Disabled_Branch()
@@ -94,10 +93,9 @@ public sealed class NamespaceUsingsScopeTests
         // namespace (and therefore not above the global using).
         Assert.True(
             NamespaceIndex(formatted)
-                < formatted
-                    .IndexOf(
-                        "using System;",
-                        StringComparison.Ordinal),
+                < formatted.IndexOf(
+                    "using System;",
+                    StringComparison.Ordinal),
             $"ordinary using hoisted above the namespace:\n{formatted}");
     }
 
@@ -144,25 +142,22 @@ public sealed class NamespaceUsingsScopeTests
             = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
-        return _renderer
-            .Render(
-                CSharpDocBuilder.Build(
-                    CSharpDocBuilder.Rewrite(
-                        compilationUnitSyntax,
-                        fileScopedNamespacesAllowed: fileScopedNamespacesAllowed)));
+        return _renderer.Render(
+            CSharpDocBuilder.Build(
+                CSharpDocBuilder.Rewrite(
+                    compilationUnitSyntax,
+                    fileScopedNamespacesAllowed: fileScopedNamespacesAllowed)));
     }
 
     private static int NamespaceIndex(
         string formatted)
-        => formatted
-            .IndexOf(
-                "namespace Acme",
-                StringComparison.Ordinal);
+        => formatted.IndexOf(
+            "namespace Acme",
+            StringComparison.Ordinal);
 
     private static int UsingIndex(
         string formatted)
-        => formatted
-            .IndexOf(
-                "using Helpers;",
-                StringComparison.Ordinal);
+        => formatted.IndexOf(
+            "using Helpers;",
+            StringComparison.Ordinal);
 }

@@ -41,9 +41,8 @@ internal static class AttributeVisitor
             if (index > 0
                 || includeFirstListLeadingComment)
             {
-                docList
-                    .Add(
-                        CommentVisitor.BuildLeading(attributeLists[index]));
+                docList.Add(
+                    CommentVisitor.BuildLeading(attributeLists[index]));
             }
 
             AppendAttributeList(
@@ -53,10 +52,8 @@ internal static class AttributeVisitor
 
         // A comment between the last `]` and the declaration (`[Obsolete] /* note */ class C`)
         // sits in the `]` token's trailing trivia, which AppendAttributeList does not route.
-        docList
-            .Add(
-                CommentVisitor.BuildBetween(
-                    attributeLists[^1].CloseBracketToken));
+        docList.Add(
+            CommentVisitor.BuildBetween(attributeLists[^1].CloseBracketToken));
 
         // A comment or directive on its own line between the last list and the member sits
         // in the leading trivia of the member's first token after the lists. The
@@ -64,12 +61,11 @@ internal static class AttributeVisitor
         // token's trivia.
         if (!includeFirstListLeadingComment)
         {
-            docList
-                .Add(
-                    CommentVisitor.BuildLeading(
-                        attributeLists[^1]
-                            .GetLastToken()
-                            .GetNextToken()));
+            docList.Add(
+                CommentVisitor.BuildLeading(
+                    attributeLists[^1]
+                        .GetLastToken()
+                        .GetNextToken()));
         }
 
         return new DocConcat(docList);
@@ -89,39 +85,34 @@ internal static class AttributeVisitor
              index < attributes.Count;
              index++)
         {
-            docList
-                .Add(
-                    BuildAttribute(
-                        attributes[index],
-                        target));
+            docList.Add(
+                BuildAttribute(
+                    attributes[index],
+                    target));
 
             // The `]` glues to the `)`, so a comment after the `)` follows the `]`.
             if (attributes[index].ArgumentList is { } argumentList)
             {
-                docList
-                    .Add(
-                        CommentVisitor.BuildSameLineTrailing(
-                            argumentList.CloseParenToken));
+                docList.Add(
+                    CommentVisitor.BuildSameLineTrailing(
+                        argumentList.CloseParenToken));
             }
 
             if (index
                 == attributes.Count - 1)
             {
-                docList
-                    .Add(
-                        CommentVisitor.BuildSameLineTrailing(
-                            attributeList.CloseBracketToken));
+                docList.Add(
+                    CommentVisitor.BuildSameLineTrailing(
+                        attributeList.CloseBracketToken));
             }
 
-            docList
-                .Add(DocLine.Hard);
+            docList.Add(DocLine.Hard);
         }
 
         // The `]` glues to the `)`, so a comment on its own line before the `]` takes its
         // line after the list instead, keeping its order.
-        docList
-            .Add(
-                CommentVisitor.BuildLeading(attributeList.CloseBracketToken));
+        docList.Add(
+            CommentVisitor.BuildLeading(attributeList.CloseBracketToken));
     }
 
     private static string TargetPrefix(
@@ -149,9 +140,8 @@ internal static class AttributeVisitor
             attribute.ArgumentList,
             docList);
 
-        docList
-            .Add(
-                new DocText("]"));
+        docList.Add(
+            new DocText("]"));
 
         return new DocConcat(docList);
     }
@@ -165,8 +155,7 @@ internal static class AttributeVisitor
             return;
         }
 
-        docList
-            .Add(
-                ArgumentListVisitor.Build(argumentList));
+        docList.Add(
+            ArgumentListVisitor.Build(argumentList));
     }
 }

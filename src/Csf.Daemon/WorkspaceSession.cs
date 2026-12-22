@@ -295,26 +295,21 @@ public sealed class WorkspaceSession
         var extension
             = Path.GetExtension(name);
 
-        return extension
-            .Equals(
-                ".csproj",
+        return extension.Equals(
+            ".csproj",
+            StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(
+                ".props",
                 StringComparison.OrdinalIgnoreCase)
-            || extension
-                .Equals(
-                    ".props",
-                    StringComparison.OrdinalIgnoreCase)
-            || extension
-                .Equals(
-                    ".targets",
-                    StringComparison.OrdinalIgnoreCase)
-            || extension
-                .Equals(
-                    ".sln",
-                    StringComparison.OrdinalIgnoreCase)
-            || extension
-                .Equals(
-                    ".slnx",
-                    StringComparison.OrdinalIgnoreCase);
+            || extension.Equals(
+                ".targets",
+                StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(
+                ".sln",
+                StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(
+                ".slnx",
+                StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -588,8 +583,7 @@ public sealed class WorkspaceSession
         foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
         {
             if (entry.Key is string name
-                && !VolatileEnvironmentNames
-                    .Contains(name))
+                && !VolatileEnvironmentNames.Contains(name))
             {
                 environment[name]
                     = entry.Value as string ?? string.Empty;
@@ -625,14 +619,12 @@ public sealed class WorkspaceSession
 
         foreach (var candidate in candidates)
         {
-            if (!roots
-                .Any(
-                    root => IsUnder(
-                        candidate,
-                        root)))
+            if (!roots.Any(
+                root => IsUnder(
+                    candidate,
+                    root)))
             {
-                roots
-                    .Add(candidate);
+                roots.Add(candidate);
             }
         }
 
@@ -646,12 +638,10 @@ public sealed class WorkspaceSession
             path,
             root,
             StringComparison.Ordinal)
-        || path
-            .StartsWith(
-                root
-                    .TrimEnd(Path.DirectorySeparatorChar)
-                    + Path.DirectorySeparatorChar,
-                StringComparison.Ordinal);
+        || path.StartsWith(
+            root.TrimEnd(Path.DirectorySeparatorChar)
+                + Path.DirectorySeparatorChar,
+            StringComparison.Ordinal);
 
     // Every source and project input under the roots, with its stamp: the set says what was
     // added or removed, the stamps what changed. Folders of build output, packages and hidden
@@ -664,8 +654,7 @@ public sealed class WorkspaceSession
 
         Stack<string> pending
             = new(
-                roots
-                    .Where(Directory.Exists));
+                roots.Where(Directory.Exists));
 
         while (pending.Count > 0)
         {
@@ -679,8 +668,7 @@ public sealed class WorkspaceSession
                 {
                     if (IsWalkedFolder(subfolder))
                     {
-                        pending
-                            .Push(subfolder);
+                        pending.Push(subfolder);
                     }
                 }
 
@@ -712,8 +700,7 @@ public sealed class WorkspaceSession
 
         if (name.Length == 0
             || name[0] == '.'
-            || SkippedFolderNames
-                .Contains(name))
+            || SkippedFolderNames.Contains(name))
         {
             return false;
         }
@@ -738,10 +725,9 @@ public sealed class WorkspaceSession
 
     private static bool IsSourceFile(
         string file)
-        => file
-            .EndsWith(
-                ".cs",
-                StringComparison.OrdinalIgnoreCase);
+        => file.EndsWith(
+            ".cs",
+            StringComparison.OrdinalIgnoreCase);
 
     // The project inputs with their stamps, null where absent: the project and solution
     // files, each project's assets and lock files, the inputs the walk found, and the
@@ -814,8 +800,7 @@ public sealed class WorkspaceSession
         Dictionary<string, FileStamp?> inputs,
         string path)
     {
-        if (!inputs
-            .ContainsKey(path))
+        if (!inputs.ContainsKey(path))
         {
             inputs[path]
                 = FileStamp.Of(path);
@@ -888,10 +873,9 @@ public sealed class WorkspaceSession
 
         foreach (var path in paths)
         {
-            if (walked
-                .TryGetValue(
-                    path,
-                    out var walkedStamp))
+            if (walked.TryGetValue(
+                path,
+                out var walkedStamp))
             {
                 sources[path]
                     = walkedStamp;
@@ -955,8 +939,7 @@ public sealed class WorkspaceSession
                 watcher.EnableRaisingEvents
                     = true;
 
-                _watchers
-                    .Add(watcher);
+                _watchers.Add(watcher);
             }
             catch (Exception exception)
             when (exception is IOException
@@ -1063,10 +1046,9 @@ public sealed class WorkspaceSession
 
         foreach (var (name, value) in recorded)
         {
-            if (!current
-                .TryGetValue(
-                    name,
-                    out var currentValue)
+            if (!current.TryGetValue(
+                name,
+                out var currentValue)
                 || !string.Equals(
                     value,
                     currentValue,
@@ -1223,10 +1205,9 @@ public sealed class WorkspaceSession
             foreach (var (path, stamp) in state.Sources)
             {
                 var current
-                    = walked
-                        .TryGetValue(
-                            path,
-                            out var walkedStamp)
+                    = walked.TryGetValue(
+                        path,
+                        out var walkedStamp)
                     ? walkedStamp
                     : FileStamp.Of(path);
 
@@ -1237,8 +1218,7 @@ public sealed class WorkspaceSession
 
                 if (current != stamp)
                 {
-                    changedSources
-                        .Add(path);
+                    changedSources.Add(path);
                 }
             }
 

@@ -21,16 +21,13 @@ public sealed class ChangedFilesProcessTests
 
     public ChangedFilesProcessTests()
     {
-        _repository
-            .Write(
-                "A.cs",
-                "public class A\n{\n}\n");
+        _repository.Write(
+            "A.cs",
+            "public class A\n{\n}\n");
 
-        _repository
-            .Stage(".");
+        _repository.Stage(".");
 
-        _repository
-            .Commit("base");
+        _repository.Commit("base");
     }
 
     [Fact]
@@ -73,20 +70,17 @@ public sealed class ChangedFilesProcessTests
 
         Assert.False(
             File.Exists(
-                _repository
-                    .Path("written-by-git")));
+                _repository.Path("written-by-git")));
     }
 
     [Fact]
     public async Task Check_Over_The_Staged_Files_Reports_The_Unformatted_One()
     {
-        _repository
-            .Write(
-                "B.cs",
-                UnformattedSource);
+        _repository.Write(
+            "B.cs",
+            UnformattedSource);
 
-        _repository
-            .Stage("B.cs");
+        _repository.Stage("B.cs");
 
         var run
             = await RunAsync(
@@ -132,10 +126,9 @@ public sealed class ChangedFilesProcessTests
     [Fact]
     public async Task Since_Formats_The_Changed_File_In_Place()
     {
-        _repository
-            .Write(
-                "A.cs",
-                UnformattedSource);
+        _repository.Write(
+            "A.cs",
+            UnformattedSource);
 
         var run
             = await RunAsync(
@@ -150,8 +143,7 @@ public sealed class ChangedFilesProcessTests
         Assert.NotEqual(
             UnformattedSource,
             await File.ReadAllTextAsync(
-                _repository
-                    .Path("A.cs")));
+                _repository.Path("A.cs")));
     }
 
     [Fact]
@@ -160,12 +152,10 @@ public sealed class ChangedFilesProcessTests
         // git commit -a runs its hooks against a temporary index named by GIT_INDEX_FILE;
         // a csf that read the real index instead would miss what the commit holds.
         var temporaryIndex
-            = _repository
-                .Path("temp-index");
+            = _repository.Path("temp-index");
 
         File.Copy(
-            _repository
-                .Path(".git/index"),
+            _repository.Path(".git/index"),
             temporaryIndex);
 
         Dictionary<string, string> hookEnvironment
@@ -174,17 +164,15 @@ public sealed class ChangedFilesProcessTests
                 ["GIT_INDEX_FILE"] = temporaryIndex,
             };
 
-        _repository
-            .Write(
-                "A.cs",
-                UnformattedSource);
+        _repository.Write(
+            "A.cs",
+            UnformattedSource);
 
-        _repository
-            .Git(
-                hookEnvironment,
-                "add",
-                "--",
-                "A.cs");
+        _repository.Git(
+            hookEnvironment,
+            "add",
+            "--",
+            "A.cs");
 
         var inHook
             = await CsfProcess.RunAsync(

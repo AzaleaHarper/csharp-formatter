@@ -89,12 +89,11 @@ public class TupleTypeDocTests
 
     private string Render(
         string type)
-        => _renderer
-            .Render(
-                new DocConcat(
-                    [
-                        TypeReferenceVisitor.Build(
-                            SyntaxFactory.ParseTypeName(type)),
-                        new DocText(" name;"),
-                    ]));
+        => _renderer.Render(
+            new DocConcat(
+                [
+                    TypeReferenceVisitor.Build(
+                        SyntaxFactory.ParseTypeName(type)),
+                    new DocText(" name;"),
+                ]));
 }

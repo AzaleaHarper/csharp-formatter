@@ -413,14 +413,12 @@ public sealed class AlphabetizeCallSiteRewriterTests
             result);
 
         Assert.True(
-            result
-                .IndexOf(
-                    "C =",
-                    System.StringComparison.Ordinal)
-                < result
-                    .IndexOf(
-                        "B =",
-                        System.StringComparison.Ordinal),
+            result.IndexOf(
+                "C =",
+                System.StringComparison.Ordinal)
+                < result.IndexOf(
+                    "B =",
+                    System.StringComparison.Ordinal),
             result);
     }
 

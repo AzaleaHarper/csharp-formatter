@@ -31,11 +31,9 @@ public sealed class DaemonFixture
         {
             try
             {
-                _daemonProcess
-                    .Kill(entireProcessTree: true);
+                _daemonProcess.Kill(entireProcessTree: true);
 
-                _daemonProcess
-                    .WaitForExit(5000);
+                _daemonProcess.WaitForExit(5000);
             }
             catch
             {
@@ -146,11 +144,9 @@ public sealed class DaemonFixture
 
         try
         {
-            _daemonProcess
-                .Kill(entireProcessTree: true);
+            _daemonProcess.Kill(entireProcessTree: true);
 
-            _daemonProcess
-                .WaitForExit(5000);
+            _daemonProcess.WaitForExit(5000);
         }
         catch
         {

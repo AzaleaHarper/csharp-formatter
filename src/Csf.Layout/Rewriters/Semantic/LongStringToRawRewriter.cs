@@ -41,20 +41,17 @@ public sealed class LongStringToRawRewriter
     {
         if (!IsConvertibleStringLiteral(node))
         {
-            return base
-                .VisitLiteralExpression(node);
+            return base.VisitLiteralExpression(node);
         }
 
-        return node
-            .WithToken(
-                BuildRawStringToken(node.Token));
+        return node.WithToken(
+            BuildRawStringToken(node.Token));
     }
 
     private static bool IsConvertibleStringLiteral(
         LiteralExpressionSyntax literal)
     {
-        if (!literal
-            .IsKind(SyntaxKind.StringLiteralExpression))
+        if (!literal.IsKind(SyntaxKind.StringLiteralExpression))
         {
             return false;
         }
@@ -63,8 +60,7 @@ public sealed class LongStringToRawRewriter
             = literal.Token;
 
         // A raw literal is also a StringLiteralExpression; only the token kind tells them apart.
-        if (!syntaxToken
-            .IsKind(SyntaxKind.StringLiteralToken))
+        if (!syntaxToken.IsKind(SyntaxKind.StringLiteralToken))
         {
             return false;
         }
@@ -150,8 +146,7 @@ public sealed class LongStringToRawRewriter
             return false;
         }
 
-        return !value
-            .Any(char.IsControl);
+        return !value.Any(char.IsControl);
     }
 
     private static SyntaxToken BuildRawStringToken(

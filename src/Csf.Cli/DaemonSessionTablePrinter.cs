@@ -16,14 +16,13 @@ public static class DaemonSessionTablePrinter
     public static void PrintRow(
         TextWriter textWriter,
         WorkspaceSessionInfo workspaceSessionInfo)
-        => textWriter
-            .WriteLine(
-                $"{workspaceSessionInfo.WorkspaceRoot, -38} "
-                    + $"{workspaceSessionInfo.LoadedAt ?? "", -28} "
-                    + $"{workspaceSessionInfo.TrackedFileCount, 7}  "
-                    + $"{workspaceSessionInfo.LeaseCount, 7}   "
-                    + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt), -10}  "
-                    + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
+        => textWriter.WriteLine(
+            $"{workspaceSessionInfo.WorkspaceRoot, -38} "
+                + $"{workspaceSessionInfo.LoadedAt ?? "", -28} "
+                + $"{workspaceSessionInfo.TrackedFileCount, 7}  "
+                + $"{workspaceSessionInfo.LeaseCount, 7}   "
+                + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt), -10}  "
+                + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
 
     // Idle time as "Nm Ns" since LastAcquiredAt; "-" when the field is missing or
     // unparseable, and zero rather than negative under clock skew.
@@ -57,14 +56,12 @@ public static class DaemonSessionTablePrinter
     {
         if (sessions.Count == 0)
         {
-            textWriter
-                .WriteLine("(no warm sessions)");
+            textWriter.WriteLine("(no warm sessions)");
 
             return;
         }
 
-        textWriter
-            .WriteLine(Header);
+        textWriter.WriteLine(Header);
 
         foreach (var workspaceSessionInfo in sessions)
         {

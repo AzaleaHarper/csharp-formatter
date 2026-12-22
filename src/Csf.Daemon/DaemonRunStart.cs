@@ -47,9 +47,8 @@ internal sealed class DaemonRunStart(
             _signalled
                 = true;
 
-            responses
-                .TryWrite(
-                    DaemonResponse.OfStatus(DaemonStatus.Started));
+            responses.TryWrite(
+                DaemonResponse.OfStatus(DaemonStatus.Started));
         }
     }
 }

@@ -29,10 +29,9 @@ public static class DaemonStatusCommand
             = DaemonRequest.Control(DaemonOp.ListSessions);
 
         var contact
-            = await daemonClient
-                .ContactAsync(
-                    daemonRequest,
-                    cancellationToken);
+            = await daemonClient.ContactAsync(
+                daemonRequest,
+                cancellationToken);
 
         if (contact.TimedOut)
         {

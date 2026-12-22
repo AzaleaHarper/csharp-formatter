@@ -32,9 +32,8 @@ public sealed record WorkspaceModel(
     /// <summary>Whether at least one project loaded and every one is <see cref="ProjectSoundness.Sound"/>.</summary>
     public bool IsFullySound
         => Outcomes.Count > 0
-        && Outcomes
-            .All(
-                outcome => outcome.Soundness == ProjectSoundness.Sound);
+        && Outcomes.All(
+            outcome => outcome.Soundness == ProjectSoundness.Sound);
 
     public IReadOnlyList<ProjectLoadOutcome> Outcomes
         => LoadOutcomes ?? Array.Empty<ProjectLoadOutcome>();
@@ -63,8 +62,7 @@ public sealed record WorkspaceModel(
         // Every gate routed here permits a newer construct, so a file no project claims
         // must not get it: the project's real language version is unknown.
         return owners.Count > 0
-            && owners
-                .All(ownerAllows);
+            && owners.All(ownerAllows);
     }
 
     /// <summary>
@@ -92,15 +90,14 @@ public sealed record WorkspaceModel(
         {
             foreach (var targetFramework in owner.TargetFrameworks)
             {
-                if (!compilations
-                    .Any(
-                        projectCompilation => string.Equals(
-                            projectCompilation
-                                .Project
-                                .ProjectFilePath,
-                            owner.ProjectFilePath,
-                            StringComparison.Ordinal)
-                            && projectCompilation.TargetFramework == targetFramework))
+                if (!compilations.Any(
+                    projectCompilation => string.Equals(
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath,
+                        owner.ProjectFilePath,
+                        StringComparison.Ordinal)
+                        && projectCompilation.TargetFramework == targetFramework))
                 {
                     return null;
                 }
@@ -124,10 +121,9 @@ public sealed record WorkspaceModel(
                     ref _ownersByFile,
                     () => BuildOwnersByFile(DeclaredProjects));
 
-            return ownersByFile
-                .TryGetValue(
-                    Normalize(filePath),
-                    out var owners)
+            return ownersByFile.TryGetValue(
+                Normalize(filePath),
+                out var owners)
                 ? owners
                 : Array.Empty<ProjectFile>();
         }
@@ -151,10 +147,9 @@ public sealed record WorkspaceModel(
                 var key
                     = Normalize(compileFile);
 
-                if (!byFile
-                    .TryGetValue(
-                        key,
-                        out var list))
+                if (!byFile.TryGetValue(
+                    key,
+                    out var list))
                 {
                     list
                         = new List<ProjectFile>();
@@ -163,16 +158,14 @@ public sealed record WorkspaceModel(
                         = list;
                 }
 
-                list
-                    .Add(projectFile);
+                list.Add(projectFile);
             }
         }
 
-        return byFile
-            .ToDictionary(
-                pair => pair.Key,
-                pair => (IReadOnlyList<ProjectFile>)pair.Value,
-                StringComparer.Ordinal);
+        return byFile.ToDictionary(
+            pair => pair.Key,
+            pair => (IReadOnlyList<ProjectFile>)pair.Value,
+            StringComparer.Ordinal);
     }
 
     private static string Normalize(
@@ -191,10 +184,9 @@ public sealed record WorkspaceModel(
                 ref _byFilePath,
                 () => BuildByFilePath(Compilations));
 
-        return byFilePath
-            .TryGetValue(
-                filePath,
-                out var projectCompilations)
+        return byFilePath.TryGetValue(
+            filePath,
+            out var projectCompilations)
             ? projectCompilations
             : Empty;
     }
@@ -211,10 +203,9 @@ public sealed record WorkspaceModel(
                 .Compilation
                 .SyntaxTrees)
             {
-                if (!lists
-                    .TryGetValue(
-                        syntaxTree.FilePath,
-                        out var list))
+                if (!lists.TryGetValue(
+                    syntaxTree.FilePath,
+                    out var list))
                 {
                     list
                         = new List<ProjectCompilation>();
@@ -223,8 +214,7 @@ public sealed record WorkspaceModel(
                         = list;
                 }
 
-                list
-                    .Add(projectCompilation);
+                list.Add(projectCompilation);
             }
         }
 
@@ -287,8 +277,7 @@ public sealed record WorkspaceModel(
         foreach (var (path, text) in rewrittenTextByPath)
         {
             var syntaxTree
-                = projectCompilation
-                    .SyntaxTreeFor(path);
+                = projectCompilation.SyntaxTreeFor(path);
 
             if (syntaxTree is null)
             {
@@ -297,12 +286,10 @@ public sealed record WorkspaceModel(
 
             // No encoding: these compilations are bound, never emitted.
             cSharpCompilation
-                = cSharpCompilation
-                    .ReplaceSyntaxTree(
-                        syntaxTree,
-                        syntaxTree
-                            .WithChangedText(
-                                SourceText.From(text)));
+                = cSharpCompilation.ReplaceSyntaxTree(
+                    syntaxTree,
+                    syntaxTree.WithChangedText(
+                        SourceText.From(text)));
         }
 
         return cSharpCompilation;
@@ -346,10 +333,9 @@ public sealed record WorkspaceModel(
         public ProjectCompilation Final(
             ProjectCompilation projectCompilation)
         {
-            if (_finalByOriginal
-                .TryGetValue(
-                    projectCompilation,
-                    out var final))
+            if (_finalByOriginal.TryGetValue(
+                projectCompilation,
+                out var final))
             {
                 return final;
             }
@@ -418,10 +404,9 @@ public sealed record WorkspaceModel(
                 return cSharpCompilation;
             }
 
-            if (!_inSetByCompilation
-                .TryGetValue(
-                    compilationReference.Compilation,
-                    out var peer))
+            if (!_inSetByCompilation.TryGetValue(
+                compilationReference.Compilation,
+                out var peer))
             {
                 return cSharpCompilation;
             }
@@ -436,18 +421,17 @@ public sealed record WorkspaceModel(
                 return cSharpCompilation;
             }
 
-            return cSharpCompilation
-                .ReplaceReference(
-                    compilationReference,
-                    finalPeer
-                        .Compilation
-                        .ToMetadataReference(
-                            compilationReference
-                                .Properties
-                                .Aliases,
-                            compilationReference
-                                .Properties
-                                .EmbedInteropTypes));
+            return cSharpCompilation.ReplaceReference(
+                compilationReference,
+                finalPeer
+                    .Compilation
+                    .ToMetadataReference(
+                        compilationReference
+                            .Properties
+                            .Aliases,
+                        compilationReference
+                            .Properties
+                            .EmbedInteropTypes));
         }
     }
 }

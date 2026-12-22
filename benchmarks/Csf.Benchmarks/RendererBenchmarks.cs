@@ -18,13 +18,11 @@ public class RendererBenchmarks
 
     [Benchmark]
     public string RenderMedium()
-        => _docRenderer
-            .Render(_mediumDoc);
+        => _docRenderer.Render(_mediumDoc);
 
     [Benchmark]
     public string RenderSmall()
-        => _docRenderer
-            .Render(_smallDoc);
+        => _docRenderer.Render(_smallDoc);
 
     [GlobalSetup]
     public void Setup()
@@ -67,42 +65,34 @@ public class RendererBenchmarks
         List<Doc> items,
         int methodIndex)
     {
-        items
-            .Add(
-                new DocText($"public void Method{methodIndex}()"));
+        items.Add(
+            new DocText($"public void Method{methodIndex}()"));
 
-        items
-            .Add(
-                new DocLine(LineMode.Hard));
+        items.Add(
+            new DocLine(LineMode.Hard));
 
-        items
-            .Add(
-                new DocText("{"));
+        items.Add(
+            new DocText("{"));
 
-        items
-            .Add(
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            new DocLine(LineMode.Hard),
-                            new DocText("DoIt();"),
-                        ])));
+        items.Add(
+            new DocIndent(
+                1,
+                new DocConcat(
+                    [
+                        new DocLine(LineMode.Hard),
+                        new DocText("DoIt();"),
+                    ])));
 
-        items
-            .Add(
-                new DocLine(LineMode.Hard));
+        items.Add(
+            new DocLine(LineMode.Hard));
 
-        items
-            .Add(
-                new DocText("}"));
+        items.Add(
+            new DocText("}"));
 
-        items
-            .Add(
-                new DocLine(LineMode.Hard));
+        items.Add(
+            new DocLine(LineMode.Hard));
 
-        items
-            .Add(
-                new DocLine(LineMode.Hard));
+        items.Add(
+            new DocLine(LineMode.Hard));
     }
 }

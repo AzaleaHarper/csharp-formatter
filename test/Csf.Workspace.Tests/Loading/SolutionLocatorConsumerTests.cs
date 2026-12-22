@@ -225,9 +225,8 @@ public sealed class SolutionLocatorConsumerTests
                 <Project Sdk="Microsoft.NET.Sdk">
                   <ItemGroup>
                 {string.Concat(
-                references
-                    .Select(
-                        reference => $"""    <ProjectReference Include="{reference}" />{"\n"}"""))}  </ItemGroup>
+                references.Select(
+                    reference => $"""    <ProjectReference Include="{reference}" />{"\n"}"""))}  </ItemGroup>
                 </Project>
                 """);
 
@@ -244,9 +243,8 @@ public sealed class SolutionLocatorConsumerTests
             $"""
                 <Solution>
                 {string.Concat(
-                projects
-                    .Select(
-                        project => $"""  <Project Path="{project}" />{"\n"}"""))}</Solution>
+                projects.Select(
+                    project => $"""  <Project Path="{project}" />{"\n"}"""))}</Solution>
                 """);
 
     private string Source(

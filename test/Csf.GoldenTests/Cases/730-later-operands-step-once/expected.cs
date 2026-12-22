@@ -93,10 +93,8 @@ public class Physics
                 + c);
 
         Func<Order, int> f
-            = o => o
-                .Check(1)
-                + o
-                    .Check(2)
+            = o => o.Check(1)
+                + o.Check(2)
                 + 1;
 
         return kinetic

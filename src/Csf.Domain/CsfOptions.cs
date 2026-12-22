@@ -59,6 +59,5 @@ public sealed record CsfOptions(
     /// <summary>Whether <paramref name="ruleId"/> (a snake_case rewriter id) is enabled.</summary>
     public bool RuleEnabled(
         string ruleId)
-        => !DisabledRuleIds
-            .Contains(ruleId);
+        => !DisabledRuleIds.Contains(ruleId);
 }

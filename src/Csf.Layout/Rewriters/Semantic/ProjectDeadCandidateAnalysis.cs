@@ -74,8 +74,7 @@ public static class ProjectDeadCandidateAnalysis
                 continue;
             }
 
-            filesWithDeadCandidates
-                .Add(filePath);
+            filesWithDeadCandidates.Add(filePath);
         }
     }
 
@@ -94,8 +93,7 @@ public static class ProjectDeadCandidateAnalysis
 
         foreach (var syntaxTree in compilation.SyntaxTrees)
         {
-            if (filesWithDeadCandidates
-                .Contains(syntaxTree.FilePath))
+            if (filesWithDeadCandidates.Contains(syntaxTree.FilePath))
             {
                 continue;
             }
@@ -105,8 +103,7 @@ public static class ProjectDeadCandidateAnalysis
                 compilationUsageIndex,
                 syntaxTree))
             {
-                filesWithDeadCandidates
-                    .Add(syntaxTree.FilePath);
+                filesWithDeadCandidates.Add(syntaxTree.FilePath);
             }
         }
     }
@@ -117,8 +114,7 @@ public static class ProjectDeadCandidateAnalysis
         SyntaxTree syntaxTree)
     {
         var semanticModel
-            = compilation
-                .GetSemanticModel(syntaxTree);
+            = compilation.GetSemanticModel(syntaxTree);
 
         return syntaxTree
             .GetRoot()
@@ -136,14 +132,12 @@ public static class ProjectDeadCandidateAnalysis
         MethodDeclarationSyntax method,
         SemanticModel semanticModel)
     {
-        if (semanticModel
-            .GetDeclaredSymbol(method) is not { } methodSymbol)
+        if (semanticModel.GetDeclaredSymbol(method) is not { } methodSymbol)
         {
             return false;
         }
 
-        if (compilationUsageIndex
-            .IsLive(methodSymbol))
+        if (compilationUsageIndex.IsLive(methodSymbol))
         {
             return false;
         }

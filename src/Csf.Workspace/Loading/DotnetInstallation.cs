@@ -65,12 +65,10 @@ internal static class DotnetInstallation
             userHome))
         {
             var root
-                = candidate
-                    .TrimEnd(Path.DirectorySeparatorChar);
+                = candidate.TrimEnd(Path.DirectorySeparatorChar);
 
             if (root.Length > 0
-                && seen
-                    .Add(root)
+                && seen.Add(root)
                 && isRoot(root))
             {
                 yield return root;
@@ -148,10 +146,9 @@ internal static class DotnetInstallation
             return null;
         }
 
-        foreach (var folder in path
-            .Split(
-                Path.PathSeparator,
-                StringSplitOptions.RemoveEmptyEntries))
+        foreach (var folder in path.Split(
+            Path.PathSeparator,
+            StringSplitOptions.RemoveEmptyEntries))
         {
             var executable
                 = Path.Combine(

@@ -19,8 +19,7 @@ public class BaseExpressionVisitorTests
 
         Assert.Equal(
             "base",
-            _renderer
-                .Render(
-                    BaseExpressionVisitor.Build(baseExpressionSyntax)));
+            _renderer.Render(
+                BaseExpressionVisitor.Build(baseExpressionSyntax)));
     }
 }

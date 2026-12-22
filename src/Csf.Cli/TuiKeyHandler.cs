@@ -154,8 +154,7 @@ internal sealed class TuiKeyHandler
         while (!cancellationToken.IsCancellationRequested)
         {
             var consoleKeyInfo
-                = await _keyReader
-                    .ReadKeyAsync(cancellationToken);
+                = await _keyReader.ReadKeyAsync(cancellationToken);
 
             if (consoleKeyInfo.Key == ConsoleKey.Enter)
             {
@@ -195,8 +194,7 @@ internal sealed class TuiKeyHandler
                 {
                     stringBuilder.Length--;
 
-                    _tuiState
-                        .SetAddModalInput(stringBuilder.ToString());
+                    _tuiState.SetAddModalInput(stringBuilder.ToString());
 
                     _refreshDisplay();
                 }
@@ -206,11 +204,9 @@ internal sealed class TuiKeyHandler
 
             if (!char.IsControl(consoleKeyInfo.KeyChar))
             {
-                stringBuilder
-                    .Append(consoleKeyInfo.KeyChar);
+                stringBuilder.Append(consoleKeyInfo.KeyChar);
 
-                _tuiState
-                    .SetAddModalInput(stringBuilder.ToString());
+                _tuiState.SetAddModalInput(stringBuilder.ToString());
 
                 _refreshDisplay();
             }
@@ -245,20 +241,18 @@ internal sealed class TuiKeyHandler
             = Path.GetFullPath(typedRoot);
 
         var daemonResponse
-            = await _daemonClient
-                .SendAsync(
-                    DaemonRequest.Control(
-                        DaemonOp.AddWorkspace,
-                        workspaceRoot),
-                    cancellationToken);
+            = await _daemonClient.SendAsync(
+                DaemonRequest.Control(
+                    DaemonOp.AddWorkspace,
+                    workspaceRoot),
+                cancellationToken);
 
-        _tuiState
-            .AddEvent(
-                new TuiEventEntry(
-                    Op: $"add-workspace {workspaceRoot}",
-                    Status: daemonResponse.Status,
-                    Summary: BuildAddSummary(daemonResponse),
-                    Timestamp: DateTimeOffset.UtcNow));
+        _tuiState.AddEvent(
+            new TuiEventEntry(
+                Op: $"add-workspace {workspaceRoot}",
+                Status: daemonResponse.Status,
+                Summary: BuildAddSummary(daemonResponse),
+                Timestamp: DateTimeOffset.UtcNow));
 
         return true;
     }
@@ -329,31 +323,28 @@ internal sealed class TuiKeyHandler
 
         if (workspaceRoot is null)
         {
-            _tuiState
-                .AddEvent(
-                    new TuiEventEntry(
-                        Op: op,
-                        Status: "skipped",
-                        Summary: "no session selected",
-                        Timestamp: DateTimeOffset.UtcNow));
+            _tuiState.AddEvent(
+                new TuiEventEntry(
+                    Op: op,
+                    Status: "skipped",
+                    Summary: "no session selected",
+                    Timestamp: DateTimeOffset.UtcNow));
 
             return;
         }
 
         var daemonResponse
-            = await _daemonClient
-                .SendAsync(
-                    DaemonRequest.Control(
-                        op,
-                        workspaceRoot),
-                    cancellationToken);
+            = await _daemonClient.SendAsync(
+                DaemonRequest.Control(
+                    op,
+                    workspaceRoot),
+                cancellationToken);
 
-        _tuiState
-            .AddEvent(
-                new TuiEventEntry(
-                    Op: $"{op} {workspaceRoot}",
-                    Status: daemonResponse.Status,
-                    Summary: summarize(daemonResponse),
-                    Timestamp: DateTimeOffset.UtcNow));
+        _tuiState.AddEvent(
+            new TuiEventEntry(
+                Op: $"{op} {workspaceRoot}",
+                Status: daemonResponse.Status,
+                Summary: summarize(daemonResponse),
+                Timestamp: DateTimeOffset.UtcNow));
     }
 }

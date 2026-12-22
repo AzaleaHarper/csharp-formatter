@@ -604,8 +604,7 @@ public sealed class CaseBodyBraceRewriterTests
             "rewritten code must compile; errors: "
                 + string.Join(
                     "; ",
-                    errors
-                        .Select(d => d.ToString())));
+                    errors.Select(d => d.ToString())));
     }
 
     /// <summary>
@@ -659,8 +658,7 @@ public sealed class CaseBodyBraceRewriterTests
         using MemoryStream memoryStream = new();
 
         var emitResult
-            = cSharpCompilation
-                .Emit(memoryStream);
+            = cSharpCompilation.Emit(memoryStream);
 
         Assert.True(
             emitResult.Success,

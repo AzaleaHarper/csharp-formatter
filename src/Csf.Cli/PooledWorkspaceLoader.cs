@@ -40,10 +40,9 @@ internal sealed class PooledWorkspaceLoader(
                 $"no project encloses the files under {root}");
 
         using var lease
-            = pool
-                .Acquire(
-                    located.Key,
-                    located.Files);
+            = pool.Acquire(
+                located.Key,
+                located.Files);
 
         WarmWorkspace warmWorkspace;
 
@@ -58,8 +57,7 @@ internal sealed class PooledWorkspaceLoader(
         }
         catch
         {
-            pool
-                .Remove(located.Key);
+            pool.Remove(located.Key);
 
             throw;
         }
@@ -109,10 +107,9 @@ internal sealed class PooledWorkspaceLoader(
         try
         {
             using var lease
-                = pool
-                    .Acquire(
-                        key,
-                        formattingScope);
+                = pool.Acquire(
+                    key,
+                    formattingScope);
 
             var warmWorkspace
                 = Use(
@@ -148,36 +145,33 @@ internal sealed class PooledWorkspaceLoader(
             = null;
 
         var warmWorkspace
-            = session
-                .Use(
-                    formattingScope,
-                    scope =>
-                    {
-                        using var recording = RunConsole.RecordError();
+            = session.Use(
+                formattingScope,
+                scope =>
+                {
+                    using var recording = RunConsole.RecordError();
 
-                        var loadResult
-                            = ProjectLoader.Load(
-                                scope,
-                                solutionScope);
+                    var loadResult
+                        = ProjectLoader.Load(
+                            scope,
+                            solutionScope);
 
-                        saidByTheLoad
-                            = recording.Text;
+                    saidByTheLoad
+                        = recording.Text;
 
-                        return loadResult;
-                    },
-                    solutionScope);
+                    return loadResult;
+                },
+                solutionScope);
 
         if (saidByTheLoad is not null)
         {
-            _loadNotes
-                .AddOrUpdate(
-                    session,
-                    new LoadNotes(saidByTheLoad));
-        }
-        else if (_loadNotes
-            .TryGetValue(
+            _loadNotes.AddOrUpdate(
                 session,
-                out var loadNotes)
+                new LoadNotes(saidByTheLoad));
+        }
+        else if (_loadNotes.TryGetValue(
+            session,
+            out var loadNotes)
             && loadNotes
                 .Text
                 .Length
@@ -230,10 +224,9 @@ internal sealed class PooledWorkspaceLoader(
         }
 
         using var lease
-            = pool
-                .Acquire(
-                    located.Key,
-                    located.Files);
+            = pool.Acquire(
+                located.Key,
+                located.Files);
 
         return located.Key;
     }
@@ -245,8 +238,7 @@ internal sealed class PooledWorkspaceLoader(
     public string ResolveKey(
         string keyOrRoot)
     {
-        if (pool
-            .Contains(keyOrRoot))
+        if (pool.Contains(keyOrRoot))
         {
             return keyOrRoot;
         }

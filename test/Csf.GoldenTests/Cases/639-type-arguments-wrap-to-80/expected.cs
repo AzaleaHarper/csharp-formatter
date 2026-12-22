@@ -21,9 +21,8 @@ public static class Registrations
         var cache
             = this.Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRow>();
 
-        services
-            .AddOptions<SomeLongOptionsTypeName, AnotherOptionsTypeName>(
-                options => options.Enabled = true);
+        services.AddOptions<SomeLongOptionsTypeName, AnotherOptionsTypeName>(
+            options => options.Enabled = true);
 
         var open
             = typeof(Dictionary<,>);

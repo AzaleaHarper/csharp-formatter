@@ -107,8 +107,7 @@ public sealed class RuleFactoryPrefilterTests
                 ]);
 
         var semanticModel
-            = cSharpCompilation
-                .GetSemanticModel(syntaxTree);
+            = cSharpCompilation.GetSemanticModel(syntaxTree);
 
         SemanticRewriterPipeline semanticRewriterPipeline
             = new(
@@ -117,10 +116,9 @@ public sealed class RuleFactoryPrefilterTests
                     ruleFactory,
                 ]);
 
-        semanticRewriterPipeline
-            .Run(
-                (CompilationUnitSyntax)syntaxTree.GetRoot(),
-                out _);
+        semanticRewriterPipeline.Run(
+            (CompilationUnitSyntax)syntaxTree.GetRoot(),
+            out _);
     }
 
     private sealed class NoopRewriter

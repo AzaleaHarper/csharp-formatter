@@ -26,9 +26,8 @@ public class WithExpressionVisitorTests
 
         Assert.Equal(
             "source with\n{\n    X = 1,\n    Y = 2\n}",
-            _renderer
-                .Render(
-                    WithExpressionVisitor.Build(withExpressionSyntax)));
+            _renderer.Render(
+                WithExpressionVisitor.Build(withExpressionSyntax)));
     }
 
     [Fact]
@@ -40,8 +39,7 @@ public class WithExpressionVisitorTests
 
         Assert.Equal(
             "source with { }",
-            _renderer
-                .Render(
-                    WithExpressionVisitor.Build(withExpressionSyntax)));
+            _renderer.Render(
+                WithExpressionVisitor.Build(withExpressionSyntax)));
     }
 }

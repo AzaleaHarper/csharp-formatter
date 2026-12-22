@@ -224,10 +224,9 @@ public sealed class UncommonStatementTests
 
         Assert.Contains(
             ";\n",
-            formatted
-                .Replace(
-                    "WriteLine();",
-                    "WriteLine()"));
+            formatted.Replace(
+                "WriteLine();",
+                "WriteLine()"));
 
         Assert.Contains(
             "Console.WriteLine();",

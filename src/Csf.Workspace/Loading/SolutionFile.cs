@@ -53,9 +53,7 @@ public static partial class SolutionFile
                     .LocalName
                     == "Project"))
         {
-            if (projectElement
-                .Attribute("Path")
-                ?.Value is not { } relativePath)
+            if (projectElement.Attribute("Path")?.Value is not { } relativePath)
             {
                 continue;
             }
@@ -104,25 +102,22 @@ public static partial class SolutionFile
         string relativePath,
         string solutionDirectory)
     {
-        if (!relativePath
-            .EndsWith(
-                ".csproj",
-                StringComparison.OrdinalIgnoreCase))
+        if (!relativePath.EndsWith(
+            ".csproj",
+            StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
         var nativeRelativePath
-            = relativePath
-                .Replace(
-                    '\\',
-                    Path.DirectorySeparatorChar);
+            = relativePath.Replace(
+                '\\',
+                Path.DirectorySeparatorChar);
 
-        projectPaths
-            .Add(
-                Path.GetFullPath(
-                    Path.Combine(
-                        solutionDirectory,
-                        nativeRelativePath)));
+        projectPaths.Add(
+            Path.GetFullPath(
+                Path.Combine(
+                    solutionDirectory,
+                    nativeRelativePath)));
     }
 }

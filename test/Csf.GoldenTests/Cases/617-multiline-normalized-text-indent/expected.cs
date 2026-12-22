@@ -6,16 +6,15 @@ public class Builders
         int key,
         System.Collections.Concurrent.ConcurrentDictionary<int, int> mappings)
     {
-        return mappings
-            .GetOrAdd(
-                key,
-                value => new Holder
-                {
-                    Label = @"first
+        return mappings.GetOrAdd(
+            key,
+            value => new Holder
+            {
+                Label = @"first
 second",
-                    Value = value,
-                }
-                    .Value);
+                Value = value,
+            }
+                .Value);
     }
 
     public object[] Wrap(
