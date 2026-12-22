@@ -756,16 +756,14 @@ public sealed class DaemonParityTests
 
         // Drained as it comes: a daemon blocked on a full pipe would stop answering.
         _daemon.OutputDataReceived
-            += (
-                _,
+            += (_,
                 line) => Append(
-                line.Data);
+                    line.Data);
 
         _daemon.ErrorDataReceived
-            += (
-                _,
+            += (_,
                 line) => Append(
-                line.Data);
+                    line.Data);
 
         _daemon.BeginOutputReadLine();
 

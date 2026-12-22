@@ -222,9 +222,8 @@ public class CorpusTests
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
-            async (
-                path,
-                ct) =>
+            async (path,
+                   ct) =>
             {
                 var tempPath
                     = Path.Combine(

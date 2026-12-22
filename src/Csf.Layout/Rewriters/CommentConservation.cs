@@ -184,12 +184,10 @@ internal static class CommentConservation
                     .TryGetValue(
                         key,
                         out var seen)
-                ? (
-                    seen.Count + 1,
-                    seen.Text)
-                : (
-                    1,
-                    text.Trim());
+                ? (seen.Count + 1,
+                   seen.Text)
+                : (1,
+                   text.Trim());
         }
 
         return comments;

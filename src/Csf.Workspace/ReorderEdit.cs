@@ -83,11 +83,9 @@ internal static class ReorderEdits
 
             foreach (var (edits, parse) in parses
                 .Select(
-                    (
-                        edits,
-                        parse) => (
-                        edits,
-                        parse)))
+                    (edits,
+                     parse) => (edits,
+                                parse)))
             {
                 foreach (var edit in edits)
                 {
@@ -102,9 +100,8 @@ internal static class ReorderEdits
 
                     entries
                         .Add(
-                            (
-                                parse,
-                                edit));
+                            (parse,
+                             edit));
                 }
             }
 

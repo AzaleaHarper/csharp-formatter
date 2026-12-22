@@ -83,12 +83,11 @@ public abstract class TargetTypedInitializerFolder<TValue>
             = variableDeclarationSyntax
                 .Variables
                 .Select(
-                    (
-                        visitedDeclarator,
-                        index) => FoldDeclarator(
-                        node.Type,
-                        node.Variables[index],
-                        visitedDeclarator));
+                    (visitedDeclarator,
+                     index) => FoldDeclarator(
+                         node.Type,
+                         node.Variables[index],
+                         visitedDeclarator));
 
         return variableDeclarationSyntax
             .WithVariables(

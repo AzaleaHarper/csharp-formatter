@@ -156,9 +156,8 @@ public sealed class FormatSkipMarkerTests
     [Fact]
     public async Task The_Reorder_Changes_Nothing_A_Skipped_File_Declares_Or_Reaches()
     {
-        var (
-            prePassResult,
-            paths)
+        var (prePassResult,
+             paths)
             = await RunPrePassAsync(
                 skipped: true);
 
@@ -198,9 +197,8 @@ public sealed class FormatSkipMarkerTests
     {
         // The control for the test above: each of the 14 is a candidate the reorder takes
         // when no file is skipped, so the test above holds them back by the marker alone.
-        var (
-            prePassResult,
-            paths)
+        var (prePassResult,
+             paths)
             = await RunPrePassAsync(
                 skipped: false);
 
@@ -299,12 +297,10 @@ public sealed class FormatSkipMarkerTests
                     memberReorderEnabled: false,
                     parameterReorderEnabled: true);
 
-            return (
-                prePassResult,
-                (
-                    decl,
-                    skippedDecl,
-                    useOfSkippedDecl));
+            return (prePassResult,
+                    (decl,
+                     skippedDecl,
+                     useOfSkippedDecl));
         }
         finally
         {

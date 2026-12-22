@@ -28,12 +28,11 @@ public sealed class LabelPrinter(
         app
             .MapGet(
                 "/track",
-                async (
-                    [FromQuery(Name = "carrier-code-for-the-shipment")]
-                    string carrierCode,
-                    CancellationToken cancellationToken) => await Track(
-                    carrierCode,
-                    cancellationToken));
+                async ([FromQuery(Name = "carrier-code-for-the-shipment")]
+                       string carrierCode,
+                       CancellationToken cancellationToken) => await Track(
+                           carrierCode,
+                           cancellationToken));
     }
 
     public void Print(

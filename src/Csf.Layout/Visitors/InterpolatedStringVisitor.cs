@@ -150,6 +150,10 @@ internal static class InterpolatedStringVisitor
             },
             DocOutdent docOutdent => Flatten(
                 docOutdent.Inner),
+            DocAlign docAlign => Flatten(
+                docAlign.Inner),
+            DocFirstFit docFirstFit => Flatten(
+                docFirstFit.Preferred),
             _ => doc,
         };
 

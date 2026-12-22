@@ -82,12 +82,11 @@ internal sealed class CallSiteAndDeclarationRewriter
                                 .ArgumentList
                                 .Arguments,
                             plannedReorder,
-                            (
-                                arguments,
-                                permutation) => RewriteAttributeArguments(
-                                arguments,
-                                constructor!,
-                                permutation))));
+                            (arguments,
+                             permutation) => RewriteAttributeArguments(
+                                 arguments,
+                                 constructor!,
+                                 permutation))));
     }
 
     // Property-initialiser arguments (`Name = value`) keep their place after the
@@ -152,10 +151,9 @@ internal sealed class CallSiteAndDeclarationRewriter
 
             reorderable
                 .Add(
-                    (
-                        attributeArgumentSyntax,
-                        parameterIndex,
-                        newIndex));
+                    (attributeArgumentSyntax,
+                     parameterIndex,
+                     newIndex));
         }
 
         var anyNamed
@@ -190,12 +188,11 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         reorderable
             .Sort(
-                (
-                    left,
-                    right) => left
-                    .NewIndex
-                    .CompareTo(
-                        right.NewIndex));
+                (left,
+                 right) => left
+                     .NewIndex
+                     .CompareTo(
+                         right.NewIndex));
 
         List<AttributeArgumentSyntax> rebuilt
             = new(
@@ -606,14 +603,13 @@ internal sealed class CallSiteAndDeclarationRewriter
                                 .ArgumentList
                                 .Arguments,
                             plannedReorder,
-                            (
-                                arguments,
-                                permutation) => RewriteArguments(
-                                arguments,
-                                implementation,
-                                0,
-                                ExtensionImplementation.ReceiverFirst(
-                                    permutation)))));
+                            (arguments,
+                             permutation) => RewriteArguments(
+                                 arguments,
+                                 implementation,
+                                 0,
+                                 ExtensionImplementation.ReceiverFirst(
+                                     permutation)))));
     }
 
     private PlannedReorder? ReorderForMethod(
@@ -925,13 +921,12 @@ internal sealed class CallSiteAndDeclarationRewriter
                     written.Arguments,
                     visited.Arguments,
                     plannedReorder,
-                    (
-                        arguments,
-                        permutation) => RewriteArguments(
-                        arguments,
-                        callee,
-                        indexShift,
-                        permutation)));
+                    (arguments,
+                     permutation) => RewriteArguments(
+                         arguments,
+                         callee,
+                         indexShift,
+                         permutation)));
 
     // Reorders a list as visited, the calls inside it already rewritten, and records the edit:
     // the list as written reordered alone, which another parse of the file must agree with, so
@@ -981,19 +976,18 @@ internal sealed class CallSiteAndDeclarationRewriter
         => SyntaxFactory.SeparatedList(
             written
                 .Select(
-                    (
-                        element,
-                        index) => element
-                        .ReplaceToken(
-                            element.GetFirstToken(),
-                            element
-                                .GetFirstToken()
-                                .WithAdditionalAnnotations(
-                                    new SyntaxAnnotation(
-                                        ElementAnchor,
-                                        index
-                                            .ToString(
-                                                CultureInfo.InvariantCulture))))),
+                    (element,
+                     index) => element
+                         .ReplaceToken(
+                             element.GetFirstToken(),
+                             element
+                                 .GetFirstToken()
+                                 .WithAdditionalAnnotations(
+                                     new SyntaxAnnotation(
+                                         ElementAnchor,
+                                         index
+                                             .ToString(
+                                                 CultureInfo.InvariantCulture))))),
             written.GetSeparators());
 
     private static List<MovedElement> MovedElements<T>(

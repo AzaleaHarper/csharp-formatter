@@ -33,12 +33,10 @@ public sealed class WhitespaceNormalizerTests
                     static path => File.ReadLines(
                         path)
                         .Select(
-                            (
-                                line,
-                                index) => (
-                                Path: path,
-                                Line: index + 1,
-                                Text: line.Trim())))
+                            (line,
+                             index) => (Path: path,
+                                        Line: index + 1,
+                                        Text: line.Trim())))
                 .Where(
                     static line => !line
                         .Text

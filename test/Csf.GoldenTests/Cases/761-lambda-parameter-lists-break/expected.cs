@@ -5,22 +5,19 @@
 public class Lists
 {
     public Func<int, int, int> Add
-        = (
-            a,
-            b) => a + b;
+        = (a,
+           b) => a + b;
 
     public void Run(
         List<int> items)
     {
         Combine(
-            (
-                x,
-                y) => x + y);
+            (x,
+             y) => x + y);
 
         var add
-            = (
-                int a,
-                int b) => a + b;
+            = (int a,
+               int b) => a + b;
 
         var one
             = x => x;
@@ -38,16 +35,14 @@ public class Lists
             = items
                 .Aggregate(
                     0,
-                    (
-                        acc,
-                        x) => acc + x);
+                    (acc,
+                     x) => acc + x);
 
         var indexed
             = items
                 .Select(
-                    (
-                        x,
-                        i) => x * i)
+                    (x,
+                     i) => x * i)
                 .ToList();
 
         var secret
@@ -57,11 +52,10 @@ public class Lists
                     [Authorize] () => "secret");
 
         var track
-            = async (
-                string trackingNumber,
-                CancellationToken cancellationToken) => await Track(
-                trackingNumber,
-                cancellationToken);
+            = async (string trackingNumber,
+                     CancellationToken cancellationToken) => await Track(
+                         trackingNumber,
+                         cancellationToken);
 
         var del
             = delegate (
@@ -75,8 +69,7 @@ public class Lists
             = delegate { };
 
         Func<int, int, int> pick
-            = (
-                firstOperandWithALongName,
-                secondOperandWithALongName) => firstOperandWithALongName;
+            = (firstOperandWithALongName,
+               secondOperandWithALongName) => firstOperandWithALongName;
     }
 }

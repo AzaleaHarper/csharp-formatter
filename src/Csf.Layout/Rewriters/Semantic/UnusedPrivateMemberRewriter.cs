@@ -195,9 +195,8 @@ internal sealed class UnusedPrivateMemberRewriter
                 return currentUnit;
             }
 
-            (
-                semanticModel,
-                currentUnit)
+            (semanticModel,
+             currentUnit)
                 = Rebind(
                     semanticModel,
                     reducedUnit);
@@ -623,15 +622,14 @@ internal sealed class UnusedPrivateMemberRewriter
                 model.SyntaxTree,
                 rewrittenUnit);
 
-        return (
-            model
-                .Compilation
-                .ReplaceSyntaxTree(
-                    model.SyntaxTree,
-                    unit.SyntaxTree)
-                .GetSemanticModel(
-                    unit.SyntaxTree),
-            unit);
+        return (model
+                    .Compilation
+                    .ReplaceSyntaxTree(
+                        model.SyntaxTree,
+                        unit.SyntaxTree)
+                    .GetSemanticModel(
+                        unit.SyntaxTree),
+                unit);
     }
 
     // Debug-only: Csf.Layout has no logging facility and stderr noise is the wrong channel.

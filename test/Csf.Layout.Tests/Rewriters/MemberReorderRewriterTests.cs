@@ -708,11 +708,10 @@ public sealed class MemberReorderRewriterTests
                                         .Variables[0]
                                         .Identifier
                                         .ValueText)),
-                    (
-                        _,
-                        field) => field
-                        .WithAdditionalAnnotations(
-                            MemberReorderRewriter.ProvenToRunNoCode));
+                    (_,
+                     field) => field
+                         .WithAdditionalAnnotations(
+                             MemberReorderRewriter.ProvenToRunNoCode));
 
         return new MemberReorderRewriter()
             .Visit(

@@ -25,9 +25,8 @@ public class Shapes
             };
 
         Register(
-            x => (
-                x,
-                1));
+            x => (x,
+                  1));
 
         foreach (var (a, b) in pairs)
         {
@@ -58,7 +57,6 @@ public class Shapes
     }
 
     public (int a, int b) Pair()
-        => (
-            1,
+        => (1,
             2);
 }

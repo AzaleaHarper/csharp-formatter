@@ -17,19 +17,16 @@ namespace Csf.Layout.Visitors;
 internal static class ArgumentListVisitor
 {
     internal static readonly (string Open, string Close) RoundBrackets
-        = (
-            Open: "(",
-            Close: ")");
+        = (Open: "(",
+           Close: ")");
 
     internal static readonly (string Open, string Close) AngleBrackets
-        = (
-            Open: "<",
-            Close: ">");
+        = (Open: "<",
+           Close: ">");
 
     internal static readonly (string Open, string Close) SquareBrackets
-        = (
-            Open: "[",
-            Close: "]");
+        = (Open: "[",
+           Close: "]");
 
     public static Doc Build(
         ArgumentListSyntax argumentList)
@@ -201,7 +198,7 @@ internal static class ArgumentListVisitor
     }
 
     /// <summary>
-    /// <see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc})"/>
+    /// <see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc}, Doc?)"/>
     /// with the list's comments gathered by <see cref="ListComments.Of"/>.
     /// </summary>
     internal static DocConcat BuildChopped(
@@ -229,7 +226,8 @@ internal static class ArgumentListVisitor
         Doc closeLeading,
         string linePrefix,
         Doc openParenTrailing,
-        IReadOnlyList<Doc> separatorComments)
+        IReadOnlyList<Doc> separatorComments,
+        Doc? afterClose = null)
     {
         List<Doc> docList
             = new(
@@ -242,15 +240,75 @@ internal static class ArgumentListVisitor
                 new DocIndent(
                     1,
                     BuildChoppedItems(
-                        argumentDocs,
-                        brackets.Close,
-                        closeLeading,
-                        linePrefix,
-                        separatorComments)),
+                        afterClose: afterClose,
+                        argumentDocs: argumentDocs,
+                        closeBracket: brackets.Close,
+                        closeLeading: closeLeading,
+                        linePrefix: linePrefix,
+                        separatorComments: separatorComments)),
             };
 
         return new DocConcat(
             docList);
+    }
+
+    /// <summary>
+    /// Chops a list hugged to its brackets (spec § 3): the first item on the open bracket's
+    /// line, each later one on a line of its own lined up with it, one column inside the
+    /// bracket, the closing bracket hugging the last; a lambda's parameter list and a tuple
+    /// take this form. Where lining up under a bracket far to the right would run a line past
+    /// the width and the list chopped as an argument list is
+    /// (<see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc}, Doc?)"/>)
+    /// fits, the list takes that form (<see cref="DocFirstFit"/>, spec § 2). So it does,
+    /// always, with a comment after the open bracket or above the first item, after the last
+    /// item or before the closing bracket: such a comment has no place beside a bracket an
+    /// item shares. A comment between items keeps its place in either form.
+    /// <paramref name="afterClose"/> follows the closing bracket in the list's own frame, so
+    /// a lambda's body continues one level in from the line its <c>) =&gt;</c> ends.
+    /// </summary>
+    internal static Doc BuildHuggedOrChopped(
+        List<Doc> argumentDocs,
+        (string Open, string Close) brackets,
+        Doc closeLeading,
+        bool commentAtOpen,
+        Doc openParenTrailing,
+        IReadOnlyList<Doc> separatorComments,
+        Doc afterClose)
+    {
+        var chopped
+            = BuildChopped(
+                afterClose: afterClose,
+                argumentDocs: argumentDocs,
+                brackets: brackets,
+                closeLeading: closeLeading,
+                linePrefix: "",
+                openParenTrailing: openParenTrailing,
+                separatorComments: separatorComments);
+
+        if (commentAtOpen
+            || openParenTrailing is not DocEmpty
+            || closeLeading is not DocEmpty
+            || separatorComments[^1] is not DocEmpty)
+        {
+            return chopped;
+        }
+
+        return new DocFirstFit(
+            Preferred: new DocConcat(
+                [
+                    new DocText(
+                        brackets.Open),
+                    new DocAlign(
+                        BuildChoppedItems(
+                            afterClose: afterClose,
+                            argumentDocs: argumentDocs,
+                            closeBracket: brackets.Close,
+                            closeLeading: DocEmpty.Instance,
+                            firstOnOpenLine: true,
+                            linePrefix: "",
+                            separatorComments: separatorComments)),
+                ]),
+            Fallback: chopped);
     }
 
     private static DocConcat BuildChoppedItems(
@@ -258,7 +316,9 @@ internal static class ArgumentListVisitor
         string closeBracket,
         Doc closeLeading,
         string linePrefix,
-        IReadOnlyList<Doc> separatorComments)
+        IReadOnlyList<Doc> separatorComments,
+        Doc? afterClose = null,
+        bool firstOnOpenLine = false)
     {
         List<Doc> docList
             = new(
@@ -274,9 +334,13 @@ internal static class ArgumentListVisitor
                 = index
                 == argumentDocs.Count - 1;
 
-            docList
-                .Add(
-                    DocLine.Hard);
+            if (index > 0
+                || !firstOnOpenLine)
+            {
+                docList
+                    .Add(
+                        DocLine.Hard);
+            }
 
             if (linePrefix.Length > 0)
             {
@@ -329,6 +393,13 @@ internal static class ArgumentListVisitor
                     .Add(
                         new DocText(
                             closeBracket));
+
+                if (afterClose is not null)
+                {
+                    docList
+                        .Add(
+                            afterClose);
+                }
 
                 continue;
             }
@@ -614,7 +685,7 @@ internal static class ArgumentListVisitor
 
     /// <summary>
     /// The comments a chopped list carries besides its items, in the order
-    /// <see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc})"/>
+    /// <see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc}, Doc?)"/>
     /// takes them: before the closing bracket (<see cref="ArgumentListVisitor.CloseLeading"/>),
     /// after the opening one (<see cref="ArgumentListVisitor.OpenParenTrailing"/>) and after
     /// each item (<see cref="ArgumentListVisitor.SeparatorComments{TNode}"/>).

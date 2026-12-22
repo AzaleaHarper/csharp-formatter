@@ -127,9 +127,8 @@ public sealed class UnusedMemberSafetyTests
     public void Constructor_Is_Not_A_Removable_Shape()
     {
         // A private ctor with no caller is intentional design (singleton/factory) — excluded.
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 "class C { private C() { } }",
                 "C");
@@ -153,9 +152,8 @@ public sealed class UnusedMemberSafetyTests
         // ExplicitInterfaceImplementation. A caller binds to the interface member, not this concrete
         // impl, so reachability would never anchor it — removing it would break the interface
         // contract (CS0535). The shape gate excludes it.
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 "interface IFoo { void M(); } class C : IFoo { void IFoo.M(){} }",
                 "C");
@@ -176,9 +174,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Extern_Method_Is_Not_A_Removable_Shape()
     {
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 """using System.Runtime.InteropServices; class C { [DllImport("x")] private static extern void P(); }""",
                 "C");
@@ -194,9 +191,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Has_Errors_Is_False_For_A_Clean_File()
     {
-        var (
-            model,
-            _)
+        var (model,
+             _)
             = TypeNamed(
                 "class C { private int _x; }",
                 "C");
@@ -210,9 +206,8 @@ public sealed class UnusedMemberSafetyTests
     public void Has_Errors_Is_True_When_The_File_Has_An_Unresolved_Symbol()
     {
         // Undefined is CS0246 — the per-file picture is incomplete, so no removal is trusted.
-        var (
-            model,
-            _)
+        var (model,
+             _)
             = TypeNamed(
                 "class C { Undefined _f; }",
                 "C");
@@ -227,9 +222,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Is_Side_Effect_Free_Distinguishes_Field_Access_From_Property_Access()
     {
-        var (
-            fieldAccess,
-            fieldModel)
+        var (fieldAccess,
+             fieldModel)
             = RhsOf(
                 "other.Field",
                 extraMembers: "private D other = null;",
@@ -240,9 +234,8 @@ public sealed class UnusedMemberSafetyTests
                 fieldAccess,
                 fieldModel));
 
-        var (
-            propertyAccess,
-            propertyModel)
+        var (propertyAccess,
+             propertyModel)
             = RhsOf(
                 "other.Prop",
                 extraMembers: "private D other = null;",
@@ -266,9 +259,8 @@ public sealed class UnusedMemberSafetyTests
     public void Is_Side_Effect_Free_Is_False_For_Impure_Rhs(
         string rhs)
     {
-        var (
-            expression,
-            model)
+        var (expression,
+             model)
             = RhsOf(
                 rhs,
                 extraMembers: "private int F() => 1; private int P => 1; private int[] Items => null;");
@@ -289,9 +281,8 @@ public sealed class UnusedMemberSafetyTests
     public void Is_Side_Effect_Free_Is_True_For_Field_And_Const_References(
         string rhs)
     {
-        var (
-            expression,
-            model)
+        var (expression,
+             model)
             = RhsOf(
                 rhs,
                 extraMembers: "private int _other; private const int K = 1;");
@@ -321,9 +312,8 @@ public sealed class UnusedMemberSafetyTests
     public void Is_Side_Effect_Free_Is_True_For_Pure_Rhs(
         string rhs)
     {
-        var (
-            expression,
-            model)
+        var (expression,
+             model)
             = RhsOf(
                 rhs);
 
@@ -378,18 +368,16 @@ public sealed class UnusedMemberSafetyTests
                 .Initializer!
                 .Value;
 
-        return (
-            expressionSyntax,
-            semanticModel);
+        return (expressionSyntax,
+                semanticModel);
     }
 
     [Fact]
     public void Member_Of_A_Type_With_A_Serialization_Marker_Is_Protected()
     {
         // [Serializable] on the TYPE keeps every member, attributed or not.
-        var (
-            _,
-            type)
+        var (_,
+             type)
             = TypeNamed(
                 "[System.Serializable] class C { private int _x; }",
                 "C");
@@ -405,9 +393,8 @@ public sealed class UnusedMemberSafetyTests
     public void Member_With_A_Custom_Attribute_Is_Protected()
     {
         // An UNKNOWN/custom attribute → keep (a framework csf does not model could use it).
-        var (
-            _,
-            type)
+        var (_,
+             type)
             = TypeNamed(
                 "class MyAttr : System.Attribute { } class C { [MyAttr] private int _x; }",
                 "C");
@@ -422,9 +409,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Member_With_A_Known_Serialization_Attribute_Is_Protected()
     {
-        var (
-            _,
-            type)
+        var (_,
+             type)
             = TypeNamed(
                 """namespace System.Text.Json.Serialization { class JsonIncludeAttribute : System.Attribute { } } class C { [System.Text.Json.Serialization.JsonInclude] private int _x; }""",
                 "C");
@@ -439,9 +425,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Member_With_No_Attribute_Is_Not_Protected()
     {
-        var (
-            _,
-            type)
+        var (_,
+             type)
             = TypeNamed(
                 "class C { private int _x; }",
                 "C");
@@ -456,9 +441,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Operator_Is_Not_A_Removable_Shape()
     {
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 "class C { public static C operator +(C a, C b) => a; }",
                 "C");
@@ -479,9 +463,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Partial_Method_Declaration_Is_Not_A_Removable_Shape()
     {
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 "partial class C { private partial void P(); private partial void P() { } }",
                 "C");
@@ -508,9 +491,8 @@ public sealed class UnusedMemberSafetyTests
         // is a cross-file edit csf does not do. The shape gate excludes ANY partial part — the impl
         // (PartialDefinitionPart is not null) as well as the definition. GetMembers returns only the
         // definition symbol, so the impl symbol is bound from its declaration syntax directly.
-        var (
-            model,
-            _)
+        var (model,
+             _)
             = TypeNamed(
                 "partial class C { private partial void P(); private partial void P() { } }",
                 "C");
@@ -549,9 +531,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Private_Field_Is_A_Removable_Shape()
     {
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 "class C { private int _x; }",
                 "C");
@@ -567,9 +548,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Private_Method_Is_A_Removable_Shape()
     {
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 "class C { private void Helper() { } }",
                 "C");
@@ -586,9 +566,8 @@ public sealed class UnusedMemberSafetyTests
     public void Program_Entry_Point_Main_Is_Not_A_Removable_Shape()
     {
         // A `static Main` is the syntactic entry-point guard even when csf compiles as a lib.
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 "class C { static void Main() { } }",
                 "C");
@@ -604,9 +583,8 @@ public sealed class UnusedMemberSafetyTests
     [Fact]
     public void Public_Field_Is_Not_A_Removable_Shape()
     {
-        var (
-            model,
-            type)
+        var (model,
+             type)
             = TypeNamed(
                 "class C { public int X; }",
                 "C");
@@ -660,9 +638,8 @@ public sealed class UnusedMemberSafetyTests
                 .First(
                     symbol => symbol.Name == typeName);
 
-        return (
-            semanticModel,
-            iNamedTypeSymbol);
+        return (semanticModel,
+                iNamedTypeSymbol);
     }
 
     private static ISymbol MemberNamed(

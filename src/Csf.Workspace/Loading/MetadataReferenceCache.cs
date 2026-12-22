@@ -35,19 +35,17 @@ public static class MetadataReferenceCache
         return Cache
             .AddOrUpdate(
                 dllPath,
-                static (
-                    path,
-                    current) => Entry.Decode(
-                    path,
-                    current),
-                static (
-                    path,
-                    existing,
-                    current) => existing.Stamp == current
-                    ? existing
-                    : Entry.Decode(
-                        path,
-                        current),
+                static (path,
+                        current) => Entry.Decode(
+                            path,
+                            current),
+                static (path,
+                        existing,
+                        current) => existing.Stamp == current
+                            ? existing
+                            : Entry.Decode(
+                                path,
+                                current),
                 stamp)
             .Reference;
     }

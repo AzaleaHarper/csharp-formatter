@@ -63,9 +63,8 @@ internal static class ParameterListVisitor
                 $"{brackets.Open}{brackets.Close}");
         }
 
-        var (
-            openToken,
-            closeToken)
+        var (openToken,
+             closeToken)
             = BracketTokens(
                 parameterList);
 
@@ -88,15 +87,71 @@ internal static class ParameterListVisitor
         BaseParameterListSyntax parameterList)
         => parameterList switch
         {
-            BracketedParameterListSyntax => (
-                Open: "[",
-                Close: "]"),
-            ParameterListSyntax => (
-                Open: "(",
-                Close: ")"),
+            BracketedParameterListSyntax => (Open: "[",
+                                             Close: "]"),
+            ParameterListSyntax => (Open: "(",
+                                    Close: ")"),
             _ => throw new NotImplementedException(
                 $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
+
+    private static (SyntaxToken Open, SyntaxToken Close) BracketTokens(
+        BaseParameterListSyntax parameterList)
+        => parameterList switch
+        {
+            BracketedParameterListSyntax bracketed => (
+                Open: bracketed.OpenBracketToken,
+                Close: bracketed.CloseBracketToken),
+            ParameterListSyntax parenthesized => (
+                Open: parenthesized.OpenParenToken,
+                Close: parenthesized.CloseParenToken),
+            _ => throw new NotImplementedException(
+                $"parameter list kind {parameterList.GetType().Name} is not supported"),
+        };
+
+    /// <summary>
+    /// A lambda's list of two or more parameters, then <paramref name="afterClose"/> (the
+    /// arrow and the body) in the list's frame: hugged to its parentheses, the first parameter
+    /// beside <c>(</c> and each later one lined up with it, or chopped as a method's list where
+    /// a comment at either end or the width calls for it
+    /// (<see cref="ArgumentListVisitor.BuildHuggedOrChopped"/>, spec § 10). A list with a
+    /// directive among its parameters stays as written, the rest after it.
+    /// </summary>
+    public static Doc BuildLambdaList(
+        ParameterListSyntax parameterList,
+        Doc afterClose)
+    {
+        if (parameterList.ContainsDirectives)
+        {
+            return new DocConcat(
+                [
+                    VerbatimDoc(
+                        parameterList),
+                    afterClose,
+                ]);
+        }
+
+        var parameters
+            = parameterList.Parameters;
+
+        return ArgumentListVisitor.BuildHuggedOrChopped(
+            argumentDocs: ArgumentListVisitor.RenderArguments(
+                parameters,
+                parameterList.OpenParenToken,
+                RenderParameter),
+            brackets: ArgumentListVisitor.RoundBrackets,
+            closeLeading: ArgumentListVisitor.CloseLeading(
+                parameterList.CloseParenToken),
+            commentAtOpen: CommentVisitor.HasTrailingComment(
+                parameterList.OpenParenToken)
+                || CommentVisitor.HasLeadingCommentOrDirective(
+                    parameters[0]),
+            openParenTrailing: ArgumentListVisitor.OpenParenTrailing(
+                parameterList.OpenParenToken),
+            separatorComments: ArgumentListVisitor.SeparatorComments(
+                parameters),
+            afterClose: afterClose);
+    }
 
     /// <summary>
     /// The list's source text, every line after the first at column zero so a directive lands
@@ -142,20 +197,6 @@ internal static class ParameterListVisitor
         return new DocConcat(
             docList);
     }
-
-    private static (SyntaxToken Open, SyntaxToken Close) BracketTokens(
-        BaseParameterListSyntax parameterList)
-        => parameterList switch
-        {
-            BracketedParameterListSyntax bracketed => (
-                Open: bracketed.OpenBracketToken,
-                Close: bracketed.CloseBracketToken),
-            ParameterListSyntax parenthesized => (
-                Open: parenthesized.OpenParenToken,
-                Close: parenthesized.CloseParenToken),
-            _ => throw new NotImplementedException(
-                $"parameter list kind {parameterList.GetType().Name} is not supported"),
-        };
 
     private static DocConcat RenderParameter(
         ParameterSyntax parameter)

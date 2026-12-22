@@ -390,9 +390,8 @@ public sealed class CleanFileMemoTests
             fingerprint,
             CleanFileMemo.SettingsFingerprintOf(
                 Options(
-                    rawKey: (
-                        "generated_code",
-                        "true")),
+                    rawKey: ("generated_code",
+                             "true")),
                 memberReorderEnabled: true));
 
         CleanFileMemo memo

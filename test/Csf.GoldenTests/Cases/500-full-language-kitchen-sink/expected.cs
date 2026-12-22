@@ -466,9 +466,8 @@ public sealed class FullSample
             = x => x + 1;
 
         Func<int, int, int> two
-            = (
-                x,
-                y) => x + y;
+            = (x,
+               y) => x + y;
 
         Func<int, int> chained
             = x => new[]
@@ -703,25 +702,21 @@ public sealed class FullSample
     public void Tuples()
     {
         var pair
-            = (
-                1,
-                2);
+            = (1,
+               2);
 
         var triple
-            = (
-                1,
-                2,
-                3);
+            = (1,
+               2,
+               3);
 
-        var (
-            left,
-            right)
+        var (left,
+             right)
             = pair;
 
-        var (
-            a,
-            b,
-            c)
+        var (a,
+             b,
+             c)
             = triple;
     }
 

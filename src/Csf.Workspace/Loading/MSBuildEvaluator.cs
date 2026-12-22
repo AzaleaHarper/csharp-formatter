@@ -242,10 +242,9 @@ public static class MSBuildEvaluator
 
         if (msBuildOutput.Reason is { } reason)
         {
-            return (
-                reason,
-                [],
-                null);
+            return (reason,
+                    [],
+                    null);
         }
 
         var msBuildResult
@@ -254,10 +253,9 @@ public static class MSBuildEvaluator
 
         if (msBuildResult is null)
         {
-            return (
-                "MSBuild produced unparseable output for the TFM resolution call.",
-                [],
-                null);
+            return ("MSBuild produced unparseable output for the TFM resolution call.",
+                    [],
+                    null);
         }
 
         var targetFrameworks
@@ -266,16 +264,14 @@ public static class MSBuildEvaluator
 
         if (targetFrameworks.Count == 0)
         {
-            return (
-                "MSBuild resolved no target frameworks for the project.",
-                [],
-                null);
+            return ("MSBuild resolved no target frameworks for the project.",
+                    [],
+                    null);
         }
 
-        return (
-            null,
-            targetFrameworks,
-            msBuildResult);
+        return (null,
+                targetFrameworks,
+                msBuildResult);
     }
 
     private static List<string> TargetFrameworkList(
@@ -365,9 +361,8 @@ public static class MSBuildEvaluator
 
         if (msBuildOutput.Reason is { } reason)
         {
-            return (
-                reason,
-                null);
+            return (reason,
+                    null);
         }
 
         var msBuildResult
@@ -376,15 +371,13 @@ public static class MSBuildEvaluator
 
         if (msBuildResult is null)
         {
-            return (
-                $"MSBuild produced unparseable output for target framework '{targetFramework}'.",
-                null);
+            return ($"MSBuild produced unparseable output for target framework '{targetFramework}'.",
+                    null);
         }
 
-        return (
-            null,
-            ToTfmEvaluation(
-                msBuildResult));
+        return (null,
+                ToTfmEvaluation(
+                    msBuildResult));
     }
 
     // As RestoreInvoker.Restore: both pipes drained concurrently, since a full pipe buffer
@@ -416,9 +409,8 @@ public static class MSBuildEvaluator
         {
             // `dotnet` is neither on PATH nor in any dotnet root, or the process could not be
             // started.
-            return (
-                $"Could not start '{DotnetInstallation.Executable}' for MSBuild evaluation (set DOTNET_ROOT, or put dotnet on PATH).",
-                null);
+            return ($"Could not start '{DotnetInstallation.Executable}' for MSBuild evaluation (set DOTNET_ROOT, or put dotnet on PATH).",
+                    null);
         }
     }
 
@@ -843,9 +835,8 @@ public static class MSBuildEvaluator
 
         if (process is null)
         {
-            return (
-                "The 'dotnet' process could not be started for MSBuild evaluation.",
-                null);
+            return ("The 'dotnet' process could not be started for MSBuild evaluation.",
+                    null);
         }
 
         // Drain both streams concurrently before waiting, mirroring RestoreInvoker.
@@ -866,9 +857,8 @@ public static class MSBuildEvaluator
             KillProcess(
                 process);
 
-            return (
-                $"MSBuild evaluation timed out after {timeout.TotalSeconds:0} seconds.",
-                null);
+            return ($"MSBuild evaluation timed out after {timeout.TotalSeconds:0} seconds.",
+                    null);
         }
 
         // The streams have a hard end once the process has exited; the reads complete.
@@ -880,16 +870,14 @@ public static class MSBuildEvaluator
 
         if (process.ExitCode != 0)
         {
-            return (
-                FailureReasonForExitCode(
-                    process.ExitCode,
-                    standardError),
-                null);
+            return (FailureReasonForExitCode(
+                        process.ExitCode,
+                        standardError),
+                    null);
         }
 
-        return (
-            null,
-            standardOutput);
+        return (null,
+                standardOutput);
     }
 
     private static void KillProcess(

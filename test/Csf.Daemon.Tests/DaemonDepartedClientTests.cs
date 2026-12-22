@@ -53,12 +53,11 @@ public sealed class DaemonDepartedClientTests
             = new(
                 endpoint,
                 _tempDir,
-                runHandler: async (
-                    _,
-                    _,
-                    _,
-                    _,
-                    _) =>
+                runHandler: async (_,
+                                   _,
+                                   _,
+                                   _,
+                                   _) =>
                 {
                     runEntered.SetResult();
 

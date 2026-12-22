@@ -324,9 +324,8 @@ public sealed class LinqQueryToMethodRewriter
                 .IsKind(
                     SyntaxKind.DescendingOrdering);
 
-        return (
-            isFirstKey,
-            isDescending) switch
+        return (isFirstKey,
+                isDescending) switch
         {
             (
                 true,

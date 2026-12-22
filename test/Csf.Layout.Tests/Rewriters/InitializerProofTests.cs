@@ -174,9 +174,8 @@ public sealed class InitializerProofTests
     private static bool Proves(
         string member)
     {
-        var (
-            compilation,
-            tree)
+        var (compilation,
+             tree)
             = Compilation();
 
         var declaration
@@ -232,21 +231,20 @@ public sealed class InitializerProofTests
             = CSharpSyntaxTree.ParseText(
                 Source);
 
-        return (
-            CSharpCompilation.Create(
-                assemblyName: "InitializerProofProbe",
-                syntaxTrees: [
-                    tree,
-                ],
-                references: [
-                    MetadataReference.CreateFromFile(
-                        typeof(object)
-                            .Assembly
-                            .Location),
-                ],
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary,
-                    nullableContextOptions: NullableContextOptions.Enable)),
-            tree);
+        return (CSharpCompilation.Create(
+                    assemblyName: "InitializerProofProbe",
+                    syntaxTrees: [
+                        tree,
+                    ],
+                    references: [
+                        MetadataReference.CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location),
+                    ],
+                    options: new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary,
+                        nullableContextOptions: NullableContextOptions.Enable)),
+                tree);
     }
 }

@@ -79,9 +79,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenUsing)
+        (string rewrittenDeclaring,
+         string rewrittenUsing)
             = RunTwo(
                 declaring,
                 usingFile);
@@ -206,9 +205,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenUsing)
+        (string rewrittenDeclaring,
+         string rewrittenUsing)
             = RunTwo(
                 declaring,
                 usingFile);
@@ -273,9 +271,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenUsing)
+        (string rewrittenDeclaring,
+         string rewrittenUsing)
             = RunTwo(
                 declaring,
                 usingFile);
@@ -638,9 +635,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenUsing)
+        (string rewrittenDeclaring,
+         string rewrittenUsing)
             = RunTwo(
                 declaring,
                 usingFile);
@@ -706,9 +702,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenUsing)
+        (string rewrittenDeclaring,
+         string rewrittenUsing)
             = RunTwo(
                 declaring,
                 usingFile);
@@ -766,9 +761,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenUsing)
+        (string rewrittenDeclaring,
+         string rewrittenUsing)
             = RunTwo(
                 declaring,
                 usingFile);
@@ -969,9 +963,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenInterface,
-            string rewrittenImplementer)
+        (string rewrittenInterface,
+         string rewrittenImplementer)
             = RunTwo(
                 interfaceSource,
                 implementerSource);
@@ -1012,9 +1005,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenBase,
-            string rewrittenDerived)
+        (string rewrittenBase,
+         string rewrittenDerived)
             = RunTwo(
                 baseSource,
                 derivedSource);
@@ -1097,9 +1089,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenInterface,
-            string rewrittenImplementer)
+        (string rewrittenInterface,
+         string rewrittenImplementer)
             = RunTwo(
                 interfaceSource,
                 implementerSource);
@@ -1126,9 +1117,8 @@ public sealed class WholeSetParameterReorderTests
         const string implementerSource
             = """public class C : IFoo { public void Bar(int z, int a) { } }""";
 
-        (
-            string rewrittenInterface,
-            string rewrittenImplementer)
+        (string rewrittenInterface,
+         string rewrittenImplementer)
             = RunTwo(
                 interfaceSource,
                 implementerSource);
@@ -1269,9 +1259,8 @@ public sealed class WholeSetParameterReorderTests
             declaring,
             calling);
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenCalling)
+        (string rewrittenDeclaring,
+         string rewrittenCalling)
             = RunTwo(
                 declaring,
                 calling);
@@ -1446,9 +1435,8 @@ public sealed class WholeSetParameterReorderTests
         const string calling
             = "class D { void M(C c) { c.F(1, 2); } }";
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenCalling)
+        (string rewrittenDeclaring,
+         string rewrittenCalling)
             = RunTwo(
                 declaring,
                 calling);
@@ -2109,9 +2097,8 @@ public sealed class WholeSetParameterReorderTests
             declaring,
             calling);
 
-        (
-            string rewrittenDeclaring,
-            string rewrittenCalling)
+        (string rewrittenDeclaring,
+         string rewrittenCalling)
             = RunTwo(
                 declaring,
                 calling);
@@ -2253,9 +2240,8 @@ public sealed class WholeSetParameterReorderTests
             calling);
 
         Assert.Equal(
-            (
-                declaring,
-                calling),
+            (declaring,
+             calling),
             RunTwo(
                 declaring,
                 calling));
@@ -2541,9 +2527,8 @@ public sealed class WholeSetParameterReorderTests
             }
             """;
 
-        (
-            string rewrittenA,
-            string rewrittenB)
+        (string rewrittenA,
+         string rewrittenB)
             = RunTwo(
                 fileA,
                 fileB);
@@ -2562,9 +2547,8 @@ public sealed class WholeSetParameterReorderTests
         const string derivedSource
             = """public class D : B { public override void F(int beta, int alpha) { } }""";
 
-        (
-            string rewrittenBase,
-            string rewrittenDerived)
+        (string rewrittenBase,
+         string rewrittenDerived)
             = RunTwo(
                 baseSource,
                 derivedSource);
@@ -2601,9 +2585,8 @@ public sealed class WholeSetParameterReorderTests
             = WholeSetParameterReorder.Run(
                 input);
 
-        return (
-            output[0].Source,
-            output[1].Source);
+        return (output[0].Source,
+                output[1].Source);
     }
 
     private static void AssertCompiles(

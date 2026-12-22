@@ -207,11 +207,10 @@ public static class WholeSetMemberReorder
         => root
             .ReplaceNodes(
                 members,
-                (
-                    _,
-                    member) => member
-                    .WithAdditionalAnnotations(
-                        MemberReorderRewriter.ProvenToRunNoCode));
+                (_,
+                 member) => member
+                     .WithAdditionalAnnotations(
+                         MemberReorderRewriter.ProvenToRunNoCode));
 
     private static FileText NewspaperRewriteFile(
         CSharpCompilation compilation,

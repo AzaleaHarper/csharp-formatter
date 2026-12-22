@@ -23,12 +23,10 @@ public struct Vector
 
     public void operator *=(
         double factor)
-        => (
-            X,
+        => (X,
             Y)
-            = (
-                X * factor,
-                Y * factor);
+            = (X * factor,
+               Y * factor);
 
     public static Vector operator +(
         Vector a,
@@ -55,12 +53,10 @@ public struct Vector
     }
 
     public void operator --()
-        => (
-            X,
+        => (X,
             Y)
-            = (
-                X - 1,
-                Y - 1);
+            = (X - 1,
+               Y - 1);
 
     public void operator -=(
         Vector other)

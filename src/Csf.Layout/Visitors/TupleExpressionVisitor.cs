@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a tuple literal or deconstruction target: two or more items chop one
-/// per line (spec § 3).
+/// per line hugged to the parentheses, the first beside <c>(</c> (spec § 3).
 /// </summary>
 internal static class TupleExpressionVisitor
 {
@@ -21,12 +21,14 @@ internal static class TupleExpressionVisitor
                 tuple);
         }
 
-        // A tuple chops as an argument list does, through the same builder, so an element's
+        // A tuple chops hugged to its parentheses, the first element beside `(` and each
+        // later one lined up with it, through the argument list's builder, so an element's
         // comments land where an argument's do: a block comment before its comma, a `//`
-        // comment after it, and `)` on a line of its own after a last element's `//`. One
-        // difference: a comment right after `(` stays on that line, as after any other
-        // opener, rather than becoming the first element's label.
-        return ArgumentListVisitor.BuildChopped(
+        // comment after it. A comment after `(` or above the first element, after the last
+        // element or before `)`, or a `(` so far right that lining up would pass the width,
+        // puts the tuple in the argument list's chopped form, `(` ending its line (`)` on a
+        // line of its own after a last element's `//`).
+        return ArgumentListVisitor.BuildHuggedOrChopped(
             argumentDocs: ArgumentListVisitor.RenderArguments(
                 tuple.Arguments,
                 openParenToken: default,
@@ -34,11 +36,15 @@ internal static class TupleExpressionVisitor
             brackets: ArgumentListVisitor.RoundBrackets,
             closeLeading: ArgumentListVisitor.CloseLeading(
                 tuple.CloseParenToken),
-            linePrefix: "",
+            commentAtOpen: CommentVisitor.HasTrailingComment(
+                tuple.OpenParenToken)
+                || CommentVisitor.HasLeadingCommentOrDirective(
+                    tuple.Arguments[0]),
             openParenTrailing: CommentVisitor.BuildTrailing(
                 tuple.OpenParenToken),
             separatorComments: ArgumentListVisitor.SeparatorComments(
-                tuple.Arguments));
+                tuple.Arguments),
+            afterClose: DocEmpty.Instance);
     }
 
     private static DocText BuildInline(

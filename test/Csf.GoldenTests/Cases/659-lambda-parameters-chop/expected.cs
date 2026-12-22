@@ -17,19 +17,17 @@ public static class Endpoints
         IEndpointRouteBuilder app)
     {
         var track
-            = async (
-                string trackingNumber,
-                [FromQuery(Name = "carrier")] string carrierCode,
-                CancellationToken cancellationToken) => await Track(
-                trackingNumber,
-                carrierCode,
-                cancellationToken);
+            = async (string trackingNumber,
+                     [FromQuery(Name = "carrier")] string carrierCode,
+                     CancellationToken cancellationToken) => await Track(
+                         trackingNumber,
+                         carrierCode,
+                         cancellationToken);
 
         var log
-            = async (
-                string trackingNumber,
-                string carrierCode,
-                CancellationToken cancellationToken) =>
+            = async (string trackingNumber,
+                     string carrierCode,
+                     CancellationToken cancellationToken) =>
             {
                 await Log(
                     trackingNumber,
@@ -40,13 +38,12 @@ public static class Endpoints
         app
             .MapGet(
                 "/track",
-                async (
-                    string trackingNumber,
-                    [FromQuery(Name = "carrier")] string carrierCode,
-                    CancellationToken cancellationToken) => await Track(
-                    trackingNumber,
-                    carrierCode,
-                    cancellationToken));
+                async (string trackingNumber,
+                       [FromQuery(Name = "carrier")] string carrierCode,
+                       CancellationToken cancellationToken) => await Track(
+                           trackingNumber,
+                           carrierCode,
+                           cancellationToken));
 
         app
             .MapGet(
@@ -59,25 +56,22 @@ public static class Endpoints
                 [Authorize(Roles = "Administrator")] async (
                     RateTableUpload upload,
                     IRateTableStore store) => await store
-                    .Save(
-                        upload));
+                        .Save(
+                            upload));
 
         Func<int, int, int, int> pick
-            = (
-                firstOperandWithALongName,
-                secondOperandWithALongName,
-                thirdOperandName) => firstOperandWithALongName;
+            = (firstOperandWithALongName,
+               secondOperandWithALongName,
+               thirdOperandName) => firstOperandWithALongName;
 
         var add
-            = (
-                int a,
-                int b) => a + b;
+            = (int a,
+               int b) => a + b;
 
         var withComment
-            = (
-                string trackingNumber, // the tracking number
-                string carrierCode,
-                CancellationToken cancellationToken) =>
+            = (string trackingNumber, // the tracking number
+               string carrierCode,
+               CancellationToken cancellationToken) =>
             {
                 return Track(
                     trackingNumber,

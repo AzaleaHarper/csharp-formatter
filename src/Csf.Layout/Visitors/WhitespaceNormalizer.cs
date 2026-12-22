@@ -97,11 +97,10 @@ internal static class WhitespaceNormalizer
                 : normalized
                     .ReplaceTokens(
                         respaced.Keys,
-                        (
-                            original,
-                            token) => token
-                            .WithTrailingTrivia(
-                                respaced[original])));
+                        (original,
+                         token) => token
+                             .WithTrailingTrivia(
+                                 respaced[original])));
     }
 
     // The `with` of a C# 15 collection argument element followed by bare spacing; trivia
@@ -517,9 +516,8 @@ internal static class WhitespaceNormalizer
                     .Concat(
                         unindented)
                     .Distinct(),
-                (
-                    original,
-                    token) =>
+                (original,
+                 token) =>
                 {
                     if (unindented
                         .Contains(
@@ -558,11 +556,10 @@ internal static class WhitespaceNormalizer
                                 .AttributeLists
                                 .Count
                                 > 0),
-                    static (
-                        _,
-                        rewritten) => rewritten
-                        .WithAttributeLists(
-                            default))
+                    static (_,
+                            rewritten) => rewritten
+                                .WithAttributeLists(
+                                    default))
                 .NormalizeWhitespace();
 
         Dictionary<SyntaxToken, SyntaxToken> counterparts

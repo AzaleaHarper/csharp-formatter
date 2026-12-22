@@ -40,12 +40,10 @@ public sealed class DaemonRelativePathTests
                         Workspace: "proj"));
 
         Assert.Equal(
-            (
-                DaemonStatus.Errored,
-                "the daemon takes absolute paths only, not 'proj'"),
-            (
-                response.Status,
-                response.Error));
+            (DaemonStatus.Errored,
+             "the daemon takes absolute paths only, not 'proj'"),
+            (response.Status,
+             response.Error));
 
         Assert.Empty(
             _calls);

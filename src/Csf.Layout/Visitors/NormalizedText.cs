@@ -187,13 +187,12 @@ internal static class NormalizedText
             = node
                 .ReplaceNodes(
                     corrupting,
-                    (
-                        original,
-                        _) => Placeholder(
-                        ref counter,
-                        original,
-                        placeholderBase,
-                        substitutions));
+                    (original,
+                     _) => Placeholder(
+                         ref counter,
+                         original,
+                         placeholderBase,
+                         substitutions));
 
         var text
             = PlainNormalizedText(

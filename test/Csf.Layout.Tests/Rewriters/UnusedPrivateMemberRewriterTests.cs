@@ -1593,9 +1593,8 @@ public sealed class UnusedPrivateMemberRewriterTests
         string declaringSource,
         string siblingSource)
     {
-        var (
-            compilation,
-            declaringTree)
+        var (compilation,
+             declaringTree)
             = TwoTreeCompilation(
                 declaringSource,
                 siblingSource);
@@ -1627,22 +1626,21 @@ public sealed class UnusedPrivateMemberRewriterTests
                 siblingSource,
                 path: "/proj/C.Other.cs");
 
-        return (
-            CSharpCompilation.Create(
-                assemblyName: "TwoTreeProbe",
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary),
-                references: [
-                    MetadataReference.CreateFromFile(
-                        typeof(object)
-                            .Assembly
-                            .Location),
-                ],
-                syntaxTrees: [
-                    declaringTree,
-                    siblingTree,
-                ]),
-            declaringTree);
+        return (CSharpCompilation.Create(
+                    assemblyName: "TwoTreeProbe",
+                    options: new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary),
+                    references: [
+                        MetadataReference.CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location),
+                    ],
+                    syntaxTrees: [
+                        declaringTree,
+                        siblingTree,
+                    ]),
+                declaringTree);
     }
 
     [Fact]

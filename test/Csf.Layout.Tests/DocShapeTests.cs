@@ -64,6 +64,30 @@ public class DocShapeTests
                         "name"))));
 
     [Fact]
+    public void A_Break_Inside_An_Align_Is_Multi_Line_And_Ends_At_The_Level_It_Aligns_From()
+    {
+        DocAlign aligned
+            = new(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "a,"),
+                        HardLine,
+                        new DocText(
+                            "b)"),
+                    ]));
+
+        Assert.True(
+            DocShape.IsMultiLine(
+                aligned));
+
+        Assert.Equal(
+            0,
+            DocShape.LastLineIndent(
+                aligned));
+    }
+
+    [Fact]
     public void A_Chopped_Chain_Ends_One_Level_In()
     {
         // `node` / `    .Kind`: the last line is the indented segment.

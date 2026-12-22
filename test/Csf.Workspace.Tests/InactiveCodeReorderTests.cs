@@ -109,12 +109,10 @@ public sealed class InactiveCodeReorderTests
                 warnings);
 
         Assert.Equal(
-            (
-                "second.cs",
-                5),
-            (
-                warning.Path,
-                warning.Line));
+            ("second.cs",
+             5),
+            (warning.Path,
+             warning.Line));
     }
 
     [Fact]
@@ -282,12 +280,10 @@ public sealed class InactiveCodeReorderTests
                 warnings);
 
         Assert.Equal(
-            (
-                "second.cs",
-                5),
-            (
-                warning.Path,
-                warning.Line));
+            ("second.cs",
+             5),
+            (warning.Path,
+             warning.Line));
     }
 
     [Fact]
@@ -441,14 +437,12 @@ public sealed class InactiveCodeReorderTests
                             long Run() => Calc.Sub(10, 3);
                         }
                         """,
-                    (
-                        "net10.0",
-                        []),
-                    (
-                        "net11.0",
-                        [
-                            "NET11_0_OR_GREATER",
-                        ])));
+                    ("net10.0",
+                     []),
+                    ("net11.0",
+                     [
+                         "NET11_0_OR_GREATER",
+                     ])));
 
         Assert.Empty(
             rewrites);
@@ -476,14 +470,12 @@ public sealed class InactiveCodeReorderTests
                             long Run() => Calc.Sub(10, 3) + Calc.Div(12, 4);
                         }
                         """,
-                    (
-                        "net10.0",
-                        []),
-                    (
-                        "net11.0",
-                        [
-                            "NET11_0_OR_GREATER",
-                        ])));
+                    ("net10.0",
+                     []),
+                    ("net11.0",
+                     [
+                         "NET11_0_OR_GREATER",
+                     ])));
 
         Assert.Contains(
             "Sub(long minuend, long amount)",
@@ -540,9 +532,8 @@ public sealed class InactiveCodeReorderTests
                 TargetsModel(
                     Extensions,
                     ExtensionProbe,
-                    (
-                        "net10.0",
-                        [])));
+                    ("net10.0",
+                     [])));
 
         string[] after
             =
@@ -712,9 +703,8 @@ public sealed class InactiveCodeReorderTests
                 TargetsModel(
                     before[0],
                     before[1],
-                    (
-                        "net10.0",
-                        [])));
+                    ("net10.0",
+                     [])));
 
         string[] after
             =
@@ -895,9 +885,8 @@ public sealed class InactiveCodeReorderTests
     public void A_Branch_Inside_A_Method_Of_A_Referenced_Project_Builds_No_Variant_Of_Its_Callers()
     {
         // What a method body compiles binds nothing in another project: only Lib is built with FOO.
-        var (
-            lib,
-            app)
+        var (lib,
+             app)
             = Projects(
                 """
                 public static class Calc
@@ -952,11 +941,10 @@ public sealed class InactiveCodeReorderTests
                 TargetsModel(
                     before[0],
                     before[1],
-                    (
-                        "net10.0",
-                        [
-                            "DEBUG",
-                        ])));
+                    ("net10.0",
+                     [
+                         "DEBUG",
+                     ])));
 
         string[] after
             =
@@ -1086,12 +1074,10 @@ public sealed class InactiveCodeReorderTests
                 workspaceModel: TargetsModel(
                     before[0],
                     before[1],
-                    (
-                        "net8.0",
-                        []),
-                    (
-                        "net10.0",
-                        [])),
+                    ("net8.0",
+                     []),
+                    ("net10.0",
+                     [])),
                 warnings: warnings);
 
         string[] after
@@ -1124,12 +1110,10 @@ public sealed class InactiveCodeReorderTests
                 warnings);
 
         Assert.Equal(
-            (
-                CalcPath,
-                5),
-            (
-                warning.Path,
-                warning.Line));
+            (CalcPath,
+             5),
+            (warning.Path,
+             warning.Line));
 
         Assert.Contains(
             "5 #if symbols (A, B, C, D, E)",
@@ -1275,29 +1259,27 @@ public sealed class InactiveCodeReorderTests
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
-        return (
-            libCompilation,
-            CSharpCompilation.Create(
-                "App",
-                [
-                    CSharpSyntaxTree.ParseText(
-                        AppProbe,
-                        path: AppPath),
-                ],
-                [
-                    ..references,
-                    libCompilation.ToMetadataReference(),
-                ],
-                new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary)));
+        return (libCompilation,
+                CSharpCompilation.Create(
+                    "App",
+                    [
+                        CSharpSyntaxTree.ParseText(
+                            AppProbe,
+                            path: AppPath),
+                    ],
+                    [
+                        ..references,
+                        libCompilation.ToMetadataReference(),
+                    ],
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary)));
     }
 
     private static WorkspaceModel ProjectsModel(
         string lib)
     {
-        var (
-            libCompilation,
-            appCompilation)
+        var (libCompilation,
+             appCompilation)
             = Projects(
                 lib);
 
@@ -1363,9 +1345,8 @@ public sealed class InactiveCodeReorderTests
         => TargetsModel(
             Calc,
             use,
-            (
-                "net10.0",
-                symbols));
+            ("net10.0",
+             symbols));
 
     // One project with a compilation per target framework, each with its own symbols defined.
     private static WorkspaceModel TargetsModel(

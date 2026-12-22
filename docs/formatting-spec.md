@@ -40,8 +40,8 @@ public class Note
 ## 2. Indentation and line width
 
 - csf indents with 4 spaces per level and writes no tabs.
-- csf lays code out to fit 80 columns only where § 6 says so: a declaration's name below a type too long for its line, a type too long by itself broken inside its `<...>`, a parameter's attributes above it. Every other break is decided by the shape of the code (§ 3) and made at any width.
-- csf aligns nothing in columns: a continuation line is indented one level from the line its construct starts on, never under an opening token or an `=`.
+- csf lays code out to fit 80 columns only where § 6 says so: a declaration's name below a type too long for its line, a type too long by itself broken inside its `<...>`, a parameter's attributes above it; and where a list hugged to its parentheses would pass 80 columns (below). Every other break is decided by the shape of the code (§ 3) and made at any width.
+- csf aligns nothing in columns: a continuation line is indented one level from the line its construct starts on, never under an opening token or an `=`. The one exception is a list hugged to its parentheses, a lambda's parameters and a tuple's items: the first item stays beside `(` and each later one lines up with it, one column inside the `(` (`(x,` / ` y) => x + y`; `= (1,` / `   2);`), and what breaks inside an item is indented from that column (§ 3, § 10). Where lining up under a `(` far to the right would run a line past 80 columns, and the list fits with `(` ending its line and its items one level in, it takes that form instead (`Use(` / `    handler: (` / `        first,` / `        second) => ...`); a `//` comment counts for nothing, as in every width test.
 
 ```csharp before id=2-1
 public class Grid
@@ -85,11 +85,11 @@ csf lays code out by what a construct is, never by where it stands: the same exp
 The constructs and their shapes:
 
 - **An argument list** (a call, an object creation, `base(...)`, `this(...)`, an attribute with two or more arguments, a collection expression's `with(...)`) with one or more arguments: `(` ends the line, one argument per line one level in, `)` hugging the last. An empty `()` stays inline. A call whose only argument is a lambda chops like any other (`.Where(` / `    p => p.IsActive)`).
-- **A parameter list** (a method, constructor, delegate, local function, indexer, lambda or anonymous method) with one or more parameters, a lambda's with two or more: as an argument list, whatever the width; a lambda's `) =>` ends its last line with the body after it (§ 10). An empty `()` stays inline, and a lambda's single parameter, typed or not, is one part and stays on the line (`x =>`, `(int x) =>`; § 10).
+- **A parameter list** (a method, constructor, delegate, local function, indexer, lambda or anonymous method) with one or more parameters, a lambda's with two or more: as an argument list, whatever the width, but a lambda's hugs its parentheses, the first parameter beside `(` and each later one on a line of its own lined up with it, unless that would pass 80 columns (§ 2), and `) =>` ends its last line with the body after it (§ 10). An empty `()` stays inline, and a lambda's single parameter, typed or not, is one part and stays on the line (`x =>`, `(int x) =>`; § 10).
 - **A member-access chain** of two or more links, or of one link with arguments (§ 4): the receiver stays on its line; every `.` or `?.` link whose receiver is a value starts a line of its own one level in, its argument list breaking from that line, an index staying glued to its link; a link whose receiver is a type or a namespace stays on its receiver's line (`Factory.Create(` ends the line; `Console.WriteLine(`; `Guid.NewGuid()` / `    .ToString()`). A single member link on a receiver with parts starts a line of its own only when the receiver breaks (`Make(` / `    1)` / `    .Id`; `(a + b).Id` stays), an index staying glued to its receiver whatever happens (`Make(` / `    1)[0]`). The target of an assignment is laid out as any other value: `o.Id` / `    = v;` and `o` / `    .Owner` / `    .Id` / `    = v;`.
 - **A binary chain**, whichever the operator: three or more operands of one operator, or two operands of which one has parts (a pair, a parenthesised expression, a call, a chain, a collection expression). The first operand stays and every later operand starts a line with its operator first, at the statement's continuation level (`var potential` / `    = mass` / `    * gravity` / `    * height;`; `return Weigh(` / `    2,` / `    1)` / `    + 1;`; `var y` / `    = name` / `    ?? Fallback(` / `        1);`). Every operand that is an atom or a pair is written whole on its line (`var m` / `    = a` / `    + b * c;`); a later operand that is a chain of another operator breaks one level past its operator line (`    + mass` / `        * gravity` / `        * height`); a chain of chains as a first operand flattens to the one level (`return mass` / `    * gravity` / `    * height` / `    > 1` / `    && velocity > 2;`). A type test (`is T`, `as T`) is a postfix on its operand: the operand breaks as it would anywhere and ` as T` follows on its last line (`var g` / `    = Weigh(` / `        2,` / `        1) as object;`). A chain holding a comment its one-line form cannot carry breaks however short (§ 9).
 - **A ternary** breaks in every position, however short: the condition stays on the line, its own operator lines at the statement's continuation level; `? whenTrue` and `: whenFalse` each start a line at that same level (`var label` / `    = ok` / `    ? "yes"` / `    : "no";`; `=> _maybe is null` / `    || _count == 0` / `    ? "a"` / `    : "b";`). A branch with parts puts its continuation one level past its `?` or `:` line, a nested ternary included (`    : n < 10` / `        ? "small"` / `        : "large";`). Where there is no statement continuation line (an argument, an arm's result, an element) the `?`/`:` lines sit one level past the line the ternary starts on (`Use(` / `    ok` / `        ? 1` / `        : 2);`). Only a ternary inside an atom (an interpolation hole) goes with that line; as an operand it has parts, so `a + (ok ? 1 : 2)` breaks at `+` and the ternary breaks after it (`    + (ok` / `        ? 1` / `        : 2)`).
-- **A tuple literal or a deconstruction** with two or more items: `(` ends the line, one item per line one level in, `)` hugging the last; a `foreach` header's deconstruction stays inline (exception 4).
+- **A tuple literal or a deconstruction** with two or more items: hugged to its parentheses, the first item beside `(`, each later one on a line of its own lined up with it one column inside `(`, `)` hugging the last (`= (1,` / `   2);`; `var (x,` / `     y)`; § 2), unless lining up would pass 80 columns (§ 2). A comment after `(` or above the first item, after the last item or before `)` has no place beside a parenthesis an item shares: such a tuple chops as an argument list does, `(` ending the line, one item per line one level in. A `foreach` header's deconstruction stays inline (exception 4).
 - **An object, collection or array initializer `{ }`, an anonymous object and a `with { }`** with one or more elements: `{` on a line of its own at the indent of the line that opens it, one element per line one level in, `}` on a line of its own, a trailing comma after every element, the last included (§ 12). A `Name = value` element whose value is an atom stays on one line (`Id = 1,`, `Owner = owner.Name,`); any other value splits at `=` as a declaration does (`Name` / `    = Make(` / `        x),`), a collection value included (`Tags` / `    =` / `    [` / `        1,` / `    ],`). An element that is itself an initializer (the `{ key, value }` of a dictionary, a row of a multi-dimensional array) opens `{` on its own element line, its items one level in, `}` closing on a line of its own, with no blank line around it and no trailing comma inside (the grammar forbids one there, CS1525). Below C# 12 an array initializer value (`int[] primes = { 2, 3 }`) puts `=` on the continuation line alone and `{` on the line after it at the same column; from C# 12 it is a collection expression (§ 12) and takes the same shape. **A collection expression `[ ]`** with one or more elements is laid out as an Allman brace block: after `=`, a member's `=>` or an arm's `=>` the operator takes its continuation line alone and `[` opens on the line below it at the same column (`int[] primes` / `    =` / `    [` / `        2,` / `        3,` / `    ];`; `Tags` / `    =` / `    [` as an initializer or anonymous member's value; `1` / `    =>` / `    [` as an arm's result); after `return`, `throw`, `yield return`, a lambda's `=>`, an `is` or a pair's operator the keyword or operator ends its line and `[` opens on the next line one level in from the statement (`return` / `    [` / `        1,` / `    ];`; `= () =>` / `        [`; `if (o is` / `    [` / `        1,` / `    ])`; `var same` / `    = o.Tags ==` / `    [`); where the collection starts a line of its own (an argument, an element) `[` starts that line (`Send(` / `    [` / `        1,` / `    ]);`). One element per line one level in from `[`, `]` on a line of its own at the `[` column, a trailing comma after every element; an empty `[]` stays on its line.
 - **A pattern**: a property pattern `{ }` breaks as an initializer does (a trailing comma after every subpattern), a list pattern as a collection expression (after `is` `[` opens on the line below, one level in from the statement; in an arm or a `case` label `[` ends the line it starts on; one pattern per line one level in, `]` below at the `[` column, a trailing comma after the last), a positional pattern of two or more items as a tuple (`Type(` or `(` ends the line, one item per line one level in, `)` hugging the last; a property pattern that follows opens `{` on the next line at the pattern's indent), an `and`/`or` chain as a `&&` chain (two atom patterns are a pair, `int or long`, `> 0 and < 10`; three break), its combinator lines at the position's level wherever the tested expression's own lines end (`var kind` / `    = node.Kind is 1 or 2` / `    or 3;`); a designation (`} order`), a `when` clause and `=>` or `:` follow on the pattern's last line. The same after `is`, in a switch-expression arm and, with the item level and the `when` rule of the next bullet, in a `case` label.
 - **A switch expression**: one arm per line, a trailing comma after every arm; the result follows `=> ` on the arm's line and lays out as a `return` value does. A `when` clause whose condition is an atom or a pair (`when ready`, `when i > 0`, `when a && b`) stays on the pattern's line when the pattern is one line; any other condition, and any `when` after a pattern broken over lines, starts the next line one level in from the pattern's first line, its condition breaking from there, and `=>` then starts a line of its own at that indent (`Point(` / `    5,` / `    6) r` / `    when r.Ok` / `    => "ready",`). The sections of a switch statement each take braces (§ 5). A `case` label's pattern breaks the same way with its items one level in from `case` (`case (` / `    1,` / `    2):`; `case [` / `    1,` / `]:`), a property pattern's `{` at that level and its items one more in, so the braces stand apart from the section's (`case Order` / `    {` / `        Id: 1,` / `    }:`); its `when` clause stays on the pattern's line when the pattern is one line and the condition is an atom or a pair, and otherwise takes a line of its own one level in from `case`, the designation staying on the pattern's last line (`case Point(` / `    1,` / `    2) q` / `    when q.Ok:`); `:` hugs the last line.
@@ -105,7 +105,7 @@ The constructs and their shapes:
 
 1. A lambda keeps `=>` and the start of its body on its parameter line; the body itself breaks as the same code would anywhere.
 2. An attribute whose one argument is an atom stays inline, `[Collection("x")]`, `[InlineData(1)]`; a call with one argument chops, and so does an attribute whose one argument has parts (`[Attr(` / `    new[]` / `    {` / `        1,` / `        2,` / `    })]`).
-3. An element access is one unit with its receiver, the brackets glued to it: `_arr[0]`, `o.Items[i]`, `m[i, j]`, `s[1..^1]`; a list with an index that is not an atom chops as an argument list does, `[` ending the line, one index per line one level in, `]` hugging the last (`_arr[` / `    Compute(` / `        1)];`; `return _arr[` / `    o` / `        .Items` / `        .Count];`). A lone tuple key opens on the bracket's line, its items one per line one level in, `)]` hugging the last (`limits[(` / `    nameof(Tokens.Limits),` / `    Purpose.Invitation)]`). An initializer's index entry follows the same rule, and once its key breaks its `=` takes the next line as a statement's does (`[(` / `    nameof(Tokens.Limits),` / `    Purpose.Invitation)]` / `    = 1,`).
+3. An element access is one unit with its receiver, the brackets glued to it: `_arr[0]`, `o.Items[i]`, `m[i, j]`, `s[1..^1]`; a list with an index that is not an atom chops as an argument list does, `[` ending the line, one index per line one level in, `]` hugging the last (`_arr[` / `    Compute(` / `        1)];`; `return _arr[` / `    o` / `        .Items` / `        .Count];`). A lone tuple key opens on the bracket's line and hugs it as any tuple does, `)]` hugging the last item (`limits[(nameof(Tokens.Limits),` / `        Purpose.Invitation)]`). An initializer's index entry follows the same rule, and once its key breaks its `=` takes the next line as a statement's does (`[(` / `    nameof(Tokens.Limits),` / `    Purpose.Invitation)]` / `    = 1,`).
 4. A `foreach` header's deconstruction stays inline: `foreach (var (a, b) in pairs)`; the source after `in` lays out as any value.
 5. A `for`, `using (...)` or `fixed (...)` header's declaration, and a `using var` statement, keep a value written whole (an atom or a pair) beside its `=`: `var i = 0`, `var i = list.Count`, `var i = n - 1`, `using (var r = Open())`, `using var s = Stream;`. Any other value splits at `=` as a declaration's does (`for (` / `    var i` / `        = Compute(` / `            n);`).
 6. A `using` directive and a namespace name never wrap (§ 6).
@@ -206,13 +206,11 @@ public class Builder
             ];
 
         var pair
-            = (
-                first: 1,
-                second: 2);
+            = (first: 1,
+               second: 2);
 
-        var (
-            first,
-            second)
+        var (first,
+             second)
             = pair;
 
         return order;
@@ -1254,8 +1252,8 @@ public class Physics
 ## 10. Lambdas
 
 - csf drops the parentheses around a lambda's single parameter when they carry nothing, `(x) =>` becomes `x =>` (§ 12), and keeps every other parameter form and the body form, block or expression, as written.
-- csf puts a lambda's `=>` on its parameter line and starts the body after it: an expression body lays out as a `return` value does, its continuation lines one level in from the lambda's own line (§ 3); a block body opens `{` on the next line at the indent of the line the lambda starts on and closes `}` there, as any Allman block does (§ 5).
-- A parenthesized parameter list of two or more parameters chops as a method's does, whatever the width (§ 3): `(` ends the line, one parameter per line one level in, `) =>` ending the last with the body after it (`Combine(` / `    (` / `        x,` / `        y) => x + y)`). An empty `()` stays inline, and a single parameter is one part that stays on the line, typed or not (`x =>`, `(int x) =>`, `(ref int x) =>`). Attributes, modifiers and a return type stay on the first line, and a lambda's attributes stay on its line (`[Authorize] () => "secret"`).
+- csf puts a lambda's `=>` on its parameter line and starts the body after it: an expression body lays out as a `return` value does, its continuation lines one level in from the lambda's own line (§ 3); when its parameter list breaks, one level in from the line its `) =>` ends, as any construct continues one level in from the line it starts on (`(a,` / ` b) => Make(` / `     a,`; `= (a,` / `   b) => Make(` / `       a,`); a block body opens `{` on the next line at the indent of the line the lambda starts on and closes `}` there, as any Allman block does (§ 5).
+- A parenthesized parameter list of two or more parameters chops whatever the width (§ 3), hugged to its parentheses: the first parameter beside `(`, each later one on a line of its own lined up with it one column inside `(`, `) =>` ending the last with the body after it (`Combine(` / `    (x,` / `     y) => x + y)`; § 2). Where lining up would pass 80 columns and the method form fits (§ 2), and always with a comment after `(` or above the first parameter, after the last or before `)`, or a directive among the parameters, the list chops as a method's does, `(` ending the line, one parameter per line one level in. An empty `()` stays inline, and a single parameter is one part that stays on the line, typed or not (`x =>`, `(int x) =>`, `(ref int x) =>`). Attributes, modifiers and a return type stay on the first line, and a lambda's attributes stay on its line (`[Authorize] () => "secret"`).
 - An anonymous method lays out the same way: `delegate (` ends the line when it has parameters, and its block opens `{` on the next line at the indent of the line that starts it.
 - A lambda that is the only argument of a call chops like any argument (`.Where(` / `    p => p.IsActive)`), a block-bodied one included.
 
@@ -1275,9 +1273,8 @@ public class Filters
 public class Filters
 {
     public Func<int, int, int> Pick
-        = (
-            firstOperandWithALongName,
-            secondOperandWithALongName) => firstOperandWithALongName;
+        = (firstOperandWithALongName,
+           secondOperandWithALongName) => firstOperandWithALongName;
 
     public List<int> Positive(
         List<int> values)
@@ -1334,10 +1331,47 @@ public class Handlers
             }))
         {
             Register(
-                (
-                    key,
-                    value) => key + value);
+                (key,
+                 value) => key + value);
         }
+    }
+}
+```
+
+```csharp before id=10-3
+public class Rules
+{
+    public object Build(RuleBuilder ruleBuilder)
+    {
+        Func<int, int, int> combine = (left, right) => Merge(left, right);
+        return ruleBuilder.MustAsync((instance, loginPolicy, context, cancellationToken) => AreMeetableAsync(Allowed(instance), context, loginPolicy, cancellationToken));
+    }
+}
+```
+
+```csharp after id=10-3
+public class Rules
+{
+    public object Build(
+        RuleBuilder ruleBuilder)
+    {
+        Func<int, int, int> combine
+            = (left,
+               right) => Merge(
+                   left,
+                   right);
+
+        return ruleBuilder
+            .MustAsync(
+                (instance,
+                 loginPolicy,
+                 context,
+                 cancellationToken) => AreMeetableAsync(
+                     Allowed(
+                         instance),
+                     context,
+                     loginPolicy,
+                     cancellationToken));
     }
 }
 ```
@@ -1673,9 +1707,8 @@ public class Handlers
             = (int x) => x;
 
         var pair
-            = (
-                x,
-                y) => x + y;
+            = (x,
+               y) => x + y;
     }
 }
 ```

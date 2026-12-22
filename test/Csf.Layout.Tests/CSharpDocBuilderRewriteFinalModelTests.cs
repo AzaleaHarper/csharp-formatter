@@ -22,9 +22,8 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
         const string source
             = "using System.Linq;\nusing System;\nclass C {}\n";
 
-        var (
-            rewrittenRoot,
-            finalModel)
+        var (rewrittenRoot,
+             finalModel)
             = RewriteWithModel(
                 source);
 
@@ -59,9 +58,8 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
             + "    private void M() { }\n"
             + "}\n";
 
-        var (
-            rewrittenRoot,
-            finalModel)
+        var (rewrittenRoot,
+             finalModel)
             = RewriteWithModel(
                 source);
 
@@ -99,8 +97,7 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
                 semanticModel,
                 out _);
 
-        return (
-            rewrittenRoot,
-            finalModel);
+        return (rewrittenRoot,
+                finalModel);
     }
 }

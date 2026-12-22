@@ -134,11 +134,10 @@ public sealed class UnusedUsingRewriter
             = compilationUnitSyntax
                 .Usings
                 .Where(
-                    (
-                        _,
-                        index) => !ShouldRemove(
-                        unusedSpans,
-                        node.Usings[index]))
+                    (_,
+                     index) => !ShouldRemove(
+                         unusedSpans,
+                         node.Usings[index]))
                 .ToArray();
 
         if (survivors.Length

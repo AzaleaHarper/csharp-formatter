@@ -50,9 +50,8 @@ public class Lists
             = int (x) => x;
 
         var twoDiscards
-            = (
-                _,
-                _) => 1;
+            = (_,
+               _) => 1;
 
         var commented
             = (/* why */ x) => x;

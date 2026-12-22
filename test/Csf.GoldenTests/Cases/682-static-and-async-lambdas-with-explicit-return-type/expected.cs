@@ -9,9 +9,8 @@ internal static class Lambdas
             = static x => x * 2;
 
         Func<int, int, int> add
-            = static (
-                a,
-                b) => a + b;
+            = static (a,
+                      b) => a + b;
 
         var typed
             = int (string s) => s.Length;

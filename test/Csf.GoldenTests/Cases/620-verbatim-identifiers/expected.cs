@@ -36,9 +36,8 @@ public class @class
             = @class + 1;
 
         var tuple
-            = (
-                @class: @int,
-                @string: @string);
+            = (@class: @int,
+               @string: @string);
 
         Use(
             @class: tuple.@class,

@@ -17,9 +17,8 @@ public class SourceFileReaderTests
                             "hi"))
                 .ToArray();
 
-        var (
-            encoding,
-            text)
+        var (encoding,
+             text)
             = SourceFileReader.Decode(
                 bytes);
 
@@ -44,9 +43,8 @@ public class SourceFileReaderTests
                             "hi"))
                 .ToArray();
 
-        var (
-            encoding,
-            text)
+        var (encoding,
+             text)
             = SourceFileReader.Decode(
                 bytes);
 
@@ -75,9 +73,8 @@ public class SourceFileReaderTests
                             "hello"))
                 .ToArray();
 
-        var (
-            encoding,
-            text)
+        var (encoding,
+             text)
             = SourceFileReader.Decode(
                 bytes);
 
@@ -98,9 +95,8 @@ public class SourceFileReaderTests
                 .GetBytes(
                     "hello");
 
-        var (
-            encoding,
-            text)
+        var (encoding,
+             text)
             = SourceFileReader.Decode(
                 bytes);
 
@@ -116,9 +112,8 @@ public class SourceFileReaderTests
     [Fact]
     public void Decode_Keeps_An_Encoded_Replacement_Character()
     {
-        var (
-            encoding,
-            text)
+        var (encoding,
+             text)
             = SourceFileReader.Decode(
                 Encoding.UTF8
                     .GetBytes(

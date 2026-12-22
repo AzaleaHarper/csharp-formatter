@@ -26,9 +26,8 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Compilation_Without_Disabled_Text_Names_Nothing_In_It()
     {
-        var (
-            index,
-            _)
+        var (index,
+             _)
             = IndexForType(
                 "class C { private void M(){} public void Use(){ M(); } }",
                 "C");
@@ -44,9 +43,8 @@ public sealed class CompilationUsageIndexTests
     {
         // IsNamedByAString answers for any member name; the rewriter asks it for fields, which the
         // reachability closure does not cover.
-        var (
-            index,
-            _)
+        var (index,
+             _)
             = IndexForType(
                 """class C { private int _count; public object Use() => typeof(C).GetField("_count"); }""",
                 "C");
@@ -65,9 +63,8 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Method_Called_From_A_Public_Method_Is_Live()
     {
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 "class C { private void M(){} public void Use(){ M(); } }",
                 "C");
@@ -87,9 +84,8 @@ public sealed class CompilationUsageIndexTests
         // call is the IMPLEMENTATION part: different symbols, OriginalDefinitions not unified. Both
         // are canonicalized to the definition part, or Helper's edge hangs off a never-anchored
         // symbol and Helper is reported dead.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """partial class C { partial void M(); public void P(){ M(); } partial void M(){ Helper(); } private void Helper(){} }""",
                 "C");
@@ -108,9 +104,8 @@ public sealed class CompilationUsageIndexTests
         // Caller is a private method with a (reflection-style) attribute, so it is never removed
         // and a framework may run its call to Helper: the call must ANCHOR Helper live, not be a
         // dead-to-dead edge.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """class FactAttribute : System.Attribute { } class C { [Fact] private void Caller(){ Helper(); } private void Helper(){} }""",
                 "C");
@@ -127,9 +122,8 @@ public sealed class CompilationUsageIndexTests
     public void A_Method_In_A_Live_Cluster_Reached_Transitively_Is_Live()
     {
         // Use() -> A() -> B(): the anchor Use() reaches A directly and B transitively. Both live.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """class C { private void A(){ B(); } private void B(){} public void Use(){ A(); } }""",
                 "C");
@@ -154,9 +148,8 @@ public sealed class CompilationUsageIndexTests
     {
         // Reflection reaches a member by NAME: `GetMethod("Secret")` shows no symbol reference to
         // Secret, so the string's value anchors it.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """class C { private void Secret(){} public object Use() => typeof(C).GetMethod("Secret"); }""",
                 "C");
@@ -179,9 +172,8 @@ public sealed class CompilationUsageIndexTests
     {
         // Secret is kept for the string; Callee is reached only from Secret. Removing Callee would
         // leave the kept Secret uncompilable, so the anchor's closure reaches Callee too.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """class C { private void Secret(){ Callee(); } private void Callee(){} public object Use() => typeof(C).GetMethod("Secret"); }""",
                 "C");
@@ -199,9 +191,8 @@ public sealed class CompilationUsageIndexTests
     {
         // The only call to Hidden sits in an inactive #if branch: text, not a reference. Hidden is
         // kept for the configuration csf does not compile, and so is the Callee it needs.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """
                 class C
@@ -241,9 +232,8 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Method_Referenced_As_A_Method_Group_Is_Live()
     {
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 "class C { private void M(){} public void Use(){ System.Action a = M; } }",
                 "C");
@@ -261,9 +251,8 @@ public sealed class CompilationUsageIndexTests
     {
         // <see cref="M"/> binds to M (the compiler resolves crefs to symbols). A method
         // documented but otherwise uncalled is referenced — kept.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 "class C {\n    /// <see cref=\"M\"/>\n    public void Doc(){}\n    private void M(){}\n}",
                 "C");
@@ -279,9 +268,8 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Method_Referenced_By_Nameof_Is_Live()
     {
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """class C { private void M(){} public string Use() => nameof(M); }""",
                 "C");
@@ -297,9 +285,8 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Method_Referenced_Nowhere_Is_Dead()
     {
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 "class C { private void M(){} public void Use(){} }",
                 "C");
@@ -317,9 +304,8 @@ public sealed class CompilationUsageIndexTests
     {
         // A() calls B(); no live anchor reaches either. A flat presence index would see B as
         // "referenced by A" and keep it; the reachability closure marks BOTH dead.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 "class C { private void A(){ B(); } private void B(){} public void Use(){} }",
                 "C");
@@ -344,9 +330,8 @@ public sealed class CompilationUsageIndexTests
     {
         // A generated partial (a second tree with a distinct path) referencing M is part of the
         // whole-compilation walk, so M is anchored live and kept.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForTwoTreeType(
                 generated: "partial class C { public void G(){ M(); } }",
                 handWritten: "partial class C { private void M(){} }",
@@ -365,9 +350,8 @@ public sealed class CompilationUsageIndexTests
     {
         // A test project's `GetMethod("Secret")` reaches the product's private Secret: the run's
         // string values are passed in and count like the compilation's own.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForTypeWithTheRun(
                 """class C { private void Secret(){} public void Use(){} }""",
                 new HashSet<string>(
@@ -404,23 +388,21 @@ public sealed class CompilationUsageIndexTests
             = CompilationOf(
                 syntaxTree);
 
-        return (
-            CompilationUsageIndex.ForCompilation(
-                cSharpCompilation,
-                stringValuesOfTheRun),
-            TypeNamedIn(
-                cSharpCompilation,
-                syntaxTree,
-                typeName));
+        return (CompilationUsageIndex.ForCompilation(
+                    cSharpCompilation,
+                    stringValuesOfTheRun),
+                TypeNamedIn(
+                    cSharpCompilation,
+                    syntaxTree,
+                    typeName));
     }
 
     [Fact]
     public void A_String_That_Only_Resembles_The_Name_Keeps_Nothing()
     {
         // Another case, a longer text and an interpolated string with a hole are not the name.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """class C { private void Secret(){} public string Use(int n) => "secret" + "SecretX" + $"Sec{n}ret"; }""",
                 "C");
@@ -441,9 +423,8 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void Only_A_Whole_Word_Of_The_Disabled_Text_Is_Named()
     {
-        var (
-            index,
-            _)
+        var (index,
+             _)
             = IndexForType(
                 """
                 class C
@@ -481,9 +462,8 @@ public sealed class CompilationUsageIndexTests
     {
         // M(int) is called; M(string) is not. They are DISTINCT symbols, so the reachability
         // closure marks only the int overload live and the string overload dead.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForType(
                 """class C { private void M(int x){} private void M(string s){} public void Use(){ M(1); } }""",
                 "C");
@@ -518,13 +498,12 @@ public sealed class CompilationUsageIndexTests
             = CompilationOf(
                 syntaxTree);
 
-        return (
-            CompilationUsageIndex.ForCompilation(
-                cSharpCompilation),
-            TypeNamedIn(
-                cSharpCompilation,
-                syntaxTree,
-                typeName));
+        return (CompilationUsageIndex.ForCompilation(
+                    cSharpCompilation),
+                TypeNamedIn(
+                    cSharpCompilation,
+                    syntaxTree,
+                    typeName));
     }
 
     private static IMethodSymbol OverloadWithParameterType(
@@ -548,9 +527,8 @@ public sealed class CompilationUsageIndexTests
     {
         // A partial type's other file calls Hidden in an inactive branch: that text counts for
         // the whole compilation.
-        var (
-            index,
-            type)
+        var (index,
+             type)
             = IndexForTwoTreeType(
                 generated: """
                     partial class C
@@ -584,20 +562,18 @@ public sealed class CompilationUsageIndexTests
         string handWritten,
         string typeName)
     {
-        var (
-            compilation,
-            declaringTree)
+        var (compilation,
+             declaringTree)
             = TwoTreeCompilation(
                 declaringSource: handWritten,
                 otherSource: generated);
 
-        return (
-            CompilationUsageIndex.ForCompilation(
-                compilation),
-            TypeNamedIn(
-                compilation,
-                declaringTree,
-                typeName));
+        return (CompilationUsageIndex.ForCompilation(
+                    compilation),
+                TypeNamedIn(
+                    compilation,
+                    declaringTree,
+                    typeName));
     }
 
     private static INamedTypeSymbol TypeNamedIn(
@@ -632,9 +608,8 @@ public sealed class CompilationUsageIndexTests
     {
         // The reachability walk is the expensive part; it is computed once per Compilation and
         // reused across every file. Two requests for the same compilation return the same object.
-        var (
-            compilation,
-            _)
+        var (compilation,
+             _)
             = TwoTreeCompilation(
                 "class C { private void M(){} public void Use(){ M(); } }",
                 "class D {}");
@@ -651,9 +626,8 @@ public sealed class CompilationUsageIndexTests
     {
         // The same compilation with the same run strings is the same index; another string set
         // (another run) computes afresh.
-        var (
-            compilation,
-            _)
+        var (compilation,
+             _)
             = TwoTreeCompilation(
                 "class C { private void M(){} public void Use(){ M(); } }",
                 "class D {}");
@@ -699,11 +673,10 @@ public sealed class CompilationUsageIndexTests
                 options: DocCommentParseOptions(),
                 path: "/proj/obj/generated/C.g.cs");
 
-        return (
-            CompilationOf(
-                declaringTree,
-                otherTree),
-            declaringTree);
+        return (CompilationOf(
+                    declaringTree,
+                    otherTree),
+                declaringTree);
     }
 
     // A cref like <see cref="M"/> is only bound when doc comments are parsed; the default parse

@@ -36,45 +36,35 @@ public sealed class CompoundAssignmentRewriter
                 = new()
                 {
                     [SyntaxKind.AddExpression]
-                        = (
-                            SyntaxKind.AddAssignmentExpression,
-                            SyntaxKind.PlusEqualsToken),
+                        = (SyntaxKind.AddAssignmentExpression,
+                           SyntaxKind.PlusEqualsToken),
                     [SyntaxKind.BitwiseAndExpression]
-                        = (
-                            SyntaxKind.AndAssignmentExpression,
-                            SyntaxKind.AmpersandEqualsToken),
+                        = (SyntaxKind.AndAssignmentExpression,
+                           SyntaxKind.AmpersandEqualsToken),
                     [SyntaxKind.BitwiseOrExpression]
-                        = (
-                            SyntaxKind.OrAssignmentExpression,
-                            SyntaxKind.BarEqualsToken),
+                        = (SyntaxKind.OrAssignmentExpression,
+                           SyntaxKind.BarEqualsToken),
                     [SyntaxKind.DivideExpression]
-                        = (
-                            SyntaxKind.DivideAssignmentExpression,
-                            SyntaxKind.SlashEqualsToken),
+                        = (SyntaxKind.DivideAssignmentExpression,
+                           SyntaxKind.SlashEqualsToken),
                     [SyntaxKind.ExclusiveOrExpression]
-                        = (
-                            SyntaxKind.ExclusiveOrAssignmentExpression,
-                            SyntaxKind.CaretEqualsToken),
+                        = (SyntaxKind.ExclusiveOrAssignmentExpression,
+                           SyntaxKind.CaretEqualsToken),
                     [SyntaxKind.LeftShiftExpression]
-                        = (
-                            SyntaxKind.LeftShiftAssignmentExpression,
-                            SyntaxKind.LessThanLessThanEqualsToken),
+                        = (SyntaxKind.LeftShiftAssignmentExpression,
+                           SyntaxKind.LessThanLessThanEqualsToken),
                     [SyntaxKind.ModuloExpression]
-                        = (
-                            SyntaxKind.ModuloAssignmentExpression,
-                            SyntaxKind.PercentEqualsToken),
+                        = (SyntaxKind.ModuloAssignmentExpression,
+                           SyntaxKind.PercentEqualsToken),
                     [SyntaxKind.MultiplyExpression]
-                        = (
-                            SyntaxKind.MultiplyAssignmentExpression,
-                            SyntaxKind.AsteriskEqualsToken),
+                        = (SyntaxKind.MultiplyAssignmentExpression,
+                           SyntaxKind.AsteriskEqualsToken),
                     [SyntaxKind.RightShiftExpression]
-                        = (
-                            SyntaxKind.RightShiftAssignmentExpression,
-                            SyntaxKind.GreaterThanGreaterThanEqualsToken),
+                        = (SyntaxKind.RightShiftAssignmentExpression,
+                           SyntaxKind.GreaterThanGreaterThanEqualsToken),
                     [SyntaxKind.SubtractExpression]
-                        = (
-                            SyntaxKind.SubtractAssignmentExpression,
-                            SyntaxKind.MinusEqualsToken),
+                        = (SyntaxKind.SubtractAssignmentExpression,
+                           SyntaxKind.MinusEqualsToken),
                 };
 
     private static readonly FrozenSet<string> UserDefinedCompoundOperatorNames
@@ -281,9 +271,8 @@ public sealed class CompoundAssignmentRewriter
         AssignmentExpressionSyntax assignment,
         BinaryExpressionSyntax binary)
     {
-        var (
-            expressionKind,
-            operatorTokenKind)
+        var (expressionKind,
+             operatorTokenKind)
             = CompoundByBinary[binary.Kind()];
 
         // The assignment's outer trivia is reattached so comments and blank lines around the

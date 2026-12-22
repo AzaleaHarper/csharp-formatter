@@ -70,9 +70,8 @@ public sealed class RunConsoleTests
                     });
             }
 
-            return (
-                runError.ToString(),
-                runOutput.ToString());
+            return (runError.ToString(),
+                    runOutput.ToString());
         }
 
         var first
@@ -88,15 +87,13 @@ public sealed class RunConsoleTests
                 "daemon");
 
         Assert.Equal(
-            (
-                "first err",
-                $"first out{Environment.NewLine}"),
+            ("first err",
+             $"first out{Environment.NewLine}"),
             await first);
 
         Assert.Equal(
-            (
-                "second err",
-                $"second out{Environment.NewLine}"),
+            ("second err",
+             $"second out{Environment.NewLine}"),
             await second);
 
         Assert.Equal(
