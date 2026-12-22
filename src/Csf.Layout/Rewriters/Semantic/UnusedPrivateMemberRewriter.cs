@@ -102,8 +102,7 @@ internal sealed class UnusedPrivateMemberRewriter
         bool fileHasDeadMemberCandidates = true,
         Func<IReadOnlySet<string>?>? stringValuesOfTheRun = null)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException.ThrowIfNull(models);
 
         if (models.Count == 0)
         {
@@ -134,8 +133,7 @@ internal sealed class UnusedPrivateMemberRewriter
         if (node is not CompilationUnitSyntax compilationUnit)
         {
             return base
-                .Visit(
-                    node);
+                .Visit(node);
         }
 
         if (!_hasDeadMemberCandidates)
@@ -184,8 +182,7 @@ internal sealed class UnusedPrivateMemberRewriter
                     ],
                     workspaceFullySound,
                     stringValuesOfTheRun: stringValuesOfTheRun)
-                    .RemoveOnePass(
-                        currentUnit);
+                    .RemoveOnePass(currentUnit);
 
             if (ReferenceEquals(
                 reducedUnit,
@@ -216,19 +213,16 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         _unusedFieldNameSpans
-            = DiagnosticDeclaratorSpansInThisTree(
-                "CS0169");
+            = DiagnosticDeclaratorSpansInThisTree("CS0169");
 
         var cs0414CandidateSpans
-            = DiagnosticDeclaratorSpansInThisTree(
-                "CS0414");
+            = DiagnosticDeclaratorSpansInThisTree("CS0414");
 
         // The cheap syntactic method check comes first so that a file with nothing to remove
         // never requests the whole-compilation reachability index.
         if (_unusedFieldNameSpans.Count == 0
             && cs0414CandidateSpans.Count == 0
-            && !HasPrivateMethodDeclaration(
-                compilationUnit))
+            && !HasPrivateMethodDeclaration(compilationUnit))
         {
             return compilationUnit;
         }
@@ -237,8 +231,7 @@ internal sealed class UnusedPrivateMemberRewriter
             compilationUnit,
             cs0414CandidateSpans);
 
-        CollectDeadMethods(
-            compilationUnit);
+        CollectDeadMethods(compilationUnit);
 
         if (IsNothingToRemove())
         {
@@ -246,14 +239,12 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         return (CompilationUnitSyntax)base
-            .Visit(
-                compilationUnit);
+            .Visit(compilationUnit);
     }
 
     private bool IsRemovalUnsafeForFile()
         => !_isWorkspaceFullySound
-        || UnusedMemberSafety.HasErrors(
-            _model);
+        || UnusedMemberSafety.HasErrors(_model);
 
     // Compilation.GetDiagnostics, not the per-tree model's: the verdict must see every tree, so
     // that a field used only by a sibling or generated partial is not flagged.
@@ -286,8 +277,7 @@ internal sealed class UnusedPrivateMemberRewriter
         => compilationUnit
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
-            .Any(
-                MethodMightBePrivate);
+            .Any(MethodMightBePrivate);
 
     // A method with no explicit modifier defaults to private, so only an explicit wider
     // accessibility rules one out without binding.
@@ -308,8 +298,7 @@ internal sealed class UnusedPrivateMemberRewriter
             compilationUnit,
             cs0414CandidateSpans))
         {
-            TryCollectRemovableCs0414Field(
-                declarator);
+            TryCollectRemovableCs0414Field(declarator);
         }
     }
 
@@ -330,8 +319,7 @@ internal sealed class UnusedPrivateMemberRewriter
         VariableDeclaratorSyntax declarator)
     {
         if (_model
-            .GetDeclaredSymbol(
-                declarator) is not IFieldSymbol fieldSymbol)
+            .GetDeclaredSymbol(declarator) is not IFieldSymbol fieldSymbol)
         {
             return;
         }
@@ -345,8 +333,7 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        if (WouldOrphanAPrimaryConstructorParameter(
-            declarator))
+        if (WouldOrphanAPrimaryConstructorParameter(declarator))
         {
             return;
         }
@@ -371,8 +358,7 @@ internal sealed class UnusedPrivateMemberRewriter
                     .Span);
 
         _deadAssignmentStatementSpans
-            .UnionWith(
-                assignmentStatementSpans);
+            .UnionWith(assignmentStatementSpans);
     }
 
     // Null when any write is not removable: a field is removed whole or not at all.
@@ -382,17 +368,14 @@ internal sealed class UnusedPrivateMemberRewriter
         HashSet<TextSpan> statementSpans
             = new();
 
-        if (!InitializerIsRemovable(
-            fieldSymbol))
+        if (!InitializerIsRemovable(fieldSymbol))
         {
             return null;
         }
 
-        foreach (var assignment in InThisTreeAssignmentsTo(
-            fieldSymbol))
+        foreach (var assignment in InThisTreeAssignmentsTo(fieldSymbol))
         {
-            if (!AssignmentIsRemovableStatement(
-                assignment))
+            if (!AssignmentIsRemovableStatement(assignment))
             {
                 return null;
             }
@@ -409,8 +392,7 @@ internal sealed class UnusedPrivateMemberRewriter
 
     private bool InitializerIsRemovable(
         IFieldSymbol fieldSymbol)
-        => FieldInitializer(
-            fieldSymbol) is not { } initializer
+        => FieldInitializer(fieldSymbol) is not { } initializer
         || UnusedMemberSafety.IsSideEffectFree(
             initializer.Value,
             _model);
@@ -442,8 +424,7 @@ internal sealed class UnusedPrivateMemberRewriter
         AssignmentExpressionSyntax assignment,
         IFieldSymbol fieldSymbol)
         => _model
-            .GetSymbolInfo(
-                assignment.Left)
+            .GetSymbolInfo(assignment.Left)
             .Symbol is IFieldSymbol boundField
         && SymbolEqualityComparer.Default
             .Equals(
@@ -484,15 +465,13 @@ internal sealed class UnusedPrivateMemberRewriter
         MethodDeclarationSyntax method)
     {
         if (_model
-            .GetDeclaredSymbol(
-                method) is not { } methodSymbol)
+            .GetDeclaredSymbol(method) is not { } methodSymbol)
         {
             return;
         }
 
         if (compilationUsageIndex
-            .IsLive(
-                methodSymbol))
+            .IsLive(methodSymbol))
         {
             return;
         }
@@ -506,8 +485,7 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        if (WouldOrphanAPrimaryConstructorParameter(
-            method))
+        if (WouldOrphanAPrimaryConstructorParameter(method))
         {
             return;
         }
@@ -531,8 +509,7 @@ internal sealed class UnusedPrivateMemberRewriter
             .OfType<IdentifierNameSyntax>())
         {
             if (_model
-                .GetSymbolInfo(
-                    identifier)
+                .GetSymbolInfo(identifier)
                 .Symbol is not IParameterSymbol parameter)
             {
                 continue;
@@ -569,8 +546,7 @@ internal sealed class UnusedPrivateMemberRewriter
         {
             if (candidate
                 .Span
-                .Contains(
-                    identifier.Span))
+                .Contains(identifier.Span))
             {
                 continue;
             }
@@ -588,8 +564,7 @@ internal sealed class UnusedPrivateMemberRewriter
             if (SymbolEqualityComparer.Default
                 .Equals(
                     _model
-                        .GetSymbolInfo(
-                            identifier)
+                        .GetSymbolInfo(identifier)
                         .Symbol,
                     parameter))
             {
@@ -623,8 +598,7 @@ internal sealed class UnusedPrivateMemberRewriter
                     .ReplaceSyntaxTree(
                         model.SyntaxTree,
                         unit.SyntaxTree)
-                    .GetSemanticModel(
-                        unit.SyntaxTree),
+                    .GetSemanticModel(unit.SyntaxTree),
                 unit);
     }
 
@@ -637,17 +611,14 @@ internal sealed class UnusedPrivateMemberRewriter
         ExpressionStatementSyntax node)
     {
         if (_deadAssignmentStatementSpans
-            .Contains(
-                node.Span)
-            && TryStashRelocatableDirectives(
-                node))
+            .Contains(node.Span)
+            && TryStashRelocatableDirectives(node))
         {
             return null;
         }
 
         return base
-            .VisitExpressionStatement(
-                node);
+            .VisitExpressionStatement(node);
     }
 
     public override SyntaxNode? VisitFieldDeclaration(
@@ -659,15 +630,13 @@ internal sealed class UnusedPrivateMemberRewriter
             = node
                 .Declaration
                 .Variables
-                .Where(
-                    IsRemovableDeadDeclarator)
+                .Where(IsRemovableDeadDeclarator)
                 .ToList();
 
         if (deadDeclarators.Count == 0)
         {
             // Returning without token descent would let pending directives drift past this field.
-            return WithPendingRelocatedDirectives(
-                node);
+            return WithPendingRelocatedDirectives(node);
         }
 
         if (deadDeclarators.Count
@@ -675,8 +644,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 .Declaration
                 .Variables
                 .Count
-            && TryStashRelocatableDirectives(
-                node))
+            && TryStashRelocatableDirectives(node))
         {
             return null;
         }
@@ -687,8 +655,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 .Variables
                 .Count)
         {
-            return WithPendingRelocatedDirectives(
-                node);
+            return WithPendingRelocatedDirectives(node);
         }
 
         // Unreachable in production: SplitVariableDeclarationRewriter runs before the semantic
@@ -712,8 +679,7 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         return _model
-            .GetDeclaredSymbol(
-                declarator) is IFieldSymbol fieldSymbol
+            .GetDeclaredSymbol(declarator) is IFieldSymbol fieldSymbol
             && PassesPerMemberFloor(
                 declarator
                     .Identifier
@@ -732,8 +698,7 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        if (UnusedMemberSafety.IsProtectedByAttribute(
-            member))
+        if (UnusedMemberSafety.IsProtectedByAttribute(member))
         {
             return false;
         }
@@ -742,15 +707,13 @@ internal sealed class UnusedPrivateMemberRewriter
         // and inactive #if text that names it may use it; the usage index already anchors such a
         // method, so this check matters for fields.
         if (UsageIndex()
-            .IsNamedByAString(
-                identifierText))
+            .IsNamedByAString(identifierText))
         {
             return false;
         }
 
         return !UsageIndex()
-            .IsNamedInDisabledText(
-                identifierText);
+            .IsNamedInDisabledText(identifierText);
     }
 
     private CompilationUsageIndex UsageIndex()
@@ -772,8 +735,7 @@ internal sealed class UnusedPrivateMemberRewriter
             = node
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
-                        .Concat(
-                            node.GetLeadingTrivia()));
+                        .Concat(node.GetLeadingTrivia()));
 
         _pendingRelocatedDirectives.Clear();
 
@@ -790,16 +752,14 @@ internal sealed class UnusedPrivateMemberRewriter
                 .Variables
                 .Where(
                     variable => !deadDeclarators
-                        .Contains(
-                            variable));
+                        .Contains(variable));
 
         return node
             .WithDeclaration(
                 node
                     .Declaration
                     .WithVariables(
-                        SeparatedList(
-                            survivors)));
+                        SeparatedList(survivors)));
     }
 
     public override SyntaxNode? VisitMethodDeclaration(
@@ -810,15 +770,13 @@ internal sealed class UnusedPrivateMemberRewriter
                 node
                     .Identifier
                     .Span)
-            && TryStashRelocatableDirectives(
-                node))
+            && TryStashRelocatableDirectives(node))
         {
             return null;
         }
 
         return base
-            .VisitMethodDeclaration(
-                node);
+            .VisitMethodDeclaration(node);
     }
 
     // A region pair contained in the node cancels (no empty husk is left); a region directive
@@ -849,12 +807,10 @@ internal sealed class UnusedPrivateMemberRewriter
                 case SyntaxKind.RegionDirectiveTrivia:
                 {
                     openRegionIndexes
-                        .Add(
-                            relocatable.Count);
+                        .Add(relocatable.Count);
 
                     relocatable
-                        .Add(
-                            trivia);
+                        .Add(trivia);
 
                     break;
                 }
@@ -863,8 +819,7 @@ internal sealed class UnusedPrivateMemberRewriter
                     // The open region is always the newest relocatable entry (regions nest and
                     // nothing else is appended while one is open), so earlier indexes stay valid.
                     relocatable
-                        .RemoveAt(
-                            openRegionIndexes[^1]);
+                        .RemoveAt(openRegionIndexes[^1]);
 
                     openRegionIndexes
                         .RemoveAt(
@@ -875,8 +830,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 case SyntaxKind.EndRegionDirectiveTrivia:
                 {
                     relocatable
-                        .Add(
-                            trivia);
+                        .Add(trivia);
 
                     break;
                 }
@@ -907,8 +861,7 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         _pendingRelocatedDirectives
-            .AddRange(
-                relocatable);
+            .AddRange(relocatable);
 
         return true;
     }
@@ -920,13 +873,11 @@ internal sealed class UnusedPrivateMemberRewriter
     {
         var visited
             = base
-                .VisitToken(
-                    token);
+                .VisitToken(token);
 
         if (_pendingRelocatedDirectives.Count == 0
             || visited
-                .IsKind(
-                    SyntaxKind.None))
+                .IsKind(SyntaxKind.None))
         {
             return visited;
         }
@@ -935,8 +886,7 @@ internal sealed class UnusedPrivateMemberRewriter
             = visited
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
-                        .Concat(
-                            visited.LeadingTrivia));
+                        .Concat(visited.LeadingTrivia));
 
         _pendingRelocatedDirectives.Clear();
 

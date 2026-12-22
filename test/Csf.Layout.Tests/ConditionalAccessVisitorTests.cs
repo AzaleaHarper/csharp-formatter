@@ -28,8 +28,7 @@ public class ConditionalAccessVisitorTests
 
         Assert.Equal(
             "c\n\t?.Inner\n\t?.Value",
-            new DocRenderer(
-                indentStyle: IndentStyle.Tab)
+            new DocRenderer(indentStyle: IndentStyle.Tab)
                 .Render(
                     ConditionalAccessVisitor.Build(
                         conditionalAccessExpressionSyntax)));
@@ -92,13 +91,13 @@ public class ConditionalAccessVisitorTests
         "Make()?.Id")]
     [InlineData(
         "Make(1)?.Id",
-        "Make(\n    1)\n    ?.Id")]
+        "Make(1)?.Id")]
     [InlineData(
         "Make(1)?.Reset()",
-        "Make(\n    1)\n    ?.Reset()")]
+        "Make(1)?.Reset()")]
     [InlineData(
         "o?.Reset(1)",
-        "o\n    ?.Reset(\n        1)")]
+        "o\n    ?.Reset(1)")]
     public void A_Single_Access_Leaves_Its_Receiver_Only_When_The_Receiver_Breaks(
         string expression,
         string expected)

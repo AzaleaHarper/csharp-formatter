@@ -10,10 +10,8 @@ public class DocTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
-                    new DocText(
-                        "b"),
+                    new DocText("a"),
+                    new DocText("b"),
                 ]);
 
         Assert.Equal(
@@ -36,11 +34,9 @@ public class DocTests
     {
         DocGroup docGroup
             = new(
-                new DocText(
-                    "x"));
+                new DocText("x"));
 
-        Assert.False(
-            docGroup.ShouldBreak);
+        Assert.False(docGroup.ShouldBreak);
     }
 
     [Fact]
@@ -49,8 +45,7 @@ public class DocTests
         DocIndent docIndent
             = new(
                 2,
-                new DocText(
-                    "x"));
+                new DocText("x"));
 
         Assert.Equal(
             2,
@@ -61,8 +56,7 @@ public class DocTests
     public void DocLine_Default_Soft()
     {
         DocLine docLine
-            = new(
-                LineMode.Soft);
+            = new(LineMode.Soft);
 
         Assert.Equal(
             LineMode.Soft,
@@ -73,8 +67,7 @@ public class DocTests
     public void DocText_Holds_Value()
     {
         DocText docText
-            = new(
-                "hello");
+            = new("hello");
 
         Assert.Equal(
             "hello",

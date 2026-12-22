@@ -23,13 +23,11 @@ public sealed class MemberReorderPreprocessorTests
             """;
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var rewritten
             = new MemberReorderRewriter()
-                .Visit(
-                    syntaxTree.GetRoot())
+                .Visit(syntaxTree.GetRoot())
                 .ToFullString();
 
         // Source order is preserved: Z still appears before A.
@@ -58,11 +56,9 @@ public sealed class MemberReorderPreprocessorTests
             "members were reordered despite #region");
 
         var rewrittenDiagnostics
-            = CSharpSyntaxTree.ParseText(
-                rewritten)
+            = CSharpSyntaxTree.ParseText(rewritten)
                 .GetDiagnostics();
 
-        Assert.Empty(
-            rewrittenDiagnostics);
+        Assert.Empty(rewrittenDiagnostics);
     }
 }

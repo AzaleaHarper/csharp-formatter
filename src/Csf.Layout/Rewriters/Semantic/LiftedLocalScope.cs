@@ -30,10 +30,8 @@ internal static class LiftedLocalScope
         SyntaxNode liftedSubtree)
     {
         var liftedLocalNames
-            = DeclaredLocalNames(
-                liftedSubtree)
-                .ToHashSet(
-                    StringComparer.Ordinal);
+            = DeclaredLocalNames(liftedSubtree)
+                .ToHashSet(StringComparer.Ordinal);
 
         if (liftedLocalNames.Count == 0)
         {
@@ -41,10 +39,8 @@ internal static class LiftedLocalScope
         }
 
         return destinationSubtrees
-            .SelectMany(
-                DeclaredLocalNames)
-            .Any(
-                liftedLocalNames.Contains);
+            .SelectMany(DeclaredLocalNames)
+            .Any(liftedLocalNames.Contains);
     }
 
     /// <summary>
@@ -55,8 +51,7 @@ internal static class LiftedLocalScope
         SyntaxNode node)
         => node
             .DescendantNodesAndSelf()
-            .SelectMany(
-                LocalNamesOf);
+            .SelectMany(LocalNamesOf);
 
     private static IEnumerable<string> LocalNamesOf(
         SyntaxNode node)
@@ -65,8 +60,7 @@ internal static class LiftedLocalScope
             CatchDeclarationSyntax catchDeclaration
                 when !catchDeclaration
                     .Identifier
-                    .IsKind(
-                        SyntaxKind.None)
+                    .IsKind(SyntaxKind.None)
                 =>
                 [
                     catchDeclaration

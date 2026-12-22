@@ -14,10 +14,8 @@ internal static class AnonymousMethodVisitor
         AnonymousMethodExpressionSyntax anonymousMethod)
         => new DocConcat(
             [
-                HeaderDoc(
-                    anonymousMethod),
-                BlockVisitor.BuildFunctionBody(
-                    anonymousMethod.Block),
+                HeaderDoc(anonymousMethod),
+                BlockVisitor.BuildFunctionBody(anonymousMethod.Block),
             ]);
 
     // Inside a flat interpolation hole the list stays one line: a break there would split the
@@ -31,21 +29,17 @@ internal static class AnonymousMethodVisitor
         && !SemanticContext.InFlatInterpolationHole
         ? new DocConcat(
             [
-                new DocText(
-                    $"{Prefix(anonymousMethod)} "),
-                ParameterListVisitor.Build(
-                    parameterList),
+                new DocText($"{Prefix(anonymousMethod)} "),
+                ParameterListVisitor.Build(parameterList),
             ])
         : new DocText(
-            HeaderText(
-                anonymousMethod));
+            HeaderText(anonymousMethod));
 
     private static string HeaderText(
         AnonymousMethodExpressionSyntax anonymousMethod)
         => anonymousMethod.ParameterList is { } parameterList
         ? $"{Prefix(anonymousMethod)} {NormalizedText.FlatText(parameterList)}"
-        : Prefix(
-            anonymousMethod);
+        : Prefix(anonymousMethod);
 
     /// <summary>The modifiers and the <c>delegate</c> keyword, a space between each.</summary>
     private static string Prefix(

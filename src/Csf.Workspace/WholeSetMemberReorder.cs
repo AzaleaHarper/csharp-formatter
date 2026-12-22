@@ -27,8 +27,7 @@ public static class WholeSetMemberReorder
         IReadOnlyList<FileText> files,
         InitializerProofs? initializerProofs = null)
     {
-        ArgumentNullException.ThrowIfNull(
-            files);
+        ArgumentNullException.ThrowIfNull(files);
 
         if (files.Count == 0)
         {
@@ -54,8 +53,7 @@ public static class WholeSetMemberReorder
             index =>
             {
                 var syntaxTree
-                    = CSharpSyntaxTree.ParseText(
-                        files[index].Source);
+                    = CSharpSyntaxTree.ParseText(files[index].Source);
 
                 originalTrees[index]
                     = syntaxTree;
@@ -70,8 +68,7 @@ public static class WholeSetMemberReorder
         var usableKindGroupedTrees
             = kindGroupedTrees
                 .Where(
-                    tree => !SyntaxTreeErrors.HasError(
-                        tree))
+                    tree => !SyntaxTreeErrors.HasError(tree))
                 .ToArray();
 
         if (usableKindGroupedTrees.Length == 0)
@@ -80,8 +77,7 @@ public static class WholeSetMemberReorder
         }
 
         var cSharpCompilation
-            = FileSetCompilation.Create(
-                usableKindGroupedTrees);
+            = FileSetCompilation.Create(usableKindGroupedTrees);
 
         var rewritten
             = new FileText[files.Count];
@@ -113,8 +109,7 @@ public static class WholeSetMemberReorder
         FileText file,
         InitializerProofs? initializerProofs)
     {
-        if (SyntaxTreeErrors.HasError(
-            originalTree))
+        if (SyntaxTreeErrors.HasError(originalTree))
         {
             return originalTree;
         }
@@ -124,8 +119,7 @@ public static class WholeSetMemberReorder
 
         var kindGrouped
             = new MemberReorderRewriter()
-                .Visit(
-                    root);
+                .Visit(root);
 
         if (initializerProofs is not null
             && ProvenMembers(
@@ -167,10 +161,8 @@ public static class WholeSetMemberReorder
                 .OfType<MemberDeclarationSyntax>()
                 .Where(
                     member => member is BaseFieldDeclarationSyntax or PropertyDeclarationSyntax
-                        && MemberReorderRewriter.MayRunCodeBySyntax(
-                            member)
-                        && InitializerProof.MayBeProvable(
-                            member))
+                        && MemberReorderRewriter.MayRunCodeBySyntax(member)
+                        && InitializerProof.MayBeProvable(member))
                 .ToList();
 
         if (candidates.Count == 0
@@ -196,8 +188,7 @@ public static class WholeSetMemberReorder
         }
 
         return candidates
-            .Where(
-                fileProof.RunsNoCode)
+            .Where(fileProof.RunsNoCode)
             .ToList();
     }
 
@@ -218,22 +209,18 @@ public static class WholeSetMemberReorder
         FileText original,
         SyntaxTree originalTree)
     {
-        if (SyntaxTreeErrors.HasError(
-            originalTree))
+        if (SyntaxTreeErrors.HasError(originalTree))
         {
             return original;
         }
 
         var semanticModel
             = compilation
-                .GetSemanticModel(
-                    kindGroupedTree);
+                .GetSemanticModel(kindGroupedTree);
 
         var syntaxNode
-            = new NewspaperOrderRewriter(
-                semanticModel)
-                .Visit(
-                    kindGroupedTree.GetRoot());
+            = new NewspaperOrderRewriter(semanticModel)
+                .Visit(kindGroupedTree.GetRoot());
 
         var rewrittenText
             = syntaxNode.ToFullString();

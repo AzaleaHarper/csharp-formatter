@@ -19,17 +19,14 @@ public class WorkspaceSessionTests
                 Path.GetTempPath(),
                 $"csf-session-test-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             Directory.Delete(
                 _tempDir,
@@ -41,8 +38,7 @@ public class WorkspaceSessionTests
     public void LastLoadedAtOrNull_AfterSnapshot_ReturnsLoadInstant()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         var before
             = DateTimeOffset.UtcNow;
@@ -55,8 +51,7 @@ public class WorkspaceSessionTests
         var loadedAt
             = workspaceSession.LastLoadedAtOrNull;
 
-        Assert.NotNull(
-            loadedAt);
+        Assert.NotNull(loadedAt);
 
         Assert.InRange(
             loadedAt.Value,
@@ -68,19 +63,16 @@ public class WorkspaceSessionTests
     public void LastLoadedAtOrNull_BeforeFirstLoad_ReturnsNull()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
-        Assert.Null(
-            workspaceSession.LastLoadedAtOrNull);
+        Assert.Null(workspaceSession.LastLoadedAtOrNull);
     }
 
     [Fact]
     public void Snapshot_OnFreshSession_ReturnsCoherentRecord()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         var workspaceSnapshot
             = workspaceSession.Snapshot();
@@ -101,8 +93,7 @@ public class WorkspaceSessionTests
     public void Snapshot_TwiceOnFreshSession_LoadsOnlyOnce()
     {
         using WorkspaceSession workspaceSession
-            = new(
-                _tempDir);
+            = new(_tempDir);
 
         workspaceSession.Snapshot();
 

@@ -22,16 +22,12 @@ internal static class LoopStatementVisitor
         StatementSyntax loop)
         => loop switch
         {
-            DoStatementSyntax @do => BuildDo(
-                @do),
-            ForEachStatementSyntax @foreach => BuildForEach(
-                @foreach),
+            DoStatementSyntax @do => BuildDo(@do),
+            ForEachStatementSyntax @foreach => BuildForEach(@foreach),
             ForEachVariableStatementSyntax @foreach => ForEachVariableStatementVisitor.Build(
                 @foreach),
-            ForStatementSyntax @for => BuildFor(
-                @for),
-            WhileStatementSyntax @while => BuildWhile(
-                @while),
+            ForStatementSyntax @for => BuildFor(@for),
+            WhileStatementSyntax @while => BuildWhile(@while),
             _ => throw new ArgumentException(
                 $"LoopStatementVisitor does not handle {loop.GetType().Name}",
                 nameof(loop)),
@@ -41,18 +37,14 @@ internal static class LoopStatementVisitor
         DoStatementSyntax @do)
         => new DocConcat(
             [
-                new DocText(
-                    "do"),
-                BuildBracedBody(
-                    @do.Statement),
+                new DocText("do"),
+                BuildBracedBody(@do.Statement),
                 DocLine.Hard,
-                new DocText(
-                    "while "),
+                new DocText("while "),
                 ConditionDoc.Build(
                     @do.OpenParenToken,
                     @do.Condition),
-                new DocText(
-                    ";"),
+                new DocText(";"),
             ]);
 
     // The source after `in` lays out as any header expression does (spec § 3); the loop
@@ -62,14 +54,10 @@ internal static class LoopStatementVisitor
         => new DocConcat(
             [
                 new DocText(
-                    ForEachHeaderPrefix(
-                        @foreach)),
-                ConditionDoc.Content(
-                    @foreach.Expression),
-                new DocText(
-                    ")"),
-                BuildBracedBody(
-                    @foreach.Statement),
+                    ForEachHeaderPrefix(@foreach)),
+                ConditionDoc.Content(@foreach.Expression),
+                new DocText(")"),
+                BuildBracedBody(@foreach.Statement),
             ]);
 
     private static string ForEachHeaderPrefix(
@@ -78,8 +66,7 @@ internal static class LoopStatementVisitor
         var await
             = @foreach
                 .AwaitKeyword
-                .IsKind(
-                    SyntaxKind.AwaitKeyword)
+                .IsKind(SyntaxKind.AwaitKeyword)
             ? """await """
             : "";
 
@@ -99,10 +86,8 @@ internal static class LoopStatementVisitor
         ForStatementSyntax @for)
         => new DocConcat(
             [
-                ForHeaderDoc(
-                    @for),
-                BuildBracedBody(
-                    @for.Statement),
+                ForHeaderDoc(@for),
+                BuildBracedBody(@for.Statement),
             ]);
 
     // `for (;;)` has no clause to give a line to (spec § 3). The clauses hug `for (` as a
@@ -111,30 +96,25 @@ internal static class LoopStatementVisitor
     private static Doc ForHeaderDoc(
         ForStatementSyntax @for)
     {
-        if (HasNoClause(
-            @for))
+        if (HasNoClause(@for))
         {
-            return new DocText(
-                "for (;;)");
+            return new DocText("for (;;)");
         }
 
         var openParenComments
-            = CommentVisitor.BuildTrailing(
-                @for.OpenParenToken);
+            = CommentVisitor.BuildTrailing(@for.OpenParenToken);
 
         DocConcat chopped
             = new(
                 [
-                    new DocText(
-                        "for ("),
+                    new DocText("for ("),
                     openParenComments,
                     new DocIndent(
                         1,
                         BuildForClauses(
                             @for: @for,
                             firstOnOpenLine: false)),
-                    new DocText(
-                        ")"),
+                    new DocText(")"),
                 ]);
 
         if (openParenComments is not DocEmpty)
@@ -145,16 +125,14 @@ internal static class LoopStatementVisitor
         return new DocFirstFit(
             Preferred: new DocConcat(
                 [
-                    new DocText(
-                        "for ("),
+                    new DocText("for ("),
                     new DocAlign(
                         new DocConcat(
                             [
                                 BuildForClauses(
                                     @for: @for,
                                     firstOnOpenLine: true),
-                                new DocText(
-                                    ")"),
+                                new DocText(")"),
                             ])),
                 ]),
             Fallback: chopped);
@@ -184,17 +162,12 @@ internal static class LoopStatementVisitor
                 firstOnOpenLine
                     ? DocEmpty.Instance
                     : DocLine.Hard,
-                ForInitializerDoc(
-                    @for),
-                new DocText(
-                    ";"),
-                CommentVisitor.BuildTrailing(
-                    @for.FirstSemicolonToken),
+                ForInitializerDoc(@for),
+                new DocText(";"),
+                CommentVisitor.BuildTrailing(@for.FirstSemicolonToken),
                 DocLine.Hard,
-                ForConditionDoc(
-                    @for),
-                new DocText(
-                    ";"),
+                ForConditionDoc(@for),
+                new DocText(";"),
                 @for
                     .Incrementors
                     .Count
@@ -215,8 +188,7 @@ internal static class LoopStatementVisitor
     private static Doc ForInitializerDoc(
         ForStatementSyntax @for)
         => @for.Declaration is { } declaration
-        ? HeaderDeclarationDoc.Build(
-            declaration)
+        ? HeaderDeclarationDoc.Build(declaration)
         : ClauseListDoc(
             @for.Initializers,
             ForInitializerExpressionDoc);
@@ -235,23 +207,19 @@ internal static class LoopStatementVisitor
             return DocEmpty.Instance;
         }
 
-        if (!HasNothingButWhitespaceBetween(
-            items))
+        if (!HasNothingButWhitespaceBetween(items))
         {
             return new DocConcat(
                 [
                     new DocText(
-                        ClauseTextWithComments(
-                            items)),
-                    CommentVisitor.OwnedTrailingCommentOfText(
-                        items.Last()),
+                        ClauseTextWithComments(items)),
+                    CommentVisitor.OwnedTrailingCommentOfText(items.Last()),
                 ]);
         }
 
         if (items.Count == 1)
         {
-            return build(
-                items[0]);
+            return build(items[0]);
         }
 
         List<Doc> docs
@@ -260,8 +228,7 @@ internal static class LoopStatementVisitor
 
         docs
             .Add(
-                build(
-                    items[0]));
+                build(items[0]));
 
         for (var index = 1;
              index < items.Count;
@@ -269,21 +236,17 @@ internal static class LoopStatementVisitor
         {
             docs
                 .Add(
-                    new DocText(
-                        ","));
+                    new DocText(","));
+
+            docs
+                .Add(DocLine.Hard);
 
             docs
                 .Add(
-                    DocLine.Hard);
-
-            docs
-                .Add(
-                    build(
-                        items[index]));
+                    build(items[index]));
         }
 
-        return new DocConcat(
-            docs);
+        return new DocConcat(docs);
     }
 
     // The trivia the items' own layouts do not place: around each separator and on the
@@ -296,12 +259,10 @@ internal static class LoopStatementVisitor
              index++)
         {
             if (index > 0
-                && CommentVisitor.HasLeadingCommentOrDirective(
-                    items[index])
+                && CommentVisitor.HasLeadingCommentOrDirective(items[index])
                 || index
                     < items.Count - 1
-                    && CommentVisitor.HasTrailingComment(
-                        items[index]))
+                    && CommentVisitor.HasTrailingComment(items[index]))
             {
                 return false;
             }
@@ -309,10 +270,8 @@ internal static class LoopStatementVisitor
 
         foreach (var separator in items.GetSeparators())
         {
-            if (CommentVisitor.HasLeadingCommentOrDirective(
-                separator)
-                || CommentVisitor.HasTrailingComment(
-                    separator))
+            if (CommentVisitor.HasLeadingCommentOrDirective(separator)
+                || CommentVisitor.HasTrailingComment(separator))
             {
                 return false;
             }
@@ -343,37 +302,31 @@ internal static class LoopStatementVisitor
                                         : item)
                                 : nodeOrToken)));
 
-        return NormalizedText.SafeFlatText(
-            asArguments)[1..^1]
+        return NormalizedText.SafeFlatText(asArguments)[1..^1]
             .Trim();
     }
 
     private static Doc ForInitializerExpressionDoc(
         ExpressionSyntax initializer)
         => initializer is AssignmentExpressionSyntax assignment
-        ? HeaderDeclarationDoc.Assignment(
-            assignment)
-        : ExpressionVisitor.Build(
-            initializer);
+        ? HeaderDeclarationDoc.Assignment(assignment)
+        : ExpressionVisitor.Build(initializer);
 
     private static Doc ForConditionDoc(
         ForStatementSyntax @for)
         => @for.Condition is { } condition
-        ? ExpressionVisitor.Build(
-            condition)
+        ? ExpressionVisitor.Build(condition)
         : DocEmpty.Instance;
 
     private static DocConcat BuildWhile(
         WhileStatementSyntax @while)
         => new DocConcat(
             [
-                new DocText(
-                    "while "),
+                new DocText("while "),
                 ConditionDoc.Build(
                     @while.OpenParenToken,
                     @while.Condition),
-                BuildBracedBody(
-                    @while.Statement),
+                BuildBracedBody(@while.Statement),
             ]);
 
     /// <summary>
@@ -382,8 +335,7 @@ internal static class LoopStatementVisitor
     /// </summary>
     internal static Doc BuildBracedBody(
         StatementSyntax body)
-        => EmbeddedStatementDoc.Build(
-            body);
+        => EmbeddedStatementDoc.Build(body);
 
     /// <summary>
     /// True for the statements this visitor builds; <see cref="BlockVisitor"/> also counts

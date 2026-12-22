@@ -29,8 +29,7 @@ internal static class RestoredProjectFormat
             formatResult.Status != FormatStatus.Errored,
             formatResult.ErrorMessage);
 
-        Assert.NotNull(
-            formatResult.FormattedText);
+        Assert.NotNull(formatResult.FormattedText);
 
         return formatResult.FormattedText;
     }
@@ -47,12 +46,10 @@ internal static class RestoredProjectFormat
         IReadOnlyList<string> targets,
         string? otherSource = null)
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-project-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-project-");
 
         try
         {
@@ -82,10 +79,8 @@ internal static class RestoredProjectFormat
 
             File.SetLastWriteTimeUtc(
                 assetsPath,
-                File.GetLastWriteTimeUtc(
-                    projectPath)
-                    .AddMinutes(
-                        1));
+                File.GetLastWriteTimeUtc(projectPath)
+                    .AddMinutes(1));
 
             var path
                 = Path.Combine(
@@ -131,8 +126,7 @@ internal static class RestoredProjectFormat
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
             foreach (var file in directoryInfo
                 .EnumerateFiles(
@@ -144,8 +138,7 @@ internal static class RestoredProjectFormat
             }
 
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

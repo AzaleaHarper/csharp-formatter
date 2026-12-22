@@ -15,8 +15,7 @@ public sealed class CleanFileMemoRunTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-clean-memo-run-")
+        = Directory.CreateTempSubdirectory("csf-clean-memo-run-")
             .FullName;
 
     [Fact]
@@ -59,8 +58,7 @@ public sealed class CleanFileMemoRunTests
                 files);
 
         SessionLoader loader
-            = new(
-                session);
+            = new(session);
 
         // Whatever the files held, they are clean once written.
         await RunAsync(
@@ -136,8 +134,7 @@ public sealed class CleanFileMemoRunTests
                 relativePath);
 
         Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                path)!);
+            Path.GetDirectoryName(path)!);
 
         File.WriteAllText(
             path,
@@ -181,8 +178,7 @@ public sealed class CleanFileMemoRunTests
             IReadOnlyList<string> formattingScope)
         {
             var solutionScope
-                = SolutionLocator.Locate(
-                    formattingScope);
+                = SolutionLocator.Locate(formattingScope);
 
             Last
                 = session

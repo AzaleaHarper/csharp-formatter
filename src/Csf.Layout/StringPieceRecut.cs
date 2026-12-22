@@ -72,8 +72,7 @@ public static class StringPieceRecut
             .GetRoot()
             .DescendantNodes()
             .OfType<BinaryExpressionSyntax>()
-            .Where(
-                IsChainRoot))
+            .Where(IsChainRoot))
         {
             if (Recut(
                 chain,
@@ -81,8 +80,7 @@ public static class StringPieceRecut
                 sourceText) is { } edit)
             {
                 edits
-                    .Add(
-                        edit);
+                    .Add(edit);
             }
         }
 
@@ -92,8 +90,7 @@ public static class StringPieceRecut
         }
 
         StringBuilder result
-            = new(
-                text);
+            = new(text);
 
         foreach (var (span, replacement) in edits
             .OrderByDescending(
@@ -124,8 +121,7 @@ public static class StringPieceRecut
         {
             if (line.Length > lineLimit
                 && line
-                    .Contains(
-                        '"'))
+                    .Contains('"'))
             {
                 return true;
             }
@@ -137,8 +133,7 @@ public static class StringPieceRecut
     private static bool IsChainRoot(
         BinaryExpressionSyntax binaryExpression)
         => binaryExpression
-            .IsKind(
-                SyntaxKind.AddExpression)
+            .IsKind(SyntaxKind.AddExpression)
         && binaryExpression.Parent is not BinaryExpressionSyntax
         {
             RawKind: (int)SyntaxKind.AddExpression,
@@ -150,21 +145,18 @@ public static class StringPieceRecut
         SourceText sourceText)
     {
         var operands
-            = Operands(
-                chain);
+            = Operands(chain);
 
         var run
             = operands
-                .TakeWhile(
-                    IsStringLiteral)
+                .TakeWhile(IsStringLiteral)
                 .Cast<LiteralExpressionSyntax>()
                 .ToList();
 
         if (run.Count == 0
             || operands.Count < 2
             || !run
-                .Any(
-                    IsRegular))
+                .Any(IsRegular))
         {
             return null;
         }
@@ -238,10 +230,8 @@ public static class StringPieceRecut
                     == run.Count - 1;
 
             if (lastOfChain
-                ? !IsClosingPunctuation(
-                    lines[index].Suffix)
-                : !string.IsNullOrWhiteSpace(
-                    lines[index].Suffix))
+                ? !IsClosingPunctuation(lines[index].Suffix)
+                : !string.IsNullOrWhiteSpace(lines[index].Suffix))
             {
                 return null;
             }
@@ -275,10 +265,8 @@ public static class StringPieceRecut
                         (literal,
                          index) => new Piece(
                              Prefix: lines[index].Prefix,
-                             Regular: IsRegular(
-                                 literal),
-                             Text: IsRegular(
-                                 literal)
+                             Regular: IsRegular(literal),
+                             Text: IsRegular(literal)
                                  ? literal
                                      .Token
                                      .Text[1..^1]
@@ -303,8 +291,7 @@ public static class StringPieceRecut
         }
 
         var leadingLineBreaks
-            = KeepsBreaksAtPieceStarts(
-                original);
+            = KeepsBreaksAtPieceStarts(original);
 
         for (var index = 0;
              index < pieces.Count;
@@ -456,16 +443,14 @@ public static class StringPieceRecut
             } addExpression)
         {
             operands
-                .Add(
-                    addExpression.Right);
+                .Add(addExpression.Right);
 
             current
                 = addExpression.Left;
         }
 
         operands
-            .Add(
-                current);
+            .Add(current);
 
         operands.Reverse();
 
@@ -486,8 +471,7 @@ public static class StringPieceRecut
         LiteralExpressionSyntax literal)
         => literal
             .Token
-            .IsKind(
-                SyntaxKind.StringLiteralToken)
+            .IsKind(SyntaxKind.StringLiteralToken)
         && literal
             .Token
             .Text is [
@@ -507,8 +491,7 @@ public static class StringPieceRecut
         LiteralExpressionSyntax piece,
         LiteralExpressionSyntax previous,
         SourceText sourceText)
-        => IsContinuationPrefix(
-            line.Prefix)
+        => IsContinuationPrefix(line.Prefix)
         && LineNumber(
             piece,
             sourceText)
@@ -522,8 +505,7 @@ public static class StringPieceRecut
         SourceText sourceText)
         => sourceText
             .Lines
-            .GetLineFromPosition(
-                node.SpanStart)
+            .GetLineFromPosition(node.SpanStart)
             .LineNumber;
 
     private static bool IsClosingPunctuation(
@@ -557,13 +539,11 @@ public static class StringPieceRecut
                 secondOperand,
                 sourceText);
 
-        return IsContinuationPrefix(
-            secondLine.Prefix)
+        return IsContinuationPrefix(secondLine.Prefix)
             ? secondLine.Prefix[
                 ..(secondLine
                     .Prefix
-                    .IndexOf(
-                        '+')
+                    .IndexOf('+')
                     + 1)]
                 + " "
             : null;
@@ -576,8 +556,7 @@ public static class StringPieceRecut
         var line
             = sourceText
                 .Lines
-                .GetLineFromPosition(
-                    node.SpanStart);
+                .GetLineFromPosition(node.SpanStart);
 
         return new PieceLine(
             Prefix: sourceText
@@ -613,10 +592,8 @@ public static class StringPieceRecut
 
     private static bool KeepsBreaksAtPieceStarts(
         List<Piece> original)
-        => AnyLaterPieceOpensWithLineBreak(
-            original)
-        && !AnyEarlierPieceEndsWithLineBreak(
-            original);
+        => AnyLaterPieceOpensWithLineBreak(original)
+        && !AnyEarlierPieceEndsWithLineBreak(original);
 
     private static bool AnyLaterPieceOpensWithLineBreak(
         List<Piece> original)
@@ -626,8 +603,7 @@ public static class StringPieceRecut
              index++)
         {
             if (original[index].Regular
-                && StartsWithLineBreak(
-                    original[index].Text))
+                && StartsWithLineBreak(original[index].Text))
             {
                 return true;
             }
@@ -645,8 +621,7 @@ public static class StringPieceRecut
              index++)
         {
             if (original[index].Regular
-                && EndsWithLineBreak(
-                    original[index].Text))
+                && EndsWithLineBreak(original[index].Text))
             {
                 return true;
             }
@@ -664,18 +639,14 @@ public static class StringPieceRecut
         {
             Regular: true,
         }
-        || EndsWithLineBreak(
-            piece.Text)
-        || StartsWithLineBreak(
-            next.Text)
+        || EndsWithLineBreak(piece.Text)
+        || StartsWithLineBreak(next.Text)
         || !(piece
             .Text
-            .EndsWith(
-                ' ')
+            .EndsWith(' ')
             || next
                 .Text
-                .StartsWith(
-                    ' '));
+                .StartsWith(' '));
 
     private static bool EndsWithLineBreak(
         string text)
@@ -870,10 +841,8 @@ public static class StringPieceRecut
 
         lineCuts
             .RemoveAll(
-                cut => !HasTextBesidesLineBreaks(
-                    text[..cut])
-                    || !HasTextBesidesLineBreaks(
-                        text[cut..]));
+                cut => !HasTextBesidesLineBreaks(text[..cut])
+                    || !HasTextBesidesLineBreaks(text[cut..]));
 
         return (lineCuts,
                 wordCuts);

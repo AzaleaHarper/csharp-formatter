@@ -56,8 +56,7 @@ public class UnaryExpressionVisitorTests
             "++i",
             _renderer
                 .Render(
-                    UnaryExpressionVisitor.Build(
-                        prefixUnaryExpressionSyntax)));
+                    UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
     }
 
     [Fact]
@@ -71,8 +70,7 @@ public class UnaryExpressionVisitorTests
             "!flag",
             _renderer
                 .Render(
-                    UnaryExpressionVisitor.Build(
-                        prefixUnaryExpressionSyntax)));
+                    UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
     }
 
     [Fact]
@@ -86,7 +84,6 @@ public class UnaryExpressionVisitorTests
             "-x",
             _renderer
                 .Render(
-                    UnaryExpressionVisitor.Build(
-                        prefixUnaryExpressionSyntax)));
+                    UnaryExpressionVisitor.Build(prefixUnaryExpressionSyntax)));
     }
 }

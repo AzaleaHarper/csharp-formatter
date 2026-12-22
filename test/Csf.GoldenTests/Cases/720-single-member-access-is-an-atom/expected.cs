@@ -43,8 +43,7 @@ public class Gate
         foreach (var order in orders
             .Where(x => x.Ok))
         {
-            Use(
-                order.Ok);
+            Use(order.Ok);
         }
     }
 
@@ -64,8 +63,7 @@ public class Gate
         var ticket
             = visitor.HasTicket;
 
-        Use(
-            visitor.HasTicket);
+        Use(visitor.HasTicket);
 
         _x
             = (int)o.Id;
@@ -84,9 +82,7 @@ public class Gate
                 .Count;
 
         var made
-            = Make(
-                1)
-                .Id;
+            = Make(1).Id;
 
         var cleared
             = o.Reset();

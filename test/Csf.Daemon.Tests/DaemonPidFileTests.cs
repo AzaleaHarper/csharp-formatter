@@ -11,8 +11,7 @@ public sealed class DaemonPidFileTests
     : IDisposable
 {
     private readonly string _tempDir
-        = Directory.CreateTempSubdirectory(
-            "csf-pidfile-")
+        = Directory.CreateTempSubdirectory("csf-pidfile-")
             .FullName;
 
     [Fact]
@@ -25,8 +24,7 @@ public sealed class DaemonPidFileTests
 
         Assert.Equal(
             $"{endpoint}.pid",
-            DaemonPidFile.PathFor(
-                endpoint));
+            DaemonPidFile.PathFor(endpoint));
     }
 
     [Fact]
@@ -36,8 +34,7 @@ public sealed class DaemonPidFileTests
             Path.Combine(
                 Path.GetTempPath(),
                 "csf-my-pipe.pid"),
-            DaemonPidFile.PathFor(
-                "my-pipe"));
+            DaemonPidFile.PathFor("my-pipe"));
     }
 
     [Fact]
@@ -48,11 +45,9 @@ public sealed class DaemonPidFileTests
 
         Assert.False(
             File.Exists(
-                DaemonPidFile.PathFor(
-                    endpoint)));
+                DaemonPidFile.PathFor(endpoint)));
 
-        DaemonPidFile.Delete(
-            endpoint);
+        DaemonPidFile.Delete(endpoint);
     }
 
     [Fact]
@@ -61,20 +56,16 @@ public sealed class DaemonPidFileTests
         var endpoint
             = Endpoint();
 
-        DaemonPidFile.Write(
-            endpoint);
+        DaemonPidFile.Write(endpoint);
 
-        DaemonPidFile.Delete(
-            endpoint);
+        DaemonPidFile.Delete(endpoint);
 
         Assert.False(
             File.Exists(
-                DaemonPidFile.PathFor(
-                    endpoint)));
+                DaemonPidFile.PathFor(endpoint)));
 
         Assert.Null(
-            DaemonPidFile.Read(
-                endpoint));
+            DaemonPidFile.Read(endpoint));
     }
 
     [Fact]
@@ -98,8 +89,7 @@ public sealed class DaemonPidFileTests
     public void Read_Of_A_Missing_File_Is_Null()
     {
         Assert.Null(
-            DaemonPidFile.Read(
-                Endpoint()));
+            DaemonPidFile.Read(Endpoint()));
     }
 
     [Fact]
@@ -109,13 +99,11 @@ public sealed class DaemonPidFileTests
             = Endpoint();
 
         File.WriteAllText(
-            DaemonPidFile.PathFor(
-                endpoint),
+            DaemonPidFile.PathFor(endpoint),
             "not a pid");
 
         Assert.Null(
-            DaemonPidFile.Read(
-                endpoint));
+            DaemonPidFile.Read(endpoint));
     }
 
     [Fact]
@@ -125,14 +113,12 @@ public sealed class DaemonPidFileTests
             = Endpoint();
 
         File.WriteAllText(
-            DaemonPidFile.PathFor(
-                endpoint),
+            DaemonPidFile.PathFor(endpoint),
             "  4242\n");
 
         Assert.Equal(
             4242,
-            DaemonPidFile.Read(
-                endpoint));
+            DaemonPidFile.Read(endpoint));
     }
 
     [Fact]
@@ -141,13 +127,11 @@ public sealed class DaemonPidFileTests
         var endpoint
             = Endpoint();
 
-        DaemonPidFile.Write(
-            endpoint);
+        DaemonPidFile.Write(endpoint);
 
         Assert.Equal(
             Environment.ProcessId,
-            DaemonPidFile.Read(
-                endpoint));
+            DaemonPidFile.Read(endpoint));
     }
 
     private string Endpoint()

@@ -77,8 +77,7 @@ public sealed class ProjectDeadCandidateAnalysisTests
                     declaringTree,
                     usingTree));
 
-        Assert.Empty(
-            filesWithDeadCandidates);
+        Assert.Empty(filesWithDeadCandidates);
     }
 
     [Fact]

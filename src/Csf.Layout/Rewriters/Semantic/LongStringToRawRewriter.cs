@@ -39,26 +39,22 @@ public sealed class LongStringToRawRewriter
     public override SyntaxNode? VisitLiteralExpression(
         LiteralExpressionSyntax node)
     {
-        if (!IsConvertibleStringLiteral(
-            node))
+        if (!IsConvertibleStringLiteral(node))
         {
             return base
-                .VisitLiteralExpression(
-                    node);
+                .VisitLiteralExpression(node);
         }
 
         return node
             .WithToken(
-                BuildRawStringToken(
-                    node.Token));
+                BuildRawStringToken(node.Token));
     }
 
     private static bool IsConvertibleStringLiteral(
         LiteralExpressionSyntax literal)
     {
         if (!literal
-            .IsKind(
-                SyntaxKind.StringLiteralExpression))
+            .IsKind(SyntaxKind.StringLiteralExpression))
         {
             return false;
         }
@@ -68,40 +64,34 @@ public sealed class LongStringToRawRewriter
 
         // A raw literal is also a StringLiteralExpression; only the token kind tells them apart.
         if (!syntaxToken
-            .IsKind(
-                SyntaxKind.StringLiteralToken))
+            .IsKind(SyntaxKind.StringLiteralToken))
         {
             return false;
         }
 
-        if (IsVerbatim(
-            syntaxToken))
+        if (IsVerbatim(syntaxToken))
         {
             return false;
         }
 
-        if (!ExceedsColumnBudget(
-            syntaxToken))
+        if (!ExceedsColumnBudget(syntaxToken))
         {
             return false;
         }
 
-        if (!HoldsOnlyEscapesTheRawFormDrops(
-            syntaxToken))
+        if (!HoldsOnlyEscapesTheRawFormDrops(syntaxToken))
         {
             return false;
         }
 
-        return ValueIsRawRepresentable(
-            syntaxToken.ValueText);
+        return ValueIsRawRepresentable(syntaxToken.ValueText);
     }
 
     private static bool IsVerbatim(
         SyntaxToken token)
         => token
             .Text
-            .StartsWith(
-                '@');
+            .StartsWith('@');
 
     private static bool ExceedsColumnBudget(
         SyntaxToken token)
@@ -161,8 +151,7 @@ public sealed class LongStringToRawRewriter
         }
 
         return !value
-            .Any(
-                char.IsControl);
+            .Any(char.IsControl);
     }
 
     private static SyntaxToken BuildRawStringToken(
@@ -174,8 +163,7 @@ public sealed class LongStringToRawRewriter
         string fence
             = new(
                 '"',
-                FenceLengthFor(
-                    value));
+                FenceLengthFor(value));
 
         var rawText
             = $"{fence}{value}{fence}";
@@ -194,8 +182,7 @@ public sealed class LongStringToRawRewriter
         string value)
         => Math.Max(
             MinimumFenceLength,
-            LongestQuoteRun(
-                value)
+            LongestQuoteRun(value)
                 + 1);
 
     private static int LongestQuoteRun(

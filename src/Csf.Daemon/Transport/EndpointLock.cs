@@ -19,8 +19,7 @@ public sealed class EndpointLock
         = 32;
 
     private static readonly TimeSpan PollInterval
-        = TimeSpan.FromMilliseconds(
-            10);
+        = TimeSpan.FromMilliseconds(10);
 
     private readonly FileStream _file;
 
@@ -49,8 +48,7 @@ public sealed class EndpointLock
 
         while (true)
         {
-            if (TryAcquire(
-                lockPath) is { } endpointLock)
+            if (TryAcquire(lockPath) is { } endpointLock)
             {
                 return endpointLock;
             }
@@ -61,8 +59,7 @@ public sealed class EndpointLock
                     $"the lock '{lockPath}' was held by another process for {timeout.TotalMilliseconds:F0}ms");
             }
 
-            Thread.Sleep(
-                PollInterval);
+            Thread.Sleep(PollInterval);
         }
     }
 
@@ -89,8 +86,7 @@ public sealed class EndpointLock
     private static string LockPath(
         string endpoint,
         string kind)
-        => Path.IsPathRooted(
-            endpoint)
+        => Path.IsPathRooted(endpoint)
         ? $"{endpoint}.{kind}.lock"
         : Path.Combine(
             Path.GetTempPath(),
@@ -107,14 +103,11 @@ public sealed class EndpointLock
         // The first client of an endpoint takes its spawn lock before any daemon has made the
         // socket folder; a missing folder is no holder.
         var lockFolder
-            = Path.GetDirectoryName(
-                lockPath);
+            = Path.GetDirectoryName(lockPath);
 
-        if (!string.IsNullOrEmpty(
-            lockFolder))
+        if (!string.IsNullOrEmpty(lockFolder))
         {
-            Directory.CreateDirectory(
-                lockFolder);
+            Directory.CreateDirectory(lockFolder);
         }
 
         try
@@ -129,8 +122,7 @@ public sealed class EndpointLock
                     FileOptions.None));
         }
         catch (IOException exception)
-        when (IsHeldByAnotherProcess(
-            exception))
+        when (IsHeldByAnotherProcess(exception))
         {
             return null;
         }

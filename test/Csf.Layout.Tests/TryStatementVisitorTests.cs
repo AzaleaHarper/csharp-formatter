@@ -21,8 +21,7 @@ public class TryStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch (System.Exception ex)\n        when (ex.InnerException != null)\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -32,9 +31,8 @@ public class TryStatementVisitorTests
             = """public class C { public void M() { try { DoIt(); } catch (System.ArgumentException ex) { HandleArg(ex); } catch (System.Exception ex) { HandleAny(ex); } finally { Cleanup(); } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            DoIt();\n        }\n        catch (System.ArgumentException ex)\n        {\n            HandleArg(\n                ex);\n        }\n        catch (System.Exception ex)\n        {\n            HandleAny(\n                ex);\n        }\n        finally\n        {\n            Cleanup();\n        }\n    }\n}\n",
-            Render(
-                source));
+            "public class C\n{\n    public void M()\n    {\n        try\n        {\n            DoIt();\n        }\n        catch (System.ArgumentException ex)\n        {\n            HandleArg(ex);\n        }\n        catch (System.Exception ex)\n        {\n            HandleAny(ex);\n        }\n        finally\n        {\n            Cleanup();\n        }\n    }\n}\n",
+            Render(source));
     }
 
     [Fact]
@@ -45,8 +43,7 @@ public class TryStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        try\n        {\n            try\n            {\n                A();\n            }\n            catch\n            {\n                B();\n            }\n        }\n        catch\n        {\n            C();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -57,8 +54,7 @@ public class TryStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -69,8 +65,7 @@ public class TryStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        finally\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -82,14 +77,12 @@ public class TryStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        try\n        {\n            A();\n        }\n        catch (System.Exception ex)\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

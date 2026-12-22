@@ -30,8 +30,7 @@ public class DocRendererTests
                                         new DocGroup(
                                             new DocConcat(
                                                 [
-                                                    new DocText(
-                                                        "<"),
+                                                    new DocText("<"),
                                                     new DocIndent(
                                                         1,
                                                         new DocConcat(
@@ -43,10 +42,8 @@ public class DocRendererTests
                                                             ])),
                                                 ])),
                                     ]),
-                                new DocText(
-                                    "name")),
-                            new DocText(
-                                ";"),
+                                new DocText("name")),
+                            new DocText(";"),
                         ])));
     }
 
@@ -126,8 +123,7 @@ public class DocRendererTests
                                         new DocGroup(
                                             new DocConcat(
                                                 [
-                                                    new DocText(
-                                                        "<"),
+                                                    new DocText("<"),
                                                     new DocIndent(
                                                         1,
                                                         new DocConcat(
@@ -139,10 +135,8 @@ public class DocRendererTests
                                                             ])),
                                                 ])),
                                     ]),
-                                new DocText(
-                                    "name")),
-                            new DocText(
-                                ";"),
+                                new DocText("name")),
+                            new DocText(";"),
                         ])));
     }
 
@@ -156,8 +150,7 @@ public class DocRendererTests
             _renderer
                 .Render(
                     BreakBeforeTail(
-                        new DocText(
-                            "void"),
+                        new DocText("void"),
                         Text(
                             't',
                             77))));
@@ -198,12 +191,9 @@ public class DocRendererTests
                     new DocConcat(
                         [
                             StayingTail(
-                                HeadWithGroup(
-                                    78),
-                                new DocText(
-                                    "name")),
-                            new DocText(
-                                ";"),
+                                HeadWithGroup(78),
+                                new DocText("name")),
+                            new DocText(";"),
                         ])));
     }
 
@@ -219,12 +209,9 @@ public class DocRendererTests
                     new DocConcat(
                         [
                             StayingTail(
-                                HeadWithGroup(
-                                    70),
-                                new DocText(
-                                    "name")),
-                            new DocText(
-                                ";"),
+                                HeadWithGroup(70),
+                                new DocText("name")),
+                            new DocText(";"),
                         ])));
 
         Assert.Equal(
@@ -234,12 +221,9 @@ public class DocRendererTests
                     new DocConcat(
                         [
                             BreakBeforeTail(
-                                HeadWithGroup(
-                                    70),
-                                new DocText(
-                                    "name")),
-                            new DocText(
-                                ";"),
+                                HeadWithGroup(70),
+                                new DocText("name")),
+                            new DocText(";"),
                         ])));
     }
 
@@ -254,16 +238,13 @@ public class DocRendererTests
                 new DocGroup(
                     new DocConcat(
                         [
-                            new DocText(
-                                "<"),
+                            new DocText("<"),
                             new DocIndent(
                                 1,
                                 new DocConcat(
                                     [
-                                        new DocLine(
-                                            LineMode.SoftLine),
-                                        new DocText(
-                                            "arg>"),
+                                        new DocLine(LineMode.SoftLine),
+                                        new DocText("arg>"),
                                     ])),
                         ])),
             ]);
@@ -293,19 +274,15 @@ public class DocRendererTests
             = new(
                 [
                     DocColumnZeroLine.Instance,
-                    new DocText(
-                        "#nullable enable"),
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "class C { }"),
+                    new DocText("#nullable enable"),
+                    new DocLine(LineMode.Hard),
+                    new DocText("class C { }"),
                 ]);
 
         Assert.Equal(
             "#nullable enable\nclass C { }",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -326,8 +303,7 @@ public class DocRendererTests
                                         Text(
                                             'g',
                                             40),
-                                        new DocLine(
-                                            LineMode.SoftLine),
+                                        new DocLine(LineMode.SoftLine),
                                     ])),
                             BreakBeforeTail(
                                 Text(
@@ -364,8 +340,7 @@ public class DocRendererTests
                                         Text(
                                             'a',
                                             20),
-                                        new DocLine(
-                                            LineMode.SoftLine),
+                                        new DocLine(LineMode.SoftLine),
                                         Text(
                                             'b',
                                             20),
@@ -409,10 +384,8 @@ public class DocRendererTests
                 .Render(
                     new DocConcat(
                         [
-                            GroupThen(
-                                ");"),
-                            new DocText(
-                                " "),
+                            GroupThen(");"),
+                            new DocText(" "),
                             new DocText(
                                 "// a note that runs well past the width"),
                         ])));
@@ -431,19 +404,15 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "var s = "),
-                    new DocText(
-                        literal),
-                    new DocText(
-                        ";"),
+                    new DocText("var s = "),
+                    new DocText(literal),
+                    new DocText(";"),
                 ]);
 
         Assert.Equal(
             $"var s = {literal};",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -455,23 +424,20 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
+                    new DocText("a"),
                     new DocIndent(
                         2,
                         new DocConcat(
                             [
                                 DocColumnZeroLine.Instance,
-                                new DocText(
-                                    "#pragma warning disable"),
+                                new DocText("#pragma warning disable"),
                             ])),
                 ]);
 
         Assert.Equal(
             "a\n#pragma warning disable",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -480,19 +446,15 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
-                    new DocText(
-                        "b"),
-                    new DocText(
-                        """c"""),
+                    new DocText("a"),
+                    new DocText("b"),
+                    new DocText("""c"""),
                 ]);
 
         Assert.Equal(
             "abc",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -501,8 +463,7 @@ public class DocRendererTests
         Assert.Equal(
             "",
             _renderer
-                .Render(
-                    DocEmpty.Instance));
+                .Render(DocEmpty.Instance));
     }
 
     [Fact]
@@ -519,10 +480,8 @@ public class DocRendererTests
                 new DocConcat(
                     [
                         docText,
-                        new DocLine(
-                            LineMode.Soft),
-                        new DocText(
-                            """b"""),
+                        new DocLine(LineMode.Soft),
+                        new DocText("""b"""),
                     ]));
 
         // 90 chars then a soft line - doesn't fit, must break
@@ -531,8 +490,7 @@ public class DocRendererTests
                 'x',
                 90)}\nb",
             _renderer
-                .Render(
-                    docGroup));
+                .Render(docGroup));
     }
 
     [Fact]
@@ -546,8 +504,7 @@ public class DocRendererTests
                 70)}\nabcd) is Foo;",
             _renderer
                 .Render(
-                    GroupThen(
-                        ") is Foo;")));
+                    GroupThen(") is Foo;")));
     }
 
     [Fact]
@@ -558,19 +515,15 @@ public class DocRendererTests
             = new(
                 new DocConcat(
                     [
-                        new DocText(
-                            "a"),
-                        new DocLine(
-                            LineMode.Soft),
-                        new DocText(
-                            """b"""),
+                        new DocText("a"),
+                        new DocLine(LineMode.Soft),
+                        new DocText("""b"""),
                     ]));
 
         Assert.Equal(
             "a b",
             _renderer
-                .Render(
-                    docGroup));
+                .Render(docGroup));
     }
 
     [Fact]
@@ -582,8 +535,7 @@ public class DocRendererTests
                 70)} abcd);",
             _renderer
                 .Render(
-                    GroupThen(
-                        ");")));
+                    GroupThen(");")));
     }
 
     [Fact]
@@ -592,19 +544,15 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        """b"""),
+                    new DocText("a"),
+                    new DocLine(LineMode.Hard),
+                    new DocText("""b"""),
                 ]);
 
         Assert.Equal(
             "a\nb",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -614,28 +562,21 @@ public class DocRendererTests
             = new(
                 new DocConcat(
                     [
-                        new DocText(
-                            "["),
-                        new DocLine(
-                            LineMode.SoftLine),
-                        new DocText(
-                            "1"),
+                        new DocText("["),
+                        new DocLine(LineMode.SoftLine),
+                        new DocText("1"),
                         new DocIfBreak(
-                            WhenBroken: new DocText(
-                                ","),
+                            WhenBroken: new DocText(","),
                             WhenFlat: DocEmpty.Instance),
-                        new DocLine(
-                            LineMode.SoftLine),
-                        new DocText(
-                            "]"),
+                        new DocLine(LineMode.SoftLine),
+                        new DocText("]"),
                     ]),
                 ShouldBreak: true);
 
         Assert.Equal(
             "[\n1,\n]",
             _renderer
-                .Render(
-                    docGroup));
+                .Render(docGroup));
     }
 
     [Fact]
@@ -645,23 +586,18 @@ public class DocRendererTests
             = new(
                 new DocConcat(
                     [
-                        new DocText(
-                            "["),
-                        new DocText(
-                            "1"),
+                        new DocText("["),
+                        new DocText("1"),
                         new DocIfBreak(
-                            WhenBroken: new DocText(
-                                ","),
+                            WhenBroken: new DocText(","),
                             WhenFlat: DocEmpty.Instance),
-                        new DocText(
-                            "]"),
+                        new DocText("]"),
                     ]));
 
         Assert.Equal(
             "[1]",
             _renderer
-                .Render(
-                    docGroup));
+                .Render(docGroup));
     }
 
     [Fact]
@@ -670,24 +606,20 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
+                    new DocText("a"),
                     new DocIndent(
                         1,
                         new DocConcat(
                             [
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    """b"""),
+                                new DocLine(LineMode.Hard),
+                                new DocText("""b"""),
                             ])),
                 ]);
 
         Assert.Equal(
             "a\n    b",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -698,22 +630,17 @@ public class DocRendererTests
             = new(
                 new DocConcat(
                     [
-                        new DocText(
-                            "("),
-                        new DocLine(
-                            LineMode.Soft),
-                        new DocText(
-                            ")"),
+                        new DocText("("),
+                        new DocLine(LineMode.Soft),
+                        new DocText(")"),
                     ]));
 
         DocGroup outer
             = new(
                 new DocConcat(
                     [
-                        new DocText(
-                            "a"),
-                        new DocText(
-                            " "),
+                        new DocText("a"),
+                        new DocText(" "),
                         inner,
                     ]));
 
@@ -722,8 +649,7 @@ public class DocRendererTests
         Assert.Equal(
             "a ( )",
             _renderer
-                .Render(
-                    outer));
+                .Render(outer));
     }
 
     [Fact]
@@ -733,24 +659,20 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "x"),
+                    new DocText("x"),
                     new DocIndent(
                         1,
                         new DocConcat(
                             [
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    "a\r\n\r\nb"),
+                                new DocLine(LineMode.Hard),
+                                new DocText("a\r\n\r\nb"),
                             ])),
                 ]);
 
         Assert.Equal(
             "x\n    a\n\n    b",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -761,24 +683,20 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
+                    new DocText("a"),
                     new DocIndent(
                         2,
                         new DocConcat(
                             [
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    "x => new[]\r\n{\r\n    x,\r\n}"),
+                                new DocLine(LineMode.Hard),
+                                new DocText("x => new[]\r\n{\r\n    x,\r\n}"),
                             ])),
                 ]);
 
         Assert.Equal(
             "a\n        x => new[]\n        {\n            x,\n        }",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -787,24 +705,19 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a"),
+                    new DocText("a"),
                     new DocIndent(
                         2,
                         new DocConcat(
                             [
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    "b"),
+                                new DocLine(LineMode.Hard),
+                                new DocText("b"),
                                 new DocOutdent(
                                     1,
                                     new DocConcat(
                                         [
-                                            new DocLine(
-                                                LineMode.Hard),
-                                            new DocText(
-                                                """c"""),
+                                            new DocLine(LineMode.Hard),
+                                            new DocText("""c"""),
                                         ])),
                             ])),
                 ]);
@@ -813,8 +726,7 @@ public class DocRendererTests
         Assert.Equal(
             "a\n        b\n    c",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -824,20 +736,16 @@ public class DocRendererTests
             = new(
                 new DocConcat(
                     [
-                        new DocText(
-                            "a"),
-                        new DocLine(
-                            LineMode.Soft),
-                        new DocText(
-                            """b"""),
+                        new DocText("a"),
+                        new DocLine(LineMode.Soft),
+                        new DocText("""b"""),
                     ]),
                 ShouldBreak: true);
 
         Assert.Equal(
             "a\nb",
             _renderer
-                .Render(
-                    docGroup));
+                .Render(docGroup));
     }
 
     [Fact]
@@ -852,12 +760,9 @@ public class DocRendererTests
                 .Render(
                     new DocConcat(
                         [
-                            GroupThen(
-                                ");"),
-                            new DocText(
-                                "    "),
-                            new DocText(
-                                "y"),
+                            GroupThen(");"),
+                            new DocText("    "),
+                            new DocText("y"),
                         ])));
     }
 
@@ -874,14 +779,10 @@ public class DocRendererTests
                 .Render(
                     new DocConcat(
                         [
-                            GroupThen(
-                                ");"),
-                            new DocText(
-                                "    "),
-                            new DocLine(
-                                LineMode.Hard),
-                            new DocText(
-                                "next"),
+                            GroupThen(");"),
+                            new DocText("    "),
+                            new DocLine(LineMode.Hard),
+                            new DocText("next"),
                         ])));
     }
 
@@ -900,10 +801,8 @@ public class DocRendererTests
                 .Render(
                     new DocConcat(
                         [
-                            GroupThen(
-                                ""),
-                            new DocLine(
-                                LineMode.Hard),
+                            GroupThen(""),
+                            new DocLine(LineMode.Hard),
                             new DocText(
                                 new string(
                                     'y',
@@ -926,13 +825,10 @@ public class DocRendererTests
                                 new string(
                                     'x',
                                     70)),
-                            new DocLine(
-                                LineMode.Soft),
-                            new DocText(
-                                "abcd"),
+                            new DocLine(LineMode.Soft),
+                            new DocText("abcd"),
                         ])),
-                new DocText(
-                    after),
+                new DocText(after),
             ]);
 
     [Fact]
@@ -943,29 +839,22 @@ public class DocRendererTests
         DocConcat docConcat
             = new(
                 [
-                    new DocText(
-                        "a   "),
-                    new DocLine(
-                        LineMode.Hard),
+                    new DocText("a   "),
+                    new DocLine(LineMode.Hard),
                     new DocBlankLine(),
                     new DocBlankLine(),
-                    new DocLine(
-                        LineMode.Hard),
-                    new DocText(
-                        "var s = \"\"\"\n# kept\n\nkept\n\"\"\";"),
-                    new DocLine(
-                        LineMode.Hard),
+                    new DocLine(LineMode.Hard),
+                    new DocText("var s = \"\"\"\n# kept\n\nkept\n\"\"\";"),
+                    new DocLine(LineMode.Hard),
                     new DocBlankLine(),
                     DocColumnZeroLine.Instance,
-                    new DocText(
-                        "#pragma warning restore CS0618"),
+                    new DocText("#pragma warning restore CS0618"),
                 ]);
 
         Assert.Equal(
             "a\n\nvar s = \"\"\"\n# kept\n\nkept\n\"\"\";\n#pragma warning restore CS0618",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 
     [Fact]
@@ -975,8 +864,7 @@ public class DocRendererTests
             "hello",
             _renderer
                 .Render(
-                    new DocText(
-                        "hello")));
+                    new DocText("hello")));
     }
 
     [Fact]
@@ -990,17 +878,14 @@ public class DocRendererTests
                         1,
                         new DocConcat(
                             [
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    "@\"one\ntwo\""),
+                                new DocLine(LineMode.Hard),
+                                new DocText("@\"one\ntwo\""),
                             ])),
                 ]);
 
         Assert.Equal(
             "\n    @\"one\ntwo\"",
             _renderer
-                .Render(
-                    docConcat));
+                .Render(docConcat));
     }
 }

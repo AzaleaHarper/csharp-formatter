@@ -17,8 +17,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 internal sealed class DisabledTextGuard
 {
     public static readonly DisabledTextGuard None
-        = new(
-            string.Empty);
+        = new(string.Empty);
 
     private readonly string _disabledText;
 
@@ -34,8 +33,7 @@ internal sealed class DisabledTextGuard
             = disabledText;
 
         _words
-            = WordsOf(
-                disabledText);
+            = WordsOf(disabledText);
     }
 
     /// <summary>
@@ -47,8 +45,7 @@ internal sealed class DisabledTextGuard
     {
         foreach (var character in _disabledText)
         {
-            if (IsIdentifierStartChar(
-                character))
+            if (IsIdentifierStartChar(character))
             {
                 return true;
             }
@@ -60,8 +57,7 @@ internal sealed class DisabledTextGuard
     // A digit-led run is a number, not an identifier, so only a letter or `_` proves one.
     private static bool IsIdentifierStartChar(
         char character)
-        => char.IsLetter(
-            character)
+        => char.IsLetter(character)
         || character == '_';
 
     /// <summary>
@@ -100,8 +96,7 @@ internal sealed class DisabledTextGuard
             }
         }
 
-        return Of(
-            stringBuilder);
+        return Of(stringBuilder);
     }
 
     private static StringBuilder? AppendDisabledText(
@@ -111,8 +106,7 @@ internal sealed class DisabledTextGuard
         foreach (SyntaxTrivia trivia in root.DescendantTrivia())
         {
             if (!trivia
-                .IsKind(
-                    SyntaxKind.DisabledTextTrivia))
+                .IsKind(SyntaxKind.DisabledTextTrivia))
             {
                 continue;
             }
@@ -121,10 +115,8 @@ internal sealed class DisabledTextGuard
                 ??= new StringBuilder();
 
             stringBuilder
-                .Append(
-                    trivia.ToString())
-                .Append(
-                    '\n');
+                .Append(trivia.ToString())
+                .Append('\n');
         }
 
         return stringBuilder;
@@ -134,8 +126,7 @@ internal sealed class DisabledTextGuard
         StringBuilder? stringBuilder)
         => stringBuilder is null
         ? None
-        : new DisabledTextGuard(
-            stringBuilder.ToString());
+        : new DisabledTextGuard(stringBuilder.ToString());
 
     /// <summary>
     /// Returns true when <paramref name="name"/> appears as a whole-word identifier in any
@@ -144,13 +135,10 @@ internal sealed class DisabledTextGuard
     public bool MightReference(
         string name)
         => name
-            .All(
-                IsIdentifierChar)
+            .All(IsIdentifierChar)
         ? _words
-            .Contains(
-                name)
-        : OccursAsAWholeWord(
-            name);
+            .Contains(name)
+        : OccursAsAWholeWord(name);
 
     // The scan for a name holding a character the word set splits on (a combining mark, a
     // formatting character): each occurrence counts when no identifier character touches it.
@@ -203,24 +191,21 @@ internal sealed class DisabledTextGuard
 
         var rightIsBoundary
             = endIndex >= _disabledText.Length
-            || !IsIdentifierChar(
-                _disabledText[endIndex]);
+            || !IsIdentifierChar(_disabledText[endIndex]);
 
         return leftIsBoundary && rightIsBoundary;
     }
 
     private static bool IsIdentifierChar(
         char character)
-        => char.IsLetterOrDigit(
-            character)
+        => char.IsLetterOrDigit(character)
         || character == '_';
 
     private static HashSet<string> WordsOf(
         string text)
     {
         HashSet<string> words
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         var start
             = -1;
@@ -230,8 +215,7 @@ internal sealed class DisabledTextGuard
              index++)
         {
             if (index < text.Length
-                && IsIdentifierChar(
-                    text[index]))
+                && IsIdentifierChar(text[index]))
             {
                 if (start < 0)
                 {

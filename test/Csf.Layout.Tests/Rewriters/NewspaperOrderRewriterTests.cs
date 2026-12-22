@@ -31,8 +31,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -58,8 +57,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Other",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -84,8 +82,7 @@ public sealed class NewspaperOrderRewriterTests
                 "First",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Ping and Pong use each other and nothing reaches them: no method is dropped, they
@@ -110,8 +107,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Pong",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Only exposed callers place a helper (spec § 7): Format stays under Run although
@@ -138,8 +134,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Unused",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // An argument whose type does not resolve leaves the call to an overloaded helper unbound:
@@ -167,8 +162,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Walk calls itself and Check: calling itself does not make it used by another, so it
@@ -192,8 +186,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Check",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // A helper only a kept helper reaches is kept too: ordering Inner by its reachers would
@@ -222,8 +215,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -251,8 +243,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Compute",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // nameof names a method without using it: the helper stays with the orphans.
@@ -276,8 +267,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Helper",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // With Node declared in the file, as a project load sees it, each WithInner call binds to
@@ -308,8 +298,7 @@ public sealed class NewspaperOrderRewriterTests
             """;
 
         var orderedWithTheProject
-            = Rewrite(
-                $"{declaredTypes}{type}");
+            = Rewrite($"{declaredTypes}{type}");
 
         Assert.Equal(
             [
@@ -318,8 +307,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Fix",
                 "WithInner",
             ],
-            MethodOrder(
-                orderedWithTheProject));
+            MethodOrder(orderedWithTheProject));
 
         var orderedWithTheProjectAlone
             = orderedWithTheProject
@@ -329,8 +317,7 @@ public sealed class NewspaperOrderRewriterTests
 
         Assert.Equal(
             orderedWithTheProjectAlone,
-            Rewrite(
-                orderedWithTheProjectAlone));
+            Rewrite(orderedWithTheProjectAlone));
     }
 
     // The order is the same whether the interface a method implements resolves or not, so the
@@ -360,8 +347,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // ToString overrides System.Object.ToString, whose family lives in metadata: it orders
@@ -388,8 +374,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Ca and Cb form a cycle that calls into the cycle of Aping and Bpong: only the first
@@ -416,8 +401,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Bpong",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Ping and Pong call each other and nothing else reaches them: Ping, the first, is the
@@ -445,8 +429,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Pong",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // A generic helper is used whatever type arguments the use gives it, written or inferred.
@@ -473,8 +456,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Ping and Pong call each other and both use Aid: neither waits for the other, and Aid
@@ -503,8 +485,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Check uses Format before Load does: Format still follows Load, which uses it too.
@@ -530,8 +511,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Format",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // A calls Shared, B reaches it through Helper: both go under B, Helper before the Shared
@@ -558,8 +538,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Shared",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // A helper passed as a method group is used by the method that passes it, whether the
@@ -588,8 +567,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // A reaches Shared through First, B calls it: Shared goes under B, the last to reach it,
@@ -616,8 +594,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Shared",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // First and Second both use Shared: it waits for Second, the last of them, rather
@@ -644,8 +621,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Shared",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Two orphans share Shared: it goes after the last of them, as with entry points.
@@ -670,8 +646,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Shared",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Helper is called by both A and B: it goes after the last of them, so both sit above it
@@ -696,8 +671,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Helper",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -720,8 +694,7 @@ public sealed class NewspaperOrderRewriterTests
                 "B",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -745,8 +718,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -772,8 +744,7 @@ public sealed class NewspaperOrderRewriterTests
                 "B",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // Rules is used only by the constructor, so it is an orphan; Check, which Rules uses,
@@ -799,8 +770,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Check",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -823,8 +793,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zeta",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -849,8 +818,7 @@ public sealed class NewspaperOrderRewriterTests
                 "B",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -875,8 +843,7 @@ public sealed class NewspaperOrderRewriterTests
                 "B",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -903,8 +870,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     [Fact]
@@ -929,16 +895,14 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
             ],
             MethodOrder(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     private static string[] MethodOrder(
         string output)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                output);
+            = CSharpSyntaxTree.ParseText(output);
 
         return syntaxTree
             .GetRoot()
@@ -955,17 +919,13 @@ public sealed class NewspaperOrderRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new NewspaperOrderRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new NewspaperOrderRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

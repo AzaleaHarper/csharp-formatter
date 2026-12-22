@@ -36,8 +36,7 @@ public sealed class ProgramRoutingTests
     public async Task RunInProcessAsync_In_Check_Mode_Reports_Drift_Without_Writing()
     {
         var file
-            = WriteTempSource(
-                UnformattedSource);
+            = WriteTempSource(UnformattedSource);
 
         try
         {
@@ -58,13 +57,11 @@ public sealed class ProgramRoutingTests
 
             Assert.Equal(
                 UnformattedSource,
-                await File.ReadAllTextAsync(
-                    file));
+                await File.ReadAllTextAsync(file));
         }
         finally
         {
-            File.Delete(
-                file);
+            File.Delete(file);
         }
     }
 
@@ -72,8 +69,7 @@ public sealed class ProgramRoutingTests
     public async Task RunInProcessAsync_Reformats_The_File_In_Place()
     {
         var file
-            = WriteTempSource(
-                UnformattedSource);
+            = WriteTempSource(UnformattedSource);
 
         try
         {
@@ -94,13 +90,11 @@ public sealed class ProgramRoutingTests
             // line into a multi-line member, so the byte count grows).
             Assert.NotEqual(
                 UnformattedSource,
-                await File.ReadAllTextAsync(
-                    file));
+                await File.ReadAllTextAsync(file));
         }
         finally
         {
-            File.Delete(
-                file);
+            File.Delete(file);
         }
     }
 
@@ -131,11 +125,9 @@ public sealed class ProgramRoutingTests
     public void ShouldUseDaemon_Is_True_By_Default()
         => Assert.True(
             Program.ShouldUseDaemon(
-                OptionsFor(
-                    "x.cs")));
+                OptionsFor("x.cs")));
 
     private static CommandLineOptions OptionsFor(
         params string[] args)
-        => CommandLineOptions.Parse(
-            args);
+        => CommandLineOptions.Parse(args);
 }

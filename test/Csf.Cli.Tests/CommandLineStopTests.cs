@@ -28,8 +28,7 @@ public class CommandLineStopTests
                     "--stop",
                 ]);
 
-        Assert.True(
-            commandLineOptions.DaemonStop);
+        Assert.True(commandLineOptions.DaemonStop);
     }
 
     [Fact]

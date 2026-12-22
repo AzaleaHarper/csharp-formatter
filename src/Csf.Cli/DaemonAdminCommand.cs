@@ -19,8 +19,7 @@ public static class DaemonAdminCommand
             emitJson: emitJson,
             op: DaemonOp.AddWorkspace,
             successTextLine: $"csf daemon: added workspace {Path.GetFullPath(workspaceRoot)}",
-            workspaceRoot: Path.GetFullPath(
-                workspaceRoot));
+            workspaceRoot: Path.GetFullPath(workspaceRoot));
 
     public static Task<int> RemoveWorkspaceAsync(
         bool emitJson,
@@ -31,8 +30,7 @@ public static class DaemonAdminCommand
             emitJson: emitJson,
             op: DaemonOp.RemoveWorkspace,
             successTextLine: $"csf daemon: removed workspace {Path.GetFullPath(workspaceRoot)}",
-            workspaceRoot: Path.GetFullPath(
-                workspaceRoot));
+            workspaceRoot: Path.GetFullPath(workspaceRoot));
 
     private static async Task<int> RunAdminOpAsync(
         bool emitJson,
@@ -58,8 +56,7 @@ public static class DaemonAdminCommand
                     daemonRequest,
                     cancellationToken);
 
-        if (DaemonReturnedError(
-            daemonResponse))
+        if (DaemonReturnedError(daemonResponse))
         {
             await Console.Error
                 .WriteLineAsync(
@@ -73,8 +70,7 @@ public static class DaemonAdminCommand
         {
             Console.Out
                 .WriteLine(
-                    DaemonSerializer.SerializeResponse(
-                        daemonResponse));
+                    DaemonSerializer.SerializeResponse(daemonResponse));
 
             return 0;
         }
@@ -103,8 +99,7 @@ public static class DaemonAdminCommand
         else
         {
             Console.Out
-                .WriteLine(
-                    successTextLine);
+                .WriteLine(successTextLine);
         }
 
         var sessions
@@ -116,8 +111,7 @@ public static class DaemonAdminCommand
         }
 
         Console.Out
-            .WriteLine(
-                DaemonSessionTablePrinter.Header);
+            .WriteLine(DaemonSessionTablePrinter.Header);
 
         foreach (var workspaceSessionInfo in sessions)
         {

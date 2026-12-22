@@ -10,8 +10,7 @@ internal static class DotnetHost
             ? "dotnet.exe"
             : "dotnet";
 
-        if (Environment.GetEnvironmentVariable(
-                "DOTNET_ROOT") is
+        if (Environment.GetEnvironmentVariable("DOTNET_ROOT") is
             {
                 Length: > 0,
             } root
@@ -25,11 +24,9 @@ internal static class DotnetHost
                 name);
         }
 
-        foreach (var folder in (Environment.GetEnvironmentVariable(
-            "PATH")
+        foreach (var folder in (Environment.GetEnvironmentVariable("PATH")
             ?? "")
-            .Split(
-                Path.PathSeparator))
+            .Split(Path.PathSeparator))
         {
             if (folder.Length > 0
                 && File.Exists(
@@ -45,8 +42,7 @@ internal static class DotnetHost
 
         if (Environment.ProcessPath is { } processPath
             && string.Equals(
-                Path.GetFileName(
-                    processPath),
+                Path.GetFileName(processPath),
                 name,
                 StringComparison.OrdinalIgnoreCase))
         {

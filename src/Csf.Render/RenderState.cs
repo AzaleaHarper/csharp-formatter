@@ -150,18 +150,15 @@ internal sealed record RenderedSince(
     {
         renderState
             .Output
-            .Append(
-                Text);
+            .Append(Text);
 
         renderState
             .CommentStarts
-            .AddRange(
-                CommentStarts);
+            .AddRange(CommentStarts);
 
         renderState
             .VerbatimNewlines
-            .AddRange(
-                VerbatimNewlines);
+            .AddRange(VerbatimNewlines);
 
         renderState.CurrentColumn
             = Column;
@@ -186,8 +183,7 @@ internal sealed record RenderedSince(
                 VerbatimNewlines: renderState.VerbatimNewlines[start.VerbatimNewlineCount..]);
 
         start
-            .RollBack(
-                renderState);
+            .RollBack(renderState);
 
         return rendered;
     }

@@ -12,8 +12,7 @@ public sealed class DaemonUnresponsiveTests
     : IDisposable
 {
     private readonly string _tempDir
-        = Directory.CreateTempSubdirectory(
-            "csf-unresponsive-")
+        = Directory.CreateTempSubdirectory("csf-unresponsive-")
             .FullName;
 
     [Fact]
@@ -36,8 +35,7 @@ public sealed class DaemonUnresponsiveTests
             = Endpoint();
 
         File.WriteAllText(
-            DaemonPidFile.PathFor(
-                endpoint),
+            DaemonPidFile.PathFor(endpoint),
             "77");
 
         Assert.Equal(
@@ -54,8 +52,7 @@ public sealed class DaemonUnresponsiveTests
             = Endpoint();
 
         File.WriteAllText(
-            DaemonPidFile.PathFor(
-                endpoint),
+            DaemonPidFile.PathFor(endpoint),
             "garbage");
 
         Assert.EndsWith(
@@ -79,8 +76,7 @@ public sealed class DaemonUnresponsiveTests
             = Endpoint();
 
         File.WriteAllText(
-            DaemonPidFile.PathFor(
-                endpoint),
+            DaemonPidFile.PathFor(endpoint),
             "4242");
 
         Assert.Equal(

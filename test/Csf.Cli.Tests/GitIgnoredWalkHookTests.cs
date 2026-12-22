@@ -25,8 +25,7 @@ public sealed class GitIgnoredWalkHookTests
     public GitIgnoredWalkHookTests()
     {
         _root
-            = Directory.CreateTempSubdirectory(
-                "csf-git-hook-")
+            = Directory.CreateTempSubdirectory("csf-git-hook-")
                 .FullName;
     }
 
@@ -49,8 +48,7 @@ public sealed class GitIgnoredWalkHookTests
                 hooked,
             })
         {
-            Directory.CreateDirectory(
-                repository);
+            Directory.CreateDirectory(repository);
 
             GitIgnoredWalkTests.Git(
                 repository,
@@ -143,8 +141,7 @@ public sealed class GitIgnoredWalkHookTests
             ],
             found);
 
-        Assert.Empty(
-            warnings);
+        Assert.Empty(warnings);
     }
 
     public void Dispose()

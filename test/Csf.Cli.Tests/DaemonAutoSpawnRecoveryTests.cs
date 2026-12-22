@@ -52,8 +52,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             staleSpawn.SessionId);
 
         Assert.NotEqual(
-            SessionIdOf(
-                Environment.ProcessId),
+            SessionIdOf(Environment.ProcessId),
             staleSpawn.SessionId);
     }
 
@@ -64,8 +63,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
         string runtimeDirPrefix)
     {
         var xdgRuntimeDir
-            = PtyTuiTestHelpers.CreateShortRuntimeDir(
-                runtimeDirPrefix);
+            = PtyTuiTestHelpers.CreateShortRuntimeDir(runtimeDirPrefix);
 
         var socketPath
             = Path.Combine(
@@ -74,8 +72,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                 "global.sock");
 
         var previousRuntimeDir
-            = Environment.GetEnvironmentVariable(
-                "XDG_RUNTIME_DIR");
+            = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
 
         var daemonPid
             = 0;
@@ -102,8 +99,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             var daemonClient
                 = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
                     csfExecutablePath: CsfBinaryPath.Resolve(),
-                    idleTimeout: TimeSpan.FromSeconds(
-                        60),
+                    idleTimeout: TimeSpan.FromSeconds(60),
                     socketPath: socketPath);
 
             var pingResponse
@@ -121,16 +117,14 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                 pingResponse.Status);
 
             daemonPid
-                = FindDaemonPid(
-                    xdgRuntimeDir);
+                = FindDaemonPid(xdgRuntimeDir);
 
             Assert.True(
                 daemonPid > 0,
                 "the spawned daemon was not found");
 
             var daemonSessionId
-                = SessionIdOf(
-                    daemonPid);
+                = SessionIdOf(daemonPid);
 
             await daemonClient
                 .SendAsync(
@@ -154,12 +148,10 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                 try
                 {
                     using var daemonProcess
-                        = Process.GetProcessById(
-                            daemonPid);
+                        = Process.GetProcessById(daemonPid);
 
                     if (!daemonProcess
-                        .WaitForExit(
-                            5000))
+                        .WaitForExit(5000))
                     {
                         daemonProcess.Kill();
                     }
@@ -170,8 +162,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                 }
             }
 
-            PtyTuiTestHelpers.KillDetachedDaemons(
-                xdgRuntimeDir);
+            PtyTuiTestHelpers.KillDetachedDaemons(xdgRuntimeDir);
 
             try
             {
@@ -205,10 +196,8 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             = xdgRuntimeDir;
 
         using var daemonProcess
-            = Process.Start(
-                processStartInfo)
-            ?? throw new InvalidOperationException(
-                "csf daemon did not start");
+            = Process.Start(processStartInfo)
+            ?? throw new InvalidOperationException("csf daemon did not start");
 
         daemonProcess
             .StandardInput
@@ -217,13 +206,11 @@ public sealed class DaemonAutoSpawnRecoveryTests(
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (!File.Exists(
-            socketPath))
+        while (!File.Exists(socketPath))
         {
             if (daemonProcess.HasExited
                 || stopwatch.Elapsed
-                    > TimeSpan.FromSeconds(
-                        10))
+                    > TimeSpan.FromSeconds(10))
             {
                 throw new InvalidOperationException(
                     "the daemon to be killed did not bind its socket: "
@@ -232,8 +219,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                             .ReadToEndAsync());
             }
 
-            await Task.Delay(
-                25);
+            await Task.Delay(25);
         }
 
         // SIGKILL: no cleanup runs, the socket file stays.
@@ -242,8 +228,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
         daemonProcess.WaitForExit();
 
         Assert.True(
-            File.Exists(
-                socketPath),
+            File.Exists(socketPath),
             "the killed daemon left no socket file");
     }
 
@@ -254,12 +239,10 @@ public sealed class DaemonAutoSpawnRecoveryTests(
         var marker
             = $"XDG_RUNTIME_DIR={xdgRuntimeDir}";
 
-        foreach (var procDir in Directory.EnumerateDirectories(
-            "/proc"))
+        foreach (var procDir in Directory.EnumerateDirectories("/proc"))
         {
             if (!int.TryParse(
-                Path.GetFileName(
-                    procDir),
+                Path.GetFileName(procDir),
                 out var pid)
                 || pid == Environment.ProcessId)
             {
@@ -278,8 +261,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                             ' ');
 
                 if (!commandLine
-                    .Contains(
-                        "csf daemon"))
+                    .Contains("csf daemon"))
                 {
                     continue;
                 }
@@ -288,8 +270,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                     Path.Combine(
                         procDir,
                         "environ"))
-                    .Contains(
-                        marker))
+                    .Contains(marker))
                 {
                     return pid;
                 }
@@ -312,17 +293,14 @@ public sealed class DaemonAutoSpawnRecoveryTests(
         int pid)
     {
         var stat
-            = File.ReadAllText(
-                $"/proc/{pid}/stat");
+            = File.ReadAllText($"/proc/{pid}/stat");
 
         var afterName
             = stat[
                 (stat
-                    .LastIndexOf(
-                        ')')
+                    .LastIndexOf(')')
                     + 2)..]
-                .Split(
-                    ' ');
+                .Split(' ');
 
         return int.Parse(
             afterName[3],
@@ -350,8 +328,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
 
         Assert.True(
             stopwatch.Elapsed
-                < TimeSpan.FromSeconds(
-                    2),
+                < TimeSpan.FromSeconds(2),
             $"the failure took {stopwatch.Elapsed}: the 10 s endpoint wait ran");
 
         Assert.Contains(
@@ -374,12 +351,10 @@ public sealed class DaemonAutoSpawnRecoveryTests(
 
         Assert.Equal(
             atTheLimit,
-            UnixSocketPathLimit.Check(
-                atTheLimit));
+            UnixSocketPathLimit.Check(atTheLimit));
 
         Assert.Throws<InvalidOperationException>(
-            () => UnixSocketPathLimit.Check(
-                $"{atTheLimit}b"));
+            () => UnixSocketPathLimit.Check($"{atTheLimit}b"));
     }
 
     // The session id is read while the daemon runs: by the time a caller holds this, the

@@ -30,8 +30,7 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             "checked\n",
@@ -66,8 +65,7 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             "goto case 2;",
@@ -93,8 +91,7 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             "Retry:",
@@ -125,8 +122,7 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             "unchecked\n",
@@ -153,8 +149,7 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             "\n    Retry:\n\n        Console.WriteLine();",
@@ -194,8 +189,7 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             $"= 0;\n\n    outer:\n        {expectedKeyword}",
@@ -226,8 +220,7 @@ public sealed class UncommonStatementTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             ";\n",

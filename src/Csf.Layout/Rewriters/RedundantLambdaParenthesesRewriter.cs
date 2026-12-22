@@ -22,11 +22,9 @@ public sealed class RedundantLambdaParenthesesRewriter
     {
         node
             = (ParenthesizedLambdaExpressionSyntax)base
-                .VisitParenthesizedLambdaExpression(
-                    node)!;
+                .VisitParenthesizedLambdaExpression(node)!;
 
-        if (!HasRedundantParentheses(
-            node))
+        if (!HasRedundantParentheses(node))
         {
             return node;
         }
@@ -37,10 +35,8 @@ public sealed class RedundantLambdaParenthesesRewriter
         var parameter
             = parameterList
                 .Parameters[0]
-                .WithLeadingTrivia(
-                    parameterList.GetLeadingTrivia())
-                .WithTrailingTrivia(
-                    parameterList.GetTrailingTrivia());
+                .WithLeadingTrivia(parameterList.GetLeadingTrivia())
+                .WithTrailingTrivia(parameterList.GetTrailingTrivia());
 
         return SyntaxFactory.SimpleLambdaExpression(
             node.AttributeLists,
@@ -70,8 +66,7 @@ public sealed class RedundantLambdaParenthesesRewriter
                 ],
             } parameterList,
         }
-        && !ParenthesesCarryTrivia(
-            parameterList);
+        && !ParenthesesCarryTrivia(parameterList);
 
     // The trivia between `(` and `)` other than the parameter's own, and the parameter's
     // trivia: any comment or directive there has no place once the parentheses go.
@@ -81,9 +76,7 @@ public sealed class RedundantLambdaParenthesesRewriter
             .DescendantTrivia()
             .Any(
                 trivia => !trivia
-                    .IsKind(
-                        SyntaxKind.WhitespaceTrivia)
+                    .IsKind(SyntaxKind.WhitespaceTrivia)
                     && !trivia
-                        .IsKind(
-                            SyntaxKind.EndOfLineTrivia));
+                        .IsKind(SyntaxKind.EndOfLineTrivia));
 }

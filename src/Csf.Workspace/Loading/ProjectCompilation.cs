@@ -35,8 +35,7 @@ public sealed record ProjectCompilation(
         var treesByPath
             = LazyInitializer.EnsureInitialized(
                 ref _treesByPath,
-                () => BuildTreesByPath(
-                    Compilation));
+                () => BuildTreesByPath(Compilation));
 
         return treesByPath
             .TryGetValue(
@@ -50,8 +49,7 @@ public sealed record ProjectCompilation(
         CSharpCompilation compilation)
     {
         Dictionary<string, SyntaxTree> treesByPath
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
         {

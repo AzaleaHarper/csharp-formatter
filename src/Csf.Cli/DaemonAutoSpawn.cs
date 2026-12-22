@@ -17,16 +17,13 @@ public static class DaemonAutoSpawn
     // clean spawn plus a share of this wait, and must read the figure here rather than keep a
     // copy of it.
     internal static readonly TimeSpan DefaultEndpointWaitTimeout
-        = TimeSpan.FromSeconds(
-            10);
+        = TimeSpan.FromSeconds(10);
 
     private static readonly TimeSpan EndpointPollInterval
-        = TimeSpan.FromMilliseconds(
-            20);
+        = TimeSpan.FromMilliseconds(20);
 
     private static readonly TimeSpan MaxPollInterval
-        = TimeSpan.FromMilliseconds(
-            200);
+        = TimeSpan.FromMilliseconds(200);
 
     /// <summary>
     /// <see cref="TryConnectOrSpawnAsync(DaemonSpawnTarget, TimeSpan?, string?, TimeSpan?, CancellationToken)"/>
@@ -72,8 +69,7 @@ public static class DaemonAutoSpawn
         TimeSpan? socketWaitTimeout = null,
         CancellationToken cancellationToken = default)
         => TryConnectOrSpawnAsync(
-            DaemonSpawnTarget.Executable(
-                csfExecutablePath),
+            DaemonSpawnTarget.Executable(csfExecutablePath),
             idleTimeout,
             socketPath,
             socketWaitTimeout,
@@ -94,8 +90,7 @@ public static class DaemonAutoSpawn
         var effectiveEndpoint
             = socketPath is null
             ? GlobalEndpoint.Current
-            : UnixSocketPathLimit.Check(
-                socketPath);
+            : UnixSocketPathLimit.Check(socketPath);
 
         var daemonClient
             = DaemonClient.FromExplicitPath(
@@ -110,8 +105,7 @@ public static class DaemonAutoSpawn
                 daemonClient,
                 cancellationToken);
 
-        if (CanReuseRunningDaemon(
-            pingResult))
+        if (CanReuseRunningDaemon(pingResult))
         {
             return daemonClient;
         }
@@ -129,8 +123,7 @@ public static class DaemonAutoSpawn
         // read as "no daemon" and spawn one the caller no longer wants.
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (IsStaleRunningDaemon(
-            pingResult))
+        if (IsStaleRunningDaemon(pingResult))
         {
             await ShutDownStaleDaemonAsync(
                 daemonClient,
@@ -145,8 +138,7 @@ public static class DaemonAutoSpawn
         // outlive `--stop`.
         using var spawnLock
             = EndpointLock.TryAcquire(
-                EndpointLock.SpawnLockPath(
-                    effectiveEndpoint));
+                EndpointLock.SpawnLockPath(effectiveEndpoint));
 
         if (spawnLock is null)
         {
@@ -166,8 +158,7 @@ public static class DaemonAutoSpawn
                 daemonClient,
                 cancellationToken);
 
-        if (CanReuseRunningDaemon(
-            secondPing))
+        if (CanReuseRunningDaemon(secondPing))
         {
             return daemonClient;
         }
@@ -179,8 +170,7 @@ public static class DaemonAutoSpawn
                 secondPing);
         }
 
-        RemoveStaleSocketFile(
-            effectiveEndpoint);
+        RemoveStaleSocketFile(effectiveEndpoint);
 
         SpawnDaemon(
             effectiveEndpoint,
@@ -201,8 +191,7 @@ public static class DaemonAutoSpawn
     private static bool CanReuseRunningDaemon(
         PingResult pingResult)
         => pingResult.Responded
-        && IdentityMatchesCurrent(
-            pingResult.Identity);
+        && IdentityMatchesCurrent(pingResult.Identity);
 
     private static InvalidOperationException DaemonDidNotAnswer(
         string endpoint,
@@ -217,8 +206,7 @@ public static class DaemonAutoSpawn
     private static bool IsStaleRunningDaemon(
         PingResult pingResult)
         => pingResult.Responded
-        && !IdentityMatchesCurrent(
-            pingResult.Identity);
+        && !IdentityMatchesCurrent(pingResult.Identity);
 
     private static bool IdentityMatchesCurrent(
         string? daemonIdentity)
@@ -237,8 +225,7 @@ public static class DaemonAutoSpawn
         CancellationToken cancellationToken)
     {
         var daemonRequest
-            = DaemonRequest.Control(
-                DaemonOp.Shutdown);
+            = DaemonRequest.Control(DaemonOp.Shutdown);
 
         _
             = await daemonClient
@@ -321,8 +308,7 @@ public static class DaemonAutoSpawn
                 cancellationToken);
 
             delay
-                = NextPollDelay(
-                    delay);
+                = NextPollDelay(delay);
         }
     }
 
@@ -340,8 +326,7 @@ public static class DaemonAutoSpawn
         CancellationToken cancellationToken)
     {
         var daemonRequest
-            = DaemonRequest.Control(
-                DaemonOp.Ping);
+            = DaemonRequest.Control(DaemonOp.Ping);
 
         var contact
             = await daemonClient
@@ -386,8 +371,7 @@ public static class DaemonAutoSpawn
         string endpoint)
     {
         if (OperatingSystem.IsWindows()
-            || !File.Exists(
-                endpoint))
+            || !File.Exists(endpoint))
         {
             return;
         }
@@ -402,16 +386,14 @@ public static class DaemonAutoSpawn
 
             socket
                 .Connect(
-                    new UnixDomainSocketEndPoint(
-                        endpoint));
+                    new UnixDomainSocketEndPoint(endpoint));
         }
         catch (SocketException socketException)
         when (socketException.SocketErrorCode == SocketError.ConnectionRefused)
         {
             try
             {
-                File.Delete(
-                    endpoint);
+                File.Delete(endpoint);
             }
             catch (IOException)
             {
@@ -462,8 +444,7 @@ public static class DaemonAutoSpawn
             // The child outlives the Process object: it is detached at the OS level, and
             // holding the handle would leak it for the life of a long-lived host.
             using var process
-                = Process.Start(
-                    processStartInfo);
+                = Process.Start(processStartInfo);
 
             if (process is null)
             {
@@ -503,25 +484,21 @@ public static class DaemonAutoSpawn
         {
             processStartInfo
                 .ArgumentList
-                .Add(
-                    leadingArgument);
+                .Add(leadingArgument);
         }
 
         processStartInfo
             .ArgumentList
-            .Add(
-                "daemon");
+            .Add("daemon");
+
+        processStartInfo
+            .ArgumentList
+            .Add("--log");
 
         processStartInfo
             .ArgumentList
             .Add(
-                "--log");
-
-        processStartInfo
-            .ArgumentList
-            .Add(
-                DaemonLogFile.PathFor(
-                    endpoint));
+                DaemonLogFile.PathFor(endpoint));
 
         if (!(idleTimeout is { } configuredIdleTimeout))
         {
@@ -530,14 +507,12 @@ public static class DaemonAutoSpawn
 
         processStartInfo
             .ArgumentList
-            .Add(
-                "--idle-timeout");
+            .Add("--idle-timeout");
 
         processStartInfo
             .ArgumentList
             .Add(
-                FormatIdleTimeout(
-                    configuredIdleTimeout));
+                FormatIdleTimeout(configuredIdleTimeout));
     }
 
     private static string FormatIdleTimeout(

@@ -22,10 +22,8 @@ internal static class ExpressionBodyDoc
             1,
             new DocConcat(
                 [
-                    new DocLine(
-                        LineMode.Hard),
-                    CommentVisitor.BuildGapBefore(
-                        expressionBody.ArrowToken),
+                    new DocLine(LineMode.Hard),
+                    CommentVisitor.BuildGapBefore(expressionBody.ArrowToken),
                     CommentVisitor.OperatorThen(
                         ArrowText.TrimEnd(),
                         expressionBody.ArrowToken,
@@ -33,7 +31,6 @@ internal static class ExpressionBodyDoc
                         ExpressionVisitor.BuildValueAfter(
                             expressionBody.ArrowToken,
                             expressionBody.Expression)),
-                    new DocText(
-                        ";"),
+                    new DocText(";"),
                 ]));
 }

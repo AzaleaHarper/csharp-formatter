@@ -26,8 +26,7 @@ public sealed class WorkspaceSessionWatcherTests
     : IDisposable
 {
     private static readonly TimeSpan WatcherSettleTimeout
-        = TimeSpan.FromSeconds(
-            3);
+        = TimeSpan.FromSeconds(3);
 
     private readonly WorkspaceSession _session;
 
@@ -40,23 +39,19 @@ public sealed class WorkspaceSessionWatcherTests
                 Path.GetTempPath(),
                 $"csf-session-watcher-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
 
         _session
-            = new WorkspaceSession(
-                _tempDir);
+            = new WorkspaceSession(_tempDir);
     }
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
         _session.Dispose();
 
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             Directory.Delete(
                 _tempDir,
@@ -83,11 +78,9 @@ public sealed class WorkspaceSessionWatcherTests
         // Give the watcher a window to fire (if it WERE going to, spuriously), then
         // assert the session is still loaded. Peek rather than Snapshot so we don't
         // auto-reload and mask a watcher misfire — same shape as the README.md test.
-        await Task.Delay(
-            300);
+        await Task.Delay(300);
 
-        Assert.NotNull(
-            _session.LastLoadedAtOrNull);
+        Assert.NotNull(_session.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -113,11 +106,9 @@ public sealed class WorkspaceSessionWatcherTests
 
         // Let any (errant) FSW events drain. If a .cs event WERE invalidating, the peek
         // below would observe a null LastLoadedAtOrNull and the re-Snapshot would reload.
-        await Task.Delay(
-            300);
+        await Task.Delay(300);
 
-        Assert.NotNull(
-            _session.LastLoadedAtOrNull);
+        Assert.NotNull(_session.LastLoadedAtOrNull);
 
         // The decisive probe: re-Snapshot and confirm it served the cache (no reload).
         _session.Snapshot();
@@ -179,11 +170,9 @@ public sealed class WorkspaceSessionWatcherTests
         // Give the watcher a moment in case it WERE going to fire spuriously,
         // then assert LastLoadedAtOrNull is still non-null. Peek rather than
         // Snapshot so we don't auto-reload and mask a watcher misfire.
-        await Task.Delay(
-            300);
+        await Task.Delay(300);
 
-        Assert.NotNull(
-            _session.LastLoadedAtOrNull);
+        Assert.NotNull(_session.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -237,8 +226,7 @@ public sealed class WorkspaceSessionWatcherTests
         // robust across both real-project and tempdir paths. Peek-only — Snapshot
         // would force a load and short-circuit the test's observation window.
         using CancellationTokenSource cancellationTokenSource
-            = new(
-                WatcherSettleTimeout);
+            = new(WatcherSettleTimeout);
 
         while (_session.LastLoadedAtOrNull is null)
         {
@@ -251,8 +239,7 @@ public sealed class WorkspaceSessionWatcherTests
     private async Task<bool> WaitForInvalidationAsync()
     {
         using CancellationTokenSource cancellationTokenSource
-            = new(
-                WatcherSettleTimeout);
+            = new(WatcherSettleTimeout);
 
         try
         {

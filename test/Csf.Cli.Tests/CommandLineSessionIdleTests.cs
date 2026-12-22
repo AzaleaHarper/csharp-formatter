@@ -23,8 +23,7 @@ public class CommandLineSessionIdleTests
                 ]);
 
         Assert.Equal(
-            TimeSpan.FromHours(
-                1),
+            TimeSpan.FromHours(1),
             commandLineOptions.SessionIdle);
     }
 
@@ -40,8 +39,7 @@ public class CommandLineSessionIdleTests
                 ]);
 
         Assert.Equal(
-            TimeSpan.FromMinutes(
-                30),
+            TimeSpan.FromMinutes(30),
             commandLineOptions.SessionIdle);
     }
 

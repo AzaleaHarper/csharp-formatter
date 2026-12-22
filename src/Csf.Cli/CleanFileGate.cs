@@ -92,8 +92,7 @@ internal sealed class CleanFileGate(
                 key,
                 out var warnings))
         {
-            Interlocked.Increment(
-                ref _skippedCount);
+            Interlocked.Increment(ref _skippedCount);
 
             return new FormatResult(
                 path,
@@ -113,8 +112,7 @@ internal sealed class CleanFileGate(
         if (formatResult.Status == FormatStatus.NoChange
             && CleanFileMemo.Covers(
                 deadCandidateFiles
-                    ?.Contains(
-                        path)
+                    ?.Contains(path)
                     ?? false))
         {
             memo
@@ -123,8 +121,7 @@ internal sealed class CleanFileGate(
                     key,
                     formatResult.Warnings);
 
-            Interlocked.Increment(
-                ref _recordedCount);
+            Interlocked.Increment(ref _recordedCount);
         }
 
         return formatResult;
@@ -158,8 +155,7 @@ internal sealed class CleanFileGate(
             CompilationIdentity: memo
                 .CompilationIdentityOf(
                     workspaceModel
-                        .ProjectCompilationsContaining(
-                            path)),
+                        .ProjectCompilationsContaining(path)),
             ContentHash: CleanFileMemo.ContentHashOf(
                 sourceFile
                     .InputEncoding
@@ -167,8 +163,7 @@ internal sealed class CleanFileGate(
                 sourceFile.Text),
             SettingsFingerprint: CleanFileMemo.SettingsFingerprintOf(
                 resolver
-                    .For(
-                        path),
+                    .For(path),
                 memberReorderEnabled));
 
     /// <summary>

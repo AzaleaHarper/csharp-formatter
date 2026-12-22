@@ -14,8 +14,7 @@ public sealed class ArrayInitializerToCollectionRewriterTests
 
         Assert.Equal(
             "class C\n{\n    int[] _primes =\n    [\n        // first\n        2, // even\n        3,\n    ];\n}\n",
-            Rewrite(
-                input));
+            Rewrite(input));
     }
 
     [Theory]
@@ -27,8 +26,7 @@ public sealed class ArrayInitializerToCollectionRewriterTests
     {
         Assert.Equal(
             input,
-            Rewrite(
-                input));
+            Rewrite(input));
     }
 
     [Theory]
@@ -53,16 +51,14 @@ public sealed class ArrayInitializerToCollectionRewriterTests
     {
         Assert.Contains(
             expected,
-            Rewrite(
-                input));
+            Rewrite(input));
     }
 
     private static string Rewrite(
         string source)
         => new ArrayInitializerToCollectionRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

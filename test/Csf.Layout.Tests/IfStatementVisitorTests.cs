@@ -24,8 +24,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n            DoIt();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -51,8 +50,7 @@ public class IfStatementVisitorTests
             """;
 
         var output
-            = Render(
-                source);
+            = Render(source);
 
         Assert.Contains(
             "if (x)",
@@ -88,8 +86,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a && b)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -102,8 +99,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a && b\n            || c)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -116,8 +112,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a\n            || b\n            || c)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -131,8 +126,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a)\n        {\n            A();\n        }\n        else if (b)\n        {\n            B();\n        }\n        else\n        {\n            C();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -144,8 +138,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n            A();\n        }\n        else\n        {\n            B();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -159,8 +152,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a)\n        {\n            if (b)\n            {\n                A();\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -171,8 +163,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (a || b)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -183,8 +174,7 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (x)\n        {\n            A();\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -197,14 +187,12 @@ public class IfStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        if (x > 0)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

@@ -17,8 +17,7 @@ internal static class ForEachVariableStatementVisitor
         var await
             = statement
                 .AwaitKeyword
-                .IsKind(
-                    SyntaxKind.AwaitKeyword)
+                .IsKind(SyntaxKind.AwaitKeyword)
             ? "await "
             : "";
 
@@ -33,14 +32,10 @@ internal static class ForEachVariableStatementVisitor
         // out as any header expression does.
         return new DocConcat(
             [
-                new DocText(
-                    $"{await}foreach ({variable} in "),
-                ConditionDoc.Content(
-                    statement.Expression),
-                new DocText(
-                    ")"),
-                LoopStatementVisitor.BuildBracedBody(
-                    statement.Statement),
+                new DocText($"{await}foreach ({variable} in "),
+                ConditionDoc.Content(statement.Expression),
+                new DocText(")"),
+                LoopStatementVisitor.BuildBracedBody(statement.Statement),
             ]);
     }
 }

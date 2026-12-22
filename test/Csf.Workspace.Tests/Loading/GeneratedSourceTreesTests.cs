@@ -56,8 +56,7 @@ public sealed class GeneratedSourceTreesTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -83,8 +82,7 @@ public sealed class GeneratedSourceTreesTests
 
             Assert.DoesNotContain(
                 cSharpCompilation
-                    .GetSemanticModel(
-                        syntaxTree)
+                    .GetSemanticModel(syntaxTree)
                     .GetDiagnostics(),
                 diagnostic => diagnostic.Id == "CS0103");
 
@@ -98,18 +96,15 @@ public sealed class GeneratedSourceTreesTests
             Assert.Equal(
                 "Generated.Greeter.Hello()",
                 cSharpCompilation
-                    .GetSemanticModel(
-                        syntaxTree)
-                    .GetSymbolInfo(
-                        invocationExpressionSyntax)
+                    .GetSemanticModel(syntaxTree)
+                    .GetSymbolInfo(invocationExpressionSyntax)
                     .Symbol
                     ?.ToDisplayString());
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -170,8 +165,7 @@ public sealed class GeneratedSourceTreesTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -198,8 +192,7 @@ public sealed class GeneratedSourceTreesTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -237,8 +230,7 @@ public sealed class GeneratedSourceTreesTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             Assert.DoesNotContain(
                 loadResult
@@ -256,8 +248,7 @@ public sealed class GeneratedSourceTreesTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -316,8 +307,7 @@ public sealed class GeneratedSourceTreesTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             Assert.Equal(
                 1,
@@ -333,8 +323,7 @@ public sealed class GeneratedSourceTreesTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -401,8 +390,7 @@ public sealed class GeneratedSourceTreesTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             Assert.Contains(
                 loadResult
@@ -426,8 +414,7 @@ public sealed class GeneratedSourceTreesTests
         finally
         {
             rootDirectory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -474,8 +461,7 @@ public sealed class GeneratedSourceTreesTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             Assert.Contains(
                 loadResult
@@ -493,8 +479,7 @@ public sealed class GeneratedSourceTreesTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -539,8 +524,7 @@ public sealed class GeneratedSourceTreesTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             Assert.DoesNotContain(
                 loadResult
@@ -558,8 +542,7 @@ public sealed class GeneratedSourceTreesTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -615,8 +598,7 @@ public sealed class GeneratedSourceTreesTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             // The net8.0 compilation sees ONLY the net8.0 generated tree.
             AssertCompilationHasOnlyTfmGeneratedTree(
@@ -633,8 +615,7 @@ public sealed class GeneratedSourceTreesTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -681,10 +662,8 @@ public sealed class GeneratedSourceTreesTests
 
         File.SetLastWriteTimeUtc(
             assetsPath,
-            File.GetLastWriteTimeUtc(
-                projectPath)
-                .AddMinutes(
-                    1));
+            File.GetLastWriteTimeUtc(projectPath)
+                .AddMinutes(1));
     }
 
     // Writes a generated source file at

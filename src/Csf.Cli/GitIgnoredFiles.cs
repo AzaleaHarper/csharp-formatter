@@ -19,8 +19,7 @@ namespace Csf.Cli;
 internal static class GitIgnoredFiles
 {
     private static readonly TimeSpan Timeout
-        = TimeSpan.FromMinutes(
-            2);
+        = TimeSpan.FromMinutes(2);
 
     /// <summary>
     /// Of <paramref name="files"/>, full paths a walk from <paramref name="start"/> found, those
@@ -32,8 +31,7 @@ internal static class GitIgnoredFiles
         Action<string>? warn)
     {
         HashSet<string> ignored
-            = new(
-                FileDiscovery.PathComparer);
+            = new(FileDiscovery.PathComparer);
 
         if (files.Count == 0)
         {
@@ -45,27 +43,23 @@ internal static class GitIgnoredFiles
 
         var startDirectory
             = Path.TrimEndingDirectorySeparator(
-                Path.GetFullPath(
-                    start));
+                Path.GetFullPath(start));
 
         // Each repository's files, by the nearest repository at or above each file; a file in
         // no repository is taken.
         Dictionary<string, List<string>> filesByRoot
-            = new(
-                FileDiscovery.PathComparer);
+            = new(FileDiscovery.PathComparer);
 
         foreach (var file in files)
         {
             if (workTrees
                 .RootOf(
-                    Path.GetDirectoryName(
-                        file)!) is { } root)
+                    Path.GetDirectoryName(file)!) is { } root)
             {
                 Collection(
                     filesByRoot,
                     root)
-                    .Add(
-                        file);
+                    .Add(file);
             }
         }
 
@@ -77,8 +71,7 @@ internal static class GitIgnoredFiles
         // What each repository is asked, relative to its root: its files; the folder of each
         // repository nested in it below the walked directory; and the walked directory itself.
         Dictionary<string, List<string>> questions
-            = new(
-                FileDiscovery.PathComparer);
+            = new(FileDiscovery.PathComparer);
 
         foreach (var (root, rootFiles) in filesByRoot)
         {
@@ -94,20 +87,16 @@ internal static class GitIgnoredFiles
         }
 
         Dictionary<string, string?> parentRoots
-            = new(
-                FileDiscovery.PathComparer);
+            = new(FileDiscovery.PathComparer);
 
         Queue<string> nested
-            = new(
-                filesByRoot.Keys);
+            = new(filesByRoot.Keys);
 
         while (nested
-            .TryDequeue(
-                out var root))
+            .TryDequeue(out var root))
         {
             if (parentRoots
-                .ContainsKey(
-                    root)
+                .ContainsKey(root)
                 || !IsBelow(
                     startDirectory,
                     root))
@@ -118,8 +107,7 @@ internal static class GitIgnoredFiles
             var parentRoot
                 = workTrees
                     .RootOf(
-                        Path.GetDirectoryName(
-                            root)!);
+                        Path.GetDirectoryName(root)!);
 
             parentRoots[root]
                 = parentRoot;
@@ -135,15 +123,13 @@ internal static class GitIgnoredFiles
                             parentRoot));
 
                 nested
-                    .Enqueue(
-                        parentRoot);
+                    .Enqueue(parentRoot);
             }
         }
 
         var enclosingRoot
             = workTrees
-                .RootOf(
-                    startDirectory);
+                .RootOf(startDirectory);
 
         var startQuestion
             = enclosingRoot is null
@@ -161,14 +147,12 @@ internal static class GitIgnoredFiles
             Collection(
                 questions,
                 enclosingRoot!)
-                .Add(
-                    startQuestion);
+                .Add(startQuestion);
         }
 
         // Null for a repository git could not answer for, or whose rules do not apply.
         Dictionary<string, HashSet<string>?> answers
-            = new(
-                FileDiscovery.PathComparer);
+            = new(FileDiscovery.PathComparer);
 
         foreach (var (root, paths) in questions)
         {
@@ -182,8 +166,7 @@ internal static class GitIgnoredFiles
         if (startQuestion is not null
             && answers[enclosingRoot!] is { } enclosingAnswers
             && enclosingAnswers
-                .Contains(
-                    startQuestion))
+                .Contains(startQuestion))
         {
             answers[enclosingRoot!]
                 = null;
@@ -211,8 +194,7 @@ internal static class GitIgnoredFiles
                                     root)))
                 {
                     ignored
-                        .Add(
-                            file);
+                        .Add(file);
                 }
             }
         }
@@ -255,8 +237,7 @@ internal static class GitIgnoredFiles
                 .StartsWith(
                     $"..{Path.DirectorySeparatorChar}",
                     StringComparison.Ordinal)
-            && !Path.IsPathRooted(
-                relative);
+            && !Path.IsPathRooted(relative);
     }
 
     // The paths of `paths` git ignores in the repository at `root`, or null when it could not
@@ -289,8 +270,7 @@ internal static class GitIgnoredFiles
                 {
                     ExitCode: 0 or 1,
                 } => null,
-                _ => FirstLine(
-                    result.StandardError)
+                _ => FirstLine(result.StandardError)
                     ?? $"git exited with code {result.ExitCode}",
             };
 
@@ -308,8 +288,7 @@ internal static class GitIgnoredFiles
             .Split(
                 '\0',
                 StringSplitOptions.RemoveEmptyEntries)
-            .ToHashSet(
-                StringComparer.Ordinal);
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     private static string? FirstLine(
@@ -375,8 +354,7 @@ internal static class GitIgnoredFiles
     private sealed class WorkTrees
     {
         private readonly Dictionary<string, string?> _roots
-            = new(
-                FileDiscovery.PathComparer);
+            = new(FileDiscovery.PathComparer);
 
         public string? RootOf(
             string directory)
@@ -390,8 +368,7 @@ internal static class GitIgnoredFiles
             for (string? current = directory;
                  current is not null;
                  current
-                     = Path.GetDirectoryName(
-                         current))
+                     = Path.GetDirectoryName(current))
             {
                 if (_roots
                     .TryGetValue(
@@ -405,18 +382,15 @@ internal static class GitIgnoredFiles
                 }
 
                 unknown
-                    .Add(
-                        current);
+                    .Add(current);
 
                 var git
                     = Path.Combine(
                         current,
                         ".git");
 
-                if (Directory.Exists(
-                    git)
-                    || File.Exists(
-                        git))
+                if (Directory.Exists(git)
+                    || File.Exists(git))
                 {
                     root
                         = current;

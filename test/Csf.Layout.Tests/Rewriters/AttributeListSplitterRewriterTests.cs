@@ -38,8 +38,7 @@ public sealed class AttributeListSplitterRewriterTests
     public void Splits_One_List_Per_Attribute_Keeping_The_Target()
     {
         var output
-            = Split(
-                "class C { [return: A, B] int M() => 1; }");
+            = Split("class C { [return: A, B] int M() => 1; }");
 
         Assert.Contains(
             "[return: A]",
@@ -53,8 +52,7 @@ public sealed class AttributeListSplitterRewriterTests
     private static string Split(
         string source)
         => AttributeListSplitterRewriter.Split(
-            CSharpSyntaxTree.ParseText(
-                source)
+            CSharpSyntaxTree.ParseText(source)
                 .GetRoot())
             .ToFullString();
 }

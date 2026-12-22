@@ -24,8 +24,7 @@ internal static class BaseListVisitor
 
         return new DocIndent(
             1,
-            Body(
-                baseList));
+            Body(baseList));
     }
 
     private static DocConcat Body(
@@ -41,14 +40,10 @@ internal static class BaseListVisitor
                         * 5)
             {
                 DocLine.Hard,
-                CommentVisitor.BuildLeading(
-                    baseList.ColonToken),
-                new DocText(
-                    ": "),
-                CommentVisitor.BuildArgumentLeading(
-                    types[0]),
-                BaseTypeDoc(
-                    types[0]),
+                CommentVisitor.BuildLeading(baseList.ColonToken),
+                new DocText(": "),
+                CommentVisitor.BuildArgumentLeading(types[0]),
+                BaseTypeDoc(types[0]),
             };
 
         for (var typeIndex = 1;
@@ -57,8 +52,7 @@ internal static class BaseListVisitor
         {
             items
                 .Add(
-                    new DocText(
-                        ","));
+                    new DocText(","));
 
             items
                 .Add(
@@ -68,27 +62,22 @@ internal static class BaseListVisitor
                                 typeIndex - 1)));
 
             items
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             items
                 .Add(
-                    CommentVisitor.BuildArgumentLeading(
-                        types[typeIndex]));
+                    CommentVisitor.BuildArgumentLeading(types[typeIndex]));
 
             items
                 .Add(
-                    BaseTypeDoc(
-                        types[typeIndex]));
+                    BaseTypeDoc(types[typeIndex]));
         }
 
         items
             .Add(
-                CommentVisitor.BuildTrailing(
-                    types[^1]));
+                CommentVisitor.BuildTrailing(types[^1]));
 
-        return new DocConcat(
-            items);
+        return new DocConcat(items);
     }
 
     private static Doc BaseTypeDoc(
@@ -97,15 +86,13 @@ internal static class BaseListVisitor
         {
             PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType => new DocConcat(
                 [
-                    TypeReferenceVisitor.Build(
-                        primaryConstructorBaseType.Type),
+                    TypeReferenceVisitor.Build(primaryConstructorBaseType.Type),
                     ArgumentListVisitor.Build(
                         primaryConstructorBaseType.ArgumentList),
                 ]),
             SimpleBaseTypeSyntax simple => TypeReferenceVisitor.Build(
                 simple.Type),
             _ => new DocText(
-                NormalizedText.FlatText(
-                    baseType)),
+                NormalizedText.FlatText(baseType)),
         };
 }

@@ -9,8 +9,7 @@ public sealed class MetadataReferenceCacheTests
     public void Get_Decodes_Again_When_The_File_Changed_In_Place()
     {
         var directory
-            = Directory.CreateTempSubdirectory(
-                "csf-metadata-cache-");
+            = Directory.CreateTempSubdirectory("csf-metadata-cache-");
 
         try
         {
@@ -46,13 +45,11 @@ public sealed class MetadataReferenceCacheTests
                     DateTimeKind.Utc));
 
             var first
-                = MetadataReferenceCache.Get(
-                    dllPath);
+                = MetadataReferenceCache.Get(dllPath);
 
             Assert.Same(
                 first,
-                MetadataReferenceCache.Get(
-                    dllPath));
+                MetadataReferenceCache.Get(dllPath));
 
             File.Copy(
                 after,
@@ -71,8 +68,7 @@ public sealed class MetadataReferenceCacheTests
                     DateTimeKind.Utc));
 
             var second
-                = MetadataReferenceCache.Get(
-                    dllPath);
+                = MetadataReferenceCache.Get(dllPath);
 
             Assert.NotSame(
                 first,
@@ -80,14 +76,12 @@ public sealed class MetadataReferenceCacheTests
 
             Assert.Same(
                 second,
-                MetadataReferenceCache.Get(
-                    dllPath));
+                MetadataReferenceCache.Get(dllPath));
         }
         finally
         {
             directory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -101,12 +95,10 @@ public sealed class MetadataReferenceCacheTests
                 .Location;
 
         var first
-            = MetadataReferenceCache.Get(
-                dllPath);
+            = MetadataReferenceCache.Get(dllPath);
 
         var second
-            = MetadataReferenceCache.Get(
-                dllPath);
+            = MetadataReferenceCache.Get(dllPath);
 
         Assert.Same(
             first,

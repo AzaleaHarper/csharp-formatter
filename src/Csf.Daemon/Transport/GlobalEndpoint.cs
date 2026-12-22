@@ -13,8 +13,7 @@ public static class GlobalEndpoint
     /// <summary>The endpoint for this OS, chosen by the same test as <see cref="DaemonTransport.Default"/>.</summary>
     public static string Current
         => OperatingSystem.IsWindows()
-        ? WindowsPipeName(
-            Environment.UserName)
+        ? WindowsPipeName(Environment.UserName)
         : GlobalSocketPath.Resolve();
 
     /// <summary>
@@ -29,8 +28,7 @@ public static class GlobalEndpoint
         var hashBytes
             = SHA256.HashData(
                 Encoding.UTF8
-                    .GetBytes(
-                        userName));
+                    .GetBytes(userName));
 
         var userScopeHash
             = Convert.ToHexString(

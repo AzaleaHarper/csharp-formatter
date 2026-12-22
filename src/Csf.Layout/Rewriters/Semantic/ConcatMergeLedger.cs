@@ -13,8 +13,7 @@
 public sealed class ConcatMergeLedger
 {
     private readonly HashSet<string> _excluded
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     private readonly List<string> _made
         = [];
@@ -41,8 +40,7 @@ public sealed class ConcatMergeLedger
         foreach (var merged in _made)
         {
             if (_excluded
-                .Contains(
-                    merged))
+                .Contains(merged))
             {
                 continue;
             }
@@ -53,8 +51,7 @@ public sealed class ConcatMergeLedger
                 merged))
             {
                 _excluded
-                    .Add(
-                        merged);
+                    .Add(merged);
 
                 excludedAny
                     = true;
@@ -118,13 +115,11 @@ public sealed class ConcatMergeLedger
     public bool IsExcluded(
         string merged)
         => _excluded
-            .Contains(
-                merged);
+            .Contains(merged);
 
     /// <summary>Notes that the rewriter merged a concatenation into <paramref name="merged"/>.</summary>
     public void Record(
         string merged)
         => _made
-            .Add(
-                merged);
+            .Add(merged);
 }

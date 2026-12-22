@@ -25,27 +25,22 @@ internal static class TypeArgumentListDoc
         {
             return new DocConcat(
                 [
-                    new DocText(
-                        "<"),
-                    TypeReferenceVisitor.Build(
-                        typeArguments.Arguments[0]),
-                    new DocText(
-                        ">"),
+                    new DocText("<"),
+                    TypeReferenceVisitor.Build(typeArguments.Arguments[0]),
+                    new DocText(">"),
                 ]);
         }
 
         var argumentDocs
             = typeArguments
                 .Arguments
-                .Select(
-                    TypeReferenceVisitor.Build)
+                .Select(TypeReferenceVisitor.Build)
                 .ToList();
 
         return ArgumentListVisitor.ChoppedOrFlat(
             argumentDocs,
             ArgumentListVisitor.AngleBrackets,
-            NormalizedText.FlatText(
-                typeArguments));
+            NormalizedText.FlatText(typeArguments));
     }
 
     /// <summary>
@@ -58,8 +53,7 @@ internal static class TypeArgumentListDoc
             .Arguments
             .Count
         >= 2
-        && CanHoldChops(
-            typeArguments);
+        && CanHoldChops(typeArguments);
 
     /// <summary>
     /// True when <paramref name="typeArguments"/> may be built from its arguments' own Docs:
@@ -73,8 +67,7 @@ internal static class TypeArgumentListDoc
         => !typeArguments
             .Arguments
             .Any(argument => argument is OmittedTypeArgumentSyntax)
-        && CanRebuild.FromParts(
-            typeArguments);
+        && CanRebuild.FromParts(typeArguments);
 
     /// <summary>
     /// True when <paramref name="typeArguments"/> can chop (<see cref="CanChop"/>), or is a
@@ -84,14 +77,11 @@ internal static class TypeArgumentListDoc
     /// </summary>
     public static bool HoldsAChop(
         TypeArgumentListSyntax typeArguments)
-        => CanChop(
-            typeArguments)
+        => CanChop(typeArguments)
         || typeArguments
             .Arguments
             .Count
             == 1
-            && CanHoldChops(
-                typeArguments)
-            && TypeReferenceVisitor.HoldsAList(
-                typeArguments.Arguments[0]);
+            && CanHoldChops(typeArguments)
+            && TypeReferenceVisitor.HoldsAList(typeArguments.Arguments[0]);
 }

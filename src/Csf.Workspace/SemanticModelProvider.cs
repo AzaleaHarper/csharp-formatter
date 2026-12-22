@@ -34,8 +34,7 @@ public static class SemanticModelProvider
     // CSharpCompilation is immutable, so the swap derives a new compilation and concurrent
     // callers share this one without a lock.
     private static readonly Lazy<CSharpCompilation> SharedCompilation
-        = new(
-            FileSetCompilation.CreateEmpty);
+        = new(FileSetCompilation.CreateEmpty);
 
     // Keyed on the immutable model, so a warm session pays the walk once.
     private static readonly ConditionalWeakTable<
@@ -100,21 +99,18 @@ public static class SemanticModelProvider
         SyntaxTree boundTree)
     {
         var projectCompilations
-            = WorkspaceCompilationsContaining(
-                boundTree);
+            = WorkspaceCompilationsContaining(boundTree);
 
         if (projectCompilations is null)
         {
             return
                 [
-                    ForSingleTree(
-                        boundTree),
+                    ForSingleTree(boundTree),
                 ];
         }
 
         List<SemanticModel> models
-            = new(
-                projectCompilations.Count);
+            = new(projectCompilations.Count);
 
         foreach (ProjectCompilation projectCompilation in projectCompilations)
         {
@@ -127,8 +123,7 @@ public static class SemanticModelProvider
         return models.Count > 0
             ? models
             : [
-                ForSingleTree(
-                    boundTree),
+                ForSingleTree(boundTree),
             ];
     }
 
@@ -148,8 +143,7 @@ public static class SemanticModelProvider
         }
 
         models
-            .Add(
-                semanticModel);
+            .Add(semanticModel);
     }
 
     /// <summary>
@@ -183,8 +177,7 @@ public static class SemanticModelProvider
         SyntaxTree tree)
     {
         var semanticModel
-            = TryWorkspaceModel(
-                tree);
+            = TryWorkspaceModel(tree);
 
         if (semanticModel is not null)
         {
@@ -199,16 +192,14 @@ public static class SemanticModelProvider
                 ]);
 
         return cSharpCompilation
-            .GetSemanticModel(
-                tree);
+            .GetSemanticModel(tree);
     }
 
     private static SemanticModel? TryWorkspaceModel(
         SyntaxTree tree)
     {
         var projectCompilations
-            = WorkspaceCompilationsContaining(
-                tree);
+            = WorkspaceCompilationsContaining(tree);
 
         if (projectCompilations is null)
         {
@@ -230,8 +221,7 @@ public static class SemanticModelProvider
     {
         var syntaxTree
             = projectCompilation
-                .SyntaxTreeFor(
-                    tree.FilePath);
+                .SyntaxTreeFor(tree.FilePath);
 
         if (syntaxTree is null)
         {
@@ -242,8 +232,7 @@ public static class SemanticModelProvider
         {
             return projectCompilation
                 .Compilation
-                .GetSemanticModel(
-                    tree);
+                .GetSemanticModel(tree);
         }
 
         return CompilationVersion.ModelFor(
@@ -269,8 +258,7 @@ public static class SemanticModelProvider
                 ]);
 
         return cSharpCompilation
-            .GetSemanticModel(
-                tree);
+            .GetSemanticModel(tree);
     }
 
     /// <summary>
@@ -282,11 +270,9 @@ public static class SemanticModelProvider
     /// </summary>
     public static LanguageVersion? LanguageVersionFor(
         string filePath)
-        => (WorkspaceCompilationsContaining(
-            filePath)
+        => (WorkspaceCompilationsContaining(filePath)
             ?[0]
-            .SyntaxTreeFor(
-                filePath)
+            .SyntaxTreeFor(filePath)
             ?.Options as CSharpParseOptions)
             ?.LanguageVersion;
 
@@ -300,8 +286,7 @@ public static class SemanticModelProvider
         SyntaxTree boundTree)
     {
         var projectCompilations
-            = WorkspaceCompilationsContaining(
-                boundTree);
+            = WorkspaceCompilationsContaining(boundTree);
 
         return projectCompilations is not null
             && projectCompilations
@@ -311,8 +296,7 @@ public static class SemanticModelProvider
 
     private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
         SyntaxTree tree)
-        => WorkspaceCompilationsContaining(
-            tree.FilePath);
+        => WorkspaceCompilationsContaining(tree.FilePath);
 
     // Null rather than empty when nothing holds the file, so callers fall back in one test.
     private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
@@ -326,16 +310,14 @@ public static class SemanticModelProvider
             return null;
         }
 
-        if (string.IsNullOrEmpty(
-            filePath))
+        if (string.IsNullOrEmpty(filePath))
         {
             return null;
         }
 
         var projectCompilations
             = workspaceModel
-                .ProjectCompilationsContaining(
-                    filePath);
+                .ProjectCompilationsContaining(filePath);
 
         return projectCompilations.Count > 0
             ? projectCompilations

@@ -21,7 +21,7 @@ public class LambdaVisitorTests
     public void A_Block_Bodied_Lambda_Opens_Its_Brace_At_The_Lambdas_Indent()
     {
         Assert.Equal(
-            "async (string trackingNumber,\n       string carrierCode,\n       CancellationToken cancellationToken) =>\n{\n    await Track(\n        trackingNumber);\n}",
+            "async (string trackingNumber,\n       string carrierCode,\n       CancellationToken cancellationToken) =>\n{\n    await Track(trackingNumber);\n}",
             Render(
                 """async (string trackingNumber, string carrierCode, CancellationToken cancellationToken) => { await Track(trackingNumber); }"""));
     }
@@ -30,8 +30,7 @@ public class LambdaVisitorTests
     public void A_Block_Bodied_Lambdas_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
         => Assert.Equal(
             "(\n    /* first */ int a,\n    int b) =>\n{\n    return a + b;\n}",
-            Render(
-                "(/* first */ int a, int b) => { return a + b; }"));
+            Render("(/* first */ int a, int b) => { return a + b; }"));
 
     [Fact]
     public void A_Block_Bodied_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Comment()
@@ -45,8 +44,7 @@ public class LambdaVisitorTests
     {
         Assert.Equal(
             "value => Compute(\n    value,\n    \"a literal that fits\")",
-            Render(
-                "value => Compute(value, \"a literal that fits\")"));
+            Render("value => Compute(value, \"a literal that fits\")"));
     }
 
     [Fact]
@@ -56,8 +54,7 @@ public class LambdaVisitorTests
         // `return` value's does (spec § 3).
         Assert.Equal(
             "() =>\n    [\n        1,\n        2\n    ]",
-            Render(
-                "() => [1, 2]"));
+            Render("() => [1, 2]"));
     }
 
     // A comment between the list and `=>` is not placed by the chopped list, so the header
@@ -79,8 +76,7 @@ public class LambdaVisitorTests
                 """value => /* note */ Compute(value, "a literal that is long enough to run this lambda well past eighty")""");
 
         Assert.IsType<Csf.Domain.DocText>(
-            LambdaVisitor.Build(
-                lambda));
+            LambdaVisitor.Build(lambda));
     }
 
     // An empty list has nothing to lay out: a comment in it keeps the lambda's inline text,
@@ -110,8 +106,7 @@ public class LambdaVisitorTests
         string lambda)
         => Assert.IsType<Csf.Domain.DocText>(
             LambdaVisitor.Build(
-                (LambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                    lambda)));
+                (LambdaExpressionSyntax)SyntaxFactory.ParseExpression(lambda)));
 
     // Laying a lambda's body out twice per level costs 2^d body layouts for a nest d deep
     // (depth 12: 22 s); every body must be built once.
@@ -119,22 +114,19 @@ public class LambdaVisitorTests
     public void A_Deep_Nest_Of_Lambdas_Renders_Each_Body_Once()
     {
         using var scope
-            = SemanticContext.Enter(
-                model: null);
+            = SemanticContext.Enter(model: null);
 
         var rendered
             = _renderer
                 .Render(
                     ExpressionVisitor.Build(
                         SyntaxFactory.ParseExpression(
-                            Nested(
-                                24))));
+                            Nested(24))));
 
         Assert.Equal(
             24,
             rendered
-                .Split(
-                    " => ")
+                .Split(" => ")
                 .Length
                 - 1);
     }
@@ -150,8 +142,7 @@ public class LambdaVisitorTests
             "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) =>",
             Render(
                 "(string trackingNumber, string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }")
-                .Split(
-                    '\n')[0]);
+                .Split('\n')[0]);
     }
 
     [Fact]
@@ -160,7 +151,7 @@ public class LambdaVisitorTests
         // Lined up under the `(` at column 44, the second parameter's line would run to 81
         // columns: the list takes the method form, `(` ending its line (spec § 2).
         Assert.Equal(
-            "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) => await store\n        .Save(\n            upload)",
+            "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) => await store\n        .Save(upload)",
             Render(
                 """[Authorize(Roles = "Administrator")] async (RateTableUpload upload, IRateTableStore store) => await store.Save(upload)"""));
     }
@@ -179,7 +170,7 @@ public class LambdaVisitorTests
     public void A_Long_Parameter_List_Chops_The_Same_Way()
     {
         Assert.Equal(
-            "async (string trackingNumber,\n       [FromQuery(Name = \"carrier\")] string carrierCode,\n       CancellationToken cancellationToken) => await Track(\n           trackingNumber)",
+            "async (string trackingNumber,\n       [FromQuery(Name = \"carrier\")] string carrierCode,\n       CancellationToken cancellationToken) => await Track(trackingNumber)",
             Render(
                 """async (string trackingNumber, [FromQuery(Name = "carrier")] string carrierCode, CancellationToken cancellationToken) => await Track(trackingNumber)"""));
     }
@@ -190,8 +181,7 @@ public class LambdaVisitorTests
         // Each `Run(...)` whose lambda's body is a call chops; the innermost, `v4 => 1`,
         // has an atom body and stays beside its `(` (spec § 3, exception 9).
         using var scope
-            = SemanticContext.Enter(
-                model: null);
+            = SemanticContext.Enter(model: null);
 
         Assert.Equal(
             "Run(\n    v1 => Run(\n        v2 => Run(\n            v3 => Run(v4 => 1))))",
@@ -199,8 +189,7 @@ public class LambdaVisitorTests
                 .Render(
                     ExpressionVisitor.Build(
                         SyntaxFactory.ParseExpression(
-                            Nested(
-                                4)))));
+                            Nested(4)))));
     }
 
     // Run(v1 => Run(v2 => ... Run(vN => 1)))
@@ -234,8 +223,7 @@ public class LambdaVisitorTests
             "x => x.IsActive",
             _renderer
                 .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -244,14 +232,12 @@ public class LambdaVisitorTests
         // `x => x.Add(1)` — a one-link call with an argument chops as a chain does (spec
         // § 4); `x => x.ToList()` is an atom and stays (spec § 3).
         Assert.Equal(
-            "x => x\n    .Add(\n        1)",
-            Render(
-                "x => x.Add(1)"));
+            "x => x\n    .Add(1)",
+            Render("x => x.Add(1)"));
 
         Assert.Equal(
             "x => x.ToList()",
-            Render(
-                "x => x.ToList()"));
+            Render("x => x.ToList()"));
     }
 
     [Fact]
@@ -268,8 +254,7 @@ public class LambdaVisitorTests
     public void A_Short_List_Holding_A_Line_Comment_Chops_Too()
         => Assert.Equal(
             "(int a, // first\n int b) =>\n{\n    return a + b;\n}",
-            Render(
-                "(int a, // first\n int b) => { return a + b; }"));
+            Render("(int a, // first\n int b) => { return a + b; }"));
 
     [Theory]
     [InlineData("(int x) => x")]
@@ -281,8 +266,7 @@ public class LambdaVisitorTests
         string lambda)
         => Assert.Equal(
             lambda,
-            Render(
-                lambda));
+            Render(lambda));
 
     // In a flat interpolation hole an inline lambda keeps its one-line text, however long: a
     // break there would split the string the hole sits in.
@@ -301,8 +285,7 @@ public class LambdaVisitorTests
     public void An_Inline_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Body_On_The_Arrow_Line()
         => Assert.Equal(
             "(int a, // the first\n int b) => a + b",
-            Render(
-                "(int a, // the first\n int b) => a + b"));
+            Render("(int a, // the first\n int b) => a + b"));
 
     [Fact]
     public void An_Inline_Lambdas_Long_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
@@ -315,8 +298,7 @@ public class LambdaVisitorTests
     public void An_Inline_Lambdas_Short_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
         => Assert.Equal(
             "(\n    /* first */ int a,\n    int b) => a + b",
-            Render(
-                "(/* first */ int a, int b) => a + b"));
+            Render("(/* first */ int a, int b) => a + b"));
 
     [Fact]
     public void Async_Lambda_Preserves_Modifier_And_Stays_Inline()
@@ -329,8 +311,7 @@ public class LambdaVisitorTests
             "async x => x",
             _renderer
                 .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -343,11 +324,10 @@ public class LambdaVisitorTests
                 """x => { Log(x); Process(x); }""");
 
         Assert.Equal(
-            "x =>\n{\n    Log(\n        x);\n\n    Process(\n        x);\n}",
+            "x =>\n{\n    Log(x);\n\n    Process(x);\n}",
             _renderer
                 .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -363,8 +343,7 @@ public class LambdaVisitorTests
             "x => x\n    .First()\n    .Last()",
             _renderer
                 .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -378,8 +357,7 @@ public class LambdaVisitorTests
             "x =>\n{\n}",
             _renderer
                 .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -393,8 +371,7 @@ public class LambdaVisitorTests
             "(x,\n y) => x + y",
             _renderer
                 .Render(
-                    LambdaVisitor.Build(
-                        parenthesizedLambdaExpressionSyntax)));
+                    LambdaVisitor.Build(parenthesizedLambdaExpressionSyntax)));
     }
 
     [Fact]
@@ -419,8 +396,7 @@ public class LambdaVisitorTests
             "x => Status.Active",
             _renderer
                 .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 
     // The header ends at the lambda's own arrow, not at an `=>` before it in a default value
@@ -438,8 +414,7 @@ public class LambdaVisitorTests
         string expected)
         => Assert.Equal(
             expected,
-            Render(
-                lambda));
+            Render(lambda));
 
     private string Render(
         string lambda)
@@ -466,7 +441,6 @@ public class LambdaVisitorTests
                 + "    && x.Name != null",
             _renderer
                 .Render(
-                    LambdaVisitor.Build(
-                        simpleLambdaExpressionSyntax)));
+                    LambdaVisitor.Build(simpleLambdaExpressionSyntax)));
     }
 }

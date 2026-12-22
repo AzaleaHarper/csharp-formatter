@@ -12,8 +12,7 @@ public class Bar
     {
         while (!(required && !has))
         {
-            M(
-                this);
+            M(this);
         }
     }
 

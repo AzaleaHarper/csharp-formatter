@@ -14,11 +14,8 @@ internal static class WithExpressionVisitor
         WithExpressionSyntax with)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    with.Expression),
-                new DocText(
-                    " with"),
-                InitializerVisitor.Build(
-                    with.Initializer),
+                ExpressionVisitor.Build(with.Expression),
+                new DocText(" with"),
+                InitializerVisitor.Build(with.Initializer),
             ]);
 }

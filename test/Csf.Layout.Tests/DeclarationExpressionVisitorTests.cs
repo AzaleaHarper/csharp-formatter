@@ -21,8 +21,7 @@ public class DeclarationExpressionVisitorTests
         // `_` as the designator is DiscardDesignationSyntax, not parenthesized;
         // inline path.
         var declarationExpressionSyntax
-            = ParseDeclarationExpression(
-                """F(out var _)""");
+            = ParseDeclarationExpression("""F(out var _)""");
 
         Assert.Equal(
             "var _",
@@ -36,8 +35,7 @@ public class DeclarationExpressionVisitorTests
     public void Out_Var_Single_Variable_Renders_Inline()
     {
         var declarationExpressionSyntax
-            = ParseDeclarationExpression(
-                """F(out var x)""");
+            = ParseDeclarationExpression("""F(out var x)""");
 
         Assert.Equal(
             "var x",
@@ -51,8 +49,7 @@ public class DeclarationExpressionVisitorTests
     public void Var_Deconstruction_Three_Designators_Chops()
     {
         var declarationExpressionSyntax
-            = ParseDeclarationExpression(
-                """var (a, b, c) = T()""");
+            = ParseDeclarationExpression("""var (a, b, c) = T()""");
 
         Assert.Equal(
             "var (a,\n     b,\n     c)",
@@ -66,8 +63,7 @@ public class DeclarationExpressionVisitorTests
     public void Var_Deconstruction_Two_Designators_Chops()
     {
         var declarationExpressionSyntax
-            = ParseDeclarationExpression(
-                """var (a, b) = T()""");
+            = ParseDeclarationExpression("""var (a, b) = T()""");
 
         Assert.Equal(
             "var (a,\n     b)",
@@ -85,8 +81,7 @@ public class DeclarationExpressionVisitorTests
         // tested here (`F(out var x)` and `var (a, b) = T()`) have the
         // declaration as a descendant.
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory.ParseExpression(source);
 
         return expressionSyntax
             .DescendantNodesAndSelf()

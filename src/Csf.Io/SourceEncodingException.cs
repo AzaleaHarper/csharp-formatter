@@ -11,8 +11,7 @@ public sealed class SourceEncodingException
 
     public SourceEncodingException(
         string message)
-        : base(
-            message) { }
+        : base(message) { }
 
     public SourceEncodingException(
         Exception innerException,

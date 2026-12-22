@@ -17,8 +17,7 @@ public class FormatRunnerTests
                 Path.GetTempPath(),
                 $"csf-test-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
     }
 
     [Fact]
@@ -61,10 +60,8 @@ public class FormatRunnerTests
             formatResult.Status);
 
         var afterFormat
-            = (await File.ReadAllTextAsync(
-                path))
-                .TrimStart(
-                    '﻿');
+            = (await File.ReadAllTextAsync(path))
+                .TrimStart('﻿');
 
         Assert.Contains(
             "lock (this)\n        {\n            Console.WriteLine();\n        }",
@@ -95,13 +92,11 @@ public class FormatRunnerTests
             FormatStatus.NoChange,
             formatResult.Status);
 
-        Assert.NotEmpty(
-            formatResult.Warnings);
+        Assert.NotEmpty(formatResult.Warnings);
 
         Assert.Equal(
             original,
-            await File.ReadAllTextAsync(
-                path));
+            await File.ReadAllTextAsync(path));
     }
 
     [Fact]
@@ -127,22 +122,19 @@ public class FormatRunnerTests
 
         Assert.Equal(
             original,
-            await File.ReadAllTextAsync(
-                path));
+            await File.ReadAllTextAsync(path));
     }
 
     public void Dispose()
     {
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             Directory.Delete(
                 _tempDir,
                 recursive: true);
         }
 
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -166,8 +158,7 @@ public class FormatRunnerTests
             formatResult.Status);
 
         var formatted
-            = await File.ReadAllTextAsync(
-                path);
+            = await File.ReadAllTextAsync(path);
 
         Assert.Contains(
             "public int X(",
@@ -206,8 +197,7 @@ public class FormatRunnerTests
             firstResult.Status);
 
         var afterFirstFormat
-            = await File.ReadAllTextAsync(
-                path);
+            = await File.ReadAllTextAsync(path);
 
         var secondResult
             = await _runner
@@ -216,8 +206,7 @@ public class FormatRunnerTests
                     path: path);
 
         var afterSecondFormat
-            = await File.ReadAllTextAsync(
-                path);
+            = await File.ReadAllTextAsync(path);
 
         // The crux: re-formatting the formatted file is a no-op — both the bytes
         // and the reported status agree the file is already at its fixed point.
@@ -261,14 +250,11 @@ public class FormatRunnerTests
             FormatStatus.Errored,
             formatResult.Status);
 
-        Assert.Null(
-            formatResult.ErrorMessage);
+        Assert.Null(formatResult.ErrorMessage);
 
         var afterFormat
-            = (await File.ReadAllTextAsync(
-                path))
-                .TrimStart(
-                    '﻿');
+            = (await File.ReadAllTextAsync(path))
+                .TrimStart('﻿');
 
         Assert.Contains(
             ";",
@@ -301,14 +287,12 @@ public class FormatRunnerTests
             formatResult.Status);
 
         var afterFormat
-            = await File.ReadAllTextAsync(
-                path);
+            = await File.ReadAllTextAsync(path);
 
         // Account for the BOM the writer adds:
         var withoutBom
             = afterFormat
-                .TrimStart(
-                    '﻿');
+                .TrimStart('﻿');
 
         Assert.Equal(
             "namespace Foo;\n\npublic class Bar { }\n",

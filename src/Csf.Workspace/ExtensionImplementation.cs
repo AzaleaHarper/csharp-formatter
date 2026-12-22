@@ -26,8 +26,7 @@ internal static class ExtensionImplementation
             .GetTypeMembers()
             .Where(type => type.IsExtension)
             .SelectMany(extensionBlock => extensionBlock.GetMembers())
-            .SelectMany(
-                MethodsOf)
+            .SelectMany(MethodsOf)
             .FirstOrDefault(
                 declared => SymbolEqualityComparer.Default
                     .Equals(

@@ -29,8 +29,7 @@ public sealed class WorkspaceModelEveryCompilationOfTests
                 project,
                 "net9.0",
                 "netstandard2.0")
-                .EveryCompilationOf(
-                    HolderPath)
+                .EveryCompilationOf(HolderPath)
                 ?.Count);
     }
 
@@ -38,11 +37,9 @@ public sealed class WorkspaceModelEveryCompilationOfTests
     public void Gives_None_For_A_File_No_Project_Compiles()
         => Assert.Null(
             Model(
-                Project(
-                    "net9.0"),
+                Project("net9.0"),
                 "net9.0")
-                .EveryCompilationOf(
-                    "/repo/P/Loose.cs"));
+                .EveryCompilationOf("/repo/P/Loose.cs"));
 
     // csf could not build the netstandard2.0 compilation (its references did not resolve),
     // so nothing proven from net9.0 alone holds for the file.
@@ -54,8 +51,7 @@ public sealed class WorkspaceModelEveryCompilationOfTests
                     "net9.0",
                     "netstandard2.0"),
                 "net9.0")
-                .EveryCompilationOf(
-                    HolderPath));
+                .EveryCompilationOf(HolderPath));
 
     private static WorkspaceModel Model(
         ProjectFile project,
@@ -72,8 +68,7 @@ public sealed class WorkspaceModelEveryCompilationOfTests
                                     path: HolderPath),
                             ]),
                         project,
-                        new TargetFramework(
-                            framework)))
+                        new TargetFramework(framework)))
                 .ToList(),
             FormattingScope: [],
             Universe: [],
@@ -97,7 +92,6 @@ public sealed class WorkspaceModelEveryCompilationOfTests
             ProjectReferences: [],
             TargetFrameworks: frameworks
                 .Select(
-                    framework => new TargetFramework(
-                        framework))
+                    framework => new TargetFramework(framework))
                 .ToList());
 }

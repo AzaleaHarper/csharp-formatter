@@ -25,8 +25,7 @@ public class TupleExpressionVisitorTests
             "(X: 1,\n Y: 2)",
             _renderer
                 .Render(
-                    TupleExpressionVisitor.Build(
-                        tupleExpressionSyntax)));
+                    TupleExpressionVisitor.Build(tupleExpressionSyntax)));
     }
 
     [Fact]
@@ -40,8 +39,7 @@ public class TupleExpressionVisitorTests
             "(1,\n 2,\n 3)",
             _renderer
                 .Render(
-                    TupleExpressionVisitor.Build(
-                        tupleExpressionSyntax)));
+                    TupleExpressionVisitor.Build(tupleExpressionSyntax)));
     }
 
     [Fact]
@@ -55,7 +53,6 @@ public class TupleExpressionVisitorTests
             "(1,\n 2)",
             _renderer
                 .Render(
-                    TupleExpressionVisitor.Build(
-                        tupleExpressionSyntax)));
+                    TupleExpressionVisitor.Build(tupleExpressionSyntax)));
     }
 }

@@ -41,6 +41,5 @@ internal sealed class ProjectWorkspaceLoader
         IReadOnlyList<string> formattingScope)
         => new(
             null,
-            ProjectLoader.Load(
-                formattingScope));
+            ProjectLoader.Load(formattingScope));
 }

@@ -12,8 +12,7 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
     : IDisposable
 {
     private readonly string _tempRoot
-        = Directory.CreateTempSubdirectory(
-            "csf-pool-timer-")
+        = Directory.CreateTempSubdirectory("csf-pool-timer-")
             .FullName;
 
     [Fact]
@@ -28,25 +27,21 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
         using WorkspaceSessionPool pool
             = new(
                 onEvict: evictions.Add,
-                sessionIdle: TimeSpan.FromMinutes(
-                    5),
+                sessionIdle: TimeSpan.FromMinutes(5),
                 timeProvider: clock);
 
         using var lease
             = pool
                 .Acquire(
-                    MakeDir(
-                        "ws-a"));
+                    MakeDir("ws-a"));
 
         clock
             .Advance(
-                TimeSpan.FromHours(
-                    1));
+                TimeSpan.FromHours(1));
 
         clock.FireTimer();
 
-        Assert.Empty(
-            evictions);
+        Assert.Empty(evictions);
     }
 
     [Fact]
@@ -61,32 +56,26 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
         using WorkspaceSessionPool pool
             = new(
                 onEvict: evictions.Add,
-                sessionIdle: TimeSpan.FromMinutes(
-                    5),
+                sessionIdle: TimeSpan.FromMinutes(5),
                 timeProvider: clock);
 
         var root
-            = MakeDir(
-                "ws-a");
+            = MakeDir("ws-a");
 
         pool
-            .Acquire(
-                root)
+            .Acquire(root)
             .Dispose();
 
         clock
             .Advance(
-                TimeSpan.FromMinutes(
-                    6));
+                TimeSpan.FromMinutes(6));
 
-        Assert.Empty(
-            evictions);
+        Assert.Empty(evictions);
 
         clock.FireTimer();
 
         var eviction
-            = Assert.Single(
-                evictions);
+            = Assert.Single(evictions);
 
         Assert.Equal(
             "idle",
@@ -96,8 +85,7 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
             root,
             eviction.WorkspaceRoot);
 
-        Assert.Empty(
-            pool.Internal_LruOrderForTesting());
+        Assert.Empty(pool.Internal_LruOrderForTesting());
     }
 
     private string MakeDir(
@@ -108,8 +96,7 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
                 _tempRoot,
                 relativePath);
 
-        Directory.CreateDirectory(
-            directoryPath);
+        Directory.CreateDirectory(directoryPath);
 
         return directoryPath;
     }
@@ -129,14 +116,12 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
 
         WorkspaceSessionPool pool
             = new(
-                sessionIdle: TimeSpan.FromMinutes(
-                    5),
+                sessionIdle: TimeSpan.FromMinutes(5),
                 timeProvider: clock);
 
         pool.Dispose();
 
-        Assert.True(
-            clock.TimerDisposed);
+        Assert.True(clock.TimerDisposed);
     }
 
     [Fact]
@@ -150,44 +135,37 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
                 sessionIdle: TimeSpan.Zero,
                 timeProvider: clock);
 
-        Assert.Null(
-            clock.TimerPeriod);
+        Assert.Null(clock.TimerPeriod);
     }
 
     [Fact]
     public void The_Timer_Runs_At_A_Tenth_Of_The_Idle_Time_Within_Bounds()
     {
         Assert.Equal(
-            TimeSpan.FromSeconds(
-                30),
+            TimeSpan.FromSeconds(30),
             WorkspaceSessionPool.IdleSweepPeriod(
-                TimeSpan.FromMinutes(
-                    5)));
+                TimeSpan.FromMinutes(5)));
 
         Assert.Equal(
             WorkspaceSessionPool.MaxIdleSweepPeriod,
             WorkspaceSessionPool.IdleSweepPeriod(
-                TimeSpan.FromHours(
-                    1)));
+                TimeSpan.FromHours(1)));
 
         Assert.Equal(
             WorkspaceSessionPool.MinIdleSweepPeriod,
             WorkspaceSessionPool.IdleSweepPeriod(
-                TimeSpan.FromMilliseconds(
-                    100)));
+                TimeSpan.FromMilliseconds(100)));
 
         RecordingClock clock
             = new();
 
         using WorkspaceSessionPool pool
             = new(
-                sessionIdle: TimeSpan.FromHours(
-                    1),
+                sessionIdle: TimeSpan.FromHours(1),
                 timeProvider: clock);
 
         Assert.Equal(
-            TimeSpan.FromMinutes(
-                1),
+            TimeSpan.FromMinutes(1),
             clock.TimerPeriod);
     }
 
@@ -227,14 +205,12 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
             TimerPeriod
                 = period;
 
-            return new RecordedTimer(
-                this);
+            return new RecordedTimer(this);
         }
 
         public void FireTimer()
             => _timerCallback
-                ?.Invoke(
-                    null);
+                ?.Invoke(null);
 
         public override DateTimeOffset GetUtcNow()
             => _now;

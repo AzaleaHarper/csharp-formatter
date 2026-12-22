@@ -19,8 +19,7 @@ public static class DaemonTuiCommand
 
     /// <summary>How long quitting waits for the poll loop after cancelling it.</summary>
     private static readonly TimeSpan PollLoopStopGrace
-        = TimeSpan.FromSeconds(
-            2);
+        = TimeSpan.FromSeconds(2);
 
     public static async Task<int> RunAsync(
         CancellationToken cancellationToken)
@@ -107,12 +106,9 @@ public static class DaemonTuiCommand
     {
         var liveDisplay
             = AnsiConsole.Live(
-                BuildLayout(
-                    tuiState))
-                .AutoClear(
-                    true)
-                .Overflow(
-                    VerticalOverflow.Crop);
+                BuildLayout(tuiState))
+                .AutoClear(true)
+                .Overflow(VerticalOverflow.Crop);
 
         return await liveDisplay
             .StartAsync(
@@ -170,16 +166,14 @@ public static class DaemonTuiCommand
                     try
                     {
                         await task
-                            .WaitAsync(
-                                PollLoopStopGrace);
+                            .WaitAsync(PollLoopStopGrace);
                     }
                     catch
                     {
                         // The display is going anyway, but a poll loop that outlives its
                         // cancellation is a defect worth a line.
                         Console.Error
-                            .WriteLine(
-                                PollLoopDidNotStopMessage);
+                            .WriteLine(PollLoopDidNotStopMessage);
                     }
 
                     return inputResult;
@@ -220,15 +214,13 @@ public static class DaemonTuiCommand
                 var listResponse
                     = await daemonClient
                         .SendAsync(
-                            DaemonRequest.Control(
-                                DaemonOp.ListSessions),
+                            DaemonRequest.Control(DaemonOp.ListSessions),
                             cancellationToken);
 
                 var pingResponse
                     = await daemonClient
                         .SendAsync(
-                            DaemonRequest.Control(
-                                DaemonOp.Ping),
+                            DaemonRequest.Control(DaemonOp.Ping),
                             cancellationToken);
 
                 // Cancelled while a request was in flight: the display is about to go.
@@ -241,22 +233,18 @@ public static class DaemonTuiCommand
                     || pingResponse.Status == DaemonStatus.Errored)
                 {
                     tuiState
-                        .SetDisconnected(
-                            true);
+                        .SetDisconnected(true);
                 }
                 else
                 {
                     tuiState
-                        .SetDisconnected(
-                            false);
+                        .SetDisconnected(false);
 
                     tuiState
-                        .UpdateFromList(
-                            listResponse.Sessions);
+                        .UpdateFromList(listResponse.Sessions);
 
                     tuiState
-                        .UpdateFromPing(
-                            pingResponse);
+                        .UpdateFromPing(pingResponse);
                 }
 
                 RefreshDisplay(
@@ -275,8 +263,7 @@ public static class DaemonTuiCommand
                 }
 
                 tuiState
-                    .SetDisconnected(
-                        true);
+                    .SetDisconnected(true);
 
                 RefreshDisplay(
                     liveDisplayContext,
@@ -286,8 +273,7 @@ public static class DaemonTuiCommand
             try
             {
                 await Task.Delay(
-                    TimeSpan.FromSeconds(
-                        1),
+                    TimeSpan.FromSeconds(1),
                     cancellationToken);
             }
             catch (OperationCanceledException)
@@ -312,8 +298,7 @@ public static class DaemonTuiCommand
             {
                 consoleKeyInfo
                     = await keyReader
-                        .ReadKeyAsync(
-                            cancellationToken);
+                        .ReadKeyAsync(cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -355,8 +340,7 @@ public static class DaemonTuiCommand
         TuiState tuiState)
         => liveDisplayContext
             .UpdateTarget(
-                BuildLayout(
-                    tuiState));
+                BuildLayout(tuiState));
 
     private static Spectre.Console.Layout BuildLayout(
         TuiState tuiState)

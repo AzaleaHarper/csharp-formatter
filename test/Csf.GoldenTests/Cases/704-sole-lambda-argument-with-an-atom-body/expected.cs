@@ -9,16 +9,14 @@ public class Visitors
     public void Run()
     {
         items
-            .Select(
-                dbl);
+            .Select(dbl);
 
         items
             .Where(p => p.IsActive);
 
         items
             .ForEach(
-                x => Use(
-                    x));
+                x => Use(x));
 
         var names
             = people

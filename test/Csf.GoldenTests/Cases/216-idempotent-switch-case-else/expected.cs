@@ -12,8 +12,7 @@ public class C
                     return -1;
                 }
 
-                Use(
-                    node);
+                Use(node);
 
                 return 0;
             }

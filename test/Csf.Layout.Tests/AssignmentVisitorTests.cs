@@ -25,8 +25,7 @@ public class AssignmentVisitorTests
             "count += 1",
             _renderer
                 .Render(
-                    AssignmentVisitor.Build(
-                        assignmentExpressionSyntax)));
+                    AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 
     [Fact]
@@ -43,8 +42,7 @@ public class AssignmentVisitorTests
             "State.x = 1",
             _renderer
                 .Render(
-                    AssignmentVisitor.Build(
-                        assignmentExpressionSyntax)));
+                    AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 
     [Fact]
@@ -58,8 +56,7 @@ public class AssignmentVisitorTests
             "value ??= fallback",
             _renderer
                 .Render(
-                    AssignmentVisitor.Build(
-                        assignmentExpressionSyntax)));
+                    AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 
     [Fact]
@@ -73,7 +70,6 @@ public class AssignmentVisitorTests
             "x = 1",
             _renderer
                 .Render(
-                    AssignmentVisitor.Build(
-                        assignmentExpressionSyntax)));
+                    AssignmentVisitor.Build(assignmentExpressionSyntax)));
     }
 }

@@ -56,8 +56,7 @@ internal static class Executed
         {
             var probe
                 = assemblyLoadContext
-                    .LoadFromStream(
-                        image)
+                    .LoadFromStream(image)
                     .GetTypes()
                     .Single(
                         type => type.Name == "Probe");
@@ -84,8 +83,7 @@ internal static class Executed
     {
         var parseOptions
             = CSharpParseOptions.Default
-                .WithPreprocessorSymbols(
-                    symbols);
+                .WithPreprocessorSymbols(symbols);
 
         var emitResult
             = FileSetCompilation.Create(
@@ -96,8 +94,7 @@ internal static class Executed
                                 source,
                                 parseOptions)),
                 ])
-                .Emit(
-                    image);
+                .Emit(image);
 
         Assert.True(
             emitResult.Success,

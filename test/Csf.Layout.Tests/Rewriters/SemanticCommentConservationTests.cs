@@ -76,8 +76,7 @@ public sealed class SemanticCommentConservationTests
         string ruleId)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                Source);
+            = CSharpSyntaxTree.ParseText(Source);
 
         var compilation
             = CSharpCompilation.Create(
@@ -89,8 +88,7 @@ public sealed class SemanticCommentConservationTests
         SemanticRewriterPipeline pipeline
             = new(
                 compilation
-                    .GetSemanticModel(
-                        syntaxTree),
+                    .GetSemanticModel(syntaxTree),
                 [
                     new RuleFactory(
                         Create: _ => rewriter,
@@ -110,14 +108,12 @@ public sealed class SemanticCommentConservationTests
             SyntaxToken token)
             => token
                 .LeadingTrivia
-                .Any(
-                    SyntaxKind.SingleLineCommentTrivia)
+                .Any(SyntaxKind.SingleLineCommentTrivia)
             ? token
                 .WithLeadingTrivia(
                     token
                         .LeadingTrivia
-                        .AddRange(
-                            token.LeadingTrivia))
+                        .AddRange(token.LeadingTrivia))
             : token;
     }
 
@@ -127,11 +123,9 @@ public sealed class SemanticCommentConservationTests
         public override SyntaxTrivia VisitTrivia(
             SyntaxTrivia trivia)
             => trivia
-                .IsKind(
-                    SyntaxKind.SingleLineCommentTrivia)
+                .IsKind(SyntaxKind.SingleLineCommentTrivia)
             ? default
             : base
-                .VisitTrivia(
-                    trivia);
+                .VisitTrivia(trivia);
     }
 }

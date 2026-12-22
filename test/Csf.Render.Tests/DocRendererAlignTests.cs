@@ -58,24 +58,19 @@ public class DocRendererAlignTests
                             new DocFirstFit(
                                 Preferred: new DocConcat(
                                     [
-                                        new DocText(
-                                            "("),
+                                        new DocText("("),
                                         new DocAlign(
                                             new DocConcat(
                                                 [
-                                                    new DocText(
-                                                        "a,"),
-                                                    new DocText(
-                                                        " "),
+                                                    new DocText("a,"),
+                                                    new DocText(" "),
                                                     new DocText(
                                                         $"// {new string('c', 40)}"),
                                                     DocLine.Hard,
-                                                    new DocText(
-                                                        "b)"),
+                                                    new DocText("b)"),
                                                 ])),
                                     ]),
-                                Fallback: new DocText(
-                                    "fallback")),
+                                Fallback: new DocText("fallback")),
                         ])));
     }
 
@@ -185,26 +180,22 @@ public class DocRendererAlignTests
         => new(
             Preferred: new DocConcat(
                 [
-                    new DocText(
-                        "("),
+                    new DocText("("),
                     Aligned(
                         first,
                         second),
                 ]),
             Fallback: new DocConcat(
                 [
-                    new DocText(
-                        "("),
+                    new DocText("("),
                     new DocIndent(
                         1,
                         new DocConcat(
                             [
                                 DocLine.Hard,
-                                new DocText(
-                                    first),
+                                new DocText(first),
                                 DocLine.Hard,
-                                new DocText(
-                                    second),
+                                new DocText(second),
                             ])),
                 ]));
 
@@ -223,16 +214,13 @@ public class DocRendererAlignTests
                 .Render(
                     new DocConcat(
                         [
-                            new DocText(
-                                "  x"),
+                            new DocText("  x"),
                             new DocFirstFit(
-                                Preferred: new DocText(
-                                    verbatim),
+                                Preferred: new DocText(verbatim),
                                 Fallback: new DocConcat(
                                     [
                                         DocLine.Hard,
-                                        new DocText(
-                                            "short"),
+                                        new DocText("short"),
                                     ])),
                         ])));
     }
@@ -246,18 +234,14 @@ public class DocRendererAlignTests
                 .Render(
                     new DocConcat(
                         [
-                            new DocText(
-                                "("),
+                            new DocText("("),
                             new DocAlign(
                                 new DocGroup(
                                     new DocConcat(
                                         [
-                                            new DocText(
-                                                "a"),
-                                            new DocLine(
-                                                LineMode.Soft),
-                                            new DocText(
-                                                "b)"),
+                                            new DocText("a"),
+                                            new DocLine(LineMode.Soft),
+                                            new DocText("b)"),
                                         ]))),
                         ])));
     }
@@ -271,14 +255,12 @@ public class DocRendererAlignTests
                 .Render(
                     new DocConcat(
                         [
-                            new DocText(
-                                "("),
+                            new DocText("("),
                             Aligned(
                                 "a,",
                                 "b)"),
                             DocLine.Hard,
-                            new DocText(
-                                "c"),
+                            new DocText("c"),
                         ])));
     }
 
@@ -291,15 +273,13 @@ public class DocRendererAlignTests
                 .Render(
                     new DocConcat(
                         [
-                            new DocText(
-                                "x"),
+                            new DocText("x"),
                             new DocIndent(
                                 1,
                                 new DocConcat(
                                     [
                                         DocLine.Hard,
-                                        new DocText(
-                                            "= ("),
+                                        new DocText("= ("),
                                         Aligned(
                                             "a,",
                                             "b)"),
@@ -316,19 +296,16 @@ public class DocRendererAlignTests
                 .Render(
                     new DocConcat(
                         [
-                            new DocText(
-                                "("),
+                            new DocText("("),
                             new DocAlign(
                                 new DocConcat(
                                     [
-                                        new DocText(
-                                            "a, ("),
+                                        new DocText("a, ("),
                                         Aligned(
                                             "b,",
                                             "c),"),
                                         DocLine.Hard,
-                                        new DocText(
-                                            "d)"),
+                                        new DocText("d)"),
                                     ])),
                         ])));
     }
@@ -344,8 +321,7 @@ public class DocRendererAlignTests
                 .Render(
                     new DocConcat(
                         [
-                            new DocText(
-                                "("),
+                            new DocText("("),
                             new DocAlign(
                                 new DocBreakBeforeTail(
                                     Head: new DocText(
@@ -368,24 +344,20 @@ public class DocRendererAlignTests
                 .Render(
                     new DocConcat(
                         [
-                            new DocText(
-                                "("),
+                            new DocText("("),
                             new DocAlign(
                                 new DocConcat(
                                     [
-                                        new DocText(
-                                            "a("),
+                                        new DocText("a("),
                                         new DocIndent(
                                             1,
                                             new DocConcat(
                                                 [
                                                     DocLine.Hard,
-                                                    new DocText(
-                                                        "b),"),
+                                                    new DocText("b),"),
                                                 ])),
                                         DocLine.Hard,
-                                        new DocText(
-                                            "c)"),
+                                        new DocText("c)"),
                                     ])),
                         ])));
     }
@@ -405,15 +377,13 @@ public class DocRendererAlignTests
                 .Render(
                     new DocConcat(
                         [
-                            new DocText(
-                                "x"),
+                            new DocText("x"),
                             new DocIndent(
                                 1,
                                 new DocConcat(
                                     [
                                         DocLine.Hard,
-                                        new DocText(
-                                            "= ("),
+                                        new DocText("= ("),
                                         Aligned(
                                             "a,",
                                             "b)"),
@@ -427,10 +397,8 @@ public class DocRendererAlignTests
         => new(
             new DocConcat(
                 [
-                    new DocText(
-                        first),
+                    new DocText(first),
                     DocLine.Hard,
-                    new DocText(
-                        second),
+                    new DocText(second),
                 ]));
 }

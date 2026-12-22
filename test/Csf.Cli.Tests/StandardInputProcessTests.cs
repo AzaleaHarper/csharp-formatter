@@ -16,17 +16,14 @@ public sealed class StandardInputProcessTests
         = "public class C{public void M(){}}";
 
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-stdin-")
+        = Directory.CreateTempSubdirectory("csf-stdin-")
             .FullName;
 
     public StandardInputProcessTests()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
     }
 
     private string RuntimeDirectory

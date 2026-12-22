@@ -144,8 +144,7 @@ public sealed class TypeOfReorderTests
                                 """,
                         path: "/repo/Lib/Filters.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -158,11 +157,9 @@ public sealed class TypeOfReorderTests
                         appSource,
                         path: "/repo/App/Templates.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -171,13 +168,11 @@ public sealed class TypeOfReorderTests
                 ProjectCompilationFactory.Of(
                     libCompilation,
                     "/repo/Lib/Lib.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     appCompilation,
                     "/repo/App/App.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
             ],
             []);
     }

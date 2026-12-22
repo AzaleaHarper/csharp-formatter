@@ -21,8 +21,7 @@ public sealed class IsPatternSpacingTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.DoesNotContain(
             "isINullableVersionedModel",
@@ -54,8 +53,7 @@ public sealed class IsPatternSpacingTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             "is int[]\n",
@@ -81,8 +79,7 @@ public sealed class IsPatternSpacingTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         // The chopping pattern leads with a newline — `is` must NOT have a dangling
         // trailing space on the previous line.

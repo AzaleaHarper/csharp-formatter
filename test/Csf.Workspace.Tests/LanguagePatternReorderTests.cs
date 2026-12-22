@@ -37,8 +37,7 @@ public sealed class LanguagePatternReorderTests
 
         Assert.Contains(
             """Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message)""",
-            Reordered(
-                source));
+            Reordered(source));
     }
 
     [Fact]
@@ -65,8 +64,7 @@ public sealed class LanguagePatternReorderTests
 
         Assert.Contains(
             """this[int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message]""",
-            Reordered(
-                source));
+            Reordered(source));
     }
 
     [Fact]
@@ -94,8 +92,7 @@ public sealed class LanguagePatternReorderTests
             """;
 
         var output
-            = Reordered(
-                source);
+            = Reordered(source);
 
         Assert.Contains(
             "Func<int, int> outerKeySelector, Func<int, int> innerKeySelector",
@@ -127,8 +124,7 @@ public sealed class LanguagePatternReorderTests
 
         Assert.Contains(
             "Slice(int start, int length)",
-            Reordered(
-                source));
+            Reordered(source));
     }
 
     [Fact]
@@ -174,8 +170,7 @@ public sealed class LanguagePatternReorderTests
             """;
 
         var output
-            = Reordered(
-                source);
+            = Reordered(source);
 
         Assert.Contains(
             "AwaitOnCompleted<TAwaiter, TStateMachine>(ref TAwaiter waiter, ref TStateMachine machine)",
@@ -216,8 +211,7 @@ public sealed class LanguagePatternReorderTests
             """;
 
         var output
-            = Reordered(
-                source);
+            = Reordered(source);
 
         Assert.Contains(
             """int Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message);""",
@@ -251,8 +245,7 @@ public sealed class LanguagePatternReorderTests
             """;
 
         var output
-            = Reordered(
-                source);
+            = Reordered(source);
 
         Assert.Contains(
             "Handler(int literalLength, int formattedCount)",
@@ -278,8 +271,7 @@ public sealed class LanguagePatternReorderTests
 
         Assert.Contains(
             "Cut(int length, int start)",
-            Reordered(
-                source));
+            Reordered(source));
     }
 
     private static string Reordered(

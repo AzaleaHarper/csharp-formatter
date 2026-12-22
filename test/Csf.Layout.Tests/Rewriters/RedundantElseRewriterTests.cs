@@ -35,12 +35,10 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var once
-            = InvertThenRedundantElse(
-                source);
+            = InvertThenRedundantElse(source);
 
         var twice
-            = InvertThenRedundantElse(
-                once);
+            = InvertThenRedundantElse(once);
 
         Assert.Equal(
             once,
@@ -54,24 +52,19 @@ public sealed class RedundantElseRewriterTests
         string source)
     {
         var afterInvert
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var syntaxNode
             = new InvertIfRewriter(
-                SemanticModelProvider.ForSingleTree(
-                    afterInvert))
-                .Visit(
-                    afterInvert.GetRoot());
+                SemanticModelProvider.ForSingleTree(afterInvert))
+                .Visit(afterInvert.GetRoot());
 
         var beforeRedundantElse
             = syntaxNode.SyntaxTree;
 
         return new RedundantElseRewriter(
-            SemanticModelProvider.ForSingleTree(
-                beforeRedundantElse))
-            .Visit(
-                beforeRedundantElse.GetRoot())
+            SemanticModelProvider.ForSingleTree(beforeRedundantElse))
+            .Visit(beforeRedundantElse.GetRoot())
             .ToFullString();
     }
 
@@ -92,8 +85,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "return x;",
@@ -130,8 +122,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.DoesNotContain(
             "else",
@@ -173,8 +164,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.DoesNotContain(
             "else",
@@ -208,8 +198,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.DoesNotContain(
             "else",
@@ -238,8 +227,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.DoesNotContain(
             "else",
@@ -269,12 +257,10 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var once
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         var twice
-            = Rewrite(
-                once);
+            = Rewrite(once);
 
         Assert.Equal(
             once,
@@ -300,8 +286,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "else if",
@@ -331,8 +316,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "else",
@@ -366,8 +350,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "else",
@@ -403,8 +386,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "else",
@@ -437,8 +419,7 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "else",
@@ -471,14 +452,12 @@ public sealed class RedundantElseRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         // The `else` keyword is gone — re-parsing the output finds no else clause (the
         // surviving "else" text is inside the relocated comment, not a keyword).
         Assert.False(
-            HasElseClause(
-                output));
+            HasElseClause(output));
 
         Assert.Contains(
             "// before else",
@@ -493,24 +472,19 @@ public sealed class RedundantElseRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new RedundantElseRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new RedundantElseRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 
     private static bool HasElseClause(
         string source)
-        => CSharpSyntaxTree.ParseText(
-            source)
+        => CSharpSyntaxTree.ParseText(source)
             .GetRoot()
             .DescendantNodes()
             .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ElseClauseSyntax>()

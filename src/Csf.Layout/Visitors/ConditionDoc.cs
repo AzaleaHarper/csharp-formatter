@@ -25,10 +25,8 @@ internal static class ConditionDoc
             openParen,
             new DocConcat(
                 [
-                    Content(
-                        expression),
-                    new DocText(
-                        ")"),
+                    Content(expression),
+                    new DocText(")"),
                 ]));
 
     /// <summary>
@@ -41,14 +39,11 @@ internal static class ConditionDoc
     /// </summary>
     public static Doc Content(
         ExpressionSyntax expression)
-        => OpensABlockOnItsFirstLine(
-            expression)
+        => OpensABlockOnItsFirstLine(expression)
         ? new DocIndent(
             1,
-            ExpressionVisitor.BuildOnContinuationLine(
-                expression))
-        : ExpressionVisitor.Build(
-            expression);
+            ExpressionVisitor.BuildOnContinuationLine(expression))
+        : ExpressionVisitor.Build(expression);
 
     // A construct whose first line ends in an opener that an Allman block follows: the block
     // sits at the first line's indent. Seen through the first operand of an operator chain
@@ -103,15 +98,12 @@ internal static class ConditionDoc
                 RawKind: (int)SyntaxKind.IsExpression,
                 Right: TypeSyntax type,
             }
-                when ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
-                    type)
+                when ArrayTypeListPatternVisitor.IsArrayTypeListPattern(type)
                 => true,
             BinaryExpressionSyntax binary => OpensABlockOnItsFirstLine(
                 binary.Left)
-                || Pairs.IsPair(
-                    binary)
-                    && OpensABlockOnItsFirstLine(
-                        binary.Right),
+                || Pairs.IsPair(binary)
+                    && OpensABlockOnItsFirstLine(binary.Right),
             ConditionalExpressionSyntax ternary => OpensABlockOnItsFirstLine(
                 ternary.Condition),
             AssignmentExpressionSyntax assignment => OpensABlockOnItsFirstLine(

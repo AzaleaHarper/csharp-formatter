@@ -11,12 +11,10 @@ public sealed class DirectoryWalkTests
         // Pick a known nested path that exists on every .NET machine.
         var startDirectory
             = Path.GetTempPath()
-                .TrimEnd(
-                    Path.DirectorySeparatorChar);
+                .TrimEnd(Path.DirectorySeparatorChar);
 
         var ancestors
-            = DirectoryWalk.Ancestors(
-                startDirectory)
+            = DirectoryWalk.Ancestors(startDirectory)
                 .ToList();
 
         Assert.Equal(
@@ -36,12 +34,10 @@ public sealed class DirectoryWalkTests
 
         Assert.All(
             ancestors,
-            directory => Assert.NotNull(
-                directory));
+            directory => Assert.NotNull(directory));
 
         // The last entry must be a root (GetDirectoryName returns null for a root).
         Assert.Null(
-            Path.GetDirectoryName(
-                ancestors[^1]));
+            Path.GetDirectoryName(ancestors[^1]));
     }
 }

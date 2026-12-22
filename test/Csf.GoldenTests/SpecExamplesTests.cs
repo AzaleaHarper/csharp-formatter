@@ -32,8 +32,7 @@ public sealed class SpecExamplesTests
     {
         var example
             = SpecExamples.Parse(
-                await File.ReadAllTextAsync(
-                    SpecExamples.BuiltDocumentPath))
+                await File.ReadAllTextAsync(SpecExamples.BuiltDocumentPath))
                 .Single(
                     candidate => candidate.Id == id);
 
@@ -44,16 +43,14 @@ public sealed class SpecExamplesTests
                     source: $"{example.Before}\n"));
 
         var expected
-            = WithoutTrailingNewlines(
-                example.After);
+            = WithoutTrailingNewlines(example.After);
 
         if (expected == actual)
         {
             return;
         }
 
-        if (Environment.GetEnvironmentVariable(
-            UpdateVariable)
+        if (Environment.GetEnvironmentVariable(UpdateVariable)
             != "1")
         {
             Assert.Equal(
@@ -74,12 +71,10 @@ public sealed class SpecExamplesTests
                 path,
                 SpecExamples.WithAfter(
                     actual,
-                    File.ReadAllText(
-                        path),
+                    File.ReadAllText(path),
                     id),
                 new UTF8Encoding(
-                    encoderShouldEmitUTF8Identifier: File.ReadAllBytes(
-                        path) is
+                    encoderShouldEmitUTF8Identifier: File.ReadAllBytes(path) is
                     [
                         0xEF,
                         0xBB,
@@ -95,32 +90,27 @@ public sealed class SpecExamplesTests
     private static string WithoutTrailingNewlines(
         string text)
         => text
-            .TrimEnd(
-                '\n');
+            .TrimEnd('\n');
 
     [Fact]
     public async Task DocumentPairsEveryExample()
     {
         var examples
             = SpecExamples.Parse(
-                await File.ReadAllTextAsync(
-                    SpecExamples.BuiltDocumentPath));
+                await File.ReadAllTextAsync(SpecExamples.BuiltDocumentPath));
 
-        Assert.NotEmpty(
-            examples);
+        Assert.NotEmpty(examples);
     }
 
     public static IEnumerable<object[]> EnumerateExamples()
     {
-        if (!File.Exists(
-            SpecExamples.BuiltDocumentPath))
+        if (!File.Exists(SpecExamples.BuiltDocumentPath))
         {
             yield break;
         }
 
         foreach (var example in SpecExamples.Parse(
-            File.ReadAllText(
-                SpecExamples.BuiltDocumentPath)))
+            File.ReadAllText(SpecExamples.BuiltDocumentPath)))
         {
             if (!example.IsManual)
             {

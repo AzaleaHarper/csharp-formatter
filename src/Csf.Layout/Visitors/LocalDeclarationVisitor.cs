@@ -19,15 +19,13 @@ internal static class LocalDeclarationVisitor
     public static Doc Build(
         LocalDeclarationStatementSyntax local)
     {
-        if (TryBuildSingleInitializerDoc(
-            local) is { } singleInitializerDoc)
+        if (TryBuildSingleInitializerDoc(local) is { } singleInitializerDoc)
         {
             return singleInitializerDoc;
         }
 
         var declarationText
-            = NormalizedText.SafeFlatText(
-                local);
+            = NormalizedText.SafeFlatText(local);
 
         // Without an initializer the name goes below a long type only when the pieces of the
         // single declarator give back the text exactly, which several declarators never do.
@@ -39,8 +37,7 @@ internal static class LocalDeclarationVisitor
                 ArgumentList: null,
             } variable
             && declarationText
-                .EndsWith(
-                    ';')
+                .EndsWith(';')
             && HeadDoc(
                 afterName: DocEmpty.Instance,
                 declarator: variable,
@@ -50,13 +47,11 @@ internal static class LocalDeclarationVisitor
             return new DocConcat(
                 [
                     headDoc,
-                    new DocText(
-                        ";"),
+                    new DocText(";"),
                 ]);
         }
 
-        return new DocText(
-            declarationText);
+        return new DocText(declarationText);
     }
 
     private static DocConcat? TryBuildSingleInitializerDoc(
@@ -88,8 +83,7 @@ internal static class LocalDeclarationVisitor
             = HeadDoc(
                 afterName: local
                     .UsingKeyword
-                    .IsKind(
-                        SyntaxKind.UsingKeyword)
+                    .IsKind(SyntaxKind.UsingKeyword)
                     ? HeaderDeclarationDoc.ValueAfterName(
                         variableDeclaratorSyntax.Initializer,
                         DocEmpty.Instance)
@@ -106,8 +100,7 @@ internal static class LocalDeclarationVisitor
         return new DocConcat(
             [
                 doc,
-                new DocText(
-                    ";"),
+                new DocText(";"),
             ]);
     }
 
@@ -135,11 +128,9 @@ internal static class LocalDeclarationVisitor
                 }
                     .Where(
                         keyword => !keyword
-                            .IsKind(
-                                SyntaxKind.None))
+                            .IsKind(SyntaxKind.None))
                     .Select(keyword => $"{keyword.ValueText} "))
-                + DeclarationHeadDoc.ModifiersText(
-                    local.Modifiers),
+                + DeclarationHeadDoc.ModifiersText(local.Modifiers),
             type: local
                 .Declaration
                 .Type);
@@ -152,8 +143,7 @@ internal static class LocalDeclarationVisitor
         // component (await, using, modifiers, generic types) without a builder per component;
         // the `;` it appends is dropped.
         var variableDeclaratorSyntax
-            = SyntaxFactory.VariableDeclarator(
-                declarator.Identifier);
+            = SyntaxFactory.VariableDeclarator(declarator.Identifier);
 
         var variableDeclarationSyntax
             = local
@@ -164,17 +154,14 @@ internal static class LocalDeclarationVisitor
 
         var localDeclarationStatementSyntax
             = local
-                .WithDeclaration(
-                    variableDeclarationSyntax)
+                .WithDeclaration(variableDeclarationSyntax)
                 .WithoutTrivia();
 
         var withoutInitializer
-            = NormalizedText.FlatText(
-                localDeclarationStatementSyntax);
+            = NormalizedText.FlatText(localDeclarationStatementSyntax);
 
         return withoutInitializer
-            .EndsWith(
-                ';')
+            .EndsWith(';')
             ? withoutInitializer[..^1]
             : withoutInitializer;
     }

@@ -52,10 +52,8 @@ public sealed class LanguageVersionMatrixTests
         """;
 
     private static IReadOnlyList<MetadataReference> PlatformReferences
-        => ((string)AppContext.GetData(
-            "TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(
-                Path.PathSeparator)
+        => ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
             .Select(
                 path => (MetadataReference)MetadataReference.CreateFromFile(
                     path))
@@ -66,12 +64,10 @@ public sealed class LanguageVersionMatrixTests
     [Fact]
     public async Task The_Newest_Output_Does_Not_Compile_At_The_Oldest_Version()
     {
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-langver-teeth-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-langver-teeth-");
 
         try
         {
@@ -89,12 +85,10 @@ public sealed class LanguageVersionMatrixTests
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -199,12 +193,10 @@ public sealed class LanguageVersionMatrixTests
                 compilesAt,
                 CultureInfo.InvariantCulture);
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-langver-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-langver-");
 
         try
         {
@@ -221,8 +213,7 @@ public sealed class LanguageVersionMatrixTests
                 "the input");
 
             var formatted
-                = await FormatThroughTheProductionPath(
-                    sourcePath);
+                = await FormatThroughTheProductionPath(sourcePath);
 
             AssertCompiles(
                 formatted,
@@ -261,12 +252,10 @@ public sealed class LanguageVersionMatrixTests
         }
         finally
         {
-            SemanticModelProvider.SetActiveWorkspace(
-                workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -279,8 +268,7 @@ public sealed class LanguageVersionMatrixTests
     {
         var frameworks
             = targetFrameworks
-                .Split(
-                    ';');
+                .Split(';');
 
         var frameworkElement
             = frameworks.Length == 1
@@ -329,10 +317,8 @@ public sealed class LanguageVersionMatrixTests
 
         File.SetLastWriteTimeUtc(
             assetsPath,
-            File.GetLastWriteTimeUtc(
-                projectPath)
-                .AddMinutes(
-                    1));
+            File.GetLastWriteTimeUtc(projectPath)
+                .AddMinutes(1));
 
         File.WriteAllText(
             Path.Combine(
@@ -376,12 +362,10 @@ public sealed class LanguageVersionMatrixTests
                 CSharpSyntaxTree.ParseText(
                     text,
                     CSharpParseOptions.Default
-                        .WithLanguageVersion(
-                            version)),
+                        .WithLanguageVersion(version)),
             ],
             PlatformReferences,
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary))
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
             .GetDiagnostics()
             .Where(
                 diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
@@ -402,8 +386,7 @@ public sealed class LanguageVersionMatrixTests
                 memberReorderEnabled: true,
                 parameterReorderEnabled: true);
 
-        Assert.NotNull(
-            prePassResult.WorkspaceModel);
+        Assert.NotNull(prePassResult.WorkspaceModel);
 
         SemanticModelProvider.SetActiveWorkspace(
             prePassResult.WorkspaceModel,
@@ -424,11 +407,9 @@ public sealed class LanguageVersionMatrixTests
                     path: sourcePath,
                     useWorkspace: true);
 
-        Assert.Null(
-            formatResult.ErrorMessage);
+        Assert.Null(formatResult.ErrorMessage);
 
-        Assert.NotNull(
-            formatResult.FormattedText);
+        Assert.NotNull(formatResult.FormattedText);
 
         return formatResult.FormattedText;
     }

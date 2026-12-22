@@ -17,8 +17,7 @@ public static class Arms
                 => "ready",
             Point(7,
                   8) q
-                when Check(
-                    q)
+                when Check(q)
                 => "checked",
             State.Delayed
                 or State.Lost
@@ -28,13 +27,11 @@ public static class Arms
             State.Delayed
                 or State.Lost
                 or State.Returned
-                when Check(
-                    o)
+                when Check(o)
                 => "very late",
             int n when n > 0 => "positive",
             int m
-                when Check(
-                    m)
+                when Check(m)
                 => "checked",
             _ => "other",
         };

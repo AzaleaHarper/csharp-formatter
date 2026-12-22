@@ -65,8 +65,7 @@ public sealed class UnusedUsingRewriter
     public UnusedUsingRewriter(
         IReadOnlyList<SemanticModel> models)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException.ThrowIfNull(models);
 
         if (models.Count == 0)
         {
@@ -87,8 +86,7 @@ public sealed class UnusedUsingRewriter
     {
         var compilationUnitSyntax
             = (CompilationUnitSyntax)base
-                .VisitCompilationUnit(
-                    node)!;
+                .VisitCompilationUnit(node)!;
 
         // The syntactic vetoes run first so that a file they decide skips the diagnostic
         // bind, the rule's dominant cost.
@@ -102,8 +100,7 @@ public sealed class UnusedUsingRewriter
 
         if (!node
             .Usings
-            .Any(
-                IsRemovalCandidate))
+            .Any(IsRemovalCandidate))
         {
             return compilationUnitSyntax;
         }
@@ -111,8 +108,7 @@ public sealed class UnusedUsingRewriter
         // ContainsDirectives is O(1) and spares the common directive-free file the guard's
         // full-trivia walk.
         if (node.ContainsDirectives
-            && DisabledTextGuard.ForNode(
-                node)
+            && DisabledTextGuard.ForNode(node)
                 .ContainsAnyIdentifier())
         {
             return compilationUnitSyntax;
@@ -150,8 +146,7 @@ public sealed class UnusedUsingRewriter
 
         return compilationUnitSyntax
             .WithUsings(
-                List(
-                    survivors));
+                List(survivors));
     }
 
     // One GetDiagnostics call per model serves both the error veto and the CS8019 spans; it is
@@ -206,8 +201,7 @@ public sealed class UnusedUsingRewriter
             }
 
             unusedSpans
-                .IntersectWith(
-                    cs8019Spans);
+                .IntersectWith(cs8019Spans);
         }
 
         return true;
@@ -218,14 +212,12 @@ public sealed class UnusedUsingRewriter
         UsingDirectiveSyntax usingDirective)
     {
         if (!unusedSpans
-            .Contains(
-                usingDirective.Span))
+            .Contains(usingDirective.Span))
         {
             return false;
         }
 
-        return IsRemovalCandidate(
-            usingDirective);
+        return IsRemovalCandidate(usingDirective);
     }
 
     // The syntactic vetoes; the class remarks give the reason for each.
@@ -234,16 +226,14 @@ public sealed class UnusedUsingRewriter
     {
         if (usingDirective
             .GlobalKeyword
-            .IsKind(
-                SyntaxKind.GlobalKeyword))
+            .IsKind(SyntaxKind.GlobalKeyword))
         {
             return false;
         }
 
         if (usingDirective
             .StaticKeyword
-            .IsKind(
-                SyntaxKind.StaticKeyword))
+            .IsKind(SyntaxKind.StaticKeyword))
         {
             return false;
         }
@@ -258,8 +248,7 @@ public sealed class UnusedUsingRewriter
             return false;
         }
 
-        if (DirectiveTriviaHasComment(
-            usingDirective))
+        if (DirectiveTriviaHasComment(usingDirective))
         {
             return false;
         }
@@ -271,6 +260,5 @@ public sealed class UnusedUsingRewriter
         UsingDirectiveSyntax usingDirective)
         => usingDirective
             .DescendantTrivia()
-            .Any(
-                CommentTrivia.IsAny);
+            .Any(CommentTrivia.IsAny);
 }

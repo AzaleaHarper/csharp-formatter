@@ -27,32 +27,27 @@ public sealed class NamedPipeTransportUnitTests
             = $"csf-test-release-{Guid.NewGuid():N}";
 
         NamedPipeDaemonConnector namedPipeDaemonConnector
-            = new(
-                pipeName);
+            = new(pipeName);
 
         using (NamedPipeDaemonListener namedPipeDaemonListener
-            = new(
-                pipeName))
+            = new(pipeName))
         {
             namedPipeDaemonListener.Start();
 
             var accept
                 = namedPipeDaemonListener
-                    .AcceptAsync(
-                        CancellationToken.None);
+                    .AcceptAsync(CancellationToken.None);
 
             await using var client
                 = await namedPipeDaemonConnector
-                    .ConnectAsync(
-                        CancellationToken.None);
+                    .ConnectAsync(CancellationToken.None);
 
             await using var server = await accept;
         }
 
         await Assert.ThrowsAsync<TimeoutException>(
             () => namedPipeDaemonConnector
-                .ConnectAsync(
-                    CancellationToken.None));
+                .ConnectAsync(CancellationToken.None));
     }
 
     /// <summary>
@@ -67,24 +62,19 @@ public sealed class NamedPipeTransportUnitTests
             = $"csf-test-start-{Guid.NewGuid():N}";
 
         using NamedPipeDaemonListener namedPipeDaemonListener
-            = new(
-                pipeName);
+            = new(pipeName);
 
         namedPipeDaemonListener.Start();
 
         await using var client
-            = await new NamedPipeDaemonConnector(
-                pipeName)
-                .ConnectAsync(
-                    CancellationToken.None);
+            = await new NamedPipeDaemonConnector(pipeName)
+                .ConnectAsync(CancellationToken.None);
 
         await using var server
             = await namedPipeDaemonListener
-                .AcceptAsync(
-                    CancellationToken.None)
+                .AcceptAsync(CancellationToken.None)
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan.FromSeconds(5));
 
         await AssertConnectedAsync(
             client,
@@ -105,32 +95,27 @@ public sealed class NamedPipeTransportUnitTests
             = $"csf-test-gap-{Guid.NewGuid():N}";
 
         using NamedPipeDaemonListener namedPipeDaemonListener
-            = new(
-                pipeName);
+            = new(pipeName);
 
         namedPipeDaemonListener.Start();
 
         NamedPipeDaemonConnector namedPipeDaemonConnector
-            = new(
-                pipeName);
+            = new(pipeName);
 
         var firstAccept
             = namedPipeDaemonListener
-                .AcceptAsync(
-                    CancellationToken.None);
+                .AcceptAsync(CancellationToken.None);
 
         var firstClient
             = await namedPipeDaemonConnector
-                .ConnectAsync(
-                    CancellationToken.None);
+                .ConnectAsync(CancellationToken.None);
 
         var firstServer
             = await firstAccept;
 
         await using var secondClient
             = await namedPipeDaemonConnector
-                .ConnectAsync(
-                    CancellationToken.None);
+                .ConnectAsync(CancellationToken.None);
 
         // The first request finishes before the loop's next AcceptAsync, as a handler
         // that answers at once does.
@@ -140,11 +125,9 @@ public sealed class NamedPipeTransportUnitTests
 
         await using var secondServer
             = await namedPipeDaemonListener
-                .AcceptAsync(
-                    CancellationToken.None)
+                .AcceptAsync(CancellationToken.None)
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan.FromSeconds(5));
 
         await AssertConnectedAsync(
             secondClient,
@@ -171,8 +154,7 @@ public sealed class NamedPipeTransportUnitTests
         Assert.Equal(
             1,
             await server
-                .ReadAsync(
-                    buffer));
+                .ReadAsync(buffer));
 
         Assert.Equal(
             42,
@@ -190,8 +172,7 @@ public sealed class NamedPipeTransportUnitTests
         Assert.Equal(
             1,
             await client
-                .ReadAsync(
-                    buffer));
+                .ReadAsync(buffer));
 
         Assert.Equal(
             7,
@@ -212,8 +193,7 @@ public sealed class NamedPipeTransportUnitTests
                 Path.GetTempPath(),
                 $"csf-pipe-idle-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            tempDir);
+        Directory.CreateDirectory(tempDir);
 
         try
         {
@@ -223,8 +203,7 @@ public sealed class NamedPipeTransportUnitTests
                 = new(
                     socketPath: $"csf-test-idle-{Guid.NewGuid():N}",
                     workspaceRoot: tempDir,
-                    idleTimeout: TimeSpan.FromMilliseconds(
-                        300),
+                    idleTimeout: TimeSpan.FromMilliseconds(300),
                     transportFactory: PipeFactory);
 
             var stopwatch
@@ -232,16 +211,13 @@ public sealed class NamedPipeTransportUnitTests
 
             var runTask
                 = daemonServer
-                    .RunAsync(
-                        cancellationTokenSource.Token);
+                    .RunAsync(cancellationTokenSource.Token);
 
             await runTask
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        5));
+                    TimeSpan.FromSeconds(5));
 
-            Assert.False(
-                cancellationTokenSource.IsCancellationRequested);
+            Assert.False(cancellationTokenSource.IsCancellationRequested);
 
             Assert.True(
                 stopwatch.ElapsedMilliseconds >= 250,
@@ -249,8 +225,7 @@ public sealed class NamedPipeTransportUnitTests
         }
         finally
         {
-            if (Directory.Exists(
-                tempDir))
+            if (Directory.Exists(tempDir))
             {
                 Directory.Delete(
                     tempDir,
@@ -267,12 +242,10 @@ public sealed class NamedPipeTransportUnitTests
     public void WindowsPipeName_Differs_For_Different_Users()
     {
         var alice
-            = GlobalEndpoint.WindowsPipeName(
-                "alice");
+            = GlobalEndpoint.WindowsPipeName("alice");
 
         var bob
-            = GlobalEndpoint.WindowsPipeName(
-                "bob");
+            = GlobalEndpoint.WindowsPipeName("bob");
 
         Assert.NotEqual(
             alice,
@@ -287,12 +260,10 @@ public sealed class NamedPipeTransportUnitTests
     public void WindowsPipeName_Is_Deterministic_For_Same_User()
     {
         var first
-            = GlobalEndpoint.WindowsPipeName(
-                "alice");
+            = GlobalEndpoint.WindowsPipeName("alice");
 
         var second
-            = GlobalEndpoint.WindowsPipeName(
-                "alice");
+            = GlobalEndpoint.WindowsPipeName("alice");
 
         Assert.Equal(
             first,

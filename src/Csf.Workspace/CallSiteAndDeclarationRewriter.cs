@@ -32,8 +32,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     public CallSiteAndDeclarationRewriter(
         SemanticModel model,
         WholeSetReorderPlan plan)
-        : base(
-            visitIntoStructuredTrivia: true)
+        : base(visitIntoStructuredTrivia: true)
     {
         _model
             = model;
@@ -54,8 +53,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var attributeSyntax
             = (AttributeSyntax)base
-                .VisitAttribute(
-                    node)!;
+                .VisitAttribute(node)!;
 
         if (attributeSyntax.ArgumentList is null)
         {
@@ -117,8 +115,7 @@ internal sealed class CallSiteAndDeclarationRewriter
             int ParameterIndex,
             int NewIndex)>
                 reorderable
-                    = new(
-                        constructorCount);
+                    = new(constructorCount);
 
         for (int argIndex = 0;
              argIndex < constructorCount;
@@ -163,8 +160,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                         .NameColon is not null);
 
         if (!anyNamed
-            && IsContiguousPermutation(
-                reorderable))
+            && IsContiguousPermutation(reorderable))
         {
             var attributePermutation
                 = new int[arguments.Count];
@@ -189,12 +185,10 @@ internal sealed class CallSiteAndDeclarationRewriter
                 (left,
                  right) => left
                      .NewIndex
-                     .CompareTo(
-                         right.NewIndex));
+                     .CompareTo(right.NewIndex));
 
         List<AttributeArgumentSyntax> rebuilt
-            = new(
-                arguments.Count);
+            = new(arguments.Count);
 
         foreach ((AttributeArgumentSyntax argument, int parameterIndex, int _) in reorderable)
         {
@@ -212,8 +206,7 @@ internal sealed class CallSiteAndDeclarationRewriter
              argIndex++)
         {
             rebuilt
-                .Add(
-                    arguments[argIndex]);
+                .Add(arguments[argIndex]);
         }
 
         return RebuildPreservingTrivia(
@@ -238,8 +231,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                 = entries[index].NewIndex;
         }
 
-        return ArgumentSlots.IsPermutation(
-            slots);
+        return ArgumentSlots.IsPermutation(slots);
     }
 
     private static AttributeArgumentSyntax WithAttributeNameColon(
@@ -259,16 +251,12 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         var nameColonSyntax
             = SyntaxFactory.NameColon(
-                IdentifierNameEscapingKeyword(
-                    parameterName))
-                .WithTrailingTrivia(
-                    SyntaxFactory.Space);
+                IdentifierNameEscapingKeyword(parameterName))
+                .WithTrailingTrivia(SyntaxFactory.Space);
 
         return attributeArgumentSyntax
-            .WithNameColon(
-                nameColonSyntax)
-            .WithLeadingTrivia(
-                syntaxTriviaList);
+            .WithNameColon(nameColonSyntax)
+            .WithLeadingTrivia(syntaxTriviaList);
     }
 
     public override SyntaxNode? VisitConstructorDeclaration(
@@ -276,11 +264,9 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var constructorDeclarationSyntax
             = (ConstructorDeclarationSyntax)base
-                .VisitConstructorDeclaration(
-                    node)!;
+                .VisitConstructorDeclaration(node)!;
 
-        if (ReorderForDeclaration(
-            node) is not { } plannedReorder)
+        if (ReorderForDeclaration(node) is not { } plannedReorder)
         {
             return constructorDeclarationSyntax;
         }
@@ -306,8 +292,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var constructorInitializerSyntax
             = (ConstructorInitializerSyntax)base
-                .VisitConstructorInitializer(
-                    node)!;
+                .VisitConstructorInitializer(node)!;
 
         if (ReorderForConstructorCall(
             node,
@@ -330,8 +315,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var elementAccessExpressionSyntax
             = (ElementAccessExpressionSyntax)base
-                .VisitElementAccessExpression(
-                    node)!;
+                .VisitElementAccessExpression(node)!;
 
         if (ReorderForIndexerReference(
             out IMethodSymbol? accessor,
@@ -355,8 +339,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var elementBindingExpressionSyntax
             = (ElementBindingExpressionSyntax)base
-                .VisitElementBindingExpression(
-                    node)!;
+                .VisitElementBindingExpression(node)!;
 
         if (ReorderForIndexerReference(
             out IMethodSymbol? accessor,
@@ -380,8 +363,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var implicitElementAccessSyntax
             = (ImplicitElementAccessSyntax)base
-                .VisitImplicitElementAccess(
-                    node)!;
+                .VisitImplicitElementAccess(node)!;
 
         if (ReorderForIndexerReference(
             out IMethodSymbol? accessor,
@@ -408,8 +390,7 @@ internal sealed class CallSiteAndDeclarationRewriter
             = null;
 
         if (_model
-            .GetSymbolInfo(
-                node)
+            .GetSymbolInfo(node)
             .Symbol is not IPropertySymbol indexer)
         {
             return null;
@@ -417,8 +398,7 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         var plannedReorder
             = _plan
-                .ReorderFor(
-                    indexer.OriginalDefinition);
+                .ReorderFor(indexer.OriginalDefinition);
 
         if (plannedReorder is null)
         {
@@ -438,8 +418,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var implicitObjectCreationExpressionSyntax
             = (ImplicitObjectCreationExpressionSyntax)base
-                .VisitImplicitObjectCreationExpression(
-                    node)!;
+                .VisitImplicitObjectCreationExpression(node)!;
 
         if (ReorderForConstructorCall(
             node,
@@ -462,11 +441,9 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var indexerDeclarationSyntax
             = (IndexerDeclarationSyntax)base
-                .VisitIndexerDeclaration(
-                    node)!;
+                .VisitIndexerDeclaration(node)!;
 
-        if (ReorderForDeclaration(
-            node) is not { } plannedReorder)
+        if (ReorderForDeclaration(node) is not { } plannedReorder)
         {
             return indexerDeclarationSyntax;
         }
@@ -494,16 +471,14 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var indexerMemberCrefSyntax
             = (IndexerMemberCrefSyntax)base
-                .VisitIndexerMemberCref(
-                    node)!;
+                .VisitIndexerMemberCref(node)!;
 
         if (indexerMemberCrefSyntax.Parameters is null)
         {
             return indexerMemberCrefSyntax;
         }
 
-        if (ReorderForCref(
-            node) is not { } plannedReorder)
+        if (ReorderForCref(node) is not { } plannedReorder)
         {
             return indexerMemberCrefSyntax;
         }
@@ -529,12 +504,10 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)base
-                .VisitInvocationExpression(
-                    node)!;
+                .VisitInvocationExpression(node)!;
 
         if (_model
-            .GetSymbolInfo(
-                node)
+            .GetSymbolInfo(node)
             .Symbol is not IMethodSymbol method)
         {
             return invocationExpressionSyntax;
@@ -621,8 +594,7 @@ internal sealed class CallSiteAndDeclarationRewriter
             : declared.OriginalDefinition;
 
         return _plan
-            .ReorderFor(
-                iSymbol);
+            .ReorderFor(iSymbol);
     }
 
     public override SyntaxNode? VisitLocalFunctionStatement(
@@ -630,11 +602,9 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var localFunctionStatementSyntax
             = (LocalFunctionStatementSyntax)base
-                .VisitLocalFunctionStatement(
-                    node)!;
+                .VisitLocalFunctionStatement(node)!;
 
-        if (ReorderForDeclaration(
-            node) is not { } plannedReorder)
+        if (ReorderForDeclaration(node) is not { } plannedReorder)
         {
             return localFunctionStatementSyntax;
         }
@@ -660,11 +630,9 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var methodDeclarationSyntax
             = (MethodDeclarationSyntax)base
-                .VisitMethodDeclaration(
-                    node)!;
+                .VisitMethodDeclaration(node)!;
 
-        if (ReorderForDeclaration(
-            node) is not { } plannedReorder)
+        if (ReorderForDeclaration(node) is not { } plannedReorder)
         {
             return methodDeclarationSyntax;
         }
@@ -690,8 +658,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var iSymbol
             = _model
-                .GetDeclaredSymbol(
-                    declaration);
+                .GetDeclaredSymbol(declaration);
 
         if (iSymbol is null)
         {
@@ -699,8 +666,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         return _plan
-            .ReorderFor(
-                iSymbol.OriginalDefinition);
+            .ReorderFor(iSymbol.OriginalDefinition);
     }
 
     public override SyntaxNode? VisitNameMemberCref(
@@ -708,16 +674,14 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var nameMemberCrefSyntax
             = (NameMemberCrefSyntax)base
-                .VisitNameMemberCref(
-                    node)!;
+                .VisitNameMemberCref(node)!;
 
         if (nameMemberCrefSyntax.Parameters is null)
         {
             return nameMemberCrefSyntax;
         }
 
-        if (ReorderForCref(
-            node) is not { } plannedReorder)
+        if (ReorderForCref(node) is not { } plannedReorder)
         {
             return nameMemberCrefSyntax;
         }
@@ -745,8 +709,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var iSymbol
             = _model
-                .GetSymbolInfo(
-                    cref)
+                .GetSymbolInfo(cref)
                 .Symbol;
 
         if (iSymbol is null)
@@ -764,8 +727,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         return _plan
-            .ReorderFor(
-                iSymbol.OriginalDefinition);
+            .ReorderFor(iSymbol.OriginalDefinition);
     }
 
     // Not ParameterReorder.Apply, which moves each element with its trivia: inside a cref
@@ -793,10 +755,8 @@ internal sealed class CallSiteAndDeclarationRewriter
 
             slotted[slot]
                 = parameters[oldIndex]
-                    .WithLeadingTrivia(
-                        parameters[slot].GetLeadingTrivia())
-                    .WithTrailingTrivia(
-                        parameters[slot].GetTrailingTrivia());
+                    .WithLeadingTrivia(parameters[slot].GetLeadingTrivia())
+                    .WithTrailingTrivia(parameters[slot].GetTrailingTrivia());
         }
 
         return SyntaxFactory.SeparatedList(
@@ -809,8 +769,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var objectCreationExpressionSyntax
             = (ObjectCreationExpressionSyntax)base
-                .VisitObjectCreationExpression(
-                    node)!;
+                .VisitObjectCreationExpression(node)!;
 
         if (objectCreationExpressionSyntax.ArgumentList is null)
         {
@@ -840,8 +799,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var primaryConstructorBaseTypeSyntax
             = (PrimaryConstructorBaseTypeSyntax)base
-                .VisitPrimaryConstructorBaseType(
-                    node)!;
+                .VisitPrimaryConstructorBaseType(node)!;
 
         if (ReorderForConstructorCall(
             node,
@@ -864,8 +822,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var withElementSyntax
             = (WithElementSyntax)base
-                .VisitWithElement(
-                    node)!;
+                .VisitWithElement(node)!;
 
         if (ReorderForConstructorCall(
             node,
@@ -889,8 +846,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         constructor
             = _model
-                .GetSymbolInfo(
-                    callNode)
+                .GetSymbolInfo(callNode)
                 .Symbol as IMethodSymbol;
 
         if (constructor is null)
@@ -899,8 +855,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         return _plan
-            .ReorderFor(
-                constructor.OriginalDefinition);
+            .ReorderFor(constructor.OriginalDefinition);
     }
 
     private T WithReorderedArguments<T>(
@@ -935,8 +890,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     {
         var writtenReordered
             = reorder(
-                Anchored(
-                    written),
+                Anchored(written),
                 plannedReorder.Permutation);
 
         var text
@@ -992,15 +946,13 @@ internal sealed class CallSiteAndDeclarationRewriter
         => writtenReordered
             .SelectMany(
                 element => element
-                    .GetAnnotatedTokens(
-                        ElementAnchor))
+                    .GetAnnotatedTokens(ElementAnchor))
             .Select(
                 anchor => new MovedElement(
                     written[
                         int.Parse(
                             anchor
-                                .GetAnnotations(
-                                    ElementAnchor)
+                                .GetAnnotations(ElementAnchor)
                                 .Single()
                                 .Data!,
                             CultureInfo.InvariantCulture)]
@@ -1114,16 +1066,12 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         var nameColonSyntax
             = SyntaxFactory.NameColon(
-                IdentifierNameEscapingKeyword(
-                    parameterName))
-                .WithTrailingTrivia(
-                    SyntaxFactory.Space);
+                IdentifierNameEscapingKeyword(parameterName))
+                .WithTrailingTrivia(SyntaxFactory.Space);
 
         return argumentSyntax
-            .WithNameColon(
-                nameColonSyntax)
-            .WithLeadingTrivia(
-                syntaxTriviaList);
+            .WithNameColon(nameColonSyntax)
+            .WithLeadingTrivia(syntaxTriviaList);
     }
 
     // IParameterSymbol.Name drops the `@` of a parameter named `@implicit`; emitted bare,
@@ -1131,12 +1079,10 @@ internal sealed class CallSiteAndDeclarationRewriter
     private static IdentifierNameSyntax IdentifierNameEscapingKeyword(
         string name)
     {
-        if (SyntaxFacts.GetKeywordKind(
-            name)
+        if (SyntaxFacts.GetKeywordKind(name)
             == SyntaxKind.None)
         {
-            return SyntaxFactory.IdentifierName(
-                name);
+            return SyntaxFactory.IdentifierName(name);
         }
 
         return SyntaxFactory.IdentifierName(
@@ -1158,8 +1104,7 @@ internal sealed class CallSiteAndDeclarationRewriter
             = original.GetWithSeparators();
 
         List<SyntaxNodeOrToken> rebuilt
-            = new(
-                syntaxNodeOrTokenList.Count);
+            = new(syntaxNodeOrTokenList.Count);
 
         for (int slot = 0;
              slot < syntaxNodeOrTokenList.Count;
@@ -1174,7 +1119,6 @@ internal sealed class CallSiteAndDeclarationRewriter
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
+        return SyntaxFactory.SeparatedList<T>(rebuilt);
     }
 }

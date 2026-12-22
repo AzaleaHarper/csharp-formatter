@@ -13,8 +13,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             = """class C { string F(int x) => x switch { 3 => "c", 1 => "a", 2 => "b" }; }""";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -45,8 +44,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
 
         Assert.Equal(
             """class C { int F(Color color) => color switch { Color.Blue => 2, Color.Red => 1, _ => 0 }; }""",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -58,8 +56,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -108,8 +105,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         // The active (#else) branch keeps its source order: 3 before 2, not sorted.
         Assert.True(
@@ -130,8 +126,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
         string source)
         => Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
 
     [Fact]
     public void Leaves_Bare_Name_Cases_In_Source_Order()
@@ -141,8 +136,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -154,8 +148,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -177,8 +170,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             = """class C { string F(int x) => x switch { < 10 => "lt", 5 => "eq", _ => "d" }; }""";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -200,8 +192,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -218,8 +209,7 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
         string source)
         => new AlphabetizeSwitchCasesRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

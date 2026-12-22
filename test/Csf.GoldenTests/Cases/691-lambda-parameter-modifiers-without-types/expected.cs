@@ -54,23 +54,17 @@ public static class Lambdas
             };
 
         Printer print
-            = (ref readonly value) => Console.WriteLine(
-                value);
+            = (ref readonly value) => Console.WriteLine(value);
 
-        parsers(
-            parse);
+        parsers(parse);
 
-        mutators(
-            doubleIt);
+        mutators(doubleIt);
 
-        readers(
-            read);
+        readers(read);
 
-        mutators(
-            clamp);
+        mutators(clamp);
 
-        printers(
-            print);
+        printers(print);
 
         parsers(
             (text,

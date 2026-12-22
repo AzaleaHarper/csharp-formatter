@@ -34,8 +34,7 @@ internal static class DeadCandidateFiles
         return Cache
             .GetValue(
                 workspaceModel,
-                model => Compute(
-                    model));
+                model => Compute(model));
     }
 
     private static HashSet<string> Compute(
@@ -59,14 +58,12 @@ internal static class DeadCandidateFiles
                         .Compilation));
 
         HashSet<string> deadCandidateFiles
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var compilationCandidates in perCompilation)
         {
             deadCandidateFiles
-                .UnionWith(
-                    compilationCandidates);
+                .UnionWith(compilationCandidates);
         }
 
         return deadCandidateFiles;

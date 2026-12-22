@@ -30,8 +30,7 @@ public class SwitchStatementVisitorTests
                 + "            case ShipmentState.Delayed\n"
                 + "                when shipment.EstimatedArrivalAtTheDepot\n"
                 + "                    < today\n"
-                + "                        .AddDays(\n"
-                + "                            -3):\n"
+                + "                        .AddDays(-3):\n"
                 + "            {\n                D();\n\n"
                 + "                break;\n            }\n        }\n"
                 + "    }\n}\n",
@@ -101,8 +100,7 @@ public class SwitchStatementVisitorTests
                 + "            case ShipmentState.Delayed\n"
                 + "                when shipment.EstimatedArrivalAtTheDepot\n"
                 + "                    < today\n"
-                + "                        .AddDays(\n"
-                + "                            -3)\n"
+                + "                        .AddDays(-3)\n"
                 + "                    && shipment.Priority > 2:\n"
                 + "            {\n                D();\n\n"
                 + "                break;\n            }\n        }\n"
@@ -125,8 +123,7 @@ public class SwitchStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -141,8 +138,7 @@ public class SwitchStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            default:\n            {\n                D();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -153,8 +149,7 @@ public class SwitchStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -166,8 +161,7 @@ public class SwitchStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n            case 2:\n            {\n                B();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -179,8 +173,7 @@ public class SwitchStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        object x\n            = null;\n\n        switch (x)\n        {\n            case int n:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     [Fact]
@@ -193,14 +186,12 @@ public class SwitchStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n\n        switch (x)\n        {\n            case 1:\n            {\n                A();\n\n                break;\n            }\n        }\n    }\n}\n",
-            Render(
-                source));
+            Render(source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

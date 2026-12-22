@@ -39,12 +39,10 @@ public sealed class DaemonServer
         = 16 * 1024;
 
     private static readonly TimeSpan MinIdleCheck
-        = TimeSpan.FromMilliseconds(
-            100);
+        = TimeSpan.FromMilliseconds(100);
 
     private static readonly TimeSpan MaxIdleCheck
-        = TimeSpan.FromSeconds(
-            30);
+        = TimeSpan.FromSeconds(30);
 
     // The connections being served, so that stopping waits for them to end.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<
@@ -151,8 +149,7 @@ public sealed class DaemonServer
             = transportFactory ?? new UnixSocketDaemonTransportFactory();
 
         _workspaceRoot
-            = Path.GetFullPath(
-                workspaceRoot);
+            = Path.GetFullPath(workspaceRoot);
     }
 
     /// <summary>
@@ -214,12 +211,10 @@ public sealed class DaemonServer
     }
 
     internal int ConnectionsEnded
-        => Volatile.Read(
-            ref _connectionsEnded);
+        => Volatile.Read(ref _connectionsEnded);
 
     internal int ConnectionsFaulted
-        => Volatile.Read(
-            ref _connectionsFaulted);
+        => Volatile.Read(ref _connectionsFaulted);
 
     /// <summary>The endpoint this server binds: a socket path on Unix, a pipe name on Windows.</summary>
     public string SocketPath
@@ -257,16 +252,14 @@ public sealed class DaemonServer
 
         using var iDaemonListener
             = _transportFactory
-                .CreateListener(
-                    _socketPath);
+                .CreateListener(_socketPath);
 
         iDaemonListener.Start();
 
         // The pid file is the server's to keep, whatever the transport: written once the
         // endpoint is held, removed once the last connection has ended, so a client facing
         // a daemon that accepts and never answers can name the process on either OS.
-        DaemonPidFile.Write(
-            _socketPath);
+        DaemonPidFile.Write(_socketPath);
 
         var task
             = _idleTimeout is { } idleTimeout
@@ -281,8 +274,7 @@ public sealed class DaemonServer
             {
                 var stream
                     = await iDaemonListener
-                        .AcceptAsync(
-                            linkedToken);
+                        .AcceptAsync(linkedToken);
 
                 MarkActive();
 
@@ -328,11 +320,9 @@ public sealed class DaemonServer
             // The connections in flight end before the daemon stops: a run in progress
             // finishes, or its client would be left with part of its files written, and its
             // last responses reach the client. No connection is accepted after the loop.
-            await Task.WhenAll(
-                _connections.Keys);
+            await Task.WhenAll(_connections.Keys);
 
-            DaemonPidFile.Delete(
-                _socketPath);
+            DaemonPidFile.Delete(_socketPath);
 
             // Neither the watchdog nor a shutdown request stopped the loop: the token from outside did.
             _stopReason
@@ -345,20 +335,16 @@ public sealed class DaemonServer
         CancellationToken token)
     {
         var checkInterval
-            = IdleCheckInterval(
-                idleTimeout);
+            = IdleCheckInterval(idleTimeout);
 
         using PeriodicTimer periodicTimer
-            = new(
-                checkInterval);
+            = new(checkInterval);
 
         while (await periodicTimer
-            .WaitForNextTickAsync(
-                token))
+            .WaitForNextTickAsync(token))
         {
             var lastActivityTicks
-                = System.Threading.Interlocked.Read(
-                    ref _lastActivityTicksUtc);
+                = System.Threading.Interlocked.Read(ref _lastActivityTicksUtc);
 
             var idleFor
                 = DateTime.UtcNow
@@ -446,8 +432,7 @@ public sealed class DaemonServer
                     cancellationToken);
 
             var daemonRequest
-                = DaemonSerializer.DeserializeRequest(
-                    line);
+                = DaemonSerializer.DeserializeRequest(line);
 
             // A run answers with a stream of responses rather than one.
             if (daemonRequest is
@@ -478,13 +463,11 @@ public sealed class DaemonServer
             }
 
             var daemonResponse
-                = HandleRequest(
-                    daemonRequest);
+                = HandleRequest(daemonRequest);
 
             await streamWriter
                 .WriteLineAsync(
-                    DaemonSerializer.SerializeResponse(
-                        daemonResponse));
+                    DaemonSerializer.SerializeResponse(daemonResponse));
         }
         catch (OperationCanceledException)
         {
@@ -494,13 +477,11 @@ public sealed class DaemonServer
             try
             {
                 var errorResponse
-                    = ErrorResponse(
-                        ex.Message);
+                    = ErrorResponse(ex.Message);
 
                 await streamWriter
                     .WriteLineAsync(
-                        DaemonSerializer.SerializeResponse(
-                            errorResponse));
+                        DaemonSerializer.SerializeResponse(errorResponse));
             }
             catch
             {
@@ -545,8 +526,7 @@ public sealed class DaemonServer
 
             var newline
                 = chunk
-                    .IndexOf(
-                        '\n');
+                    .IndexOf('\n');
 
             var taken
                 = newline < 0
@@ -561,8 +541,7 @@ public sealed class DaemonServer
             }
 
             line
-                .Append(
-                    taken);
+                .Append(taken);
 
             if (newline < 0)
             {
@@ -592,8 +571,7 @@ public sealed class DaemonServer
         if (_runHandler is null)
         {
             await WriteResponseAsync(
-                ErrorResponse(
-                    "run not supported by this server"),
+                ErrorResponse("run not supported by this server"),
                 streamWriter);
 
             return;
@@ -605,8 +583,7 @@ public sealed class DaemonServer
                 cancellationToken))
         {
             await WriteResponseAsync(
-                StatusResponse(
-                    DaemonStatus.Busy),
+                StatusResponse(DaemonStatus.Busy),
                 streamWriter);
 
             return;
@@ -620,8 +597,7 @@ public sealed class DaemonServer
                 });
 
         DaemonRunStart start
-            = new(
-                channel.Writer);
+            = new(channel.Writer);
 
         var delivery
             = DeliverAsync(
@@ -659,8 +635,7 @@ public sealed class DaemonServer
             start.Signal();
 
             closing
-                = StatusResponse(
-                    DaemonStatus.Ok) with
+                = StatusResponse(DaemonStatus.Ok) with
                 {
                     ExitCode = exitCode,
                 };
@@ -674,8 +649,7 @@ public sealed class DaemonServer
                     CancellationToken.None);
 
             closing
-                = ErrorResponse(
-                    $"the run failed: {exception.Message}");
+                = ErrorResponse($"the run failed: {exception.Message}");
         }
         finally
         {
@@ -686,8 +660,7 @@ public sealed class DaemonServer
 
         channel
             .Writer
-            .TryWrite(
-                closing);
+            .TryWrite(closing);
 
         channel
             .Writer
@@ -741,15 +714,13 @@ public sealed class DaemonServer
         DaemonRequest daemonRequest,
         StreamWriter streamWriter)
     {
-        if (AddWorkspaceRefusal(
-            daemonRequest) is { } refusal)
+        if (AddWorkspaceRefusal(daemonRequest) is { } refusal)
         {
             return refusal;
         }
 
         await WriteResponseAsync(
-            StatusResponse(
-                DaemonStatus.Started),
+            StatusResponse(DaemonStatus.Started),
             streamWriter);
 
         return await Task.Factory
@@ -765,15 +736,12 @@ public sealed class DaemonServer
     private DaemonResponse? AddWorkspaceRefusal(
         DaemonRequest daemonRequest)
     {
-        if (string.IsNullOrEmpty(
-            daemonRequest.Workspace))
+        if (string.IsNullOrEmpty(daemonRequest.Workspace))
         {
-            return ErrorResponse(
-                "add-workspace request missing workspace");
+            return ErrorResponse("add-workspace request missing workspace");
         }
 
-        if (RelativePathError(
-            daemonRequest.Workspace) is { } relativePathError)
+        if (RelativePathError(daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -789,8 +757,7 @@ public sealed class DaemonServer
         StreamWriter streamWriter)
         => await streamWriter
             .WriteLineAsync(
-                DaemonSerializer.SerializeResponse(
-                    daemonResponse));
+                DaemonSerializer.SerializeResponse(daemonResponse));
 
     private static DaemonResponse AddWorkspace(
         Func<string, WorkspaceSessionInfo> sessionAddEager,
@@ -799,11 +766,9 @@ public sealed class DaemonServer
         try
         {
             var workspaceSessionInfo
-                = sessionAddEager(
-                    workspaceRoot);
+                = sessionAddEager(workspaceRoot);
 
-            return DaemonResponse.OfStatus(
-                DaemonStatus.Ok) with
+            return DaemonResponse.OfStatus(DaemonStatus.Ok) with
             {
                 Sessions
                     =
@@ -814,8 +779,7 @@ public sealed class DaemonServer
         }
         catch (Exception exception)
         {
-            return ErrorResponse(
-                exception.Message);
+            return ErrorResponse(exception.Message);
         }
     }
 
@@ -832,13 +796,10 @@ public sealed class DaemonServer
         {
             DaemonOp.ListSessions => HandleListSessions(),
             DaemonOp.Ping => HandlePing(),
-            DaemonOp.Reload => HandleReload(
-                daemonRequest),
-            DaemonOp.RemoveWorkspace => HandleRemoveWorkspace(
-                daemonRequest),
+            DaemonOp.Reload => HandleReload(daemonRequest),
+            DaemonOp.RemoveWorkspace => HandleRemoveWorkspace(daemonRequest),
             DaemonOp.Shutdown => HandleShutdown(),
-            _ => ErrorResponse(
-                $"unknown op: {daemonRequest.Op}"),
+            _ => ErrorResponse($"unknown op: {daemonRequest.Op}"),
         };
     }
 
@@ -847,8 +808,7 @@ public sealed class DaemonServer
         var sessions
             = _sessionList?.Invoke() ?? Array.Empty<WorkspaceSessionInfo>();
 
-        return DaemonResponse.OfStatus(
-            DaemonStatus.Ok) with
+        return DaemonResponse.OfStatus(DaemonStatus.Ok) with
         {
             MemoryBytes = ManagedMemoryBytes(),
             Sessions = sessions.ToArray(),
@@ -869,8 +829,7 @@ public sealed class DaemonServer
             LoadedAt: poolSnapshot is not null
                 ? poolSnapshot.OldestLoadedAt
                 : DateTimeOffset.UtcNow
-                    .ToString(
-                        "o"),
+                    .ToString("o"),
             MaxSessions: poolSnapshot?.MaxSessions,
             Sessions: null,
             Status: DaemonStatus.Ok,
@@ -884,14 +843,12 @@ public sealed class DaemonServer
     // The managed heap as it is, without a collection: a cheap number for what the warm
     // sessions cost, not a measurement.
     private static long ManagedMemoryBytes()
-        => GC.GetTotalMemory(
-            forceFullCollection: false);
+        => GC.GetTotalMemory(forceFullCollection: false);
 
     private DaemonResponse HandleReload(
         DaemonRequest daemonRequest)
     {
-        if (RelativePathError(
-            daemonRequest.Workspace) is { } relativePathError)
+        if (RelativePathError(daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -899,30 +856,25 @@ public sealed class DaemonServer
         if (daemonRequest.Workspace is { } workspaceHint)
         {
             _sessionInvalidateOne
-                ?.Invoke(
-                    workspaceHint);
+                ?.Invoke(workspaceHint);
         }
         else
         {
             _sessionInvalidate?.Invoke();
         }
 
-        return StatusResponse(
-            DaemonStatus.Ok);
+        return StatusResponse(DaemonStatus.Ok);
     }
 
     private DaemonResponse HandleRemoveWorkspace(
         DaemonRequest daemonRequest)
     {
-        if (string.IsNullOrEmpty(
-            daemonRequest.Workspace))
+        if (string.IsNullOrEmpty(daemonRequest.Workspace))
         {
-            return ErrorResponse(
-                "remove-workspace request missing workspace");
+            return ErrorResponse("remove-workspace request missing workspace");
         }
 
-        if (RelativePathError(
-            daemonRequest.Workspace) is { } relativePathError)
+        if (RelativePathError(daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -934,8 +886,7 @@ public sealed class DaemonServer
         }
 
         var removeOutcome
-            = _sessionRemove(
-                daemonRequest.Workspace);
+            = _sessionRemove(daemonRequest.Workspace);
 
         // Nothing was loaded for the path: the request removed nothing, and the client says so.
         if (!removeOutcome.Affected)
@@ -970,16 +921,13 @@ public sealed class DaemonServer
     private static DaemonResponse? RelativePathError(
         string? path)
         => path is null
-        || Path.IsPathFullyQualified(
-            path)
+        || Path.IsPathFullyQualified(path)
         ? null
-        : ErrorResponse(
-            $"the daemon takes absolute paths only, not '{path}'");
+        : ErrorResponse($"the daemon takes absolute paths only, not '{path}'");
 
     private static DaemonResponse ErrorResponse(
         string message)
-        => DaemonResponse.Errored(
-            message);
+        => DaemonResponse.Errored(message);
 
     private DaemonResponse HandleShutdown()
     {
@@ -988,14 +936,12 @@ public sealed class DaemonServer
 
         _shutdownSource.Cancel();
 
-        return StatusResponse(
-            DaemonStatus.Ok);
+        return StatusResponse(DaemonStatus.Ok);
     }
 
     private static DaemonResponse StatusResponse(
         string status)
-        => DaemonResponse.OfStatus(
-            status);
+        => DaemonResponse.OfStatus(status);
 
     // The fault is counted before the end, so a reader that saw the connection end sees it.
     private void ConnectionEnded(
@@ -1008,11 +954,9 @@ public sealed class DaemonServer
 
         if (served.IsFaulted)
         {
-            Interlocked.Increment(
-                ref _connectionsFaulted);
+            Interlocked.Increment(ref _connectionsFaulted);
         }
 
-        Interlocked.Increment(
-            ref _connectionsEnded);
+        Interlocked.Increment(ref _connectionsEnded);
     }
 }

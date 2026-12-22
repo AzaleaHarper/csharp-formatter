@@ -21,8 +21,7 @@ public sealed class FormatBuildIdentityTests
             = typeof(FormatBuildIdentity).Assembly;
 
         var expectedNames
-            = CsfAssemblyNamesReferencedBy(
-                cliAssembly);
+            = CsfAssemblyNamesReferencedBy(cliAssembly);
 
         var identityNames
             = FormatBuildIdentity.FormattingAssemblies
@@ -30,8 +29,7 @@ public sealed class FormatBuildIdentityTests
                     assembly => assembly
                         .GetName()
                         .Name!)
-                .Order(
-                    StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
                 .ToList();
 
         Assert.Equal(
@@ -59,15 +57,13 @@ public sealed class FormatBuildIdentityTests
         Assembly cliAssembly)
     {
         SortedSet<string> names
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         Stack<Assembly> pending
             = new();
 
         pending
-            .Push(
-                cliAssembly);
+            .Push(cliAssembly);
 
         while (pending.Count > 0)
         {
@@ -94,8 +90,7 @@ public sealed class FormatBuildIdentityTests
             {
                 pending
                     .Push(
-                        Assembly.Load(
-                            reference));
+                        Assembly.Load(reference));
             }
         }
 

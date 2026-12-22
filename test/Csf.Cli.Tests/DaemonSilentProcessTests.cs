@@ -13,8 +13,7 @@ public sealed class DaemonSilentProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-silent-")
+        = Directory.CreateTempSubdirectory("csf-silent-")
             .FullName;
 
     private readonly Socket _silent;
@@ -26,8 +25,7 @@ public sealed class DaemonSilentProcessTests
                 RuntimeDirectory,
                 "csf"));
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
 
         _silent
             = new Socket(
@@ -61,8 +59,7 @@ public sealed class DaemonSilentProcessTests
         _silent.Dispose();
 
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,
@@ -153,7 +150,6 @@ public sealed class DaemonSilentProcessTests
             StringComparison.Ordinal);
 
         Assert.Empty(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
     }
 }

@@ -34,8 +34,7 @@ internal sealed class RunConsole(
 
     private TextWriter Target
         => Streams.Value is { } streams
-        ? StreamOf(
-            streams)
+        ? StreamOf(streams)
         : daemonConsole;
 
     public override void Flush()
@@ -102,15 +101,13 @@ internal sealed class RunConsole(
                 error,
                 output);
 
-        return new Restore(
-            previous);
+        return new Restore(previous);
     }
 
     public override void Write(
         char value)
         => Target
-            .Write(
-                value);
+            .Write(value);
 
     public override void Write(
         char[] buffer,
@@ -125,14 +122,12 @@ internal sealed class RunConsole(
     public override void Write(
         ReadOnlySpan<char> buffer)
         => Target
-            .Write(
-                buffer);
+            .Write(buffer);
 
     public override void Write(
         string? value)
         => Target
-            .Write(
-                value);
+            .Write(value);
 
     public override void WriteLine()
         => Target.WriteLine();
@@ -140,14 +135,12 @@ internal sealed class RunConsole(
     public override void WriteLine(
         ReadOnlySpan<char> buffer)
         => Target
-            .WriteLine(
-                buffer);
+            .WriteLine(buffer);
 
     public override void WriteLine(
         string? value)
         => Target
-            .WriteLine(
-                value);
+            .WriteLine(value);
 
     private TextWriter StreamOf(
         RunStreams streams)
@@ -226,13 +219,11 @@ internal sealed class RunConsole(
             lock (record)
             {
                 record
-                    .Append(
-                        value);
+                    .Append(value);
             }
 
             target
-                .Write(
-                    value);
+                .Write(value);
         }
 
         public override void Write(
@@ -251,36 +242,30 @@ internal sealed class RunConsole(
             lock (record)
             {
                 record
-                    .Append(
-                        buffer);
+                    .Append(buffer);
             }
 
             target
-                .Write(
-                    buffer);
+                .Write(buffer);
         }
 
         public override void Write(
             string? value)
-            => Write(
-                value.AsSpan());
+            => Write(value.AsSpan());
 
         public override void WriteLine()
-            => Write(
-                CoreNewLine);
+            => Write(CoreNewLine);
 
         public override void WriteLine(
             ReadOnlySpan<char> buffer)
         {
-            Write(
-                buffer);
+            Write(buffer);
 
             WriteLine();
         }
 
         public override void WriteLine(
             string? value)
-            => WriteLine(
-                value.AsSpan());
+            => WriteLine(value.AsSpan());
     }
 }

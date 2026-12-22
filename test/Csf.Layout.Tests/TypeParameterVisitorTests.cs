@@ -12,8 +12,7 @@ public class TypeParameterVisitorTests
     {
         Assert.Equal(
             "",
-            TypeParameterVisitor.Render(
-                null));
+            TypeParameterVisitor.Render(null));
     }
 
     [Theory]
@@ -27,13 +26,11 @@ public class TypeParameterVisitorTests
         string source)
     {
         var typeParameterListSyntax
-            = ParseListFromClass(
-                source);
+            = ParseListFromClass(source);
 
         Assert.Equal(
             source,
-            TypeParameterVisitor.Render(
-                typeParameterListSyntax));
+            TypeParameterVisitor.Render(typeParameterListSyntax));
     }
 
     private static TypeParameterListSyntax ParseListFromClass(

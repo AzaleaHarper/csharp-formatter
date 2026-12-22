@@ -17,13 +17,11 @@ public static class BlankLineNormalizer
         Doc doc)
         => doc switch
         {
-            DocConcat docConcat => NormalizeConcat(
-                docConcat),
+            DocConcat docConcat => NormalizeConcat(docConcat),
             DocGroup docGroup => WithInner(
                 docGroup,
                 docGroup.Inner),
-            DocIfBreak docIfBreak => NormalizeIfBreak(
-                docIfBreak),
+            DocIfBreak docIfBreak => NormalizeIfBreak(docIfBreak),
             DocIndent docIndent => WithInner(
                 docIndent,
                 docIndent.Inner),
@@ -33,8 +31,7 @@ public static class BlankLineNormalizer
             DocAlign docAlign => WithInner(
                 docAlign,
                 docAlign.Inner),
-            DocFirstFit docFirstFit => NormalizeFirstFit(
-                docFirstFit),
+            DocFirstFit docFirstFit => NormalizeFirstFit(docFirstFit),
             _ => doc,
         };
 
@@ -58,22 +55,18 @@ public static class BlankLineNormalizer
                 = concat.Items[index];
 
             var doc
-                = Normalize(
-                    original);
+                = Normalize(original);
 
             var dropped
-                = IsBlank(
-                    doc)
+                = IsBlank(doc)
                 && previousWasBlank;
 
-            if (IsBlank(
-                doc))
+            if (IsBlank(doc))
             {
                 previousWasBlank
                     = true;
             }
-            else if (!IsNoOp(
-                doc))
+            else if (!IsNoOp(doc))
             {
                 previousWasBlank
                     = false;
@@ -98,8 +91,7 @@ public static class BlankLineNormalizer
                      copied++)
                 {
                     items
-                        .Add(
-                            concat.Items[copied]);
+                        .Add(concat.Items[copied]);
                 }
             }
 
@@ -114,14 +106,12 @@ public static class BlankLineNormalizer
             }
 
             items
-                .Add(
-                    doc);
+                .Add(doc);
         }
 
         return items is null
             ? concat
-            : new DocConcat(
-                items);
+            : new DocConcat(items);
     }
 
     private static bool IsBlank(
@@ -139,8 +129,7 @@ public static class BlankLineNormalizer
         Doc inner)
     {
         var doc
-            = Normalize(
-                inner);
+            = Normalize(inner);
 
         return ReferenceEquals(
             doc,
@@ -156,12 +145,10 @@ public static class BlankLineNormalizer
         DocIfBreak docIfBreak)
     {
         var whenBroken
-            = Normalize(
-                docIfBreak.WhenBroken);
+            = Normalize(docIfBreak.WhenBroken);
 
         var whenFlat
-            = Normalize(
-                docIfBreak.WhenFlat);
+            = Normalize(docIfBreak.WhenFlat);
 
         if (ReferenceEquals(
             whenBroken,
@@ -185,8 +172,7 @@ public static class BlankLineNormalizer
         Doc inner)
     {
         var doc
-            = Normalize(
-                inner);
+            = Normalize(inner);
 
         return ReferenceEquals(
             doc,
@@ -203,8 +189,7 @@ public static class BlankLineNormalizer
         Doc inner)
     {
         var doc
-            = Normalize(
-                inner);
+            = Normalize(inner);
 
         return ReferenceEquals(
             doc,
@@ -221,8 +206,7 @@ public static class BlankLineNormalizer
         Doc inner)
     {
         var doc
-            = Normalize(
-                inner);
+            = Normalize(inner);
 
         return ReferenceEquals(
             doc,
@@ -238,12 +222,10 @@ public static class BlankLineNormalizer
         DocFirstFit docFirstFit)
     {
         var preferred
-            = Normalize(
-                docFirstFit.Preferred);
+            = Normalize(docFirstFit.Preferred);
 
         var fallback
-            = Normalize(
-                docFirstFit.Fallback);
+            = Normalize(docFirstFit.Fallback);
 
         return ReferenceEquals(
             preferred,

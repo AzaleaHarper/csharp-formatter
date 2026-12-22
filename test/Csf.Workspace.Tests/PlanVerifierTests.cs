@@ -47,22 +47,18 @@ public sealed class PlanVerifierTests
 
         var interfaceMethod
             = cSharpCompilation
-                .GetTypeByMetadataName(
-                    "ICustomerEmailSender")!
-                .GetMembers(
-                    "SendNotification")
+                .GetTypeByMetadataName("ICustomerEmailSender")!
+                .GetMembers("SendNotification")
                 .OfType<IMethodSymbol>()
                 .Single();
 
         var familyKey
-            = FamilyKey.Of(
-                interfaceMethod);
+            = FamilyKey.Of(interfaceMethod);
 
         // Reorder only ICustomerEmailSender's family: the broken plan the verifier must catch.
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
-                new Dictionary<string, int[]>(
-                    StringComparer.Ordinal)
+                new Dictionary<string, int[]>(StringComparer.Ordinal)
                 {
                     [familyKey]
                         =
@@ -76,8 +72,7 @@ public sealed class PlanVerifierTests
             = ProjectCompilationFactory.Of(
                 cSharpCompilation,
                 "/repo/Sender.csproj",
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         var blockedFamilyKeys
             = PlanVerifier.FamiliesIntroducingNewErrors(
@@ -113,21 +108,17 @@ public sealed class PlanVerifierTests
 
         var baseMethod
             = cSharpCompilation
-                .GetTypeByMetadataName(
-                    "B")!
-                .GetMembers(
-                    "M")
+                .GetTypeByMetadataName("B")!
+                .GetMembers("M")
                 .OfType<IMethodSymbol>()
                 .Single();
 
         var familyKey
-            = FamilyKey.Of(
-                baseMethod);
+            = FamilyKey.Of(baseMethod);
 
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
-                new Dictionary<string, int[]>(
-                    StringComparer.Ordinal)
+                new Dictionary<string, int[]>(StringComparer.Ordinal)
                 {
                     [familyKey]
                         =
@@ -143,8 +134,7 @@ public sealed class PlanVerifierTests
                     ProjectCompilationFactory.Of(
                         cSharpCompilation,
                         "/repo/NewHiding.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                 ],
                 wholeSetReorderPlan);
 
@@ -185,8 +175,7 @@ public sealed class PlanVerifierTests
                         libSource,
                         path: "/repo/Lib.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -199,31 +188,25 @@ public sealed class PlanVerifierTests
                         appSource,
                         path: "/repo/App.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
         var libMethod
             = libCompilation
-                .GetTypeByMetadataName(
-                    "Lib")!
-                .GetMembers(
-                    "M")
+                .GetTypeByMetadataName("Lib")!
+                .GetMembers("M")
                 .OfType<IMethodSymbol>()
                 .Single();
 
         var familyKey
-            = FamilyKey.Of(
-                libMethod);
+            = FamilyKey.Of(libMethod);
 
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
-                new Dictionary<string, int[]>(
-                    StringComparer.Ordinal)
+                new Dictionary<string, int[]>(StringComparer.Ordinal)
                 {
                     [familyKey]
                         =
@@ -239,13 +222,11 @@ public sealed class PlanVerifierTests
                     ProjectCompilationFactory.Of(
                         libCompilation,
                         "/repo/Lib.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                     ProjectCompilationFactory.Of(
                         appCompilation,
                         "/repo/App.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                 ],
                 wholeSetReorderPlan);
 
@@ -276,21 +257,17 @@ public sealed class PlanVerifierTests
 
         var derivedMethod
             = cSharpCompilation
-                .GetTypeByMetadataName(
-                    "D")!
-                .GetMembers(
-                    "M")
+                .GetTypeByMetadataName("D")!
+                .GetMembers("M")
                 .OfType<IMethodSymbol>()
                 .Single();
 
         var familyKey
-            = FamilyKey.Of(
-                derivedMethod);
+            = FamilyKey.Of(derivedMethod);
 
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
-                new Dictionary<string, int[]>(
-                    StringComparer.Ordinal)
+                new Dictionary<string, int[]>(StringComparer.Ordinal)
                 {
                     [familyKey]
                         =
@@ -306,8 +283,7 @@ public sealed class PlanVerifierTests
                     ProjectCompilationFactory.Of(
                         cSharpCompilation,
                         "/repo/Hiding.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                 ],
                 wholeSetReorderPlan);
 

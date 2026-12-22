@@ -8,8 +8,7 @@ public class Blocks
     public Action<int> Handler
         => x =>
         {
-            Use(
-                x);
+            Use(x);
         };
 
     public void Run(
@@ -20,8 +19,7 @@ public class Blocks
             .ForEach(
                 x =>
                 {
-                    Use(
-                        x);
+                    Use(x);
                 });
 
         Func<int, int> dbl
@@ -45,8 +43,7 @@ public class Blocks
             "name",
             x =>
             {
-                Use(
-                    x);
+                Use(x);
             },
             1);
 
@@ -83,8 +80,7 @@ public class Blocks
                 Handler
                     = x =>
                     {
-                        Use(
-                            x);
+                        Use(x);
                     },
             };
 

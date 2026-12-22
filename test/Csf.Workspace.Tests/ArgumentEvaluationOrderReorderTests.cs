@@ -104,8 +104,7 @@ public sealed class ArgumentEvaluationOrderReorderTests
                         libSource,
                         path: "/repo/Lib/Shapes.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -118,11 +117,9 @@ public sealed class ArgumentEvaluationOrderReorderTests
                         $"{appSource}\n{Reader}",
                         path: "/repo/App/Use.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -131,13 +128,11 @@ public sealed class ArgumentEvaluationOrderReorderTests
                 ProjectCompilationFactory.Of(
                     libCompilation,
                     "/repo/Lib/Lib.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     appCompilation,
                     "/repo/App/App.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
             ],
             []);
     }

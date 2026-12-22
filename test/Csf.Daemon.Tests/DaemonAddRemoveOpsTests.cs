@@ -32,8 +32,7 @@ public class DaemonAddRemoveOpsTests
                 Path.GetTempPath(),
                 $"csf-add-remove-e2e-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempRoot);
+        Directory.CreateDirectory(_tempRoot);
 
         _socketPath
             = Path.Combine(
@@ -53,25 +52,21 @@ public class DaemonAddRemoveOpsTests
         await StartPoolBackedServerAsync();
 
         var workspaceRoot
-            = MakeWorkspace(
-                "ws-loading");
+            = MakeWorkspace("ws-loading");
 
         using ManualResetEventSlim loadStarted
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         var release
             = BlockLoads(
                 workspaceRoot,
-                TimeSpan.FromSeconds(
-                    10),
+                TimeSpan.FromSeconds(10),
                 loadStarted);
 
         var add
             = DaemonClient.FromExplicitPath(
                 _socketPath,
-                responseTimeout: TimeSpan.FromSeconds(
-                    30))
+                responseTimeout: TimeSpan.FromSeconds(30))
                 .SendAsync(
                     new DaemonRequest(
                         Op: DaemonOp.AddWorkspace,
@@ -80,18 +75,15 @@ public class DaemonAddRemoveOpsTests
         Assert.True(
             loadStarted
                 .Wait(
-                    TimeSpan.FromSeconds(
-                        10)),
+                    TimeSpan.FromSeconds(10)),
             "the load should have started");
 
         var contact
             = await DaemonClient.FromExplicitPath(
                 _socketPath,
-                responseTimeout: TimeSpan.FromSeconds(
-                    2))
+                responseTimeout: TimeSpan.FromSeconds(2))
                 .ContactAsync(
-                    DaemonRequest.Control(
-                        op));
+                    DaemonRequest.Control(op));
 
         release.Set();
 
@@ -119,12 +111,10 @@ public class DaemonAddRemoveOpsTests
         // one go, whose work then runs without yielding, cannot stop the next connection
         // from being taken.
         using ManualResetEventSlim release
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         using ManualResetEventSlim working
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         _daemonServer
             = new DaemonServer(
@@ -135,8 +125,7 @@ public class DaemonAddRemoveOpsTests
 
                     release
                         .Wait(
-                            TimeSpan.FromSeconds(
-                                10));
+                            TimeSpan.FromSeconds(10));
 
                     return new WorkspaceSessionInfo(
                         LastAcquiredAt: null,
@@ -149,8 +138,7 @@ public class DaemonAddRemoveOpsTests
 
         _serverTask
             = _daemonServer
-                .RunAsync(
-                    _cancellationTokenSource.Token);
+                .RunAsync(_cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
@@ -161,8 +149,7 @@ public class DaemonAddRemoveOpsTests
                 .Select(
                     _ => DaemonClient.FromExplicitPath(
                         _socketPath,
-                        responseTimeout: TimeSpan.FromSeconds(
-                            30))
+                        responseTimeout: TimeSpan.FromSeconds(30))
                         .SendAsync(
                             new DaemonRequest(
                                 Op: DaemonOp.AddWorkspace,
@@ -172,23 +159,19 @@ public class DaemonAddRemoveOpsTests
         Assert.True(
             working
                 .Wait(
-                    TimeSpan.FromSeconds(
-                        10)),
+                    TimeSpan.FromSeconds(10)),
             "an add should have started");
 
         var contact
             = await DaemonClient.FromExplicitPath(
                 _socketPath,
-                responseTimeout: TimeSpan.FromSeconds(
-                    2))
+                responseTimeout: TimeSpan.FromSeconds(2))
                 .ContactAsync(
-                    DaemonRequest.Control(
-                        DaemonOp.Ping));
+                    DaemonRequest.Control(DaemonOp.Ping));
 
         release.Set();
 
-        await Task.WhenAll(
-            adds);
+        await Task.WhenAll(adds);
 
         Assert.False(
             contact.TimedOut,
@@ -226,8 +209,7 @@ public class DaemonAddRemoveOpsTests
             = await StartPoolBackedServerAsync();
 
         var workspaceRoot
-            = MakeWorkspace(
-                "ws-add-e2e");
+            = MakeWorkspace("ws-add-e2e");
 
         var daemonResponse
             = await daemonClient
@@ -240,22 +222,18 @@ public class DaemonAddRemoveOpsTests
             DaemonStatus.Ok,
             daemonResponse.Status);
 
-        Assert.NotNull(
-            daemonResponse.Sessions);
+        Assert.NotNull(daemonResponse.Sessions);
 
-        Assert.Single(
-            daemonResponse.Sessions);
+        Assert.Single(daemonResponse.Sessions);
 
         var workspaceSessionInfo
             = daemonResponse.Sessions[0];
 
         Assert.Equal(
-            Path.GetFullPath(
-                workspaceRoot),
+            Path.GetFullPath(workspaceRoot),
             workspaceSessionInfo.WorkspaceRoot);
 
-        Assert.NotNull(
-            workspaceSessionInfo.LoadedAt);
+        Assert.NotNull(workspaceSessionInfo.LoadedAt);
     }
 
     [Fact]
@@ -269,14 +247,12 @@ public class DaemonAddRemoveOpsTests
 
         _serverTask
             = _daemonServer
-                .RunAsync(
-                    _cancellationTokenSource.Token);
+                .RunAsync(_cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(
-                _socketPath);
+            = DaemonClient.FromExplicitPath(_socketPath);
 
         var daemonResponse
             = await daemonClient
@@ -303,20 +279,17 @@ public class DaemonAddRemoveOpsTests
         await StartPoolBackedServerAsync();
 
         var workspaceRoot
-            = MakeWorkspace(
-                "ws-slow-load");
+            = MakeWorkspace("ws-slow-load");
 
         BlockLoads(
             workspaceRoot,
-            TimeSpan.FromMilliseconds(
-                1500),
+            TimeSpan.FromMilliseconds(1500),
             loadStarted: null);
 
         var daemonResponse
             = await DaemonClient.FromExplicitPath(
                 _socketPath,
-                responseTimeout: TimeSpan.FromMilliseconds(
-                    400))
+                responseTimeout: TimeSpan.FromMilliseconds(400))
                 .SendAsync(
                     new DaemonRequest(
                         Op: DaemonOp.AddWorkspace,
@@ -327,8 +300,7 @@ public class DaemonAddRemoveOpsTests
             daemonResponse.Status);
 
         Assert.NotNull(
-            Assert.Single(
-                daemonResponse.Sessions!)
+            Assert.Single(daemonResponse.Sessions!)
                 .LoadedAt);
     }
 
@@ -340,25 +312,21 @@ public class DaemonAddRemoveOpsTests
         ManualResetEventSlim? loadStarted)
     {
         ManualResetEventSlim release
-            = new(
-                initialState: false);
+            = new(initialState: false);
 
         _workspaceSessionPool!
-            .Acquire(
-                workspaceRoot)
+            .Acquire(workspaceRoot)
             .Dispose();
 
         _workspaceSessionPool
-            .GetSessionForTesting(
-                workspaceRoot)!
+            .GetSessionForTesting(workspaceRoot)!
             .OnBeforeLoadForTesting
             = () =>
             {
                 loadStarted?.Set();
 
                 release
-                    .Wait(
-                        hold);
+                    .Wait(hold);
             };
 
         return release;
@@ -366,8 +334,7 @@ public class DaemonAddRemoveOpsTests
 
     public async ValueTask DisposeAsync()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
         await _cancellationTokenSource.CancelAsync();
 
@@ -377,8 +344,7 @@ public class DaemonAddRemoveOpsTests
             {
                 await _serverTask
                     .WaitAsync(
-                        TimeSpan.FromSeconds(
-                            5));
+                        TimeSpan.FromSeconds(5));
             }
             catch
             {
@@ -410,26 +376,21 @@ public class DaemonAddRemoveOpsTests
             = await StartPoolBackedServerAsync();
 
         var daemonResponse
-            = await SendListSessionsAsync(
-                daemonClient);
+            = await SendListSessionsAsync(daemonClient);
 
-        Assert.NotNull(
-            daemonResponse.Sessions);
+        Assert.NotNull(daemonResponse.Sessions);
 
-        Assert.Empty(
-            daemonResponse.Sessions);
+        Assert.Empty(daemonResponse.Sessions);
     }
 
     [Fact]
     public async Task ListSessions_Returns_All_Warm_Sessions()
     {
         var firstRoot
-            = MakeWorkspace(
-                "ws-a");
+            = MakeWorkspace("ws-a");
 
         var secondRoot
-            = MakeWorkspace(
-                "ws-b");
+            = MakeWorkspace("ws-b");
 
         var daemonClient
             = await StartPoolBackedServerAsync(
@@ -439,11 +400,9 @@ public class DaemonAddRemoveOpsTests
                 ]);
 
         var daemonResponse
-            = await SendListSessionsAsync(
-                daemonClient);
+            = await SendListSessionsAsync(daemonClient);
 
-        Assert.NotNull(
-            daemonResponse.Sessions);
+        Assert.NotNull(daemonResponse.Sessions);
 
         Assert.Equal(
             2,
@@ -470,19 +429,16 @@ public class DaemonAddRemoveOpsTests
         DaemonClient client)
         => await client
             .SendAsync(
-                DaemonRequest.Control(
-                    DaemonOp.ListSessions));
+                DaemonRequest.Control(DaemonOp.ListSessions));
 
     [Fact]
     public async Task Op_Ping_Returns_Aggregate_Across_Pool()
     {
         var workspaceA
-            = MakeWorkspace(
-                "wsA");
+            = MakeWorkspace("wsA");
 
         var workspaceB
-            = MakeWorkspace(
-                "wsB");
+            = MakeWorkspace("wsB");
 
         var daemonClient
             = await StartPoolBackedServerAsync(
@@ -494,8 +450,7 @@ public class DaemonAddRemoveOpsTests
         var daemonResponse
             = await daemonClient
                 .SendAsync(
-                    DaemonRequest.Control(
-                        DaemonOp.Ping));
+                    DaemonRequest.Control(DaemonOp.Ping));
 
         Assert.Equal(
             DaemonStatus.Ok,
@@ -503,29 +458,25 @@ public class DaemonAddRemoveOpsTests
 
         // Neither temp workspace has an .editorconfig or a .csproj, so the sum is 0: the
         // point is that the pool aggregate is reported, whatever its value.
-        Assert.NotNull(
-            daemonResponse.Files);
+        Assert.NotNull(daemonResponse.Files);
     }
 
     [Fact]
     public async Task Op_Reload_Invalidates_All_Sessions()
     {
         var workspaceA
-            = MakeWorkspace(
-                "wsA");
+            = MakeWorkspace("wsA");
 
         var daemonClient
             = await StartPoolBackedServerAsync();
 
         // Load the session so it has state to drop.
         _workspaceSessionPool!
-            .AddEagerly(
-                workspaceA);
+            .AddEagerly(workspaceA);
 
         Assert.NotNull(
             _workspaceSessionPool
-                .GetSessionForTesting(
-                    workspaceA)
+                .GetSessionForTesting(workspaceA)
                 ?.LastLoadedAtOrNull);
 
         var daemonResponse
@@ -546,8 +497,7 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Null(
             _workspaceSessionPool
-                .GetSessionForTesting(
-                    workspaceA)
+                .GetSessionForTesting(workspaceA)
                 ?.LastLoadedAtOrNull);
     }
 
@@ -555,14 +505,12 @@ public class DaemonAddRemoveOpsTests
     public async Task Ping_Reports_Evictions_And_MaxSessions()
     {
         var daemonClient
-            = await StartPoolBackedServerAsync(
-                maxSessions: 2);
+            = await StartPoolBackedServerAsync(maxSessions: 2);
 
         var initialPing
             = await daemonClient
                 .SendAsync(
-                    DaemonRequest.Control(
-                        DaemonOp.Ping));
+                    DaemonRequest.Control(DaemonOp.Ping));
 
         Assert.Equal(
             0L,
@@ -583,16 +531,14 @@ public class DaemonAddRemoveOpsTests
         {
             _workspaceSessionPool!
                 .Acquire(
-                    MakeWorkspace(
-                        name))
+                    MakeWorkspace(name))
                 .Dispose();
         }
 
         var afterEvictionPing
             = await daemonClient
                 .SendAsync(
-                    DaemonRequest.Control(
-                        DaemonOp.Ping));
+                    DaemonRequest.Control(DaemonOp.Ping));
 
         Assert.Equal(
             1L,
@@ -607,12 +553,10 @@ public class DaemonAddRemoveOpsTests
     public async Task Pre_Warm_Sessions_Loaded_On_Startup()
     {
         var workspaceA
-            = MakeWorkspace(
-                "wsA");
+            = MakeWorkspace("wsA");
 
         var workspaceB
-            = MakeWorkspace(
-                "wsB");
+            = MakeWorkspace("wsB");
 
         await StartPoolBackedServerAsync(
             preWarmedWorkspaces: [
@@ -679,8 +623,7 @@ public class DaemonAddRemoveOpsTests
             = await StartPoolBackedServerAsync();
 
         var workspaceRoot
-            = MakeWorkspace(
-                "ws-remove-e2e");
+            = MakeWorkspace("ws-remove-e2e");
 
         await daemonClient
             .SendAsync(
@@ -699,18 +642,14 @@ public class DaemonAddRemoveOpsTests
             DaemonStatus.Ok,
             daemonResponse.Status);
 
-        Assert.False(
-            daemonResponse.Deferred);
+        Assert.False(daemonResponse.Deferred);
 
-        Assert.NotNull(
-            daemonResponse.Sessions);
+        Assert.NotNull(daemonResponse.Sessions);
 
-        Assert.Single(
-            daemonResponse.Sessions);
+        Assert.Single(daemonResponse.Sessions);
 
         Assert.Equal(
-            Path.GetFullPath(
-                workspaceRoot),
+            Path.GetFullPath(workspaceRoot),
             daemonResponse
                 .Sessions[0]
                 .WorkspaceRoot);
@@ -736,12 +675,10 @@ public class DaemonAddRemoveOpsTests
     public async Task Targeted_OpReload_Invalidates_Only_Specified_Workspace()
     {
         var workspaceA
-            = MakeWorkspace(
-                "ws-a");
+            = MakeWorkspace("ws-a");
 
         var workspaceB
-            = MakeWorkspace(
-                "ws-b");
+            = MakeWorkspace("ws-b");
 
         var daemonClient
             = await StartPoolBackedServerAsync();
@@ -751,27 +688,22 @@ public class DaemonAddRemoveOpsTests
 
         // Load both sessions so each has a non-null LoadedAt.
         pool
-            .AddEagerly(
-                workspaceA);
+            .AddEagerly(workspaceA);
 
         pool
-            .AddEagerly(
-                workspaceB);
+            .AddEagerly(workspaceB);
 
         var loadedAtBBefore
             = pool
-                .GetSessionForTesting(
-                    workspaceB)
+                .GetSessionForTesting(workspaceB)
                 ?.LastLoadedAtOrNull;
 
         Assert.NotNull(
             pool
-                .GetSessionForTesting(
-                    workspaceA)
+                .GetSessionForTesting(workspaceA)
                 ?.LastLoadedAtOrNull);
 
-        Assert.NotNull(
-            loadedAtBBefore);
+        Assert.NotNull(loadedAtBBefore);
 
         // Targeted reload of workspaceA only.
         var daemonResponse
@@ -786,16 +718,14 @@ public class DaemonAddRemoveOpsTests
         // workspaceA was invalidated → LastLoadedAtOrNull drops to null until its next use.
         Assert.Null(
             pool
-                .GetSessionForTesting(
-                    workspaceA)
+                .GetSessionForTesting(workspaceA)
                 ?.LastLoadedAtOrNull);
 
         // workspaceB was untouched → LastLoadedAtOrNull preserved exactly.
         Assert.Equal(
             loadedAtBBefore,
             pool
-                .GetSessionForTesting(
-                    workspaceB)
+                .GetSessionForTesting(workspaceB)
                 ?.LastLoadedAtOrNull);
     }
 
@@ -807,8 +737,7 @@ public class DaemonAddRemoveOpsTests
                 _tempRoot,
                 name);
 
-        Directory.CreateDirectory(
-            workspaceRoot);
+        Directory.CreateDirectory(workspaceRoot);
 
         File.WriteAllText(
             Path.Combine(
@@ -834,8 +763,7 @@ public class DaemonAddRemoveOpsTests
         foreach (var root in preWarmedWorkspaces ?? Array.Empty<string>())
         {
             workspaceSessionPool
-                .Acquire(
-                    root)
+                .Acquire(root)
                 .Dispose();
         }
 
@@ -846,40 +774,34 @@ public class DaemonAddRemoveOpsTests
                 {
                     var workspaceSnapshot
                         = workspaceSessionPool
-                            .AddEagerly(
-                                workspaceRoot);
+                            .AddEagerly(workspaceRoot);
 
                     return new WorkspaceSessionInfo(
                         LastAcquiredAt: null,
                         LeaseCount: 0,
                         LoadedAt: workspaceSnapshot
                             .LoadedAt
-                            .ToString(
-                                "o"),
+                            .ToString("o"),
                         MarkedForEviction: false,
                         TrackedFileCount: workspaceSnapshot.TrackedFileCount,
-                        WorkspaceRoot: Path.GetFullPath(
-                            workspaceRoot));
+                        WorkspaceRoot: Path.GetFullPath(workspaceRoot));
                 },
                 sessionInfo: () => workspaceSessionPool.Snapshot(),
                 sessionInvalidate: workspaceSessionPool.InvalidateAll,
                 sessionInvalidateOne: workspaceSessionPool.Invalidate,
                 sessionList: () => workspaceSessionPool
                     .SnapshotSessions()
-                    .Select(
-                        SnapshotToInfo)
+                    .Select(SnapshotToInfo)
                     .ToList(),
                 sessionRemove: workspaceSessionPool.Remove);
 
         _serverTask
             = _daemonServer
-                .RunAsync(
-                    _cancellationTokenSource.Token);
+                .RunAsync(_cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
-        return DaemonClient.FromExplicitPath(
-            _socketPath);
+        return DaemonClient.FromExplicitPath(_socketPath);
     }
 
     private static WorkspaceSessionInfo SnapshotToInfo(
@@ -887,8 +809,7 @@ public class DaemonAddRemoveOpsTests
         => new(
             LastAcquiredAt: workspaceSessionSnapshot
                 .LastAcquiredAt
-                .ToString(
-                    "o"),
+                .ToString("o"),
             LeaseCount: workspaceSessionSnapshot.LeaseCount,
             LoadedAt: workspaceSessionSnapshot.LoadedAt,
             MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
@@ -903,14 +824,12 @@ public class DaemonAddRemoveOpsTests
              i < 500;
              i++)
         {
-            if (File.Exists(
-                _socketPath))
+            if (File.Exists(_socketPath))
             {
                 return;
             }
 
-            await Task.Delay(
-                20);
+            await Task.Delay(20);
         }
 
         throw new InvalidOperationException(

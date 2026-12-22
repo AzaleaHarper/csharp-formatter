@@ -35,18 +35,15 @@ public class MalformedTreeDiagnosticsTests
         string expectedId)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         Assert.Contains(
             expectedId,
-            MalformedTreeDiagnostics.In(
-                syntaxTree)
+            MalformedTreeDiagnostics.In(syntaxTree)
                 .Select(diagnostic => diagnostic.Id));
 
         Assert.True(
-            MalformedTreeDiagnostics.AnyIn(
-                syntaxTree));
+            MalformedTreeDiagnostics.AnyIn(syntaxTree));
     }
 
     [Theory]
@@ -64,7 +61,6 @@ public class MalformedTreeDiagnosticsTests
         // and every #pragma misuse are warnings.
         Assert.Empty(
             MalformedTreeDiagnostics.In(
-                CSharpSyntaxTree.ParseText(
-                    source)));
+                CSharpSyntaxTree.ParseText(source)));
     }
 }

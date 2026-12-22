@@ -20,8 +20,7 @@ internal static class RoundTripRendering
         string source)
     {
         var tree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var formatted
             = new DocRenderer()
@@ -33,20 +32,15 @@ internal static class RoundTripRendering
                     "\n");
 
         var reparsed
-            = CSharpSyntaxTree.ParseText(
-                formatted);
+            = CSharpSyntaxTree.ParseText(formatted);
 
         Assert.Equal(
-            Tokens(
-                tree),
-            Tokens(
-                reparsed));
+            Tokens(tree),
+            Tokens(reparsed));
 
         Assert.Equal(
-            Comments(
-                tree),
-            Comments(
-                reparsed));
+            Comments(tree),
+            Comments(reparsed));
 
         return formatted;
     }
@@ -55,8 +49,7 @@ internal static class RoundTripRendering
         SyntaxTree tree)
         => tree
             .GetRoot()
-            .DescendantTokens(
-                descendIntoTrivia: true)
+            .DescendantTokens(descendIntoTrivia: true)
             .Select(static token => $"{token.Kind()} {token.Text}")
             .ToList();
 
@@ -64,16 +57,13 @@ internal static class RoundTripRendering
         SyntaxTree tree)
         => tree
             .GetRoot()
-            .DescendantTrivia(
-                descendIntoTrivia: true)
+            .DescendantTrivia(descendIntoTrivia: true)
             .Where(
                 static trivia => trivia.IsDirective
                     || trivia
-                        .IsKind(
-                            SyntaxKind.SingleLineCommentTrivia)
+                        .IsKind(SyntaxKind.SingleLineCommentTrivia)
                     || trivia
-                        .IsKind(
-                            SyntaxKind.MultiLineCommentTrivia))
+                        .IsKind(SyntaxKind.MultiLineCommentTrivia))
             .Select(
                 static trivia => Regex.Replace(
                     trivia.ToFullString(),

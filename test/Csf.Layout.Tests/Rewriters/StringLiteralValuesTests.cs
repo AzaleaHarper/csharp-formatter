@@ -19,8 +19,7 @@ public sealed class StringLiteralValuesTests
     {
         Assert.DoesNotContain(
             "S",
-            ValuesIn(
-                "class C { char S = 'S'; }"));
+            ValuesIn("class C { char S = 'S'; }"));
     }
 
     [Fact]
@@ -38,8 +37,7 @@ public sealed class StringLiteralValuesTests
     {
         Assert.Contains(
             "Secret",
-            ValuesIn(
-                "class C { string S = \"\"\"Secret\"\"\"; }"));
+            ValuesIn("class C { string S = \"\"\"Secret\"\"\"; }"));
     }
 
     [Fact]
@@ -47,8 +45,7 @@ public sealed class StringLiteralValuesTests
     {
         Assert.Contains(
             "Secret",
-            ValuesIn(
-                """class C { string S = "Secret"; }"""));
+            ValuesIn("""class C { string S = "Secret"; }"""));
     }
 
     [Fact]
@@ -65,8 +62,7 @@ public sealed class StringLiteralValuesTests
     {
         Assert.Contains(
             "Secret",
-            ValuesIn(
-                """class C { string S = @"Secret"; }"""));
+            ValuesIn("""class C { string S = @"Secret"; }"""));
     }
 
     [Fact]
@@ -84,8 +80,7 @@ public sealed class StringLiteralValuesTests
         // Only literals count: a member NAME in code is a symbol reference, which the usage index
         // handles on its own.
         Assert.Empty(
-            ValuesIn(
-                "class C { void Secret() { Secret(); } }"));
+            ValuesIn("class C { void Secret() { Secret(); } }"));
     }
 
     [Fact]
@@ -93,8 +88,7 @@ public sealed class StringLiteralValuesTests
     {
         // `$"Sec{x}ret"` names nothing: neither its text pieces nor their concatenation.
         var values
-            = ValuesIn(
-                """class C { string S(int x) => $"Sec{x}ret"; }""");
+            = ValuesIn("""class C { string S(int x) => $"Sec{x}ret"; }""");
 
         Assert.DoesNotContain(
             "Sec",
@@ -114,24 +108,21 @@ public sealed class StringLiteralValuesTests
     {
         Assert.Contains(
             "Secret",
-            ValuesIn(
-                """class C { string S = $"Secret"; }"""));
+            ValuesIn("""class C { string S = $"Secret"; }"""));
     }
 
     [Fact]
     public void No_Trees_Give_No_Values()
     {
         Assert.Empty(
-            StringLiteralValues.In(
-                []));
+            StringLiteralValues.In([]));
     }
 
     [Fact]
     public void Null_Trees_Are_Rejected()
     {
         Assert.Throws<ArgumentNullException>(
-            () => StringLiteralValues.In(
-                null!));
+            () => StringLiteralValues.In(null!));
     }
 
     [Fact]
@@ -161,16 +152,14 @@ public sealed class StringLiteralValuesTests
     {
         Assert.DoesNotContain(
             "secret",
-            ValuesIn(
-                """class C { string S = "Secret"; }"""));
+            ValuesIn("""class C { string S = "Secret"; }"""));
     }
 
     private static HashSet<string> ValuesIn(
         string source)
         => StringLiteralValues.In(
             [
-                Parse(
-                    source),
+                Parse(source),
             ]);
 
     [Fact]
@@ -179,10 +168,8 @@ public sealed class StringLiteralValuesTests
         var values
             = StringLiteralValues.In(
                 [
-                    Parse(
-                        """class A { string S = "First"; }"""),
-                    Parse(
-                        """class B { string S = "Second"; }"""),
+                    Parse("""class A { string S = "First"; }"""),
+                    Parse("""class B { string S = "Second"; }"""),
                 ]);
 
         Assert.Contains(
@@ -196,6 +183,5 @@ public sealed class StringLiteralValuesTests
 
     private static SyntaxTree Parse(
         string source)
-        => CSharpSyntaxTree.ParseText(
-            source);
+        => CSharpSyntaxTree.ParseText(source);
 }

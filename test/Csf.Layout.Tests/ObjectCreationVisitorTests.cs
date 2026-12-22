@@ -52,7 +52,7 @@ public class ObjectCreationVisitorTests
                 """new Foo(1) { X = 2 }""");
 
         Assert.Equal(
-            "new Foo(\n    1)\n{\n    X = 2\n}",
+            "new Foo(1)\n{\n    X = 2\n}",
             _renderer
                 .Render(
                     ObjectCreationVisitor.Build(

@@ -29,17 +29,14 @@ internal class Stream
             = 0;
 
         await foreach (var n in numbers
-            .WithCancellation(
-                token)
-            .ConfigureAwait(
-                false))
+            .WithCancellation(token)
+            .ConfigureAwait(false))
         {
             total
                 += n;
         }
 
-        await foreach (int n in Numbers(
-            3))
+        await foreach (int n in Numbers(3))
         {
             total
                 += n;

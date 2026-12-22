@@ -16,19 +16,13 @@ internal static class IndexerVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    indexer),
-                AttributeVisitor.Build(
-                    indexer.AttributeLists),
+                CommentVisitor.BuildLeading(indexer),
+                AttributeVisitor.Build(indexer.AttributeLists),
                 new DocText(
-                    HeaderText(
-                        indexer)),
-                ParameterListVisitor.Build(
-                    indexer.ParameterList),
-                BuildBody(
-                    indexer),
-                CommentVisitor.BuildTrailing(
-                    indexer),
+                    HeaderText(indexer)),
+                ParameterListVisitor.Build(indexer.ParameterList),
+                BuildBody(indexer),
+                CommentVisitor.BuildTrailing(indexer),
             ]);
     }
 
@@ -49,8 +43,7 @@ internal static class IndexerVisitor
                 + """ """;
 
         var type
-            = TypeReferenceVisitor.Render(
-                indexer.Type);
+            = TypeReferenceVisitor.Render(indexer.Type);
 
         var explicitInterface
             = ExplicitInterfaceVisitor.Render(
@@ -62,21 +55,17 @@ internal static class IndexerVisitor
     private static Doc BuildBody(
         IndexerDeclarationSyntax indexer)
     {
-        if (HasExpressionBody(
-            indexer))
+        if (HasExpressionBody(indexer))
         {
-            return ExpressionBodyDoc.IndentedArrowLine(
-                indexer.ExpressionBody!);
+            return ExpressionBodyDoc.IndentedArrowLine(indexer.ExpressionBody!);
         }
 
         if (indexer.AccessorList is null)
         {
-            return new DocText(
-                ";");
+            return new DocText(";");
         }
 
-        return AccessorListVisitor.Build(
-            indexer.AccessorList);
+        return AccessorListVisitor.Build(indexer.AccessorList);
     }
 
     private static bool HasExpressionBody(

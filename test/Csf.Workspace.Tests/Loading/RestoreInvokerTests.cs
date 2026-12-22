@@ -67,16 +67,13 @@ public sealed class RestoreInvokerTests
             using (RunScope.Begin())
             {
                 Assert.True(
-                    RestoreInvoker.IsAssetsStale(
-                        projectPath));
+                    RestoreInvoker.IsAssetsStale(projectPath));
 
                 var assetsPath
-                    = RestoreInvoker.AssetsPathFor(
-                        projectPath);
+                    = RestoreInvoker.AssetsPathFor(projectPath);
 
                 Directory.CreateDirectory(
-                    Path.GetDirectoryName(
-                        assetsPath)!);
+                    Path.GetDirectoryName(assetsPath)!);
 
                 File.WriteAllText(
                     assetsPath,
@@ -84,25 +81,20 @@ public sealed class RestoreInvokerTests
 
                 File.SetLastWriteTimeUtc(
                     assetsPath,
-                    File.GetLastWriteTimeUtc(
-                        projectPath)
-                        .AddMinutes(
-                            1));
+                    File.GetLastWriteTimeUtc(projectPath)
+                        .AddMinutes(1));
 
                 Assert.True(
-                    RestoreInvoker.IsAssetsStale(
-                        projectPath));
+                    RestoreInvoker.IsAssetsStale(projectPath));
 
                 Assert.False(
-                    RestoreInvoker.IsAssetsStaleNow(
-                        projectPath));
+                    RestoreInvoker.IsAssetsStaleNow(projectPath));
             }
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -140,20 +132,16 @@ public sealed class RestoreInvokerTests
 
             File.SetLastWriteTimeUtc(
                 assetsPath,
-                File.GetLastWriteTimeUtc(
-                    projectPath)
-                    .AddMinutes(
-                        1));
+                File.GetLastWriteTimeUtc(projectPath)
+                    .AddMinutes(1));
 
             Assert.False(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+                RestoreInvoker.IsAssetsStale(projectPath));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -175,14 +163,12 @@ public sealed class RestoreInvokerTests
                 "<Project />");
 
             Assert.True(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+                RestoreInvoker.IsAssetsStale(projectPath));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -220,20 +206,16 @@ public sealed class RestoreInvokerTests
 
             File.SetLastWriteTimeUtc(
                 assetsPath,
-                File.GetLastWriteTimeUtc(
-                    projectPath)
-                    .AddMinutes(
-                        -1));
+                File.GetLastWriteTimeUtc(projectPath)
+                    .AddMinutes(-1));
 
             Assert.True(
-                RestoreInvoker.IsAssetsStale(
-                    projectPath));
+                RestoreInvoker.IsAssetsStale(projectPath));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -251,15 +233,12 @@ public sealed class RestoreInvokerTests
         try
         {
             var projectPath
-                = RestoreErrorFixture.Write(
-                    rootDirectory.FullName);
+                = RestoreErrorFixture.Write(rootDirectory.FullName);
 
             var restoreResult
-                = RestoreInvoker.Restore(
-                    projectPath);
+                = RestoreInvoker.Restore(projectPath);
 
-            Assert.False(
-                restoreResult.Succeeded);
+            Assert.False(restoreResult.Succeeded);
 
             Assert.NotEqual(
                 0,
@@ -280,8 +259,7 @@ public sealed class RestoreInvokerTests
         finally
         {
             rootDirectory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

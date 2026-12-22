@@ -17,13 +17,11 @@ public sealed class TrailingCommaRewriter
     {
         node
             = (AnonymousObjectCreationExpressionSyntax)base
-                .VisitAnonymousObjectCreationExpression(
-                    node)!;
+                .VisitAnonymousObjectCreationExpression(node)!;
 
         return node
             .WithInitializers(
-                EnsureTrailingComma(
-                    node.Initializers));
+                EnsureTrailingComma(node.Initializers));
     }
 
     public override SyntaxNode? VisitCollectionExpression(
@@ -31,13 +29,11 @@ public sealed class TrailingCommaRewriter
     {
         node
             = (CollectionExpressionSyntax)base
-                .VisitCollectionExpression(
-                    node)!;
+                .VisitCollectionExpression(node)!;
 
         return node
             .WithElements(
-                EnsureTrailingComma(
-                    node.Elements));
+                EnsureTrailingComma(node.Elements));
     }
 
     public override SyntaxNode? VisitEnumDeclaration(
@@ -45,13 +41,11 @@ public sealed class TrailingCommaRewriter
     {
         node
             = (EnumDeclarationSyntax)base
-                .VisitEnumDeclaration(
-                    node)!;
+                .VisitEnumDeclaration(node)!;
 
         return node
             .WithMembers(
-                EnsureTrailingComma(
-                    node.Members));
+                EnsureTrailingComma(node.Members));
     }
 
     public override SyntaxNode? VisitInitializerExpression(
@@ -59,22 +53,19 @@ public sealed class TrailingCommaRewriter
     {
         node
             = (InitializerExpressionSyntax)base
-                .VisitInitializerExpression(
-                    node)!;
+                .VisitInitializerExpression(node)!;
 
         // The `{ key, value }` element of a dictionary initializer forbids a trailing comma
         // (CS1525).
         if (node
-            .IsKind(
-                SyntaxKind.ComplexElementInitializerExpression))
+            .IsKind(SyntaxKind.ComplexElementInitializerExpression))
         {
             return node;
         }
 
         return node
             .WithExpressions(
-                EnsureTrailingComma(
-                    node.Expressions));
+                EnsureTrailingComma(node.Expressions));
     }
 
     public override SyntaxNode? VisitListPattern(
@@ -82,13 +73,11 @@ public sealed class TrailingCommaRewriter
     {
         node
             = (ListPatternSyntax)base
-                .VisitListPattern(
-                    node)!;
+                .VisitListPattern(node)!;
 
         return node
             .WithPatterns(
-                EnsureTrailingComma(
-                    node.Patterns));
+                EnsureTrailingComma(node.Patterns));
     }
 
     public override SyntaxNode? VisitPropertyPatternClause(
@@ -96,13 +85,11 @@ public sealed class TrailingCommaRewriter
     {
         node
             = (PropertyPatternClauseSyntax)base
-                .VisitPropertyPatternClause(
-                    node)!;
+                .VisitPropertyPatternClause(node)!;
 
         return node
             .WithSubpatterns(
-                EnsureTrailingComma(
-                    node.Subpatterns));
+                EnsureTrailingComma(node.Subpatterns));
     }
 
     public override SyntaxNode? VisitSwitchExpression(
@@ -110,13 +97,11 @@ public sealed class TrailingCommaRewriter
     {
         node
             = (SwitchExpressionSyntax)base
-                .VisitSwitchExpression(
-                    node)!;
+                .VisitSwitchExpression(node)!;
 
         return node
             .WithArms(
-                EnsureTrailingComma(
-                    node.Arms));
+                EnsureTrailingComma(node.Arms));
     }
 
     private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(
@@ -138,10 +123,8 @@ public sealed class TrailingCommaRewriter
             = list[^1];
 
         var syntaxToken
-            = SyntaxFactory.Token(
-                SyntaxKind.CommaToken)
-                .WithTrailingTrivia(
-                    lastElement.GetTrailingTrivia());
+            = SyntaxFactory.Token(SyntaxKind.CommaToken)
+                .WithTrailingTrivia(lastElement.GetTrailingTrivia());
 
         var syntaxNodeOrTokenList
             = list
@@ -149,10 +132,8 @@ public sealed class TrailingCommaRewriter
                     lastElement,
                     lastElement.WithTrailingTrivia())
                 .GetWithSeparators()
-                .Add(
-                    syntaxToken);
+                .Add(syntaxToken);
 
-        return SyntaxFactory.SeparatedList<T>(
-            syntaxNodeOrTokenList);
+        return SyntaxFactory.SeparatedList<T>(syntaxNodeOrTokenList);
     }
 }

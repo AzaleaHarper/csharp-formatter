@@ -5,8 +5,7 @@ public class Bar
     private static Bar Complex { get; }
         = Factory.Create(
             Helper.RandomEmail(),
-            new Item(
-                1),
+            new Item(1),
             [
                 2,
             ]);
@@ -23,8 +22,7 @@ public class Bar
             User
                 = new Principal(
                     [
-                        new Identity(
-                            1),
+                        new Identity(1),
                     ]),
         };
 
@@ -33,8 +31,7 @@ public class Bar
         var r
             = Factory.Create(
                 Helper.RandomEmail(),
-                new Item(
-                    1),
+                new Item(1),
                 [
                     2,
                 ]);

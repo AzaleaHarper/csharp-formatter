@@ -11,8 +11,7 @@ public sealed class ExplicitAccessRewriterTests
     {
         Assert.Contains(
             "internal class C",
-            Rewrite(
-                "class C { }"));
+            Rewrite("class C { }"));
     }
 
     [Fact]
@@ -20,8 +19,7 @@ public sealed class ExplicitAccessRewriterTests
     {
         Assert.Equal(
             "internal union Pet(Dog, Cat) { private bool F() => true; }",
-            Rewrite(
-                "union Pet(Dog, Cat) { bool F() => true; }"));
+            Rewrite("union Pet(Dog, Cat) { bool F() => true; }"));
     }
 
     [Fact]
@@ -31,8 +29,7 @@ public sealed class ExplicitAccessRewriterTests
         // duplicating the leading trivia or doubling the inter-modifier space.
         Assert.Contains(
             "private static void F()",
-            Rewrite(
-                """class C { static void F() { } }"""));
+            Rewrite("""class C { static void F() { } }"""));
     }
 
     [Fact]
@@ -40,8 +37,7 @@ public sealed class ExplicitAccessRewriterTests
     {
         Assert.Contains(
             "private int _x",
-            Rewrite(
-                "class C { int _x; }"));
+            Rewrite("class C { int _x; }"));
     }
 
     [Fact]
@@ -49,8 +45,7 @@ public sealed class ExplicitAccessRewriterTests
     {
         Assert.Contains(
             "private void F()",
-            Rewrite(
-                "class C { void F() { } }"));
+            Rewrite("class C { void F() { } }"));
     }
 
     [Fact]
@@ -70,8 +65,7 @@ public sealed class ExplicitAccessRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         var doc
             = output
@@ -103,8 +97,7 @@ public sealed class ExplicitAccessRewriterTests
         // A `file`-local type cannot carry an accessibility modifier (CS9052).
         Assert.DoesNotContain(
             "internal",
-            Rewrite(
-                "file sealed class C { }"));
+            Rewrite("file sealed class C { }"));
     }
 
     [Fact]
@@ -114,8 +107,7 @@ public sealed class ExplicitAccessRewriterTests
         // file; adding `internal` here risks conflicting with a `public` sibling (CS0262).
         Assert.DoesNotContain(
             "internal",
-            Rewrite(
-                "static partial class C { }"));
+            Rewrite("static partial class C { }"));
     }
 
     [Fact]
@@ -123,8 +115,7 @@ public sealed class ExplicitAccessRewriterTests
     {
         Assert.DoesNotContain(
             "private A",
-            Rewrite(
-                "enum E { A, B }"));
+            Rewrite("enum E { A, B }"));
     }
 
     [Fact]
@@ -134,8 +125,7 @@ public sealed class ExplicitAccessRewriterTests
             = "interface I { void F(); int X { get; } }";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.DoesNotContain(
             "private void F",
@@ -151,8 +141,7 @@ public sealed class ExplicitAccessRewriterTests
     {
         Assert.DoesNotContain(
             "private static C",
-            Rewrite(
-                """class C { static C() { } }"""));
+            Rewrite("""class C { static C() { } }"""));
     }
 
     [Fact]
@@ -170,21 +159,18 @@ public sealed class ExplicitAccessRewriterTests
     {
         Assert.Contains(
             "public class C",
-            Rewrite(
-                "public class C { }"));
+            Rewrite("public class C { }"));
 
         Assert.Contains(
             "protected int _x",
-            Rewrite(
-                """class C { protected int _x; }"""));
+            Rewrite("""class C { protected int _x; }"""));
     }
 
     private static string Rewrite(
         string source)
         => new ExplicitAccessRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

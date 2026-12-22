@@ -20,14 +20,12 @@ public sealed class RedundantEmptyStatementRewriter
         ClassDeclarationSyntax node)
         => WithoutStraySemicolon(
             (ClassDeclarationSyntax)base
-                .VisitClassDeclaration(
-                    node)!);
+                .VisitClassDeclaration(node)!);
 
     public override SyntaxNode? VisitEmptyStatement(
         EmptyStatementSyntax node)
     {
-        if (IsRemovable(
-            node))
+        if (IsRemovable(node))
         {
             return null;
         }
@@ -38,45 +36,38 @@ public sealed class RedundantEmptyStatementRewriter
     private static bool IsRemovable(
         EmptyStatementSyntax node)
         => node.Parent is BlockSyntax
-        && !HasComment(
-            node.GetLeadingTrivia())
-        && !HasComment(
-            node.GetTrailingTrivia());
+        && !HasComment(node.GetLeadingTrivia())
+        && !HasComment(node.GetTrailingTrivia());
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
         => triviaList
-            .Any(
-                CommentTrivia.IsPlain);
+            .Any(CommentTrivia.IsPlain);
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
         => WithoutStraySemicolon(
             (EnumDeclarationSyntax)base
-                .VisitEnumDeclaration(
-                    node)!);
+                .VisitEnumDeclaration(node)!);
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
         => WithoutStraySemicolon(
             (InterfaceDeclarationSyntax)base
-                .VisitInterfaceDeclaration(
-                    node)!);
+                .VisitInterfaceDeclaration(node)!);
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
     {
         var namespaceDeclarationSyntax
             = (NamespaceDeclarationSyntax)base
-                .VisitNamespaceDeclaration(
-                    node)!;
+                .VisitNamespaceDeclaration(node)!;
 
         return IsStrayBodySemicolon(
             namespaceDeclarationSyntax.OpenBraceToken,
             namespaceDeclarationSyntax.SemicolonToken)
             ? namespaceDeclarationSyntax
-                .WithSemicolonToken(
-                    default)
+                .WithSemicolonToken(default)
             : namespaceDeclarationSyntax;
     }
 
@@ -84,15 +75,13 @@ public sealed class RedundantEmptyStatementRewriter
         RecordDeclarationSyntax node)
         => WithoutStraySemicolon(
             (RecordDeclarationSyntax)base
-                .VisitRecordDeclaration(
-                    node)!);
+                .VisitRecordDeclaration(node)!);
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
         => WithoutStraySemicolon(
             (StructDeclarationSyntax)base
-                .VisitStructDeclaration(
-                    node)!);
+                .VisitStructDeclaration(node)!);
 
     private static TNode WithoutStraySemicolon<TNode>(
         TNode node)
@@ -101,8 +90,7 @@ public sealed class RedundantEmptyStatementRewriter
             node.OpenBraceToken,
             node.SemicolonToken)
         ? (TNode)node
-            .WithSemicolonToken(
-                default)
+            .WithSemicolonToken(default)
         : node;
 
     // A bodyless declaration (`record R(int X);`, `class C;`) has no braces and its
@@ -111,19 +99,15 @@ public sealed class RedundantEmptyStatementRewriter
         SyntaxToken openBrace,
         SyntaxToken semicolon)
         => openBrace
-            .IsKind(
-                SyntaxKind.OpenBraceToken)
+            .IsKind(SyntaxKind.OpenBraceToken)
         && !openBrace.IsMissing
         && semicolon
-            .IsKind(
-                SyntaxKind.SemicolonToken)
+            .IsKind(SyntaxKind.SemicolonToken)
         && !semicolon.IsMissing
         && !semicolon
             .LeadingTrivia
-            .Any(
-                CommentTrivia.IsPlainOrDirective)
+            .Any(CommentTrivia.IsPlainOrDirective)
         && !semicolon
             .TrailingTrivia
-            .Any(
-                CommentTrivia.IsPlainOrDirective);
+            .Any(CommentTrivia.IsPlainOrDirective);
 }

@@ -19,24 +19,21 @@ internal static class BenchmarkInputs
     /// property and a <c>ToString</c>.
     /// </summary>
     public static string Small { get; }
-        = LoadEmbedded(
-            """Csf.Benchmarks.Inputs.Small.cs""");
+        = LoadEmbedded("""Csf.Benchmarks.Inputs.Small.cs""");
 
     /// <summary>
     /// ~210 lines: an application service — a DI constructor, ~8 methods, async/await,
     /// LINQ, error handling and a couple of nested helper types; the size of a typical file.
     /// </summary>
     public static string Medium { get; }
-        = LoadEmbedded(
-            """Csf.Benchmarks.Inputs.Medium.cs""");
+        = LoadEmbedded("""Csf.Benchmarks.Inputs.Medium.cs""");
 
     /// <summary>
     /// ~670 lines: a few related types — a repository, a validator, a command handler, a
     /// pricing calculator and a caching decorator.
     /// </summary>
     public static string Large { get; }
-        = LoadEmbedded(
-            """Csf.Benchmarks.Inputs.Large.cs""");
+        = LoadEmbedded("""Csf.Benchmarks.Inputs.Large.cs""");
 
     private static string LoadEmbedded(
         string resourceName)
@@ -46,14 +43,12 @@ internal static class BenchmarkInputs
 
         using var stream
             = assembly
-                .GetManifestResourceStream(
-                    resourceName)
+                .GetManifestResourceStream(resourceName)
             ?? throw new InvalidOperationException(
                 $"Embedded benchmark input '{resourceName}' not found.");
 
         using StreamReader streamReader
-            = new(
-                stream);
+            = new(stream);
 
         return streamReader.ReadToEnd();
     }

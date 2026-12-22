@@ -15,8 +15,7 @@ public sealed class MemberReorderRewriterTests
             = """class C { public int Zed { get; } public int Alpha { get; } }""";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -44,8 +43,7 @@ public sealed class MemberReorderRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -74,8 +72,7 @@ public sealed class MemberReorderRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         var idxConst
             = output
@@ -141,8 +138,7 @@ public sealed class MemberReorderRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         var idxConst
             = output
@@ -236,8 +232,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Theory]
@@ -259,8 +254,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     // A user-defined operator or conversion runs code: on a `default` of another type, or one
@@ -299,8 +293,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -317,8 +310,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Theory]
@@ -336,8 +328,7 @@ public sealed class MemberReorderRewriterTests
     {
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -357,8 +348,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -379,8 +369,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -397,8 +386,7 @@ public sealed class MemberReorderRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         var idx0
             = output
@@ -468,8 +456,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             expected,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -480,8 +467,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             """union Pet(Dog, Cat) { public bool Alpha => true; public string Zed() => ""; }""",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -493,8 +479,7 @@ public sealed class MemberReorderRewriterTests
             = "class C { private int _b = _a; private int _a = 1; }";
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.True(
             output
@@ -529,8 +514,7 @@ public sealed class MemberReorderRewriterTests
     {
         Assert.Equal(
             expected,
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -658,8 +642,7 @@ public sealed class MemberReorderRewriterTests
 
         Assert.Equal(
             source,
-            Rewrite(
-                source));
+            Rewrite(source));
 
         Assert.Equal(
             "class C { int _gate = Gate.Open(); List<int> _alpha = null!; Type _beta = typeof(C); }",
@@ -680,8 +663,7 @@ public sealed class MemberReorderRewriterTests
         string source)
         => new MemberReorderRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 
@@ -690,8 +672,7 @@ public sealed class MemberReorderRewriterTests
         params string[] names)
     {
         var root
-            = CSharpSyntaxTree.ParseText(
-                source)
+            = CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         var marked
@@ -714,8 +695,7 @@ public sealed class MemberReorderRewriterTests
                              MemberReorderRewriter.ProvenToRunNoCode));
 
         return new MemberReorderRewriter()
-            .Visit(
-                marked)
+            .Visit(marked)
             .ToFullString();
     }
 }

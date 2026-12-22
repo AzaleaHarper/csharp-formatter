@@ -57,10 +57,8 @@ public sealed class ProjectLoaderAssemblyNameTests
 
             File.SetLastWriteTimeUtc(
                 assetsPath,
-                File.GetLastWriteTimeUtc(
-                    projectPath)
-                    .AddMinutes(
-                        1));
+                File.GetLastWriteTimeUtc(projectPath)
+                    .AddMinutes(1));
 
             var sourcePath
                 = Path.Combine(
@@ -77,8 +75,7 @@ public sealed class ProjectLoaderAssemblyNameTests
                         sourcePath,
                     ]);
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             Assert.Equal(
                 expectedAssemblyName,
@@ -92,8 +89,7 @@ public sealed class ProjectLoaderAssemblyNameTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }
@@ -142,15 +138,13 @@ public sealed class ProjectFileAssemblyNameTests
 
             Assert.Equal(
                 expectedAssemblyName,
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .AssemblyName);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

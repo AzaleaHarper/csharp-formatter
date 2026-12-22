@@ -58,8 +58,7 @@ public class FormatPipelineBenchmarks
     public Doc BuildDoc()
     {
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                _rewrittenRoot.SyntaxTree);
+            = SemanticModelProvider.ForSingleTree(_rewrittenRoot.SyntaxTree);
 
         return CSharpDocBuilder.Build(
             _rewrittenRoot,
@@ -76,15 +75,13 @@ public class FormatPipelineBenchmarks
     public string FormatEndToEnd()
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                _source);
+            = CSharpSyntaxTree.ParseText(_source);
 
         var compilationUnit
             = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
         var rewrittenRoot
             = CSharpDocBuilder.Rewrite(
@@ -92,8 +89,7 @@ public class FormatPipelineBenchmarks
                 model: semanticModel);
 
         var renderModel
-            = SemanticModelProvider.ForSingleTree(
-                rewrittenRoot.SyntaxTree);
+            = SemanticModelProvider.ForSingleTree(rewrittenRoot.SyntaxTree);
 
         var doc
             = CSharpDocBuilder.Build(
@@ -101,23 +97,20 @@ public class FormatPipelineBenchmarks
                 renderModel);
 
         return _docRenderer
-            .Render(
-                doc);
+            .Render(doc);
     }
 
     /// <summary>Stage 1: Roslyn parse only — the unavoidable floor cost.</summary>
     [Benchmark]
     public SyntaxNode ParseOnly()
-        => CSharpSyntaxTree.ParseText(
-            _source)
+        => CSharpSyntaxTree.ParseText(_source)
             .GetRoot();
 
     /// <summary>Stage 5: render the pre-built <see cref="Doc"/> to formatted text.</summary>
     [Benchmark]
     public string Render()
         => _docRenderer
-            .Render(
-                _builtDoc);
+            .Render(_builtDoc);
 
     /// <summary>
     /// Stage 3: the semantic rewrite pipeline, including the <see cref="SemanticModel"/>
@@ -127,8 +120,7 @@ public class FormatPipelineBenchmarks
     public CompilationUnitSyntax SemanticRewriters()
     {
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                _parsedRoot.SyntaxTree);
+            = SemanticModelProvider.ForSingleTree(_parsedRoot.SyntaxTree);
 
         return SemanticRewriterPipeline.Build(
             System.Collections.Frozen.FrozenSet<string>.Empty,
@@ -142,19 +134,16 @@ public class FormatPipelineBenchmarks
     public void Setup()
     {
         _source
-            = SourceFor(
-                Size);
+            = SourceFor(Size);
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                _source);
+            = CSharpSyntaxTree.ParseText(_source);
 
         _parsedRoot
             = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
         _rewrittenRoot
             = CSharpDocBuilder.Rewrite(
@@ -162,8 +151,7 @@ public class FormatPipelineBenchmarks
                 model: semanticModel);
 
         var renderModel
-            = SemanticModelProvider.ForSingleTree(
-                _rewrittenRoot.SyntaxTree);
+            = SemanticModelProvider.ForSingleTree(_rewrittenRoot.SyntaxTree);
 
         _builtDoc
             = CSharpDocBuilder.Build(
@@ -191,8 +179,7 @@ public class FormatPipelineBenchmarks
     [Benchmark]
     public CompilationUnitSyntax SyntacticRewriters()
         => RewriterPipeline.Default
-            .Run(
-                _parsedRoot);
+            .Run(_parsedRoot);
 }
 
 public enum InputSize

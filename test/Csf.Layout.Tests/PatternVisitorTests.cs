@@ -30,8 +30,7 @@ public class PatternVisitorTests
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        ParsePattern(
-                            pattern))));
+                        ParsePattern(pattern))));
     }
 
     [Fact]
@@ -44,8 +43,7 @@ public class PatternVisitorTests
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        ParsePattern(
-                            "1 or > 5 and < 10"))));
+                        ParsePattern("1 or > 5 and < 10"))));
     }
 
     [Theory]
@@ -62,8 +60,7 @@ public class PatternVisitorTests
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        ParsePattern(
-                            pattern))));
+                        ParsePattern(pattern))));
     }
 
     [Theory]
@@ -91,8 +88,7 @@ public class PatternVisitorTests
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        ParsePattern(
-                            pattern))));
+                        ParsePattern(pattern))));
     }
 
     [Fact]
@@ -100,33 +96,28 @@ public class PatternVisitorTests
     {
         Assert.True(
             PatternVisitor.HoldsALineComment(
-                ParsePattern(
-                    "{ Length: 1, // one\n Rank: 2 }")));
+                ParsePattern("{ Length: 1, // one\n Rank: 2 }")));
 
         Assert.False(
             PatternVisitor.HoldsALineComment(
-                ParsePattern(
-                    "{ Length: 1, /* one */ Rank: 2 }")));
+                ParsePattern("{ Length: 1, /* one */ Rank: 2 }")));
 
         Assert.False(
             PatternVisitor.HoldsALineComment(
-                ParsePattern(
-                    "{ Length: 1, Rank: 2 }")));
+                ParsePattern("{ Length: 1, Rank: 2 }")));
     }
 
     [Fact]
     public void A_Property_Pattern_Keeps_A_Comment_After_Its_Last_Subpattern_And_Above_One()
     {
         var patternSyntax
-            = ParsePattern(
-                "{\n // above\n Length: 1,\n Rank: 2, // two\n }");
+            = ParsePattern("{\n // above\n Length: 1,\n Rank: 2, // two\n }");
 
         Assert.Equal(
             "\n{\n    // above\n    Length: 1,\n    Rank: 2, // two\n}",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -135,15 +126,13 @@ public class PatternVisitorTests
         // The comment rides on its subpattern's line, after the comma; dropping it in the chopped
         // form makes the round-trip check refuse the file.
         var patternSyntax
-            = ParsePattern(
-                "{ Length: 1, // one\n Rank: 2 }");
+            = ParsePattern("{ Length: 1, // one\n Rank: 2 }");
 
         Assert.Equal(
             "\n{\n    Length: 1, // one\n    Rank: 2\n}",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -152,15 +141,13 @@ public class PatternVisitorTests
         // `1 or 2 or 3` parses as `(1 or 2) or 3`: the left operand belongs to the
         // same chain, so every combinator line sits at the same one level.
         var patternSyntax
-            = ParsePattern(
-                "1 or 2 or 3");
+            = ParsePattern("1 or 2 or 3");
 
         Assert.Equal(
             "1\n    or 2\n    or 3",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -174,8 +161,7 @@ public class PatternVisitorTests
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        ParsePattern(
-                            "1 or 2 or 3"),
+                        ParsePattern("1 or 2 or 3"),
                         continuationIndent: 0)));
 
         Assert.Equal(
@@ -183,8 +169,7 @@ public class PatternVisitorTests
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        ParsePattern(
-                            "1 or > 5 and < 10 and not 7"),
+                        ParsePattern("1 or > 5 and < 10 and not 7"),
                         continuationIndent: 0)));
 
         Assert.Equal(
@@ -192,8 +177,7 @@ public class PatternVisitorTests
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        ParsePattern(
-                            "not (1 or 2 or 3)"),
+                        ParsePattern("not (1 or 2 or 3)"),
                         continuationIndent: 0)));
     }
 
@@ -201,30 +185,26 @@ public class PatternVisitorTests
     public void Constant_Pattern_Renders_Inline()
     {
         var patternSyntax
-            = ParsePattern(
-                "42");
+            = ParsePattern("42");
 
         Assert.Equal(
             "42",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
     public void Declaration_Pattern_Renders_Inline()
     {
         var patternSyntax
-            = ParsePattern(
-                "string s");
+            = ParsePattern("string s");
 
         Assert.Equal(
             "string s",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -233,30 +213,26 @@ public class PatternVisitorTests
         // `_` parses as a pattern only inside a switch arm (Roslyn rejects `x is _`), so it is
         // pulled out of a switch expression to get a real DiscardPatternSyntax.
         var patternSyntax
-            = ParseSwitchArmPattern(
-                "_");
+            = ParseSwitchArmPattern("_");
 
         Assert.Equal(
             "_",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
     public void Empty_List_Pattern_Renders_Inline()
     {
         var patternSyntax
-            = ParsePattern(
-                "[]");
+            = ParsePattern("[]");
 
         Assert.Equal(
             "[]",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Theory]
@@ -296,8 +272,7 @@ public class PatternVisitorTests
         => Assert.Equal(
             expected,
             PatternVisitor.HasAPropertyBlock(
-                ParsePattern(
-                    pattern)));
+                ParsePattern(pattern)));
 
     [Fact]
     public void List_Pattern_After_Is_Opens_Its_Bracket_On_The_Next_Line()
@@ -305,15 +280,13 @@ public class PatternVisitorTests
         // After `is` the list opens `[` below, as a collection expression does after `=`
         // (spec § 3).
         var patternSyntax
-            = ParsePattern(
-                "[1, 2, ..]");
+            = ParsePattern("[1, 2, ..]");
 
         Assert.Equal(
             "\n[\n    1,\n    2,\n    ..\n]",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -322,30 +295,26 @@ public class PatternVisitorTests
         // Where the pattern starts its line (an arm) `[` stays on that line and `]` closes
         // at its column (spec § 3).
         var patternSyntax
-            = ParseSwitchArmPattern(
-                "[1, 2, ..]");
+            = ParseSwitchArmPattern("[1, 2, ..]");
 
         Assert.Equal(
             "[\n    1,\n    2,\n    ..\n]",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
     public void Parenthesized_Pattern_Renders_Inline()
     {
         var patternSyntax
-            = ParsePattern(
-                "(> 0)");
+            = ParsePattern("(> 0)");
 
         Assert.Equal(
             "(> 0)",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -353,15 +322,13 @@ public class PatternVisitorTests
     {
         // The authored trailing comma is kept: the shape the trailing-comma rewrite produces.
         var patternSyntax
-            = ParsePattern(
-                "{ X: 1, }");
+            = ParsePattern("{ X: 1, }");
 
         Assert.Equal(
             "\n{\n    X: 1,\n}",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -369,15 +336,13 @@ public class PatternVisitorTests
     {
         // `Type { }` with no properties stays inline.
         var patternSyntax
-            = ParsePattern(
-                "Foo { }");
+            = ParsePattern("Foo { }");
 
         Assert.Equal(
             "Foo { }",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -386,60 +351,52 @@ public class PatternVisitorTests
         // The visitor keeps the authored lack of a trailing comma; adding one is a rewrite
         // (spec § 12).
         var patternSyntax
-            = ParsePattern(
-                "{ X: 1 }");
+            = ParsePattern("{ X: 1 }");
 
         Assert.Equal(
             "\n{\n    X: 1\n}",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
     public void Recursive_Pattern_With_Multiple_Properties_Chops_Without_Trailing_Comma()
     {
         var patternSyntax
-            = ParsePattern(
-                "{ X: 1, Y: 2 }");
+            = ParsePattern("{ X: 1, Y: 2 }");
 
         Assert.Equal(
             "\n{\n    X: 1,\n    Y: 2\n}",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
     public void Recursive_Pattern_With_Type_And_Properties_Chops()
     {
         var patternSyntax
-            = ParsePattern(
-                "Foo { X: 1 }");
+            = ParsePattern("Foo { X: 1 }");
 
         Assert.Equal(
             "Foo\n{\n    X: 1\n}",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
     public void Relational_Pattern_Renders_Inline()
     {
         var patternSyntax
-            = ParsePattern(
-                "> 0");
+            = ParsePattern("> 0");
 
         Assert.Equal(
             "> 0",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -449,15 +406,13 @@ public class PatternVisitorTests
         // `1 or (> 5 and < 10 and not 7)`, so the `and` lines are one level deeper than the
         // `or` line they continue.
         var patternSyntax
-            = ParsePattern(
-                "1 or > 5 and < 10 and not 7");
+            = ParsePattern("1 or > 5 and < 10 and not 7");
 
         Assert.Equal(
             "1\n    or > 5\n        and < 10\n        and not 7",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
@@ -466,15 +421,13 @@ public class PatternVisitorTests
         // Bare `string` in `x is string` parses as DeclarationPattern; the standalone
         // type-pattern form (no designator) only surfaces inside switch arms.
         var patternSyntax
-            = ParseSwitchArmPattern(
-                "string");
+            = ParseSwitchArmPattern("string");
 
         Assert.Equal(
             "string",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     private static PatternSyntax ParseSwitchArmPattern(
@@ -495,30 +448,26 @@ public class PatternVisitorTests
     public void Unary_Not_Pattern_Renders_Inline_With_Space()
     {
         var patternSyntax
-            = ParsePattern(
-                "not null");
+            = ParsePattern("not null");
 
         Assert.Equal(
             "not null",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     [Fact]
     public void Var_Pattern_Renders_Inline()
     {
         var patternSyntax
-            = ParsePattern(
-                "var x");
+            = ParsePattern("var x");
 
         Assert.Equal(
             "var x",
             _renderer
                 .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
+                    PatternVisitor.Build(patternSyntax)));
     }
 
     private static PatternSyntax ParsePattern(

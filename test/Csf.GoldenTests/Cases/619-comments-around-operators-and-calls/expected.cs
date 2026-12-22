@@ -72,8 +72,7 @@ public class Limits
         int limit)
     {
         return Check.Pick(
-            Check.Count(
-                item), // the first choice
+            Check.Count(item), // the first choice
             limit);
     }
 

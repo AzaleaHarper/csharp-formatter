@@ -28,26 +28,20 @@ public class DisabledTextTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Equal(
-            DisabledText(
-                source),
-            DisabledText(
-                formatted));
+            DisabledText(source),
+            DisabledText(formatted));
     }
 
     private static string DisabledText(
         string source)
-        => CSharpSyntaxTree.ParseText(
-            source)
+        => CSharpSyntaxTree.ParseText(source)
             .GetRoot()
-            .DescendantTrivia(
-                descendIntoTrivia: true)
+            .DescendantTrivia(descendIntoTrivia: true)
             .Single(
                 static trivia => trivia
-                    .IsKind(
-                        SyntaxKind.DisabledTextTrivia))
+                    .IsKind(SyntaxKind.DisabledTextTrivia))
             .ToFullString();
 }

@@ -13,8 +13,7 @@ public sealed class DotnetInstallationTests
     : IDisposable
 {
     private readonly string _folder
-        = Directory.CreateTempSubdirectory(
-            "csf-dotnet-roots-")
+        = Directory.CreateTempSubdirectory("csf-dotnet-roots-")
             .FullName;
 
     public void Dispose()
@@ -27,8 +26,7 @@ public sealed class DotnetInstallationTests
     {
         Assert.True(
             DotnetInstallation.LooksLikeRoot(
-                Installation(
-                    "with-executable")));
+                Installation("with-executable")));
 
         var packsOnly
             = Path.Combine(
@@ -41,8 +39,7 @@ public sealed class DotnetInstallationTests
                 "packs"));
 
         Assert.True(
-            DotnetInstallation.LooksLikeRoot(
-                packsOnly));
+            DotnetInstallation.LooksLikeRoot(packsOnly));
 
         var empty
             = Directory.CreateDirectory(
@@ -52,20 +49,17 @@ public sealed class DotnetInstallationTests
                 .FullName;
 
         Assert.False(
-            DotnetInstallation.LooksLikeRoot(
-                empty));
+            DotnetInstallation.LooksLikeRoot(empty));
     }
 
     [Fact]
     public void Roots_Come_In_Priority_Order_Without_Duplicates()
     {
         var explicitRoot
-            = Installation(
-                "explicit");
+            = Installation("explicit");
 
         var runtimeRoot
-            = Installation(
-                "runtime");
+            = Installation("runtime");
 
         var userHome
             = Directory.CreateDirectory(
@@ -81,15 +75,13 @@ public sealed class DotnetInstallationTests
                     ".dotnet"));
 
         var standardRoot
-            = Installation(
-                "standard");
+            = Installation("standard");
 
         var roots
             = DotnetInstallation.Roots(
                 explicitRoot,
                 runtimeRoot,
-                path: PathWith(
-                    runtimeRoot),
+                path: PathWith(runtimeRoot),
                 userHome,
                 [
                     standardRoot,
@@ -125,8 +117,7 @@ public sealed class DotnetInstallationTests
         // A NativeAOT binary: no DOTNET_ROOT, no runtime root, no ~/.dotnet. The distribution
         // puts /usr/bin/dotnet -> /usr/share/dotnet/dotnet on PATH; the installation is the root.
         var installation
-            = Installation(
-                "share-dotnet");
+            = Installation("share-dotnet");
 
         var binFolder
             = Directory.CreateDirectory(
@@ -175,8 +166,7 @@ public sealed class DotnetInstallationTests
                 .FullName;
 
         var standardRoot
-            = Installation(
-                "standard");
+            = Installation("standard");
 
         var roots
             = DotnetInstallation.Roots(

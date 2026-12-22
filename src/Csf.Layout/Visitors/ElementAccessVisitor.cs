@@ -14,10 +14,8 @@ internal static class ElementAccessVisitor
         ElementAccessExpressionSyntax elementAccess)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    elementAccess.Expression),
-                BuildBrackets(
-                    elementAccess.ArgumentList),
+                ExpressionVisitor.Build(elementAccess.Expression),
+                BuildBrackets(elementAccess.ArgumentList),
             ]);
 
     /// <summary>
@@ -28,25 +26,19 @@ internal static class ElementAccessVisitor
     public static Doc BuildBrackets(
         BracketedArgumentListSyntax argumentList)
     {
-        if (StaysText(
-            argumentList))
+        if (StaysText(argumentList))
         {
             return new DocText(
-                NormalizedText.SafeFlatText(
-                    argumentList));
+                NormalizedText.SafeFlatText(argumentList));
         }
 
-        if (SoleTupleKey(
-            argumentList) is { } tuple)
+        if (SoleTupleKey(argumentList) is { } tuple)
         {
             return new DocConcat(
                 [
-                    new DocText(
-                        "["),
-                    TupleExpressionVisitor.Build(
-                        tuple),
-                    new DocText(
-                        "]"),
+                    new DocText("["),
+                    TupleExpressionVisitor.Build(tuple),
+                    new DocText("]"),
                 ]);
         }
 
@@ -87,22 +79,17 @@ internal static class ElementAccessVisitor
     /// </summary>
     public static Doc BuildBracketsAfterChoppedLink(
         BracketedArgumentListSyntax argumentList)
-        => StaysText(
-            argumentList)
-        ? BuildBrackets(
-            argumentList)
+        => StaysText(argumentList)
+        ? BuildBrackets(argumentList)
         : new DocIndent(
             1,
-            BuildBrackets(
-                argumentList));
+            BuildBrackets(argumentList));
 
     // A comment inside the brackets has no place in the built form, so the text keeps it
     // (spec § 3); a hole below C# 11 must stay on one physical line (CS8967).
     private static bool StaysText(
         BracketedArgumentListSyntax argumentList)
-        => Atoms.EveryIndexIsAnAtom(
-            argumentList)
+        => Atoms.EveryIndexIsAnAtom(argumentList)
         || SemanticContext.InFlatInterpolationHole
-        || !CommentVisitor.HasNothingButWhitespaceInside(
-            argumentList);
+        || !CommentVisitor.HasNothingButWhitespaceInside(argumentList);
 }

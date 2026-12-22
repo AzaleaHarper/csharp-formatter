@@ -17,8 +17,7 @@ public class Builder
             {
                 Id = 1,
                 Name
-                    = Make(
-                        x),
+                    = Make(x),
                 Owner = owner.Name,
                 Stamp = Guid.NewGuid(),
                 Label = $"order-{x}",
@@ -52,8 +51,7 @@ public class Builder
             {
                 Id = 1,
                 Name
-                    = Make(
-                        x),
+                    = Make(x),
                 owner.Name,
                 Tags
                     = new[]
@@ -69,8 +67,7 @@ public class Builder
             {
                 Id = 3,
                 Name
-                    = Make(
-                        x),
+                    = Make(x),
                 Owner = owner.Name,
             };
 

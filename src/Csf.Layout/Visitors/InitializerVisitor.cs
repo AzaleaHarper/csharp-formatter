@@ -36,8 +36,7 @@ internal static class InitializerVisitor
         }
 
         var block
-            = BuildPopulated(
-                initializer);
+            = BuildPopulated(initializer);
 
         return isAnElement
             ? block
@@ -78,8 +77,7 @@ internal static class InitializerVisitor
 
         return new DocConcat(
             [
-                new DocText(
-                    "{"),
+                new DocText("{"),
                 CommentVisitor.SameLineTrailingComments(
                     initializer.OpenBraceToken),
                 new DocIndent(
@@ -88,8 +86,7 @@ internal static class InitializerVisitor
                         hasTrailingComma,
                         initializer)),
                 DocLine.Hard,
-                new DocText(
-                    "}"),
+                new DocText("}"),
             ]);
     }
 
@@ -105,8 +102,7 @@ internal static class InitializerVisitor
                 hasTrailingComma);
 
         var doc
-            = CommentVisitor.BuildLeading(
-                initializer.CloseBraceToken);
+            = CommentVisitor.BuildLeading(initializer.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -138,25 +134,21 @@ internal static class InitializerVisitor
                 == expressions.Count - 1;
 
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        expressions[index]));
+                    CommentVisitor.BuildLeading(expressions[index]));
 
             docList
                 .Add(
-                    ExpressionVisitor.Build(
-                        expressions[index]));
+                    ExpressionVisitor.Build(expressions[index]));
 
             if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(
-                        new DocText(
-                            ","));
+                        new DocText(","));
             }
 
             // Roslyn parks a comment after the comma in the separator's trailing trivia,
@@ -168,8 +160,7 @@ internal static class InitializerVisitor
                         index));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static Doc TrailingComment(
@@ -181,16 +172,13 @@ internal static class InitializerVisitor
         {
             return new DocConcat(
                 [
-                    CommentVisitor.BuildTrailing(
-                        expressions[index]),
+                    CommentVisitor.BuildTrailing(expressions[index]),
                     CommentVisitor.BuildTrailing(
                         expressions
-                            .GetSeparator(
-                                index)),
+                            .GetSeparator(index)),
                 ]);
         }
 
-        return CommentVisitor.BuildTrailing(
-            expressions[index]);
+        return CommentVisitor.BuildTrailing(expressions[index]);
     }
 }

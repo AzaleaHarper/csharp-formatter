@@ -116,8 +116,7 @@ public sealed record CommandLineOptions(
         // an hour unless --session-idle says otherwise, and `--session-idle 0` turns the
         // eviction off (Program.ResolvePoolSessionIdle reads zero as none).
         var sessionIdle
-            = TimeSpan.FromHours(
-                1);
+            = TimeSpan.FromHours(1);
 
         var showHelp
             = false;
@@ -158,8 +157,7 @@ public sealed record CommandLineOptions(
                 = true;
 
             argList
-                .RemoveAt(
-                    0);
+                .RemoveAt(0);
         }
 
         // `csf tui` is the one way to open the dashboard.
@@ -170,8 +168,7 @@ public sealed record CommandLineOptions(
                 = true;
 
             argList
-                .RemoveAt(
-                    0);
+                .RemoveAt(0);
         }
 
         for (var i = 0;
@@ -283,8 +280,7 @@ public sealed record CommandLineOptions(
                             "a non-negative integer (0 = unbounded)");
 
                     maxSessions
-                        = ParseMaxSessions(
-                            value);
+                        = ParseMaxSessions(value);
 
                     break;
                 }
@@ -336,8 +332,7 @@ public sealed record CommandLineOptions(
                     // `--session-idle 0` turns eviction off, so zero bypasses ParseDuration,
                     // which refuses it for --idle-timeout (where it would trip the watchdog).
                     sessionIdle
-                        = IsSessionIdleDisableToken(
-                            value)
+                        = IsSessionIdleDisableToken(value)
                         ? TimeSpan.Zero
                         : ParseDuration(
                             "--session-idle",
@@ -415,8 +410,7 @@ public sealed record CommandLineOptions(
                         i++;
 
                         workspaceRoots
-                            .Add(
-                                argList[i]);
+                            .Add(argList[i]);
                     }
 
                     break;
@@ -424,16 +418,13 @@ public sealed record CommandLineOptions(
                 default:
                 {
                     if (arg
-                        .StartsWith(
-                            '-'))
+                        .StartsWith('-'))
                     {
-                        throw new ArgumentException(
-                            $"Unknown option: {arg}");
+                        throw new ArgumentException($"Unknown option: {arg}");
                     }
 
                     paths
-                        .Add(
-                            arg);
+                        .Add(arg);
 
                     break;
                 }
@@ -446,29 +437,25 @@ public sealed record CommandLineOptions(
         if (daemonStatus)
         {
             adminVerbs
-                .Add(
-                    "--status");
+                .Add("--status");
         }
 
         if (daemonStop)
         {
             adminVerbs
-                .Add(
-                    "--stop");
+                .Add("--stop");
         }
 
         if (daemonAddWorkspace is not null)
         {
             adminVerbs
-                .Add(
-                    "--add-workspace");
+                .Add("--add-workspace");
         }
 
         if (daemonRemoveWorkspace is not null)
         {
             adminVerbs
-                .Add(
-                    "--remove-workspace");
+                .Add("--remove-workspace");
         }
 
         if (adminVerbs.Count > 1)
@@ -550,8 +537,7 @@ public sealed record CommandLineOptions(
             argList,
             index))
         {
-            throw new ArgumentException(
-                $"Option {flag} requires {requires}");
+            throw new ArgumentException($"Option {flag} requires {requires}");
         }
 
         index++;
@@ -566,8 +552,7 @@ public sealed record CommandLineOptions(
         < argList.Count
         && !argList[
             currentIndex + 1]
-            .StartsWith(
-                '-');
+            .StartsWith('-');
 
     /// <summary>
     /// A duration such as <c>30s</c>, <c>5m</c> or <c>2h</c>; a value without a unit is
@@ -577,8 +562,7 @@ public sealed record CommandLineOptions(
         string flagName,
         string raw)
     {
-        if (string.IsNullOrEmpty(
-            raw))
+        if (string.IsNullOrEmpty(raw))
         {
             throw InvalidDuration(
                 flagName,
@@ -606,12 +590,9 @@ public sealed record CommandLineOptions(
 
         return unitChar switch
         {
-            'h' => TimeSpan.FromHours(
-                numericValue),
-            'm' => TimeSpan.FromMinutes(
-                numericValue),
-            's' => TimeSpan.FromSeconds(
-                numericValue),
+            'h' => TimeSpan.FromHours(numericValue),
+            'm' => TimeSpan.FromMinutes(numericValue),
+            's' => TimeSpan.FromSeconds(numericValue),
             _ => throw InvalidDuration(
                 flagName,
                 raw),
@@ -635,8 +616,7 @@ public sealed record CommandLineOptions(
             out var maxSessions)
             || maxSessions < 0)
         {
-            throw InvalidMaxSessions(
-                raw);
+            throw InvalidMaxSessions(raw);
         }
 
         return maxSessions;
@@ -685,22 +665,19 @@ public sealed record CommandLineOptions(
         if (since is not null)
         {
             selections
-                .Add(
-                    "--since");
+                .Add("--since");
         }
 
         if (staged)
         {
             selections
-                .Add(
-                    "--staged");
+                .Add("--staged");
         }
 
         if (stdin)
         {
             selections
-                .Add(
-                    "--stdin");
+                .Add("--stdin");
         }
 
         if (selections.Count > 1)
@@ -731,11 +708,9 @@ public sealed record CommandLineOptions(
     private static bool IsCsfNoDaemonEnvSet()
     {
         var csfNoDaemon
-            = Environment.GetEnvironmentVariable(
-                "CSF_NO_DAEMON");
+            = Environment.GetEnvironmentVariable("CSF_NO_DAEMON");
 
-        if (string.IsNullOrEmpty(
-            csfNoDaemon))
+        if (string.IsNullOrEmpty(csfNoDaemon))
         {
             return false;
         }

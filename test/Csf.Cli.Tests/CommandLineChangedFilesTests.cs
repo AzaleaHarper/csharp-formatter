@@ -51,8 +51,7 @@ public sealed class CommandLineChangedFilesTests
             "main",
             options.Since);
 
-        Assert.True(
-            options.ChangedFilesMode);
+        Assert.True(options.ChangedFilesMode);
 
         Assert.Equal(
             [
@@ -90,11 +89,9 @@ public sealed class CommandLineChangedFilesTests
                     "a.cs",
                 ]);
 
-        Assert.True(
-            options.Stdin);
+        Assert.True(options.Stdin);
 
-        Assert.False(
-            options.ChangedFilesMode);
+        Assert.False(options.ChangedFilesMode);
 
         Assert.Throws<ArgumentException>(
             () => CommandLineOptions.Parse(
@@ -128,6 +125,5 @@ public sealed class CommandLineChangedFilesTests
     public void The_Modes_Exclude_One_Another(
         params string[] arguments)
         => Assert.Throws<ArgumentException>(
-            () => CommandLineOptions.Parse(
-                arguments));
+            () => CommandLineOptions.Parse(arguments));
 }

@@ -75,8 +75,7 @@ public class Sections
                 break;
             }
             case int n
-                when Check(
-                    n):
+                when Check(n):
             {
                 break;
             }

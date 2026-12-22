@@ -42,8 +42,7 @@ internal static class ExpressionVisitor
     private static Doc WithOwnedTrailingComment(
         ExpressionSyntax expression,
         Doc layout)
-        => CommentVisitor.OwnedTrailingComment(
-            expression) is DocConcat comment
+        => CommentVisitor.OwnedTrailingComment(expression) is DocConcat comment
         ? new DocConcat(
             [
                 layout,
@@ -67,17 +66,14 @@ internal static class ExpressionVisitor
                 arrayCreation),
             AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(
                 assignment),
-            AwaitExpressionSyntax @await => AwaitVisitor.Build(
-                @await),
-            BaseExpressionSyntax @base => BaseExpressionVisitor.Build(
-                @base),
+            AwaitExpressionSyntax @await => AwaitVisitor.Build(@await),
+            BaseExpressionSyntax @base => BaseExpressionVisitor.Build(@base),
             BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor.Build(
                 creation),
             BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(
                 binary,
                 continuationIndent),
-            CastExpressionSyntax cast => CastVisitor.Build(
-                cast),
+            CastExpressionSyntax cast => CastVisitor.Build(cast),
             CheckedExpressionSyntax @checked => CheckedExpressionVisitor.Build(
                 @checked),
             CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(
@@ -108,10 +104,8 @@ internal static class ExpressionVisitor
             IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor.Build(
                 continuationIndent,
                 isPattern),
-            LambdaExpressionSyntax lambda => LambdaVisitor.Build(
-                lambda),
-            LiteralExpressionSyntax literal => LiteralVisitor.Build(
-                literal),
+            LambdaExpressionSyntax lambda => LambdaVisitor.Build(lambda),
+            LiteralExpressionSyntax literal => LiteralVisitor.Build(literal),
             MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor.Build(
                 memberAccess),
             ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(
@@ -120,38 +114,28 @@ internal static class ExpressionVisitor
                 postfix),
             PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(
                 prefix),
-            QueryExpressionSyntax query => QueryExpressionVisitor.Build(
-                query),
-            RangeExpressionSyntax range => RangeExpressionVisitor.Build(
-                range),
+            QueryExpressionSyntax query => QueryExpressionVisitor.Build(query),
+            RangeExpressionSyntax range => RangeExpressionVisitor.Build(range),
             // `ref` and `throw` have no visitor of their own: the keyword, then the operand
             // as it is laid out anywhere.
             RefExpressionSyntax @ref => new DocConcat(
                 [
-                    new DocText(
-                        "ref "),
-                    Build(
-                        @ref.Expression),
+                    new DocText("ref "),
+                    Build(@ref.Expression),
                 ]),
             StackAllocArrayCreationExpressionSyntax stackAlloc => ArrayCreationVisitor.Build(
                 stackAlloc),
             SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(
                 @switch),
-            ThisExpressionSyntax @this => ThisExpressionVisitor.Build(
-                @this),
+            ThisExpressionSyntax @this => ThisExpressionVisitor.Build(@this),
             ThrowExpressionSyntax @throw => new DocConcat(
                 [
-                    new DocText(
-                        "throw "),
-                    Build(
-                        @throw.Expression),
+                    new DocText("throw "),
+                    Build(@throw.Expression),
                 ]),
-            TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(
-                tuple),
-            WithExpressionSyntax with => WithExpressionVisitor.Build(
-                with),
-            _ => FlatText(
-                expression),
+            TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(tuple),
+            WithExpressionSyntax with => WithExpressionVisitor.Build(with),
+            _ => FlatText(expression),
         };
 
     // The kinds left to the fallback (a type name, `default`, `typeof`, `sizeof`, `field`)
@@ -162,17 +146,14 @@ internal static class ExpressionVisitor
         ExpressionSyntax expression)
     {
         var text
-            = NormalizedText.FlatText(
-                expression);
+            = NormalizedText.FlatText(expression);
 
         Debug.Assert(
             !text
-                .Contains(
-                    "\r\n"),
+                .Contains("\r\n"),
             $"{expression.Kind()} reaches the flat-text fallback with a line break");
 
-        return new DocText(
-            text);
+        return new DocText(text);
     }
 
     /// <summary>
@@ -205,18 +186,14 @@ internal static class ExpressionVisitor
         {
             return new DocIndent(
                 1,
-                CollectionExpressionVisitor.BuildBlock(
-                    collection));
+                CollectionExpressionVisitor.BuildBlock(collection));
         }
 
-        return CollectionExpressionVisitor.OpensBelowItsFirstLine(
-            value)
+        return CollectionExpressionVisitor.OpensBelowItsFirstLine(value)
             ? new DocIndent(
                 1,
-                Build(
-                    value))
-            : Build(
-                value);
+                Build(value))
+            : Build(value);
     }
 
     /// <summary>
@@ -235,16 +212,13 @@ internal static class ExpressionVisitor
                 Elements.Count: > 0,
             } collection)
         {
-            return CollectionExpressionVisitor.BuildBlock(
-                collection);
+            return CollectionExpressionVisitor.BuildBlock(collection);
         }
 
         return CommentVisitor.ValueStartsItsOwnLine(
             operatorToken,
             value)
-            ? Build(
-                value)
-            : BuildOnContinuationLine(
-                value);
+            ? Build(value)
+            : BuildOnContinuationLine(value);
     }
 }

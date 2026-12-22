@@ -26,10 +26,8 @@ internal static class BlockVisitor
         => new DocConcat(
             [
                 DocLine.Hard,
-                CommentVisitor.BuildLeading(
-                    block.OpenBraceToken),
-                BuildBraced(
-                    block),
+                CommentVisitor.BuildLeading(block.OpenBraceToken),
+                BuildBraced(block),
             ]);
 
     /// <summary>
@@ -40,8 +38,7 @@ internal static class BlockVisitor
         SyntaxList<StatementSyntax> statements)
         => new DocIndent(
             1,
-            BuildStatementList(
-                statements));
+            BuildStatementList(statements));
 
     /// <summary>
     /// Renders a bare control-flow body that
@@ -50,8 +47,7 @@ internal static class BlockVisitor
     /// </summary>
     public static Doc BuildEmbedded(
         StatementSyntax statement)
-        => BuildStatement(
-            statement);
+        => BuildStatement(statement);
 
     /// <summary>
     /// Renders a function body: an empty one collapses to <c>" { }"</c> on the header's line
@@ -60,22 +56,18 @@ internal static class BlockVisitor
     public static Doc BuildFunctionBody(
         BlockSyntax block)
     {
-        if (IsCollapsibleEmptyBody(
-            block))
+        if (IsCollapsibleEmptyBody(block))
         {
             return new DocConcat(
                 [
-                    new DocText(
-                        " {"),
+                    new DocText(" {"),
                     CommentVisitor.TrailingCommentsBeforeCloser(
                         block.OpenBraceToken),
-                    new DocText(
-                        " }"),
+                    new DocText(" }"),
                 ]);
         }
 
-        return Build(
-            block);
+        return Build(block);
     }
 
     // A header ending in a line comment (`where T : class // note`) keeps the Allman
@@ -86,12 +78,9 @@ internal static class BlockVisitor
             .Statements
             .Count
         == 0
-        && !CommentVisitor.HasLeadingCommentOrDirective(
-            block.CloseBraceToken)
-        && !CommentVisitor.HasLeadingCommentOrDirective(
-            block.OpenBraceToken)
-        && !CommentVisitor.HasSameLineTrailingLineComment(
-            block.OpenBraceToken)
+        && !CommentVisitor.HasLeadingCommentOrDirective(block.CloseBraceToken)
+        && !CommentVisitor.HasLeadingCommentOrDirective(block.OpenBraceToken)
+        && !CommentVisitor.HasSameLineTrailingLineComment(block.OpenBraceToken)
         && !CommentVisitor.EndsWithLineComment(
             block
                 .OpenBraceToken
@@ -103,61 +92,46 @@ internal static class BlockVisitor
     /// </summary>
     public static Doc BuildTopLevelStatement(
         StatementSyntax statement)
-        => BuildStatement(
-            statement);
+        => BuildStatement(statement);
 
     private static DocConcat BuildStatement(
         StatementSyntax statement)
         => new(
             [
-                CommentVisitor.BuildLeading(
-                    statement),
-                BuildStatementBody(
-                    statement),
-                CommentVisitor.BuildTrailing(
-                    statement),
+                CommentVisitor.BuildLeading(statement),
+                BuildStatementBody(statement),
+                CommentVisitor.BuildTrailing(statement),
             ]);
 
     private static Doc BuildStatementBody(
         StatementSyntax statement)
         => statement switch
         {
-            BlockSyntax block => BuildBraced(
-                block),
+            BlockSyntax block => BuildBraced(block),
             ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(
                 expressionStatement),
-            IfStatementSyntax @if => IfStatementVisitor.Build(
-                @if),
+            IfStatementSyntax @if => IfStatementVisitor.Build(@if),
             LocalDeclarationStatementSyntax local => LocalDeclarationVisitor.Build(
                 local),
             LocalFunctionStatementSyntax localFunction => LocalFunctionVisitor.Build(
                 localFunction),
             SwitchStatementSyntax @switch => SwitchStatementVisitor.Build(
                 @switch),
-            TryStatementSyntax @try => TryStatementVisitor.Build(
-                @try),
-            UsingStatementSyntax @using => UsingStatementVisitor.Build(
-                @using),
+            TryStatementSyntax @try => TryStatementVisitor.Build(@try),
+            UsingStatementSyntax @using => UsingStatementVisitor.Build(@using),
             _
-                when JumpStatementVisitor.IsJumpStatement(
-                    statement)
-                => JumpStatementVisitor.Build(
-                    statement),
+                when JumpStatementVisitor.IsJumpStatement(statement)
+                => JumpStatementVisitor.Build(statement),
             _
                 when LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
                     statement)
-                => LockFixedUnsafeStatementVisitor.Build(
-                    statement),
+                => LockFixedUnsafeStatementVisitor.Build(statement),
             _
-                when LoopStatementVisitor.IsLoop(
-                    statement)
-                => LoopStatementVisitor.Build(
-                    statement),
+                when LoopStatementVisitor.IsLoop(statement)
+                => LoopStatementVisitor.Build(statement),
             _
-                when UncommonStatementVisitor.IsUncommon(
-                    statement)
-                => UncommonStatementVisitor.Build(
-                    statement),
+                when UncommonStatementVisitor.IsUncommon(statement)
+                => UncommonStatementVisitor.Build(statement),
             _ => throw new NotImplementedException(
                 $"statement kind {statement.GetType().Name} has no dispatch arm"),
         };
@@ -174,12 +148,10 @@ internal static class BlockVisitor
             .Count
             == 0)
         {
-            return BuildEmpty(
-                block);
+            return BuildEmpty(block);
         }
 
-        return BuildPopulated(
-            block);
+        return BuildPopulated(block);
     }
 
     private static DocConcat BuildEmpty(
@@ -188,37 +160,31 @@ internal static class BlockVisitor
         // Comments inside empty braces sit on the `{`'s line or in the `}`'s leading trivia;
         // the `}` follows the last one directly, with no blank line.
         var openBraceComment
-            = CommentVisitor.BuildTrailing(
-                block.OpenBraceToken);
+            = CommentVisitor.BuildTrailing(block.OpenBraceToken);
 
         var doc
-            = CommentVisitor.BuildLeadingAsPreceding(
-                block.CloseBraceToken);
+            = CommentVisitor.BuildLeadingAsPreceding(block.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
             return new DocConcat(
                 [
-                    new DocText(
-                        "{"),
+                    new DocText("{"),
                     openBraceComment,
                     DocLine.Hard,
-                    new DocText(
-                        "}"),
+                    new DocText("}"),
                 ]);
         }
 
         return new DocConcat(
             [
-                new DocText(
-                    "{"),
+                new DocText("{"),
                 openBraceComment,
                 new DocIndent(
                     1,
                     doc),
                 DocLine.Hard,
-                new DocText(
-                    "}"),
+                new DocText("}"),
             ]);
     }
 
@@ -226,17 +192,13 @@ internal static class BlockVisitor
         BlockSyntax block)
         => new DocConcat(
             [
-                new DocText(
-                    "{"),
-                CommentVisitor.BuildTrailing(
-                    block.OpenBraceToken),
+                new DocText("{"),
+                CommentVisitor.BuildTrailing(block.OpenBraceToken),
                 new DocIndent(
                     1,
-                    BuildInnerBody(
-                        block)),
+                    BuildInnerBody(block)),
                 DocLine.Hard,
-                new DocText(
-                    "}"),
+                new DocText("}"),
             ]);
 
     // The comments before the `}` are built without their last line break: the `}` line
@@ -245,12 +207,10 @@ internal static class BlockVisitor
         BlockSyntax block)
     {
         var docConcat
-            = BuildStatementList(
-                block.Statements);
+            = BuildStatementList(block.Statements);
 
         var doc
-            = CommentVisitor.BuildLeadingAsPreceding(
-                block.CloseBraceToken);
+            = CommentVisitor.BuildLeadingAsPreceding(block.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -283,15 +243,13 @@ internal static class BlockVisitor
 
             docList
                 .Add(
-                    BuildStatement(
-                        statement));
+                    BuildStatement(statement));
 
             statementSyntax
                 = statement;
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static void AppendStatementSeparator(
@@ -303,15 +261,13 @@ internal static class BlockVisitor
         if (previous is not null)
         {
             docList
-                .Add(
-                    LayoutConstants.BlankLine());
+                .Add(LayoutConstants.BlankLine());
         }
 
         // A label sits one level out from the statements around it; the labeled statement
         // itself returns its body to the block indent.
         DocLine docLine
-            = new(
-                LineMode.Hard);
+            = new(LineMode.Hard);
 
         docList
             .Add(
@@ -326,10 +282,8 @@ internal static class BlockVisitor
         ExpressionStatementSyntax expressionStatement)
         => new DocConcat(
             [
-                BuildExpression(
-                    expressionStatement.Expression),
-                new DocText(
-                    ";"),
+                BuildExpression(expressionStatement.Expression),
+                new DocText(";"),
             ]);
 
     private static Doc BuildExpression(
@@ -338,8 +292,7 @@ internal static class BlockVisitor
         {
             AssignmentExpressionSyntax assignment => AssignmentVisitor.BuildStatement(
                 assignment),
-            _ => ExpressionVisitor.Build(
-                expression),
+            _ => ExpressionVisitor.Build(expression),
         };
 
     /// <summary>
@@ -355,20 +308,16 @@ internal static class BlockVisitor
         // Top-level statements take only the narrower rule: a blank around a block or jump
         // statement and after a multi-line declaration, never between two simple
         // statements.
-        => IsBlockOrJump(
-            previous)
-        || IsBlockOrJump(
-            current)
+        => IsBlockOrJump(previous)
+        || IsBlockOrJump(current)
         || IsMultiLineLocalDeclaration(
             previous,
             previousDoc);
 
     private static bool IsBlockOrJump(
         StatementSyntax statement)
-        => IsBlockStatement(
-            statement)
-        || JumpStatementVisitor.IsJumpStatement(
-            statement);
+        => IsBlockStatement(statement)
+        || JumpStatementVisitor.IsJumpStatement(statement);
 
     private static bool IsBlockStatement(
         StatementSyntax statement)
@@ -377,15 +326,12 @@ internal static class BlockVisitor
         or TryStatementSyntax
         or UsingStatementSyntax
         or CheckedStatementSyntax
-        || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
-            statement)
-        || LoopStatementVisitor.IsLoop(
-            statement);
+        || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(statement)
+        || LoopStatementVisitor.IsLoop(statement);
 
     private static bool IsMultiLineLocalDeclaration(
         StatementSyntax statement,
         Doc statementDoc)
         => statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax
-        && DocShape.IsMultiLine(
-            statementDoc);
+        && DocShape.IsMultiLine(statementDoc);
 }

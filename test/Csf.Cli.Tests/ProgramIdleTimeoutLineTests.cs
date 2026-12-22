@@ -13,13 +13,11 @@ public class ProgramIdleTimeoutLineTests
         => Assert.Equal(
             "csf daemon: idle-timeout=7200s; stops after that long without a run",
             Program.DescribeIdleTimeout(
-                TimeSpan.FromHours(
-                    2)));
+                TimeSpan.FromHours(2)));
 
     [Fact]
     public void No_Timeout_Says_The_Daemon_Runs_Until_Stopped()
         => Assert.Equal(
             "csf daemon: idle-timeout=none; runs until stopped",
-            Program.DescribeIdleTimeout(
-                null));
+            Program.DescribeIdleTimeout(null));
 }

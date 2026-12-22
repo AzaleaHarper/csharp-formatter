@@ -22,8 +22,7 @@ public static partial class RestoreInvoker
         string projectPath)
         => Path.Combine(
             Path.GetDirectoryName(
-                Path.GetFullPath(
-                    projectPath))!,
+                Path.GetFullPath(projectPath))!,
             "obj",
             "project.assets.json");
 
@@ -40,16 +39,13 @@ public static partial class RestoreInvoker
         string? lastLine
             = null;
 
-        foreach (var line in Lines(
-            standardOutput)
+        foreach (var line in Lines(standardOutput)
             .Concat(
-                Lines(
-                    standardError)))
+                Lines(standardError)))
         {
             var match
                 = ErrorLine()
-                    .Match(
-                        line);
+                    .Match(line);
 
             if (match.Success)
             {
@@ -69,8 +65,7 @@ public static partial class RestoreInvoker
     private static IEnumerable<string> Lines(
         string text)
         => text
-            .Split(
-                '\n')
+            .Split('\n')
             .Select(line => line.Trim())
             .Where(
                 line => line.Length > 0);
@@ -86,25 +81,21 @@ public static partial class RestoreInvoker
         string projectPath)
     {
         var fullProjectPath
-            = Path.GetFullPath(
-                projectPath);
+            = Path.GetFullPath(projectPath);
 
         var assetsTime
             = CachedLastWriteTimeUtc(
-                AssetsPathFor(
-                    fullProjectPath));
+                AssetsPathFor(fullProjectPath));
 
         if (assetsTime is null)
         {
             return true;
         }
 
-        foreach (string inputFile in InputFiles(
-            fullProjectPath))
+        foreach (string inputFile in InputFiles(fullProjectPath))
         {
             var inputTime
-                = CachedLastWriteTimeUtc(
-                    inputFile);
+                = CachedLastWriteTimeUtc(inputFile);
 
             if (inputTime is { } time
                 && time > assetsTime)
@@ -127,15 +118,12 @@ public static partial class RestoreInvoker
             .GetOrAdd(
                 filePath,
                 LastWriteTimeUtcOrNull)
-        : LastWriteTimeUtcOrNull(
-            filePath);
+        : LastWriteTimeUtcOrNull(filePath);
 
     private static DateTime? LastWriteTimeUtcOrNull(
         string path)
-        => File.Exists(
-            path)
-        ? File.GetLastWriteTimeUtc(
-            path)
+        => File.Exists(path)
+        ? File.GetLastWriteTimeUtc(path)
         : null;
 
     private static IEnumerable<string> InputFiles(
@@ -144,16 +132,14 @@ public static partial class RestoreInvoker
         yield return fullProjectPath;
 
         var projectDirectory
-            = Path.GetDirectoryName(
-                fullProjectPath);
+            = Path.GetDirectoryName(fullProjectPath);
 
         if (projectDirectory is null)
         {
             yield break;
         }
 
-        foreach (var directory in DirectoryWalk.Ancestors(
-            projectDirectory))
+        foreach (var directory in DirectoryWalk.Ancestors(projectDirectory))
         {
             foreach (string buildPropFileName in BuildPropFileNames)
             {
@@ -175,12 +161,10 @@ public static partial class RestoreInvoker
             ?.LastWriteTimes
             .TryRemove(
                 AssetsPathFor(
-                    Path.GetFullPath(
-                        projectPath)),
+                    Path.GetFullPath(projectPath)),
                 out _);
 
-        return IsAssetsStale(
-            projectPath);
+        return IsAssetsStale(projectPath);
     }
 
     /// <summary>
@@ -191,8 +175,7 @@ public static partial class RestoreInvoker
         string targetPath)
     {
         ProcessStartInfo processStartInfo
-            = new(
-                DotnetInstallation.Executable)
+            = new(DotnetInstallation.Executable)
             {
                 CreateNoWindow = true,
                 RedirectStandardError = true,
@@ -200,24 +183,20 @@ public static partial class RestoreInvoker
                 UseShellExecute = false,
             };
 
-        WithoutReusedNodes(
-            processStartInfo);
+        WithoutReusedNodes(processStartInfo);
 
         processStartInfo
             .ArgumentList
-            .Add(
-                "restore");
+            .Add("restore");
 
         processStartInfo
             .ArgumentList
-            .Add(
-                targetPath);
+            .Add(targetPath);
 
         try
         {
             using var process
-                = Process.Start(
-                    processStartInfo);
+                = Process.Start(processStartInfo);
 
             if (process is null)
             {

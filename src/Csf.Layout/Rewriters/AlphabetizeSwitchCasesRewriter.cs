@@ -18,17 +18,13 @@ public sealed class AlphabetizeSwitchCasesRewriter
     {
         node
             = (SwitchExpressionSyntax)base
-                .VisitSwitchExpression(
-                    node)!;
+                .VisitSwitchExpression(node)!;
 
-        return CanReorderArms(
-            node.Arms)
-            && !ConditionalDirectives.Spans(
-                node)
+        return CanReorderArms(node.Arms)
+            && !ConditionalDirectives.Spans(node)
             ? node
                 .WithArms(
-                    SortArms(
-                        node.Arms))
+                    SortArms(node.Arms))
             : node;
     }
 
@@ -64,8 +60,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
             = arms.GetWithSeparators();
 
         List<SyntaxNodeOrToken> rebuilt
-            = new(
-                syntaxNodeOrTokenList.Count);
+            = new(syntaxNodeOrTokenList.Count);
 
         for (int slot = 0;
              slot < syntaxNodeOrTokenList.Count;
@@ -80,8 +75,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
                         : syntaxNodeOrTokenList[slot]);
         }
 
-        return SyntaxFactory.SeparatedList<SwitchExpressionArmSyntax>(
-            rebuilt);
+        return SyntaxFactory.SeparatedList<SwitchExpressionArmSyntax>(rebuilt);
     }
 
     public override SyntaxNode? VisitSwitchStatement(
@@ -89,18 +83,14 @@ public sealed class AlphabetizeSwitchCasesRewriter
     {
         node
             = (SwitchStatementSyntax)base
-                .VisitSwitchStatement(
-                    node)!;
+                .VisitSwitchStatement(node)!;
 
-        return CanReorderSections(
-            node.Sections)
-            && !ConditionalDirectives.Spans(
-                node)
+        return CanReorderSections(node.Sections)
+            && !ConditionalDirectives.Spans(node)
             ? node
                 .WithSections(
                     SyntaxFactory.List(
-                        SortSections(
-                            node.Sections)))
+                        SortSections(node.Sections)))
             : node;
     }
 
@@ -119,10 +109,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
                     .All(
                         label => label is DefaultSwitchLabelSyntax
                             || label is CaseSwitchLabelSyntax caseLabel
-                                && IsOrderIndependent(
-                                    caseLabel.Value))
-                    && !HasGotoCaseOrDefault(
-                        section));
+                                && IsOrderIndependent(caseLabel.Value))
+                    && !HasGotoCaseOrDefault(section));
     }
 
     // A bare name may be a type, and a base type sorted ahead of its subtype subsumes it (CS8510).
@@ -138,8 +126,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
             .Any(
                 gotoStatement => !gotoStatement
                     .CaseOrDefaultKeyword
-                    .IsKind(
-                        SyntaxKind.None));
+                    .IsKind(SyntaxKind.None));
 
     private static List<SwitchSectionSyntax> SortSections(
         SyntaxList<SwitchSectionSyntax> sections)
@@ -155,8 +142,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
         foreach (SwitchSectionSyntax section in sections)
         {
             current
-                .Add(
-                    section);
+                .Add(section);
 
             if (section
                 .Statements
@@ -164,8 +150,7 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 > 0)
             {
                 groups
-                    .Add(
-                        current);
+                    .Add(current);
 
                 current
                     = [];
@@ -175,16 +160,13 @@ public sealed class AlphabetizeSwitchCasesRewriter
         if (current.Count > 0)
         {
             groups
-                .Add(
-                    current);
+                .Add(current);
         }
 
         return groups
-            .OrderBy(
-                GroupContainsDefault)
+            .OrderBy(GroupContainsDefault)
             .ThenBy(
-                group => SectionSortKey(
-                    group[0]),
+                group => SectionSortKey(group[0]),
                 StringComparer.Ordinal)
             .SelectMany(group => group)
             .ToList();

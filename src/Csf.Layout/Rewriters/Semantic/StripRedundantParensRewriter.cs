@@ -40,8 +40,7 @@ public sealed class StripRedundantParensRewriter
     public StripRedundantParensRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -53,16 +52,14 @@ public sealed class StripRedundantParensRewriter
     {
         var visitedNode
             = base
-                .Visit(
-                    node);
+                .Visit(node);
 
         if (node is null
             || visitedNode is null
             || ReferenceEquals(
                 visitedNode,
                 node)
-            || !IsCheckedOnItsOwn(
-                node))
+            || !IsCheckedOnItsOwn(node))
         {
             return visitedNode;
         }
@@ -173,8 +170,7 @@ public sealed class StripRedundantParensRewriter
     {
         var parenthesizedExpressionSyntax
             = (ParenthesizedExpressionSyntax)base
-                .VisitParenthesizedExpression(
-                    node)!;
+                .VisitParenthesizedExpression(node)!;
 
         if (!ParensAreRedundant(
             node,
@@ -195,8 +191,7 @@ public sealed class StripRedundantParensRewriter
         ParenthesizedExpressionSyntax original,
         ParenthesizedExpressionSyntax rewritten)
     {
-        if (HasCommentInsideTheParens(
-            rewritten))
+        if (HasCommentInsideTheParens(rewritten))
         {
             return false;
         }
@@ -205,20 +200,17 @@ public sealed class StripRedundantParensRewriter
             = rewritten.Expression;
 
         if (expressionSyntax is ConditionalAccessExpressionSyntax
-            && IsReceiverOfAPostfixOperator(
-                original))
+            && IsReceiverOfAPostfixOperator(original))
         {
             return false;
         }
 
-        if (IsPrimaryExpression(
-            expressionSyntax))
+        if (IsPrimaryExpression(expressionSyntax))
         {
             return true;
         }
 
-        if (ParentIsNoOperatorContext(
-            original))
+        if (ParentIsNoOperatorContext(original))
         {
             return true;
         }
@@ -235,23 +227,19 @@ public sealed class StripRedundantParensRewriter
         => parenthesizedExpression
             .OpenParenToken
             .TrailingTrivia
-            .Any(
-                CommentTrivia.IsPlain)
+            .Any(CommentTrivia.IsPlain)
         || parenthesizedExpression
             .Expression
             .GetLeadingTrivia()
-            .Any(
-                CommentTrivia.IsPlain)
+            .Any(CommentTrivia.IsPlain)
         || parenthesizedExpression
             .Expression
             .GetTrailingTrivia()
-            .Any(
-                CommentTrivia.IsPlain)
+            .Any(CommentTrivia.IsPlain)
         || parenthesizedExpression
             .CloseParenToken
             .LeadingTrivia
-            .Any(
-                CommentTrivia.IsPlain);
+            .Any(CommentTrivia.IsPlain);
 
     private static bool IsReceiverOfAPostfixOperator(
         ParenthesizedExpressionSyntax parenthesizedExpression)
@@ -308,12 +296,10 @@ public sealed class StripRedundantParensRewriter
         }
 
         var innerPrecedence
-            = BinaryPrecedence(
-                innerBinary.Kind());
+            = BinaryPrecedence(innerBinary.Kind());
 
         var parentPrecedence
-            = BinaryPrecedence(
-                parentBinary.Kind());
+            = BinaryPrecedence(parentBinary.Kind());
 
         return innerPrecedence > parentPrecedence;
     }
@@ -367,8 +353,7 @@ public sealed class StripRedundantParensRewriter
             rightLeading: leadingTrivia))
         {
             leadingTrivia
-                = SyntaxFactory.TriviaList(
-                    SyntaxFactory.Space);
+                = SyntaxFactory.TriviaList(SyntaxFactory.Space);
         }
 
         var trailingTrivia
@@ -386,15 +371,12 @@ public sealed class StripRedundantParensRewriter
             rightLeading: nextToken.LeadingTrivia))
         {
             trailingTrivia
-                = SyntaxFactory.TriviaList(
-                    SyntaxFactory.Space);
+                = SyntaxFactory.TriviaList(SyntaxFactory.Space);
         }
 
         return expressionSyntax
-            .WithLeadingTrivia(
-                leadingTrivia)
-            .WithTrailingTrivia(
-                trailingTrivia);
+            .WithLeadingTrivia(leadingTrivia)
+            .WithTrailingTrivia(trailingTrivia);
     }
 
     private static bool NeedsSeparatingSpace(
@@ -402,10 +384,8 @@ public sealed class StripRedundantParensRewriter
         SyntaxTriviaList leftTrailing,
         SyntaxToken right,
         SyntaxTriviaList rightLeading)
-        => IsEmpty(
-            leftTrailing)
-        && IsEmpty(
-            rightLeading)
+        => IsEmpty(leftTrailing)
+        && IsEmpty(rightLeading)
         && RunTogether(
             left,
             right);
@@ -428,8 +408,6 @@ public sealed class StripRedundantParensRewriter
             .Text
             .Length
             > 0
-        && SyntaxFacts.IsIdentifierPartCharacter(
-            leftToken.Text[^1])
-        && SyntaxFacts.IsIdentifierPartCharacter(
-            rightToken.Text[0]);
+        && SyntaxFacts.IsIdentifierPartCharacter(leftToken.Text[^1])
+        && SyntaxFacts.IsIdentifierPartCharacter(rightToken.Text[0]);
 }

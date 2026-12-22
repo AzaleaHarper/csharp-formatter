@@ -25,8 +25,7 @@ public class CheckedExpressionVisitorTests
             "checked(a + b)",
             _renderer
                 .Render(
-                    CheckedExpressionVisitor.Build(
-                        checkedExpressionSyntax)));
+                    CheckedExpressionVisitor.Build(checkedExpressionSyntax)));
     }
 
     [Fact]
@@ -40,7 +39,6 @@ public class CheckedExpressionVisitorTests
             "unchecked(a * b)",
             _renderer
                 .Render(
-                    CheckedExpressionVisitor.Build(
-                        checkedExpressionSyntax)));
+                    CheckedExpressionVisitor.Build(checkedExpressionSyntax)));
     }
 }

@@ -27,24 +27,19 @@ internal static class QueryExpressionVisitor
         // after a clause is placed by BuildBody, one inside a value by the value's own
         // layout.
         if (SemanticContext.InFlatInterpolationHole
-            || !ClausesCanRebuild(
-                query))
+            || !ClausesCanRebuild(query))
         {
             return new DocText(
-                NormalizedText.SafeFlatText(
-                    query));
+                NormalizedText.SafeFlatText(query));
         }
 
         return new DocConcat(
             [
-                BuildFrom(
-                    query.FromClause),
-                CommentVisitor.BuildTrailing(
-                    query.FromClause),
+                BuildFrom(query.FromClause),
+                CommentVisitor.BuildTrailing(query.FromClause),
                 new DocIndent(
                     1,
-                    BuildBody(
-                        query.Body)),
+                    BuildBody(query.Body)),
             ]);
     }
 
@@ -109,8 +104,7 @@ internal static class QueryExpressionVisitor
                 .LeadingTrivia)
             && CommentVisitor.HasNothingButWhitespaceInside(
                 clause,
-                CollectionsMarshal.AsSpan(
-                    values));
+                CollectionsMarshal.AsSpan(values));
     }
 
     // Every value of one clause: each lays out through its own visitor, which places the
@@ -124,40 +118,34 @@ internal static class QueryExpressionVisitor
             case FromClauseSyntax fromClause:
             {
                 values
-                    .Add(
-                        fromClause.Expression);
+                    .Add(fromClause.Expression);
 
                 break;
             }
             case LetClauseSyntax letClause:
             {
                 values
-                    .Add(
-                        letClause.Expression);
+                    .Add(letClause.Expression);
 
                 break;
             }
             case JoinClauseSyntax joinClause:
             {
                 values
-                    .Add(
-                        joinClause.InExpression);
+                    .Add(joinClause.InExpression);
 
                 values
-                    .Add(
-                        joinClause.LeftExpression);
+                    .Add(joinClause.LeftExpression);
 
                 values
-                    .Add(
-                        joinClause.RightExpression);
+                    .Add(joinClause.RightExpression);
 
                 break;
             }
             case WhereClauseSyntax whereClause:
             {
                 values
-                    .Add(
-                        whereClause.Condition);
+                    .Add(whereClause.Condition);
 
                 break;
             }
@@ -166,8 +154,7 @@ internal static class QueryExpressionVisitor
                 foreach (var ordering in orderByClause.Orderings)
                 {
                     values
-                        .Add(
-                            ordering.Expression);
+                        .Add(ordering.Expression);
                 }
 
                 break;
@@ -175,20 +162,17 @@ internal static class QueryExpressionVisitor
             case SelectClauseSyntax selectClause:
             {
                 values
-                    .Add(
-                        selectClause.Expression);
+                    .Add(selectClause.Expression);
 
                 break;
             }
             case GroupClauseSyntax groupClause:
             {
                 values
-                    .Add(
-                        groupClause.GroupExpression);
+                    .Add(groupClause.GroupExpression);
 
                 values
-                    .Add(
-                        groupClause.ByExpression);
+                    .Add(groupClause.ByExpression);
 
                 break;
             }
@@ -201,16 +185,14 @@ internal static class QueryExpressionVisitor
             .Any(
                 static trivia => trivia.IsDirective
                     || trivia
-                        .IsKind(
-                            SyntaxKind.DisabledTextTrivia));
+                        .IsKind(SyntaxKind.DisabledTextTrivia));
 
     // `into g` shares the select or group line, so a comment between that clause and `into`,
     // or around `into` itself, has no place; one after `g` is placed on that line.
     private static bool ContinuationCanRebuild(
         SelectOrGroupClauseSyntax selectOrGroup,
         QueryContinuationSyntax continuation)
-        => !CommentVisitor.HasTrailingComment(
-            selectOrGroup)
+        => !CommentVisitor.HasTrailingComment(selectOrGroup)
         && CommentVisitor.OnlyWhitespace(
             continuation
                 .IntoKeyword
@@ -240,38 +222,31 @@ internal static class QueryExpressionVisitor
         foreach (var clause in body.Clauses)
         {
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        clause));
+                    CommentVisitor.BuildLeading(clause));
 
             docList
                 .Add(
-                    BuildClause(
-                        clause));
+                    BuildClause(clause));
 
             docList
                 .Add(
-                    CommentVisitor.BuildTrailing(
-                        clause));
+                    CommentVisitor.BuildTrailing(clause));
         }
 
         docList
-            .Add(
-                DocLine.Hard);
+            .Add(DocLine.Hard);
 
         docList
             .Add(
-                CommentVisitor.BuildLeading(
-                    body.SelectOrGroup));
+                CommentVisitor.BuildLeading(body.SelectOrGroup));
 
         docList
             .Add(
-                BuildSelectOrGroup(
-                    body.SelectOrGroup));
+                BuildSelectOrGroup(body.SelectOrGroup));
 
         if (body.Continuation is { } continuation)
         {
@@ -284,45 +259,36 @@ internal static class QueryExpressionVisitor
 
             docList
                 .Add(
-                    CommentVisitor.BuildTrailing(
-                        continuation.Identifier));
+                    CommentVisitor.BuildTrailing(continuation.Identifier));
 
             docList
                 .Add(
-                    BuildBody(
-                        continuation.Body));
+                    BuildBody(continuation.Body));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static DocConcat BuildClause(
         QueryClauseSyntax clause)
         => clause switch
         {
-            FromClauseSyntax fromClause => BuildFrom(
-                fromClause),
+            FromClauseSyntax fromClause => BuildFrom(fromClause),
             LetClauseSyntax letClause => new DocConcat(
                 [
                     new DocText(
                         $"let {letClause
                             .Identifier
                             .IdentifierText()} = "),
-                    ExpressionVisitor.Build(
-                        letClause.Expression),
+                    ExpressionVisitor.Build(letClause.Expression),
                 ]),
-            JoinClauseSyntax joinClause => BuildJoin(
-                joinClause),
+            JoinClauseSyntax joinClause => BuildJoin(joinClause),
             WhereClauseSyntax whereClause => new DocConcat(
                 [
-                    new DocText(
-                        "where "),
-                    ExpressionVisitor.Build(
-                        whereClause.Condition),
+                    new DocText("where "),
+                    ExpressionVisitor.Build(whereClause.Condition),
                 ]),
-            OrderByClauseSyntax orderByClause => BuildOrderBy(
-                orderByClause),
+            OrderByClauseSyntax orderByClause => BuildOrderBy(orderByClause),
             _ => throw new ArgumentException(
                 $"QueryExpressionVisitor does not handle {clause
                     .GetType()
@@ -338,8 +304,7 @@ internal static class QueryExpressionVisitor
                     $"from {RangeVariable(
                         fromClause.Type,
                         fromClause.Identifier)} in "),
-                ExpressionVisitor.Build(
-                    fromClause.Expression),
+                ExpressionVisitor.Build(fromClause.Expression),
             ]);
 
     private static DocConcat BuildJoin(
@@ -350,16 +315,11 @@ internal static class QueryExpressionVisitor
                     $"join {RangeVariable(
                         joinClause.Type,
                         joinClause.Identifier)} in "),
-                ExpressionVisitor.Build(
-                    joinClause.InExpression),
-                new DocText(
-                    " on "),
-                ExpressionVisitor.Build(
-                    joinClause.LeftExpression),
-                new DocText(
-                    " equals "),
-                ExpressionVisitor.Build(
-                    joinClause.RightExpression),
+                ExpressionVisitor.Build(joinClause.InExpression),
+                new DocText(" on "),
+                ExpressionVisitor.Build(joinClause.LeftExpression),
+                new DocText(" equals "),
+                ExpressionVisitor.Build(joinClause.RightExpression),
                 new DocText(
                     joinClause.Into is { } intoClause
                         ? $" into {intoClause
@@ -373,8 +333,7 @@ internal static class QueryExpressionVisitor
         SyntaxToken identifier)
         => type is null
         ? identifier.IdentifierText()
-        : $"{NormalizedText.FlatText(
-            type)} {identifier.IdentifierText()}";
+        : $"{NormalizedText.FlatText(type)} {identifier.IdentifierText()}";
 
     // The first key on the clause's line, every later one on a line of its own one level
     // in: the clause is a construct of several parts (spec § 3).
@@ -390,8 +349,7 @@ internal static class QueryExpressionVisitor
 
         docList
             .Add(
-                new DocText(
-                    "orderby "));
+                new DocText("orderby "));
 
         for (var index = 0;
              index < orderings.Count;
@@ -401,8 +359,7 @@ internal static class QueryExpressionVisitor
             {
                 docList
                     .Add(
-                        new DocText(
-                            ","));
+                        new DocText(","));
 
                 docList
                     .Add(
@@ -413,12 +370,10 @@ internal static class QueryExpressionVisitor
 
             docList
                 .Add(
-                    BuildOrdering(
-                        orderings[index]));
+                    BuildOrdering(orderings[index]));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static Doc BuildOrdering(
@@ -428,8 +383,7 @@ internal static class QueryExpressionVisitor
             = ordering.AscendingOrDescendingKeyword;
 
         var doc
-            = ExpressionVisitor.Build(
-                ordering.Expression);
+            = ExpressionVisitor.Build(ordering.Expression);
 
         if (direction.RawKind == 0)
         {
@@ -439,8 +393,7 @@ internal static class QueryExpressionVisitor
         return new DocConcat(
             [
                 doc,
-                new DocText(
-                    $" {direction.Text}"),
+                new DocText($" {direction.Text}"),
             ]);
     }
 
@@ -450,21 +403,15 @@ internal static class QueryExpressionVisitor
         {
             SelectClauseSyntax selectClause => new DocConcat(
                 [
-                    new DocText(
-                        "select "),
-                    ExpressionVisitor.Build(
-                        selectClause.Expression),
+                    new DocText("select "),
+                    ExpressionVisitor.Build(selectClause.Expression),
                 ]),
             GroupClauseSyntax groupClause => new DocConcat(
                 [
-                    new DocText(
-                        "group "),
-                    ExpressionVisitor.Build(
-                        groupClause.GroupExpression),
-                    new DocText(
-                        " by "),
-                    ExpressionVisitor.Build(
-                        groupClause.ByExpression),
+                    new DocText("group "),
+                    ExpressionVisitor.Build(groupClause.GroupExpression),
+                    new DocText(" by "),
+                    ExpressionVisitor.Build(groupClause.ByExpression),
                 ]),
             _ => throw new ArgumentException(
                 $"QueryExpressionVisitor does not handle {selectOrGroup

@@ -11,15 +11,13 @@ public sealed class GitProcessTests
     public GitProcessTests()
     {
         _repository
-            = Directory.CreateTempSubdirectory(
-                "csf-git-process-")
+            = Directory.CreateTempSubdirectory("csf-git-process-")
                 .FullName;
 
         Assert.True(
             GitProcess.Run(
                 null,
-                TimeSpan.FromSeconds(
-                    30),
+                TimeSpan.FromSeconds(30),
                 _repository,
                 "init",
                 "--quiet")
@@ -35,26 +33,21 @@ public sealed class GitProcessTests
         var result
             = GitProcess.Run(
                 null,
-                TimeSpan.FromMilliseconds(
-                    500),
+                TimeSpan.FromMilliseconds(500),
                 _repository,
                 "-c",
                 "alias.pause=!sleep 20",
                 "pause");
 
-        Assert.NotNull(
-            result);
+        Assert.NotNull(result);
 
-        Assert.True(
-            result.TimedOut);
+        Assert.True(result.TimedOut);
 
-        Assert.False(
-            result.Succeeded);
+        Assert.False(result.Succeeded);
 
         Assert.True(
             stopwatch.Elapsed
-                < TimeSpan.FromSeconds(
-                    10),
+                < TimeSpan.FromSeconds(10),
             $"took {stopwatch.Elapsed}");
     }
 
@@ -64,21 +57,18 @@ public sealed class GitProcessTests
         var result
             = GitProcess.Run(
                 null,
-                TimeSpan.FromSeconds(
-                    30),
+                TimeSpan.FromSeconds(30),
                 _repository,
                 "show",
                 "no-such-branch");
 
-        Assert.NotNull(
-            result);
+        Assert.NotNull(result);
 
         Assert.NotEqual(
             0,
             result.ExitCode);
 
-        Assert.False(
-            result.TimedOut);
+        Assert.False(result.TimedOut);
 
         Assert.Contains(
             "no-such-branch",
@@ -108,15 +98,13 @@ public sealed class GitProcessTests
                 string.Concat(
                     paths
                         .Select(path => $"{path}\0")),
-                TimeSpan.FromMinutes(
-                    1),
+                TimeSpan.FromMinutes(1),
                 _repository,
                 "check-ignore",
                 "-z",
                 "--stdin");
 
-        Assert.NotNull(
-            result);
+        Assert.NotNull(result);
 
         Assert.Equal(
             0,

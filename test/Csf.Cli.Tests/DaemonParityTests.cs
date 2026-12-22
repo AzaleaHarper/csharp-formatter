@@ -102,8 +102,7 @@ public sealed class DaemonParityTests
         = new();
 
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-parity-")
+        = Directory.CreateTempSubdirectory("csf-parity-")
             .FullName;
 
     private string RuntimeDirectory
@@ -136,8 +135,7 @@ public sealed class DaemonParityTests
                         "in-process",
                         "Use.cs"))
                     .Where(
-                        character => !char.IsWhiteSpace(
-                            character)));
+                        character => !char.IsWhiteSpace(character)));
 
         Assert.Contains(
             "Check()=>Calc.Sub(4,3)",
@@ -182,8 +180,7 @@ public sealed class DaemonParityTests
                         "daemon",
                         "Use.cs"))
                     .Where(
-                        character => !char.IsWhiteSpace(
-                            character)));
+                        character => !char.IsWhiteSpace(character)));
 
         Assert.Contains(
             "Calc.Sub(2,1)",
@@ -623,8 +620,7 @@ public sealed class DaemonParityTests
             folder =>
             {
                 Write(
-                    Path.GetDirectoryName(
-                        folder)!,
+                    Path.GetDirectoryName(folder)!,
                     ".editorconfig",
                     "[*.cs]\nindent_size = 2\n");
 
@@ -698,8 +694,7 @@ public sealed class DaemonParityTests
             })
         {
             _daemon
-                .Kill(
-                    entireProcessTree: true);
+                .Kill(entireProcessTree: true);
 
             await _daemon.WaitForExitAsync();
         }
@@ -737,8 +732,7 @@ public sealed class DaemonParityTests
 
     public async Task InitializeAsync()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
         var startInfo
             = CsfProcess.StartInfo(
@@ -749,21 +743,17 @@ public sealed class DaemonParityTests
                 RuntimeDirectory);
 
         _daemon
-            = Process.Start(
-                startInfo)
-            ?? throw new InvalidOperationException(
-                "csf daemon did not start");
+            = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("csf daemon did not start");
 
         // Drained as it comes: a daemon blocked on a full pipe would stop answering.
         _daemon.OutputDataReceived
             += (_,
-                line) => Append(
-                    line.Data);
+                line) => Append(line.Data);
 
         _daemon.ErrorDataReceived
             += (_,
-                line) => Append(
-                    line.Data);
+                line) => Append(line.Data);
 
         _daemon.BeginOutputReadLine();
 
@@ -777,11 +767,9 @@ public sealed class DaemonParityTests
 
         var deadline
             = DateTime.UtcNow
-                .AddSeconds(
-                    30);
+                .AddSeconds(30);
 
-        while (!File.Exists(
-            socketPath))
+        while (!File.Exists(socketPath))
         {
             if (_daemon.HasExited
                 || DateTime.UtcNow > deadline)
@@ -790,8 +778,7 @@ public sealed class DaemonParityTests
                     $"csf daemon did not open {socketPath}: {DaemonOutput()}");
             }
 
-            await Task.Delay(
-                50);
+            await Task.Delay(50);
         }
     }
 
@@ -806,8 +793,7 @@ public sealed class DaemonParityTests
         lock (_daemonOutput)
         {
             _daemonOutput
-                .AppendLine(
-                    line);
+                .AppendLine(line);
         }
     }
 
@@ -904,11 +890,9 @@ public sealed class DaemonParityTests
             environmentBefore,
             "the run before the change");
 
-        change(
-            inProcessCopy);
+        change(inProcessCopy);
 
-        change(
-            daemonCopy);
+        change(daemonCopy);
 
         await AssertSameRunAsync(
             inProcessCopy,
@@ -949,8 +933,7 @@ public sealed class DaemonParityTests
                 relativePath);
 
         Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                path)!);
+            Path.GetDirectoryName(path)!);
 
         File.WriteAllText(
             path,
@@ -993,26 +976,20 @@ public sealed class DaemonParityTests
         // csf formats files in parallel and reports each as it finishes, so only the order of
         // the lines within a stream may differ between two runs.
         Assert.True(
-            Lines(
-                inProcess.StandardOutput)
+            Lines(inProcess.StandardOutput)
                 .SequenceEqual(
-                    Lines(
-                        throughDaemon.StandardOutput)),
+                    Lines(throughDaemon.StandardOutput)),
             $"stdout differs\n{context}");
 
         Assert.True(
-            Lines(
-                inProcess.StandardError)
+            Lines(inProcess.StandardError)
                 .SequenceEqual(
-                    Lines(
-                        throughDaemon.StandardError)),
+                    Lines(throughDaemon.StandardError)),
             $"stderr differs\n{context}");
 
         Assert.True(
-            Tree(
-                inProcessCopy)
-                == Tree(
-                    daemonCopy),
+            Tree(inProcessCopy)
+                == Tree(daemonCopy),
             $"the files differ after {run}\nin-process:\n{Tree(inProcessCopy)}\nthrough the daemon:\n{Tree(daemonCopy)}");
 
         return inProcess;
@@ -1024,8 +1001,7 @@ public sealed class DaemonParityTests
             .Split(
                 '\n',
                 StringSplitOptions.RemoveEmptyEntries)
-            .Order(
-                StringComparer.Ordinal);
+            .Order(StringComparer.Ordinal);
 
     // Every file of a copy, by its path in the copy, as one text: a difference shows as the
     // first place the two texts part.
@@ -1052,8 +1028,7 @@ public sealed class DaemonParityTests
                             .Contains(
                                 "/obj/",
                                 StringComparison.Ordinal))
-                .Order(
-                    StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
                 .Select(
                     path => $"== {path}\n{File.ReadAllText(Path.Combine(folder, path))}"));
 
@@ -1066,21 +1041,17 @@ public sealed class DaemonParityTests
     {
         var deadline
             = DateTime.UtcNow
-                .AddSeconds(
-                    5);
+                .AddSeconds(5);
 
-        while (DaemonLogCount(
-            text)
+        while (DaemonLogCount(text)
             < count
             && DateTime.UtcNow < deadline)
         {
-            await Task.Delay(
-                50);
+            await Task.Delay(50);
         }
 
         Assert.True(
-            DaemonLogCount(
-                text)
+            DaemonLogCount(text)
                 == count,
             $"expected {count} daemon log line(s) with '{text}'\ndaemon log:\n{DaemonOutput()}");
     }
@@ -1088,8 +1059,7 @@ public sealed class DaemonParityTests
     private int DaemonLogCount(
         string text)
         => DaemonOutput()
-            .Split(
-                '\n')
+            .Split('\n')
             .Count(
                 line => line
                     .Contains(

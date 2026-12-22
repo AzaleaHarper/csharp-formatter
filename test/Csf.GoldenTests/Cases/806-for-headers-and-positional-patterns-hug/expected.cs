@@ -28,8 +28,7 @@
              index < n;
              index++)
         {
-            Use(
-                index);
+            Use(index);
         }
 
         for (

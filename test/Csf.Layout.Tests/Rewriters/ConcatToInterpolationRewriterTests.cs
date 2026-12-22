@@ -60,8 +60,7 @@ public sealed class ConcatToInterpolationRewriterTests
 
         var line
             = "$\"x {a}\";"
-                .PadLeft(
-                    80);
+                .PadLeft(80);
 
         Assert.False(
             ledger
@@ -141,15 +140,12 @@ public sealed class ConcatToInterpolationRewriterTests
             """;
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var rewritten
             = new ConcatToInterpolationRewriter(
-                SemanticModelProvider.ForSingleTree(
-                    syntaxTree))
-                .Visit(
-                    syntaxTree.GetRoot());
+                SemanticModelProvider.ForSingleTree(syntaxTree))
+                .Visit(syntaxTree.GetRoot());
 
         Assert.Contains(
             "=> $\"{s}\";",
@@ -162,8 +158,7 @@ public sealed class ConcatToInterpolationRewriterTests
         Assert.DoesNotContain(
             rewritten.DescendantTokens(),
             static token => token
-                .IsKind(
-                    SyntaxKind.InterpolatedStringTextToken)
+                .IsKind(SyntaxKind.InterpolatedStringTextToken)
                 && token
                     .Text
                     .Length
@@ -299,8 +294,7 @@ public sealed class ConcatToInterpolationRewriterTests
         // agree, in a culture other than the invariant one too.
         var names
             = values
-                .Split(
-                    ';')
+                .Split(';')
                 .Select(
                     (_,
                      index) => $"v{index}")
@@ -310,8 +304,7 @@ public sealed class ConcatToInterpolationRewriterTests
             = string.Join(
                 ", ",
                 values
-                    .Split(
-                        ';')
+                    .Split(';')
                     .Select(
                         (value,
                          index) => $"{names[index]} = {value.Trim()}"));
@@ -326,14 +319,11 @@ public sealed class ConcatToInterpolationRewriterTests
                 $"{type} {declarations}; return \"x\" + {chain};");
 
         var rewritten
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Equal(
-            Executed.Run(
-                source),
-            Executed.Run(
-                rewritten));
+            Executed.Run(source),
+            Executed.Run(rewritten));
 
         Assert.Contains(
             "return $\"x{v0}",
@@ -350,14 +340,12 @@ public sealed class ConcatToInterpolationRewriterTests
 
         Assert.Equal(
             "x-1234,5|05.03.2024 14:07:09",
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             "x-1234,5|05.03.2024 14:07:09",
             Executed.Run(
-                Rewrite(
-                    source)));
+                Rewrite(source)));
     }
 
     // A probe whose body runs in the de-DE culture, put back afterwards, with a flags enum,
@@ -428,13 +416,11 @@ public sealed class ConcatToInterpolationRewriterTests
 
         Assert.True(
             ledger
-                .IsExcluded(
-                    "$\"long {a}\""));
+                .IsExcluded("$\"long {a}\""));
 
         Assert.False(
             ledger
-                .IsExcluded(
-                    "$\"short {b}\""));
+                .IsExcluded("$\"short {b}\""));
 
         var again
             = Rewrite(
@@ -534,18 +520,15 @@ public sealed class ConcatToInterpolationRewriterTests
             """;
 
         var rewritten
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Equal(
             "xplain",
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             "xplain",
-            Executed.Run(
-                rewritten));
+            Executed.Run(rewritten));
 
         Assert.Contains(
             kept,
@@ -593,8 +576,7 @@ public sealed class ConcatToInterpolationRewriterTests
         // feature) that fails to compile in a constant context (attribute / const)
         // under an older language version (CS8370).
         var output
-            = Rewrite(
-                "class C { const string S = \"a\" + \"b\" + \"c\"; }");
+            = Rewrite("class C { const string S = \"a\" + \"b\" + \"c\"; }");
 
         Assert.DoesNotContain(
             "$\"",
@@ -622,8 +604,7 @@ public sealed class ConcatToInterpolationRewriterTests
     {
         // 'a' + 'b' is integer arithmetic, not string concatenation.
         var output
-            = Rewrite(
-                "class C { int F() { return 'a' + 'b'; } }");
+            = Rewrite("class C { int F() { return 'a' + 'b'; } }");
 
         Assert.DoesNotContain(
             "$\"",
@@ -635,8 +616,7 @@ public sealed class ConcatToInterpolationRewriterTests
     {
         Assert.Contains(
             "a + b",
-            Rewrite(
-                "class C { int F(int a, int b) { return a + b; } }"));
+            Rewrite("class C { int F(int a, int b) { return a + b; } }"));
     }
 
     [Fact]
@@ -662,8 +642,7 @@ public sealed class ConcatToInterpolationRewriterTests
     {
         // Compound assignment is not a BinaryExpression and is never rewritten.
         var output
-            = Rewrite(
-                "class C { void F(string x) { x += \"!\"; } }");
+            = Rewrite("class C { void F(string x) { x += \"!\"; } }");
 
         Assert.Contains(
             "x += \"!\"",
@@ -700,8 +679,7 @@ public sealed class ConcatToInterpolationRewriterTests
     {
         // "x" + 'a' is string concatenation; the char becomes an interpolation hole.
         var output
-            = Rewrite(
-                "class C { string F() { return \"x\" + 'a'; } }");
+            = Rewrite("class C { string F() { return \"x\" + 'a'; } }");
 
         Assert.Contains(
             "$\"x{'a'}\"",
@@ -761,18 +739,15 @@ public sealed class ConcatToInterpolationRewriterTests
         ConcatMergeLedger? ledger = null)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
         return new ConcatToInterpolationRewriter(
             semanticModel,
             ledger)
-            .Visit(
-                syntaxTree.GetRoot())
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

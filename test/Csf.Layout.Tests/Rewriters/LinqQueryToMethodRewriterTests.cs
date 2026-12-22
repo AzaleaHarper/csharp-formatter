@@ -15,18 +15,15 @@ public sealed class LinqQueryToMethodRewriterTests
                 """var numbers = new List<int> { 1, 2, 3 }; var query = from x in numbers where x > 1 select x; return string.Join(",", query);""");
 
         var rewritten
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Equal(
             "2,3",
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             "2,3",
-            Executed.Run(
-                rewritten));
+            Executed.Run(rewritten));
 
         Assert.Contains(
             "var query = numbers.Where(",
@@ -62,22 +59,18 @@ public sealed class LinqQueryToMethodRewriterTests
         // `from x in e select x` is `e.Select(x => x)`, a new sequence, not e itself; a typed range
         // variable `from T x in e` reads `e.Cast<T>()`, which the method form must keep.
         var source
-            = Probe(
-                body);
+            = Probe(body);
 
         var rewritten
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Equal(
             expected,
-            Executed.Run(
-                source));
+            Executed.Run(source));
 
         Assert.Equal(
             expected,
-            Executed.Run(
-                rewritten));
+            Executed.Run(rewritten));
 
         Assert.Contains(
             kept,
@@ -94,8 +87,7 @@ public sealed class LinqQueryToMethodRewriterTests
                 """var numbers = new List<int> { 1, 2, 3 }; var query = from @class in numbers where @class > 1 select @class; return string.Join(",", query);""");
 
         var rewritten
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             "Where(@class",
@@ -103,8 +95,7 @@ public sealed class LinqQueryToMethodRewriterTests
 
         Assert.Equal(
             "2,3",
-            Executed.Run(
-                rewritten));
+            Executed.Run(rewritten));
     }
 
     private static string Probe(
@@ -137,8 +128,7 @@ public sealed class LinqQueryToMethodRewriterTests
 
         Assert.Contains(
             "group x by",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -167,8 +157,7 @@ public sealed class LinqQueryToMethodRewriterTests
 
         Assert.Contains(
             "from x in",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -190,8 +179,7 @@ public sealed class LinqQueryToMethodRewriterTests
 
         Assert.Contains(
             "into y",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -213,8 +201,7 @@ public sealed class LinqQueryToMethodRewriterTests
 
         Assert.Contains(
             "join y in ys",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -236,8 +223,7 @@ public sealed class LinqQueryToMethodRewriterTests
 
         Assert.Contains(
             "let y",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -259,8 +245,7 @@ public sealed class LinqQueryToMethodRewriterTests
 
         Assert.Contains(
             "from y in ys",
-            Rewrite(
-                source));
+            Rewrite(source));
     }
 
     [Fact]
@@ -281,8 +266,7 @@ public sealed class LinqQueryToMethodRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             ".Where(",
@@ -311,8 +295,7 @@ public sealed class LinqQueryToMethodRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             ".OrderBy(",
@@ -345,8 +328,7 @@ public sealed class LinqQueryToMethodRewriterTests
             """;
 
         var output
-            = Rewrite(
-                source);
+            = Rewrite(source);
 
         Assert.Contains(
             ".Where(",
@@ -365,17 +347,13 @@ public sealed class LinqQueryToMethodRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new LinqQueryToMethodRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new LinqQueryToMethodRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

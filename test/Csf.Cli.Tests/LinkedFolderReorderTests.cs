@@ -25,8 +25,7 @@ public sealed class LinkedFolderReorderTests
         }
 
         var root
-            = Directory.CreateTempSubdirectory(
-                "csf-linked-reorder-")
+            = Directory.CreateTempSubdirectory("csf-linked-reorder-")
                 .FullName;
 
         try
@@ -36,8 +35,7 @@ public sealed class LinkedFolderReorderTests
                     root,
                     "Orchard");
 
-            Directory.CreateDirectory(
-                project);
+            Directory.CreateDirectory(project);
 
             File.WriteAllText(
                 Path.Combine(
@@ -142,6 +140,5 @@ public sealed class LinkedFolderReorderTests
                     directory,
                     name))
                 .Where(
-                    character => !char.IsWhiteSpace(
-                        character)));
+                    character => !char.IsWhiteSpace(character)));
 }

@@ -41,12 +41,10 @@ public sealed class ReorderPlannerDefenseInDepthTests
                 ]);
 
         var reorderPlan
-            = new ReorderPlanner(
-                cSharpCompilation)
+            = new ReorderPlanner(cSharpCompilation)
                 .BuildPlan();
 
-        Assert.Empty(
-            reorderPlan.Permutations);
+        Assert.Empty(reorderPlan.Permutations);
     }
 
     [Fact]
@@ -72,11 +70,9 @@ public sealed class ReorderPlannerDefenseInDepthTests
                 ]);
 
         var reorderPlan
-            = new ReorderPlanner(
-                cSharpCompilation)
+            = new ReorderPlanner(cSharpCompilation)
                 .BuildPlan();
 
-        Assert.Empty(
-            reorderPlan.Permutations);
+        Assert.Empty(reorderPlan.Permutations);
     }
 }

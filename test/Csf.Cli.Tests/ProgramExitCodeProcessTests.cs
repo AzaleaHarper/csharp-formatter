@@ -18,17 +18,14 @@ public sealed class ProgramExitCodeProcessTests
         = "public class C{public void M(){}}";
 
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-exit-")
+        = Directory.CreateTempSubdirectory("csf-exit-")
             .FullName;
 
     public ProgramExitCodeProcessTests()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
     }
 
     private string RuntimeDirectory
@@ -59,8 +56,7 @@ public sealed class ProgramExitCodeProcessTests
             StringComparison.Ordinal);
 
         Assert.Empty(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
     }
 
     [Fact]
@@ -98,8 +94,7 @@ public sealed class ProgramExitCodeProcessTests
             run.StandardError,
             StringComparison.Ordinal);
 
-        Assert.Empty(
-            run.StandardOutput);
+        Assert.Empty(run.StandardOutput);
     }
 
     [Fact]
@@ -127,8 +122,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.Equal(
             UnformattedSource,
-            await File.ReadAllTextAsync(
-                file));
+            await File.ReadAllTextAsync(file));
 
         var format
             = await RunAsync(
@@ -142,8 +136,7 @@ public sealed class ProgramExitCodeProcessTests
 
         Assert.NotEqual(
             UnformattedSource,
-            await File.ReadAllTextAsync(
-                file));
+            await File.ReadAllTextAsync(file));
 
         var clean
             = await RunAsync(
@@ -157,15 +150,13 @@ public sealed class ProgramExitCodeProcessTests
             clean.ToString());
 
         Assert.Empty(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
     }
 
     public void Dispose()
     {
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,
@@ -176,8 +167,7 @@ public sealed class ProgramExitCodeProcessTests
     public async Task Help_Exits_0_And_Prints_The_Usage()
     {
         var run
-            = await RunAsync(
-                "--help");
+            = await RunAsync("--help");
 
         Assert.True(
             run.ExitCode == 0,
@@ -188,16 +178,14 @@ public sealed class ProgramExitCodeProcessTests
             run.StandardOutput,
             StringComparison.Ordinal);
 
-        Assert.Empty(
-            run.StandardError);
+        Assert.Empty(run.StandardError);
     }
 
     [Fact]
     public async Task Version_Exits_0_And_Prints_Csf_And_The_Version()
     {
         var run
-            = await RunAsync(
-                "--version");
+            = await RunAsync("--version");
 
         Assert.True(
             run.ExitCode == 0,
@@ -209,8 +197,7 @@ public sealed class ProgramExitCodeProcessTests
             @"^csf 0\.0\.1(\+\S+)?\r?\n$",
             run.StandardOutput);
 
-        Assert.Empty(
-            run.StandardError);
+        Assert.Empty(run.StandardError);
     }
 
     private Task<CsfRun> RunAsync(

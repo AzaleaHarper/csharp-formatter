@@ -16,8 +16,7 @@ public sealed class ReorderCallerCompletenessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-reorder-callers-")
+        = Directory.CreateTempSubdirectory("csf-reorder-callers-")
             .FullName;
 
     [Fact]
@@ -32,8 +31,7 @@ public sealed class ReorderCallerCompletenessTests
             "All.slnx",
             "<Solution>\n  <Project Path=\"lib/Lib.csproj\" />\n  <Project Path=\"app/App.csproj\" />\n</Solution>\n");
 
-        await FormatAsync(
-            "lib");
+        await FormatAsync("lib");
 
         var use
             = File.ReadAllText(
@@ -48,8 +46,7 @@ public sealed class ReorderCallerCompletenessTests
         Assert.Equal(
             4,
             use
-                .Split(
-                    "\r\n")
+                .Split("\r\n")
                 .Length
                 - 1);
 
@@ -71,8 +68,7 @@ public sealed class ReorderCallerCompletenessTests
             "class Use\r\n{\r\n    int Run() => Calc.Sub(10, 3);\n}\n");
 
         var exitCode
-            = await FormatAsync(
-                "lib");
+            = await FormatAsync("lib");
 
         Assert.Equal(
             0,
@@ -80,8 +76,7 @@ public sealed class ReorderCallerCompletenessTests
 
         Assert.Contains(
             "Sub(intminuend,intamount)",
-            Squeezed(
-                "lib/Calc.cs"));
+            Squeezed("lib/Calc.cs"));
     }
 
     [Fact]
@@ -94,12 +89,10 @@ public sealed class ReorderCallerCompletenessTests
 
         Library();
 
-        Consumer(
-            "class Use\n{\n    int Run() => Calc.Sub(10, 3);\n}\n");
+        Consumer("class Use\n{\n    int Run() => Calc.Sub(10, 3);\n}\n");
 
         var exitCode
-            = await FormatAsync(
-                "lib");
+            = await FormatAsync("lib");
 
         Assert.Equal(
             0,
@@ -107,13 +100,11 @@ public sealed class ReorderCallerCompletenessTests
 
         Assert.Contains(
             "Sub(intamount,intminuend)",
-            Squeezed(
-                "lib/Calc.cs"));
+            Squeezed("lib/Calc.cs"));
 
         Assert.Contains(
             "Calc.Sub(3,10)",
-            Squeezed(
-                "app/Use.cs"));
+            Squeezed("app/Use.cs"));
     }
 
     [Fact]
@@ -125,16 +116,14 @@ public sealed class ReorderCallerCompletenessTests
             "lib/Templates/Item.cs",
             "class $safeitemname$ { }\n");
 
-        Consumer(
-            "class Use\n{\n    int Run() => Calc.Sub(10, 3);\n}\n");
+        Consumer("class Use\n{\n    int Run() => Calc.Sub(10, 3);\n}\n");
 
         Write(
             "All.slnx",
             "<Solution>\n  <Project Path=\"lib/Lib.csproj\" />\n  <Project Path=\"app/App.csproj\" />\n</Solution>\n");
 
         var exitCode
-            = await FormatAsync(
-                "lib");
+            = await FormatAsync("lib");
 
         Assert.Equal(
             2,
@@ -142,13 +131,11 @@ public sealed class ReorderCallerCompletenessTests
 
         Assert.Contains(
             "Sub(intamount,intminuend)",
-            Squeezed(
-                "lib/Calc.cs"));
+            Squeezed("lib/Calc.cs"));
 
         Assert.Contains(
             "Calc.Sub(3,10)",
-            Squeezed(
-                "app/Use.cs"));
+            Squeezed("app/Use.cs"));
     }
 
     private void Library()
@@ -202,8 +189,7 @@ public sealed class ReorderCallerCompletenessTests
                 relativePath);
 
         Directory.CreateDirectory(
-            Path.GetDirectoryName(
-                path)!);
+            Path.GetDirectoryName(path)!);
 
         File.WriteAllText(
             path,
@@ -239,8 +225,7 @@ public sealed class ReorderCallerCompletenessTests
                     _root,
                     relativePath))
                 .Where(
-                    character => !char.IsWhiteSpace(
-                        character)));
+                    character => !char.IsWhiteSpace(character)));
 
     public void Dispose()
         => Directory.Delete(

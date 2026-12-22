@@ -16,8 +16,7 @@ public sealed class ParameterReorderPrePassReuseTests
     public async Task A_Second_Run_Over_Another_Scope_Reuses_The_Analysis_And_Splits_For_Its_Own_Scope()
     {
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-prepass-reuse-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-prepass-reuse-");
 
         try
         {
@@ -132,8 +131,7 @@ public sealed class ParameterReorderPrePassReuseTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -157,8 +155,7 @@ public sealed class ParameterReorderPrePassReuseTests
             return Loaded
                 ??= new LoadedWorkspace(
                     Analyses,
-                    ProjectLoader.Load(
-                        formattingScope));
+                    ProjectLoader.Load(formattingScope));
         }
     }
 }

@@ -25,29 +25,25 @@ public class ConditionDocTests
         string expected)
         => Assert.Equal(
             expected,
-            RenderCondition(
-                statement));
+            RenderCondition(statement));
 
     [Fact]
     public void A_Pair_Whose_Operand_Opens_A_Block_Puts_The_Block_One_Level_In()
         => Assert.Equal(
             "(o == new Order\n    {\n        Id = 1\n    })",
-            RenderCondition(
-                "if (o == new Order { Id = 1 }) { }"));
+            RenderCondition("if (o == new Order { Id = 1 }) { }"));
 
     [Fact]
     public void A_Parenthesized_Sub_Group_Holding_A_Line_Comment_Keeps_Its_Parentheses()
         => Assert.Equal(
             "((a // first\n    && b)\n    || c)",
-            RenderCondition(
-                "if ((a // first\n && b) || c) { }"));
+            RenderCondition("if ((a // first\n && b) || c) { }"));
 
     [Fact]
     public void A_Sub_Group_Breaks_As_It_Would_Anywhere()
         => Assert.Equal(
             "(a /* mid */\n    && b\n    || c)",
-            RenderCondition(
-                "if (a /* mid */ && b || c) { }"));
+            RenderCondition("if (a /* mid */ && b || c) { }"));
 
     [Fact]
     public void A_Sub_Group_Holding_A_Line_Comment_Is_Laid_Out_With_Its_Comments()
@@ -56,8 +52,7 @@ public class ConditionDocTests
         // level in from the line it starts on, and each comment keeps its own line.
         Assert.Equal(
             "(a\n    // before\n    && b\n    // after\n    || c)",
-            RenderCondition(
-                "if (a\n // before\n && b ||\n // after\n c) { }"));
+            RenderCondition("if (a\n // before\n && b ||\n // after\n c) { }"));
     }
 
     [Fact]
@@ -67,23 +62,20 @@ public class ConditionDocTests
         // BinaryExpressionVisitor places it; losing it fails the round-trip check.
         Assert.Equal(
             "(a\n    // right\n    && b)",
-            RenderCondition(
-                "if (a &&\n // right\n b) { }"));
+            RenderCondition("if (a &&\n // right\n b) { }"));
     }
 
     [Fact]
     public void An_Own_Line_Comment_Before_An_Operator_Goes_Above_The_Operators_Line()
         => Assert.Equal(
             "(a\n    // before\n    && b)",
-            RenderCondition(
-                "if (a\n // before\n && b) { }"));
+            RenderCondition("if (a\n // before\n && b) { }"));
 
     private static string RenderCondition(
         string statement)
     {
         var ifStatementSyntax
-            = (IfStatementSyntax)SyntaxFactory.ParseStatement(
-                statement);
+            = (IfStatementSyntax)SyntaxFactory.ParseStatement(statement);
 
         return new DocRenderer()
             .Render(

@@ -29,11 +29,10 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
-            "return await HasRolesAsync(\n            requirement)\n            && await CanActAsync(\n                resource);",
+            "return await HasRolesAsync(requirement)\n            && await CanActAsync(resource);",
             formatted);
     }
 
@@ -57,8 +56,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "Mode\n                = w.Mode ?? Fallback.Mode,",
@@ -81,8 +79,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.DoesNotContain(
             "Create(Helper.RandomEmail(), new Item(1), [2])",
@@ -108,8 +105,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.DoesNotContain(
             "Create(Helper.RandomEmail(), new Item(1), [2])",
@@ -138,8 +134,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "next\n            ?.Field!\n            .Value\n            = 3;",
@@ -161,8 +156,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "return incoming\n            ?.Next\n            ?.Value;",
@@ -187,8 +181,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "x => x\n                    .Parent\n                    .Id\n                    == id",
@@ -216,11 +209,10 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
-            "for (j\n                 = Seed(\n                     n);\n             j < n;\n             j++)",
+            "for (j\n                 = Seed(n);\n             j < n;\n             j++)",
             formatted);
     }
 
@@ -242,8 +234,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "for (int a = 0,\n             b = 1;",
@@ -266,8 +257,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "x.Id == id\n",
@@ -298,8 +288,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "if (!(required && !has))",
@@ -326,8 +315,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "!x.IsProd || x.IsAccepting)",
@@ -349,8 +337,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "= Factory.Create(\n            1,\n            2,\n            Guid.NewGuid());",
@@ -373,8 +360,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "return a + b;",
@@ -397,8 +383,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "var value\n            = name ?? fallback;",
@@ -421,8 +406,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "return a && b;",
@@ -446,8 +430,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "x => x.A && x.B",
@@ -472,8 +455,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "&& c",
@@ -507,8 +489,7 @@ public sealed class ChopAlwaysParityTests
             """;
 
         var formatted
-            = Format(
-                source);
+            = Format(source);
 
         Assert.Contains(
             "for (var i = 0;",
@@ -519,6 +500,5 @@ public sealed class ChopAlwaysParityTests
         string source)
         => new DocRenderer()
             .Render(
-                CSharpDocBuilder.BuildFromSource(
-                    source));
+                CSharpDocBuilder.BuildFromSource(source));
 }

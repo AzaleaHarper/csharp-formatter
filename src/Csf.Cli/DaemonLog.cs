@@ -57,14 +57,11 @@ internal sealed class DaemonLog
         }
 
         var file
-            = DaemonLogFile.Open(
-                path);
+            = DaemonLogFile.Open(path);
 
-        Console.SetError(
-            file);
+        Console.SetError(file);
 
-        Console.SetOut(
-            file);
+        Console.SetOut(file);
 
         return new DaemonLog(
             file,
@@ -79,11 +76,9 @@ internal sealed class DaemonLog
             return;
         }
 
-        Console.SetError(
-            _originalError);
+        Console.SetError(_originalError);
 
-        Console.SetOut(
-            _originalOutput);
+        Console.SetOut(_originalOutput);
 
         _file.Dispose();
     }

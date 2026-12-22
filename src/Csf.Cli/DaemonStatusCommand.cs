@@ -26,8 +26,7 @@ public static class DaemonStatusCommand
                 transportFactory: DaemonTransport.Default);
 
         var daemonRequest
-            = DaemonRequest.Control(
-                DaemonOp.ListSessions);
+            = DaemonRequest.Control(DaemonOp.ListSessions);
 
         var contact
             = await daemonClient
@@ -54,8 +53,7 @@ public static class DaemonStatusCommand
 
             if (emitJson)
             {
-                WriteJsonResponse(
-                    NoSessionsResponse());
+                WriteJsonResponse(NoSessionsResponse());
             }
 
             return 0;
@@ -64,8 +62,7 @@ public static class DaemonStatusCommand
         var daemonResponse
             = contact.Response;
 
-        if (DaemonReturnedError(
-            daemonResponse))
+        if (DaemonReturnedError(daemonResponse))
         {
             await Console.Error
                 .WriteLineAsync(
@@ -77,8 +74,7 @@ public static class DaemonStatusCommand
 
         if (emitJson)
         {
-            WriteJsonResponse(
-                daemonResponse);
+            WriteJsonResponse(daemonResponse);
         }
         else
         {
@@ -98,8 +94,7 @@ public static class DaemonStatusCommand
                 .WriteLine();
 
             Console.Out
-                .WriteLine(
-                    $"log: {DaemonLogFile.PathFor(endpoint)}");
+                .WriteLine($"log: {DaemonLogFile.PathFor(endpoint)}");
         }
 
         return 0;
@@ -109,8 +104,7 @@ public static class DaemonStatusCommand
         DaemonResponse daemonResponse)
         => Console.Out
             .WriteLine(
-                DaemonSerializer.SerializeResponse(
-                    daemonResponse));
+                DaemonSerializer.SerializeResponse(daemonResponse));
 
     // What a daemon with no sessions answers, for --json with no daemon at all.
     private static DaemonResponse NoSessionsResponse()

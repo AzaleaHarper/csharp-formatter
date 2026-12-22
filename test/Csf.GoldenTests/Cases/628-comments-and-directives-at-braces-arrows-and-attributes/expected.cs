@@ -29,8 +29,7 @@ public class Channel
 #pragma warning restore CA1822 // Mark members as static
     {
         if (!_queue
-            .TryPeek(
-                out _))
+            .TryPeek(out _))
         // only reason this would fail with an unbounded queue
         // is that the channel is closed
         {
@@ -38,8 +37,7 @@ public class Channel
         }
 
         _queue
-            .Enqueue(
-                message);
+            .Enqueue(message);
     }
 
     public void Route(
@@ -55,8 +53,7 @@ public class Channel
             node
                 = node!.Children[i]
                     // a missing child copies its parent
-                    ??= new Node(
-                        node.Id);
+                    ??= new Node(node.Id);
         }
     }
 
@@ -91,16 +88,14 @@ public class Channel
     public void Drain(
         bool ready)
     {
-        Write(
-            "start");
+        Write("start");
 
         if (ready)
         {
             return;
         }
 
-        Write(
-            "not ready");
+        Write("not ready");
     }
 
     public void Close(

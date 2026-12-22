@@ -20,8 +20,7 @@ public sealed class AccessorAttributeTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder.BuildFromSource(
-                        source));
+                    CSharpDocBuilder.BuildFromSource(source));
 
         Assert.Contains(
             "[System.Obsolete]\n        get;",

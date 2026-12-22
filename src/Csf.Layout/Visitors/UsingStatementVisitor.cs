@@ -22,10 +22,8 @@ internal static class UsingStatementVisitor
         UsingStatementSyntax @using)
         => new DocConcat(
             [
-                BuildHeader(
-                    @using),
-                BuildBracedBody(
-                    @using.Statement),
+                BuildHeader(@using),
+                BuildBracedBody(@using.Statement),
             ]);
 
     // Built from parts: rendering the statement with an empty body and cutting at the first
@@ -38,8 +36,7 @@ internal static class UsingStatementVisitor
         var keyword
             = @using
                 .AwaitKeyword
-                .IsKind(
-                    SyntaxKind.AwaitKeyword)
+                .IsKind(SyntaxKind.AwaitKeyword)
             ? "await using"
             : "using";
 
@@ -49,23 +46,19 @@ internal static class UsingStatementVisitor
 
                 {
                     Declaration: { } declaration,
-                } => HeaderDeclarationDoc.AfterOpenParenthesis(
-                    declaration),
+                } => HeaderDeclarationDoc.AfterOpenParenthesis(declaration),
 
                 {
                     Expression: { } expression,
-                } => ConditionDoc.Content(
-                    expression),
+                } => ConditionDoc.Content(expression),
                 _ => DocEmpty.Instance,
             };
 
         return new DocConcat(
             [
-                new DocText(
-                    $"{keyword} ("),
+                new DocText($"{keyword} ("),
                 resource,
-                new DocText(
-                    ")"),
+                new DocText(")"),
             ]);
     }
 
@@ -77,12 +70,10 @@ internal static class UsingStatementVisitor
             return new DocConcat(
                 [
                     DocLine.Hard,
-                    Build(
-                        chainedUsing),
+                    Build(chainedUsing),
                 ]);
         }
 
-        return EmbeddedStatementDoc.Build(
-            body);
+        return EmbeddedStatementDoc.Build(body);
     }
 }

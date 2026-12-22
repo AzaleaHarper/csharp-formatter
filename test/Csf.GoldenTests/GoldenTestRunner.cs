@@ -22,14 +22,12 @@ public class GoldenTestRunner
                 AppContext.BaseDirectory,
                 "Cases");
 
-        if (!Directory.Exists(
-            casesDir))
+        if (!Directory.Exists(casesDir))
         {
             yield break;
         }
 
-        foreach (var dir in Directory.EnumerateDirectories(
-            casesDir))
+        foreach (var dir in Directory.EnumerateDirectories(casesDir))
         {
             var input
                 = Path.Combine(
@@ -41,15 +39,12 @@ public class GoldenTestRunner
                     dir,
                     "expected.cs");
 
-            if (File.Exists(
-                input)
-                && File.Exists(
-                    expected))
+            if (File.Exists(input)
+                && File.Exists(expected))
             {
                 yield return
                     [
-                        Path.GetFileName(
-                            dir),
+                        Path.GetFileName(dir),
                     ];
             }
         }
@@ -84,15 +79,13 @@ public class GoldenTestRunner
         // Read with encoding awareness so the BOM doesn't cause spurious diffs.
         var expected
             = CliRun.StripBom(
-                await File.ReadAllTextAsync(
-                    expectedPath));
+                await File.ReadAllTextAsync(expectedPath));
 
         // Dev-only golden regeneration: `CSF_UPDATE_GOLDENS=1 dotnet test` rewrites each
         // expected.cs from the ACTUAL output of the CLI's run (CliRun), so a regenerated
         // golden can never drift from what the test asserts. No-op in CI (the variable is
         // unset there).
-        if (System.Environment.GetEnvironmentVariable(
-            "CSF_UPDATE_GOLDENS")
+        if (System.Environment.GetEnvironmentVariable("CSF_UPDATE_GOLDENS")
             == "1")
         {
             var repoExpectedPath
@@ -110,8 +103,7 @@ public class GoldenTestRunner
             // content changes, never BOM churn (the harness strips the BOM before asserting
             // either way, so the fixtures are mixed; don't normalise them here).
             var hadBom
-                = (await File.ReadAllBytesAsync(
-                    repoExpectedPath)) is
+                = (await File.ReadAllBytesAsync(repoExpectedPath)) is
                 [
                     0xEF,
                     0xBB,
@@ -121,8 +113,7 @@ public class GoldenTestRunner
 
             var utf8Bytes
                 = System.Text.Encoding.UTF8
-                    .GetBytes(
-                        actual);
+                    .GetBytes(actual);
 
             await File.WriteAllBytesAsync(
                 repoExpectedPath,

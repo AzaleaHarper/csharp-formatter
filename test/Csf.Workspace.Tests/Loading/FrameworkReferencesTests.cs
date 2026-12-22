@@ -12,11 +12,9 @@ public sealed class FrameworkReferencesTests
             = FrameworkReferences.HostBclRefAssemblies(
                 out var fromTrustedPlatformAssemblies);
 
-        Assert.False(
-            fromTrustedPlatformAssemblies);
+        Assert.False(fromTrustedPlatformAssemblies);
 
-        Assert.NotEmpty(
-            refAssemblies);
+        Assert.NotEmpty(refAssemblies);
 
         var expectedSegment
             = Path.Combine(
@@ -54,18 +52,15 @@ public sealed class FrameworkReferencesTests
     {
         var refAssemblies
             = FrameworkReferences.RefAssemblies(
-                new TargetFramework(
-                    "net99.9"));
+                new TargetFramework("net99.9"));
 
-        Assert.NotEmpty(
-            refAssemblies);
+        Assert.NotEmpty(refAssemblies);
 
         // The fallback is the host's reference pack, the same list the NativeAOT binary reads; the
         // runtime's loaded assemblies are empty under NativeAOT, so a project whose own ref pack is
         // absent would bind nothing there.
         Assert.Equal(
-            FrameworkReferences.HostBclRefAssemblies(
-                out _),
+            FrameworkReferences.HostBclRefAssemblies(out _),
             refAssemblies);
     }
 
@@ -76,12 +71,10 @@ public sealed class FrameworkReferencesTests
         // resolution falls through to the host TPA: approximate.
         FrameworkReferences.RefAssemblies(
             out var referencesAreApproximate,
-            new TargetFramework(
-                "netstandard2.0"),
+            new TargetFramework("netstandard2.0"),
             netStandardPackageFolder: null);
 
-        Assert.True(
-            referencesAreApproximate);
+        Assert.True(referencesAreApproximate);
     }
 
     [Fact]
@@ -91,11 +84,9 @@ public sealed class FrameworkReferencesTests
         // accurate and the floor must not fire: RedundantNullForgiving keeps its full fold.
         FrameworkReferences.RefAssemblies(
             out var referencesAreApproximate,
-            new TargetFramework(
-                "net11.0"));
+            new TargetFramework("net11.0"));
 
-        Assert.False(
-            referencesAreApproximate);
+        Assert.False(referencesAreApproximate);
     }
 
     [Fact]
@@ -107,14 +98,11 @@ public sealed class FrameworkReferencesTests
         var refAssemblies
             = FrameworkReferences.RefAssemblies(
                 out var referencesAreApproximate,
-                new TargetFramework(
-                    "net99.9"));
+                new TargetFramework("net99.9"));
 
-        Assert.NotEmpty(
-            refAssemblies);
+        Assert.NotEmpty(refAssemblies);
 
-        Assert.True(
-            referencesAreApproximate);
+        Assert.True(referencesAreApproximate);
     }
 
     [Fact]
@@ -126,14 +114,11 @@ public sealed class FrameworkReferencesTests
         var refAssemblies
             = FrameworkReferences.RefAssemblies(
                 out var referencesAreApproximate,
-                new TargetFramework(
-                    "netstandard2.0"));
+                new TargetFramework("netstandard2.0"));
 
-        Assert.NotEmpty(
-            refAssemblies);
+        Assert.NotEmpty(refAssemblies);
 
-        Assert.True(
-            referencesAreApproximate);
+        Assert.True(referencesAreApproximate);
     }
 
     [Fact]
@@ -145,26 +130,21 @@ public sealed class FrameworkReferencesTests
         var netStandardPackageFolder
             = NetStandardLibraryPackageFolder();
 
-        Assert.NotNull(
-            netStandardPackageFolder);
+        Assert.NotNull(netStandardPackageFolder);
 
         var refAssemblies
             = FrameworkReferences.RefAssemblies(
                 out var referencesAreApproximate,
-                new TargetFramework(
-                    "netstandard2.0"),
+                new TargetFramework("netstandard2.0"),
                 netStandardPackageFolder);
 
-        Assert.NotEmpty(
-            refAssemblies);
+        Assert.NotEmpty(refAssemblies);
 
-        Assert.False(
-            referencesAreApproximate);
+        Assert.False(referencesAreApproximate);
 
         Assert.Contains(
             refAssemblies,
-            path => Path.GetFileName(
-                path)
+            path => Path.GetFileName(path)
                 == "netstandard.dll");
     }
 
@@ -185,17 +165,14 @@ public sealed class FrameworkReferencesTests
                 nugetPackagesRoot,
                 "netstandard.library");
 
-        if (!Directory.Exists(
-            packageRoot))
+        if (!Directory.Exists(packageRoot))
         {
             return null;
         }
 
-        return Directory.EnumerateDirectories(
-            packageRoot)
+        return Directory.EnumerateDirectories(packageRoot)
             .Where(
-                directory => Path.GetFileName(
-                    directory)
+                directory => Path.GetFileName(directory)
                     .StartsWith(
                         "2.0",
                         StringComparison.Ordinal))
@@ -208,21 +185,17 @@ public sealed class FrameworkReferencesTests
     private static string? NugetPackagesRoot()
     {
         var nugetPackagesEnvironmentVariable
-            = Environment.GetEnvironmentVariable(
-                "NUGET_PACKAGES");
+            = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
 
-        if (!string.IsNullOrEmpty(
-            nugetPackagesEnvironmentVariable))
+        if (!string.IsNullOrEmpty(nugetPackagesEnvironmentVariable))
         {
             return nugetPackagesEnvironmentVariable;
         }
 
         var userProfile
-            = Environment.GetFolderPath(
-                Environment.SpecialFolder.UserProfile);
+            = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        if (string.IsNullOrEmpty(
-            userProfile))
+        if (string.IsNullOrEmpty(userProfile))
         {
             return null;
         }
@@ -242,19 +215,15 @@ public sealed class FrameworkReferencesTests
         var refAssemblies
             = FrameworkReferences.RefAssemblies(
                 out var referencesAreApproximate,
-                new TargetFramework(
-                    "netstandard2.1"));
+                new TargetFramework("netstandard2.1"));
 
-        Assert.NotEmpty(
-            refAssemblies);
+        Assert.NotEmpty(refAssemblies);
 
-        Assert.False(
-            referencesAreApproximate);
+        Assert.False(referencesAreApproximate);
 
         Assert.Contains(
             refAssemblies,
-            path => Path.GetFileName(
-                path)
+            path => Path.GetFileName(path)
                 == "netstandard.dll");
     }
 
@@ -263,11 +232,9 @@ public sealed class FrameworkReferencesTests
     {
         var refAssemblies
             = FrameworkReferences.RefAssemblies(
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
-        Assert.NotEmpty(
-            refAssemblies);
+        Assert.NotEmpty(refAssemblies);
 
         Assert.All(
             refAssemblies,

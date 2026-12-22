@@ -6,8 +6,7 @@ public sealed class StyleKeyAliasesTests
 {
     [Fact]
     public void Absent_Keys_Disable_Nothing()
-        => Assert.Empty(
-            DisabledFrom());
+        => Assert.Empty(DisabledFrom());
 
     [Fact]
     public void Accessibility_Modifiers_Always_With_Warning_Keeps_Explicit_Access_Enabled()
@@ -430,8 +429,7 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             "unused_using",
             StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
-                SuppressedDiagnostics(
-                    "IDE0005")));
+                SuppressedDiagnostics("IDE0005")));
 
     // DisabledRulesFromSuppressedDiagnostics maps the bare suppressed-diagnostic ids the
     // resolver pulls from Roslyn's TreeOptions (where dotnet_diagnostic.<id>.severity = none/silent
@@ -441,16 +439,14 @@ public sealed class StyleKeyAliasesTests
         => Assert.Contains(
             "unused_using",
             StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
-                SuppressedDiagnostics(
-                    "ide0005")));
+                SuppressedDiagnostics("ide0005")));
 
     [Fact]
     public void Suppressed_Diagnostic_Ide0051_Disables_Unused_Private_Member()
         => Assert.Contains(
             "unused_private_member",
             StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
-                SuppressedDiagnostics(
-                    "ide0051")));
+                SuppressedDiagnostics("ide0051")));
 
     [Fact]
     public void Suppressed_Diagnostics_Empty_Disables_Nothing()
@@ -462,8 +458,7 @@ public sealed class StyleKeyAliasesTests
     public void Suppressed_Unmapped_Diagnostic_Id_Disables_Nothing()
         => Assert.Empty(
             StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
-                SuppressedDiagnostics(
-                    "ide9999")));
+                SuppressedDiagnostics("ide9999")));
 
     private static HashSet<string> SuppressedDiagnostics(
         params string[] diagnosticIds)
@@ -537,8 +532,7 @@ public sealed class StyleKeyAliasesTests
         params (string Key, string Value)[] keys)
     {
         Dictionary<string, string> resolvedKeys
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var (key, value) in keys)
         {
@@ -546,7 +540,6 @@ public sealed class StyleKeyAliasesTests
                 = value;
         }
 
-        return StyleKeyAliases.DisabledRulesFrom(
-            resolvedKeys);
+        return StyleKeyAliases.DisabledRulesFrom(resolvedKeys);
     }
 }

@@ -20,8 +20,7 @@ internal static class LambdaVisitor
         LambdaExpressionSyntax lambda)
     {
         var header
-            = Header(
-                lambda);
+            = Header(lambda);
 
         return lambda.Body switch
         {
@@ -32,8 +31,7 @@ internal static class LambdaVisitor
                 expression,
                 header,
                 lambda),
-            _ => throw UnsupportedBody(
-                lambda),
+            _ => throw UnsupportedBody(lambda),
         };
     }
 
@@ -46,8 +44,7 @@ internal static class LambdaVisitor
         LambdaExpressionSyntax lambda)
     {
         var text
-            = HeaderText(
-                lambda);
+            = HeaderText(lambda);
 
         if (SemanticContext.InFlatInterpolationHole
             || lambda is not ParenthesizedLambdaExpressionSyntax
@@ -65,8 +62,7 @@ internal static class LambdaVisitor
         }
 
         var listText
-            = ListText(
-                parameterList);
+            = ListText(parameterList);
 
         return text
             .EndsWith(
@@ -106,8 +102,7 @@ internal static class LambdaVisitor
 
     private static string ListText(
         ParameterListSyntax parameterList)
-        => NormalizedText.FlatText(
-            parameterList);
+        => NormalizedText.FlatText(parameterList);
 
     // The block opens `{` at the indent of the line the lambda starts on (spec § 10), so it
     // follows the list's frame rather than sitting in it.
@@ -119,10 +114,8 @@ internal static class LambdaVisitor
                 HeaderThen(
                     header,
                     DocEmpty.Instance),
-                new DocText(
-                    " =>"),
-                BlockVisitor.Build(
-                    block),
+                new DocText(" =>"),
+                BlockVisitor.Build(block),
             ]);
 
     private static Doc BuildExpressionBodied(
@@ -148,18 +141,15 @@ internal static class LambdaVisitor
                     ]))
         {
             return new DocText(
-                NormalizedText.SafeFlatText(
-                    lambda));
+                NormalizedText.SafeFlatText(lambda));
         }
 
         return HeaderThen(
             header,
             new DocConcat(
                 [
-                    new DocText(
-                        " => "),
-                    ExpressionVisitor.BuildReturnValue(
-                        expression),
+                    new DocText(" => "),
+                    ExpressionVisitor.BuildReturnValue(expression),
                 ]));
     }
 
@@ -188,8 +178,7 @@ internal static class LambdaVisitor
             ])
         : new DocConcat(
             [
-                new DocText(
-                    header.Text),
+                new DocText(header.Text),
                 afterHeader,
             ]);
 

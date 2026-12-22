@@ -16,19 +16,15 @@ internal static class MemberAccessVisitor
 {
     public static Doc Build(
         MemberAccessExpressionSyntax memberAccess)
-        => ChainChop.TryBuild(
-            memberAccess)
-        ?? BuildInline(
-            memberAccess);
+        => ChainChop.TryBuild(memberAccess)
+        ?? BuildInline(memberAccess);
 
     private static DocConcat BuildInline(
         MemberAccessExpressionSyntax memberAccess)
         => new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    memberAccess.Expression),
-                DotComment(
-                    memberAccess.OperatorToken),
+                ExpressionVisitor.Build(memberAccess.Expression),
+                DotComment(memberAccess.OperatorToken),
                 CommentVisitor.TokenThen(
                     memberAccess
                         .OperatorToken
@@ -48,8 +44,7 @@ internal static class MemberAccessVisitor
         SyntaxToken operatorToken)
     {
         var doc
-            = CommentVisitor.BuildLeading(
-                operatorToken);
+            = CommentVisitor.BuildLeading(operatorToken);
 
         if (doc is DocEmpty)
         {

@@ -25,14 +25,12 @@ public static class DaemonLogFile
     public static TextWriter Open(
         string path)
     {
-        if (Path.GetDirectoryName(
-                path) is
+        if (Path.GetDirectoryName(path) is
             {
                 Length: > 0,
             } folder)
         {
-            Directory.CreateDirectory(
-                folder);
+            Directory.CreateDirectory(folder);
         }
 
         FileStream fileStream
@@ -43,16 +41,14 @@ public static class DaemonLogFile
                 FileShare.ReadWrite);
 
         StreamWriter streamWriter
-            = new(
-                fileStream)
+            = new(fileStream)
             {
                 AutoFlush = true,
                 NewLine = "\n",
             };
 
         return TextWriter.Synchronized(
-            new TimestampedWriter(
-                streamWriter));
+            new TimestampedWriter(streamWriter));
     }
 
     /// <summary>
@@ -61,11 +57,9 @@ public static class DaemonLogFile
     /// </summary>
     public static string PathFor(
         string endpoint)
-        => Path.IsPathRooted(
-            endpoint)
+        => Path.IsPathRooted(endpoint)
         ? Path.Combine(
-            Path.GetDirectoryName(
-                endpoint)
+            Path.GetDirectoryName(endpoint)
                 ?? Path.GetTempPath(),
             FileName)
         : Path.Combine(
@@ -95,8 +89,7 @@ public static class DaemonLogFile
             }
 
             base
-                .Dispose(
-                    disposing);
+                .Dispose(disposing);
         }
 
         public override void Flush()
@@ -108,8 +101,7 @@ public static class DaemonLogFile
             StampLineStart();
 
             inner
-                .Write(
-                    value);
+                .Write(value);
 
             _atLineStart
                 = value == '\n';
@@ -134,8 +126,7 @@ public static class DaemonLogFile
 
                 var newline
                     = buffer
-                        .IndexOf(
-                            '\n');
+                        .IndexOf('\n');
 
                 var line
                     = newline < 0
@@ -144,8 +135,7 @@ public static class DaemonLogFile
                         ..(newline + 1)];
 
                 inner
-                    .Write(
-                        line);
+                    .Write(line);
 
                 _atLineStart
                     = newline >= 0;
@@ -175,7 +165,6 @@ public static class DaemonLogFile
 
         public override void Write(
             string? value)
-            => Write(
-                value.AsSpan());
+            => Write(value.AsSpan());
     }
 }

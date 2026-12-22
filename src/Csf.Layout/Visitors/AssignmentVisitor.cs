@@ -17,26 +17,20 @@ internal static class AssignmentVisitor
         // So does any value after a target that breaks (an initializer's chopped index key),
         // as a statement's assignment does.
         var target
-            = ExpressionVisitor.Build(
-                assignment.Left);
+            = ExpressionVisitor.Build(assignment.Left);
 
         var operatorComment
-            = OperatorComment(
-                assignment);
+            = OperatorComment(assignment);
 
         if (operatorComment is DocEmpty
-            && Atoms.IsAtom(
-                assignment.Right)
-            && !DocShape.IsMultiLine(
-                target))
+            && Atoms.IsAtom(assignment.Right)
+            && !DocShape.IsMultiLine(target))
         {
             return EqualsClauseDoc.BuildInline(
-                OperatorText(
-                    assignment),
+                OperatorText(assignment),
                 assignment.OperatorToken,
                 target,
-                Atoms.Text(
-                    assignment.Right),
+                Atoms.Text(assignment.Right),
                 assignment.Right);
         }
 
@@ -55,10 +49,8 @@ internal static class AssignmentVisitor
     {
         return BuildWrapped(
             assignment,
-            OperatorComment(
-                assignment),
-            ExpressionVisitor.Build(
-                assignment.Left));
+            OperatorComment(assignment),
+            ExpressionVisitor.Build(assignment.Left));
     }
 
     private static DocConcat BuildWrapped(
@@ -67,8 +59,7 @@ internal static class AssignmentVisitor
         Doc target)
         => EqualsClauseDoc.BuildWrapped(
             operatorComment,
-            OperatorText(
-                assignment),
+            OperatorText(assignment),
             assignment.OperatorToken,
             target,
             ExpressionVisitor.BuildValueAfter(
@@ -86,6 +77,5 @@ internal static class AssignmentVisitor
     // leading trivia and must keep that line, as it does above a declaration's `=`.
     private static Doc OperatorComment(
         AssignmentExpressionSyntax assignment)
-        => CommentVisitor.BuildLeading(
-            assignment.OperatorToken);
+        => CommentVisitor.BuildLeading(assignment.OperatorToken);
 }

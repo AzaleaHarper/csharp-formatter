@@ -93,8 +93,7 @@ public sealed class ConfigurabilityIntegrationTests
                 Path.GetTempPath(),
                 $"csf-config-test-{Guid.NewGuid():N}");
 
-        Directory.CreateDirectory(
-            _tempDir);
+        Directory.CreateDirectory(_tempDir);
     }
 
     [Fact]
@@ -102,8 +101,7 @@ public sealed class ConfigurabilityIntegrationTests
     {
         // With no semantic work the rewrite runs without a SemanticModel: syntactic formatting must
         // still run, and null_check_to_pattern must not fire.
-        WriteEditorConfig(
-            AllSemanticRulesDisabledEditorConfig);
+        WriteEditorConfig(AllSemanticRulesDisabledEditorConfig);
 
         var fastPath
             = Path.Combine(
@@ -115,12 +113,10 @@ public sealed class ConfigurabilityIntegrationTests
             NullCheckWithBareIfSource);
 
         var formatResult
-            = await FormatWithWorkspaceResolverForAsync(
-                fastPath);
+            = await FormatWithWorkspaceResolverForAsync(fastPath);
 
         var text
-            = await File.ReadAllTextAsync(
-                fastPath);
+            = await File.ReadAllTextAsync(fastPath);
 
         // The syntactic brace rewriter still ran: the bare `if` body gains braces.
         Assert.Equal(
@@ -153,8 +149,7 @@ public sealed class ConfigurabilityIntegrationTests
         var csfOptions
             = csfConfigResolver
                 .For(
-                    Path.GetFullPath(
-                        filePath));
+                    Path.GetFullPath(filePath));
 
         FormatRunner formatRunner
             = new(
@@ -185,18 +180,14 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixtureAsync(
-            path);
+        await FormatWhitespaceFixtureAsync(path);
 
-        await StripBomAsync(
-            path);
+        await StripBomAsync(path);
 
-        WriteEditorConfig(
-            "root = true\n[*.cs]\ncharset = utf-8-bom\n");
+        WriteEditorConfig("root = true\n[*.cs]\ncharset = utf-8-bom\n");
 
         var formatResult
-            = await FormatWhitespaceFixtureAsync(
-                path);
+            = await FormatWhitespaceFixtureAsync(path);
 
         Assert.Equal(
             FormatStatus.Changed,
@@ -209,8 +200,7 @@ public sealed class ConfigurabilityIntegrationTests
                 0xBB,
                 0xBF,
             },
-            (await File.ReadAllBytesAsync(
-                path))[..3]);
+            (await File.ReadAllBytesAsync(path))[..3]);
     }
 
     // Rewrites the file's decoded text as UTF-8 without a BOM, so a follow-up format has only the
@@ -219,26 +209,21 @@ public sealed class ConfigurabilityIntegrationTests
         string path)
         => await File.WriteAllTextAsync(
             path,
-            await File.ReadAllTextAsync(
-                path),
-            new UTF8Encoding(
-                encoderShouldEmitUTF8Identifier: false));
+            await File.ReadAllTextAsync(path),
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
     [Fact]
     public async Task Charset_Utf8_Bom_Writes_Bom()
     {
-        WriteEditorConfig(
-            "root = true\n[*.cs]\ncharset = utf-8-bom\n");
+        WriteEditorConfig("root = true\n[*.cs]\ncharset = utf-8-bom\n");
 
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixtureAsync(
-            path);
+        await FormatWhitespaceFixtureAsync(path);
 
         var bytes
-            = await File.ReadAllBytesAsync(
-                path);
+            = await File.ReadAllBytesAsync(path);
 
         Assert.Equal(
             new byte[]
@@ -261,20 +246,15 @@ public sealed class ConfigurabilityIntegrationTests
         var crlfPath
             = WriteFixture(
                 "Crlf.cs",
-                Crlf(
-                    LineBreakSensitiveSource));
+                Crlf(LineBreakSensitiveSource));
 
-        await FormatWhitespaceFixtureAsync(
-            lfPath);
+        await FormatWhitespaceFixtureAsync(lfPath);
 
-        await FormatWhitespaceFixtureAsync(
-            crlfPath);
+        await FormatWhitespaceFixtureAsync(crlfPath);
 
         Assert.Equal(
-            await File.ReadAllTextAsync(
-                lfPath),
-            (await File.ReadAllTextAsync(
-                crlfPath))
+            await File.ReadAllTextAsync(lfPath),
+            (await File.ReadAllTextAsync(crlfPath))
                 .Replace(
                     "\r\n",
                     "\n"));
@@ -286,23 +266,19 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteFixture(
                 "Docs.cs",
-                Crlf(
-                    LineBreakSensitiveSource));
+                Crlf(LineBreakSensitiveSource));
 
         var formatResult
-            = await FormatWhitespaceFixtureAsync(
-                path);
+            = await FormatWhitespaceFixtureAsync(path);
 
         Assert.Equal(
             FormatStatus.Changed,
             formatResult.Status);
 
         var text
-            = await File.ReadAllTextAsync(
-                path);
+            = await File.ReadAllTextAsync(path);
 
-        AssertAllCrlf(
-            text);
+        AssertAllCrlf(text);
 
         // The strings' newlines are part of their values: back byte for byte.
         Assert.Contains(
@@ -320,19 +296,15 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteFixture(
                 "Docs.cs",
-                Crlf(
-                    LineBreakSensitiveSource));
+                Crlf(LineBreakSensitiveSource));
 
-        await FormatWhitespaceFixtureAsync(
-            path);
+        await FormatWhitespaceFixtureAsync(path);
 
         var afterFirstFormat
-            = await File.ReadAllBytesAsync(
-                path);
+            = await File.ReadAllBytesAsync(path);
 
         var formatResult
-            = await FormatWhitespaceFixtureAsync(
-                path);
+            = await FormatWhitespaceFixtureAsync(path);
 
         // The second pass is a no-op: no phantom re-write, no round-trip break.
         Assert.Equal(
@@ -341,8 +313,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.Equal(
             afterFirstFormat,
-            await File.ReadAllBytesAsync(
-                path));
+            await File.ReadAllBytesAsync(path));
     }
 
     [Fact]
@@ -362,12 +333,10 @@ public sealed class ConfigurabilityIntegrationTests
             path,
             "namespace Demo;\n\npublic class NoAccess\n{\n    int _field;\n}\n");
 
-        await FormatWithResolverForAsync(
-            path);
+        await FormatWithResolverForAsync(path);
 
         var text
-            = await File.ReadAllTextAsync(
-                path);
+            = await File.ReadAllTextAsync(path);
 
         Assert.DoesNotContain(
             "private",
@@ -377,19 +346,16 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Disabling_Member_Reorder_Keeps_Members_In_Source_Order()
     {
-        WriteEditorConfig(
-            "root = true\n[*.cs]\ncsf_reorder_members = false\n");
+        WriteEditorConfig("root = true\n[*.cs]\ncsf_reorder_members = false\n");
 
         var barPath
             = WriteMethodBeforeField();
 
-        await FormatFileOnlyWithResolverForAsync(
-            barPath);
+        await FormatFileOnlyWithResolverForAsync(barPath);
 
         Assert.True(
             MembersStayInSourceOrder(
-                await File.ReadAllTextAsync(
-                    barPath)));
+                await File.ReadAllTextAsync(barPath)));
     }
 
     [Fact]
@@ -409,13 +375,11 @@ public sealed class ConfigurabilityIntegrationTests
             path,
             "namespace Demo;\n\npublic class DisorderedModifiers\n{\n    static public int Value() => 0;\n}\n");
 
-        await FormatWithResolverForAsync(
-            path);
+        await FormatWithResolverForAsync(path);
 
         Assert.Contains(
             "static public",
-            await File.ReadAllTextAsync(
-                path));
+            await File.ReadAllTextAsync(path));
     }
 
     [Fact]
@@ -427,86 +391,72 @@ public sealed class ConfigurabilityIntegrationTests
         var fooPath
             = WriteFoo();
 
-        await FormatWithResolverForAsync(
-            fooPath);
+        await FormatWithResolverForAsync(fooPath);
 
         Assert.Contains(
             UnusedUsingLine,
-            await File.ReadAllTextAsync(
-                fooPath));
+            await File.ReadAllTextAsync(fooPath));
     }
 
     public void Dispose()
     {
-        if (Directory.Exists(
-            _tempDir))
+        if (Directory.Exists(_tempDir))
         {
             Directory.Delete(
                 _tempDir,
                 recursive: true);
         }
 
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
     public async Task End_Of_Line_Crlf_Does_Not_Convert_An_Lf_File()
     {
-        WriteEditorConfig(
-            "root = true\n[*.cs]\nend_of_line = crlf\n");
+        WriteEditorConfig("root = true\n[*.cs]\nend_of_line = crlf\n");
 
         var path
             = WriteFixture(
                 "Docs.cs",
                 LineBreakSensitiveSource);
 
-        await FormatWhitespaceFixtureAsync(
-            path);
+        await FormatWhitespaceFixtureAsync(path);
 
         Assert.DoesNotContain(
             '\r',
-            await File.ReadAllTextAsync(
-                path));
+            await File.ReadAllTextAsync(path));
     }
 
     [Fact]
     public async Task End_Of_Line_Decides_For_A_File_Without_Line_Breaks()
     {
-        WriteEditorConfig(
-            "root = true\n[*.cs]\nend_of_line = crlf\n");
+        WriteEditorConfig("root = true\n[*.cs]\nend_of_line = crlf\n");
 
         var path
             = WriteFixture(
                 "OneLine.cs",
                 "namespace Demo; public class OneLine { }");
 
-        await FormatWhitespaceFixtureAsync(
-            path);
+        await FormatWhitespaceFixtureAsync(path);
 
         AssertAllCrlf(
-            await File.ReadAllTextAsync(
-                path));
+            await File.ReadAllTextAsync(path));
     }
 
     [Fact]
     public async Task End_Of_Line_Lf_Does_Not_Convert_A_Crlf_File()
     {
-        WriteEditorConfig(
-            "root = true\n[*.cs]\nend_of_line = lf\n");
+        WriteEditorConfig("root = true\n[*.cs]\nend_of_line = lf\n");
 
         var path
             = WriteFixture(
                 "Docs.cs",
-                Crlf(
-                    LineBreakSensitiveSource));
+                Crlf(LineBreakSensitiveSource));
 
-        await FormatWhitespaceFixtureAsync(
-            path);
+        await FormatWhitespaceFixtureAsync(path);
 
         AssertAllCrlf(
-            await File.ReadAllTextAsync(
-                path));
+            await File.ReadAllTextAsync(path));
     }
 
     private static string Crlf(
@@ -542,21 +492,18 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Indent_Size_Two_Produces_Two_Space_Indentation()
     {
-        WriteEditorConfig(
-            "root = true\n[*.cs]\nindent_size = 2\n");
+        WriteEditorConfig("root = true\n[*.cs]\nindent_size = 2\n");
 
         var bazPath
             = WriteIndentFixture();
 
-        await FormatIndentFixtureWithResolverForAsync(
-            bazPath);
+        await FormatIndentFixtureWithResolverForAsync(bazPath);
 
         // One indent level is 2 spaces (the configured width), not csf's default 4.
         Assert.Equal(
             2,
             OneIndentLevelWidth(
-                await File.ReadAllTextAsync(
-                    bazPath)));
+                await File.ReadAllTextAsync(bazPath)));
     }
 
     [Fact]
@@ -568,17 +515,14 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixtureAsync(
-            path);
+        await FormatWhitespaceFixtureAsync(path);
 
         var text
-            = await File.ReadAllTextAsync(
-                path);
+            = await File.ReadAllTextAsync(path);
 
         Assert.False(
             text
-                .EndsWith(
-                    '\n'),
+                .EndsWith('\n'),
             "insert_final_newline = false must strip the trailing newline");
     }
 
@@ -591,12 +535,10 @@ public sealed class ConfigurabilityIntegrationTests
                 "namespace Demo;\r\n\r\npublic class Mixed\n{\r\n    public string Text = @\"a\r\nb\";\r\n}\r\n");
 
         var before
-            = await File.ReadAllBytesAsync(
-                path);
+            = await File.ReadAllBytesAsync(path);
 
         var formatResult
-            = await FormatWhitespaceFixtureAsync(
-                path);
+            = await FormatWhitespaceFixtureAsync(path);
 
         Assert.Equal(
             FormatStatus.NoChange,
@@ -611,8 +553,7 @@ public sealed class ConfigurabilityIntegrationTests
 
         Assert.Equal(
             before,
-            await File.ReadAllBytesAsync(
-                path));
+            await File.ReadAllBytesAsync(path));
     }
 
     private string WriteFixture(
@@ -635,8 +576,7 @@ public sealed class ConfigurabilityIntegrationTests
     public async Task Nested_Editorconfig_Overrides_Parent_End_To_End()
     {
         // The nearest .editorconfig wins: the sub-directory's indent_size = 2 over the root's 4.
-        WriteEditorConfig(
-            "root = true\n[*.cs]\nindent_size = 4\n");
+        WriteEditorConfig("root = true\n[*.cs]\nindent_size = 4\n");
 
         var subDir
             = Directory.CreateDirectory(
@@ -660,14 +600,12 @@ public sealed class ConfigurabilityIntegrationTests
             subFooPath,
             IndentFixtureSource);
 
-        await FormatIndentFixtureWithResolverForAsync(
-            subFooPath);
+        await FormatIndentFixtureWithResolverForAsync(subFooPath);
 
         Assert.Equal(
             2,
             OneIndentLevelWidth(
-                await File.ReadAllTextAsync(
-                    subFooPath)));
+                await File.ReadAllTextAsync(subFooPath)));
     }
 
     [Fact]
@@ -679,13 +617,11 @@ public sealed class ConfigurabilityIntegrationTests
         var qualPath
             = WriteQualFixture();
 
-        await FormatWithResolverForAsync(
-            qualPath);
+        await FormatWithResolverForAsync(qualPath);
 
         Assert.Contains(
             "this.value",
-            await File.ReadAllTextAsync(
-                qualPath));
+            await File.ReadAllTextAsync(qualPath));
     }
 
     [Fact]
@@ -697,14 +633,12 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteUsingsFixture();
 
-        await FormatWithResolverForAsync(
-            path);
+        await FormatWithResolverForAsync(path);
 
         // Sorted System-first, then a blank between the System group and the Zebra group.
         Assert.Contains(
             "using System;\n\nusing Zebra;",
-            await File.ReadAllTextAsync(
-                path));
+            await File.ReadAllTextAsync(path));
     }
 
     [Fact]
@@ -722,12 +656,10 @@ public sealed class ConfigurabilityIntegrationTests
             orderPath,
             "using System;\nusing Microsoft.X;\n\nnamespace Demo;\n\npublic class O { }\n");
 
-        await FormatWithResolverForAsync(
-            orderPath);
+        await FormatWithResolverForAsync(orderPath);
 
         var text
-            = await File.ReadAllTextAsync(
-                orderPath);
+            = await File.ReadAllTextAsync(orderPath);
 
         Assert.True(
             text
@@ -758,12 +690,10 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteWhitespaceFixture();
 
-        await FormatWhitespaceFixtureAsync(
-            path);
+        await FormatWhitespaceFixtureAsync(path);
 
         var bytes
-            = await File.ReadAllBytesAsync(
-                path);
+            = await File.ReadAllBytesAsync(path);
 
         Assert.Equal(
             new byte[]
@@ -775,8 +705,7 @@ public sealed class ConfigurabilityIntegrationTests
             bytes[..3]);
 
         var text
-            = await File.ReadAllTextAsync(
-                path);
+            = await File.ReadAllTextAsync(path);
 
         Assert.DoesNotContain(
             '\r',
@@ -819,8 +748,7 @@ public sealed class ConfigurabilityIntegrationTests
                 ]);
 
         FormatRunner formatRunner
-            = new(
-                resolver: csfConfigResolver);
+            = new(resolver: csfConfigResolver);
 
         var formatResult
             = await formatRunner
@@ -844,13 +772,11 @@ public sealed class ConfigurabilityIntegrationTests
         var barPath
             = WriteMethodBeforeField();
 
-        await FormatFileOnlyWithResolverForAsync(
-            barPath);
+        await FormatFileOnlyWithResolverForAsync(barPath);
 
         Assert.False(
             MembersStayInSourceOrder(
-                await File.ReadAllTextAsync(
-                    barPath)));
+                await File.ReadAllTextAsync(barPath)));
     }
 
     private string WriteMethodBeforeField()
@@ -882,8 +808,7 @@ public sealed class ConfigurabilityIntegrationTests
         var memberReorderEnabled
             = csfConfigResolver
                 .For(
-                    Path.GetFullPath(
-                        barPath))
+                    Path.GetFullPath(barPath))
                 .ReorderMembers;
 
         FormatRunner formatRunner
@@ -924,13 +849,11 @@ public sealed class ConfigurabilityIntegrationTests
         var fooPath
             = WriteFoo();
 
-        await FormatWithResolverForAsync(
-            fooPath);
+        await FormatWithResolverForAsync(fooPath);
 
         Assert.DoesNotContain(
             UnusedUsingLine,
-            await File.ReadAllTextAsync(
-                fooPath));
+            await File.ReadAllTextAsync(fooPath));
     }
 
     private string WriteFoo()
@@ -955,14 +878,12 @@ public sealed class ConfigurabilityIntegrationTests
         var bazPath
             = WriteIndentFixture();
 
-        await FormatIndentFixtureWithResolverForAsync(
-            bazPath);
+        await FormatIndentFixtureWithResolverForAsync(bazPath);
 
         Assert.Equal(
             4,
             OneIndentLevelWidth(
-                await File.ReadAllTextAsync(
-                    bazPath)));
+                await File.ReadAllTextAsync(bazPath)));
     }
 
     private string WriteIndentFixture()
@@ -991,8 +912,7 @@ public sealed class ConfigurabilityIntegrationTests
         // useWorkspace: false — indent threading needs no semantic model, mirroring how a
         // --no-workspace run resolves each file's whitespace and builds its DocRenderer.
         FormatRunner formatRunner
-            = new(
-                resolver: csfConfigResolver);
+            = new(resolver: csfConfigResolver);
 
         var formatResult
             = await formatRunner
@@ -1011,13 +931,11 @@ public sealed class ConfigurabilityIntegrationTests
     private static int OneIndentLevelWidth(
         string formatted)
         => formatted
-            .Split(
-                '\n')
+            .Split('\n')
             .Select(
                 line => line.Length
                     - line
-                        .TrimStart(
-                            ' ')
+                        .TrimStart(' ')
                         .Length)
             .Where(
                 leadingSpaces => leadingSpaces > 0)
@@ -1030,13 +948,11 @@ public sealed class ConfigurabilityIntegrationTests
         var qualPath
             = WriteQualFixture();
 
-        await FormatWithResolverForAsync(
-            qualPath);
+        await FormatWithResolverForAsync(qualPath);
 
         Assert.DoesNotContain(
             "this.value",
-            await File.ReadAllTextAsync(
-                qualPath));
+            await File.ReadAllTextAsync(qualPath));
     }
 
     private string WriteQualFixture()
@@ -1059,13 +975,11 @@ public sealed class ConfigurabilityIntegrationTests
         var path
             = WriteUsingsFixture();
 
-        await FormatWithResolverForAsync(
-            path);
+        await FormatWithResolverForAsync(path);
 
         Assert.Contains(
             "using System;\nusing Zebra;",
-            await File.ReadAllTextAsync(
-                path));
+            await File.ReadAllTextAsync(path));
     }
 
     private string WriteUsingsFixture()
@@ -1092,8 +1006,7 @@ public sealed class ConfigurabilityIntegrationTests
                 ]);
 
         FormatRunner formatRunner
-            = new(
-                resolver: csfConfigResolver);
+            = new(resolver: csfConfigResolver);
 
         var formatResult
             = await formatRunner

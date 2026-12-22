@@ -31,8 +31,7 @@ public sealed class SelfLoadIntegrationTests
                     aFormattedFile,
                 ]);
 
-        Assert.NotNull(
-            loadResult.Model);
+        Assert.NotNull(loadResult.Model);
 
         Assert.All(
             loadResult
@@ -64,8 +63,7 @@ public sealed class SelfLoadIntegrationTests
                 .GetTypeByMetadataName(
                     "Microsoft.CodeAnalysis.CSharp.CSharpCompilation");
 
-        Assert.NotNull(
-            iNamedTypeSymbol);
+        Assert.NotNull(iNamedTypeSymbol);
 
         Assert.NotEqual(
             TypeKind.Error,
@@ -86,8 +84,7 @@ public sealed class SelfLoadIntegrationTests
             return null;
         }
 
-        return DirectoryWalk.Ancestors(
-            startDirectory)
+        return DirectoryWalk.Ancestors(startDirectory)
             .FirstOrDefault(
                 directory => File.Exists(
                     Path.Combine(

@@ -15,8 +15,7 @@ internal static unsafe class Callbacks
         delegate*<int, int> f,
         int value)
     {
-        return f(
-            value);
+        return f(value);
     }
 
     public static void Use()
@@ -28,8 +27,7 @@ internal static unsafe class Callbacks
             = Apply(
                 local,
                 21)
-            + twice(
-                1);
+            + twice(1);
 
         var copy
             = native;

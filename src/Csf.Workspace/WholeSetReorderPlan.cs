@@ -18,8 +18,7 @@ internal sealed class WholeSetReorderPlan
 {
     public static readonly WholeSetReorderPlan Empty
         = new(
-            new Dictionary<string, int[]>(
-                StringComparer.Ordinal));
+            new Dictionary<string, int[]>(StringComparer.Ordinal));
 
     private readonly IReadOnlyDictionary<string, int[]> _byFamilyKey;
 
@@ -43,9 +42,7 @@ internal sealed class WholeSetReorderPlan
     /// </summary>
     public int[]? PermutationFor(
         ISymbol symbol)
-        => ReorderFor(
-            symbol)
-            ?.Permutation;
+        => ReorderFor(symbol)?.Permutation;
 
     public int[]? PermutationForFamilyKey(
         string familyKey)
@@ -65,8 +62,7 @@ internal sealed class WholeSetReorderPlan
     {
         var familyKey
             = FamilyKey.Of(
-                FamilyRootOrSelf(
-                    symbol));
+                FamilyRootOrSelf(symbol));
 
         return _byFamilyKey
             .TryGetValue(
@@ -102,8 +98,7 @@ internal sealed class WholeSetReorderPlan
             _byFamilyKey
                 .Where(
                     entry => !familyKeys
-                        .Contains(
-                            entry.Key))
+                        .Contains(entry.Key))
                 .ToDictionary(
                     entry => entry.Key,
                     entry => entry.Value,

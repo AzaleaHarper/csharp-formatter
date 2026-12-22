@@ -30,8 +30,7 @@ public sealed class CleanFileMemoTests
             = new();
 
         var key
-            = Key(
-                "class A { }");
+            = Key("class A { }");
 
         Assert.False(
             memo
@@ -52,8 +51,7 @@ public sealed class CleanFileMemoTests
             memo
                 .IsKnownClean(
                     UtilPath,
-                    Key(
-                        "class A { }"),
+                    Key("class A { }"),
                     out var warnings));
 
         Assert.Equal(
@@ -79,12 +77,10 @@ public sealed class CleanFileMemoTests
     public void A_File_With_A_Dead_Member_Candidate_Is_Not_Covered()
     {
         Assert.True(
-            CleanFileMemo.Covers(
-                hasDeadMemberCandidates: false));
+            CleanFileMemo.Covers(hasDeadMemberCandidates: false));
 
         Assert.False(
-            CleanFileMemo.Covers(
-                hasDeadMemberCandidates: true));
+            CleanFileMemo.Covers(hasDeadMemberCandidates: true));
     }
 
     [Fact]
@@ -233,13 +229,11 @@ public sealed class CleanFileMemoTests
                 ProjectCompilationFactory.Of(
                     callerCompilation,
                     "/repo/App/App.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     utilCompilation,
                     "/repo/Lib/Lib.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
             ],
             FormattingScope: [],
             Universe: [
@@ -274,8 +268,7 @@ public sealed class CleanFileMemoTests
         return reference is null
             ? compilation
             : compilation
-                .AddReferences(
-                    reference.ToMetadataReference());
+                .AddReferences(reference.ToMetadataReference());
     }
 
     private static string IdentityOf(
@@ -285,8 +278,7 @@ public sealed class CleanFileMemoTests
         => memo
             .CompilationIdentityOf(
                 workspaceModel
-                    .ProjectCompilationsContaining(
-                        path));
+                    .ProjectCompilationsContaining(path));
 
     [Fact]
     public void Another_Build_Misses()
@@ -297,16 +289,14 @@ public sealed class CleanFileMemoTests
         memo
             .Record(
                 UtilPath,
-                Key(
-                    "class A { }"),
+                Key("class A { }"),
                 []);
 
         Assert.False(
             memo
                 .IsKnownClean(
                     UtilPath,
-                    Key(
-                        "class A { }") with
+                    Key("class A { }") with
                     {
                         BuildIdentity = Guid.NewGuid(),
                     },
@@ -322,16 +312,14 @@ public sealed class CleanFileMemoTests
         memo
             .Record(
                 UtilPath,
-                Key(
-                    "class A { }"),
+                Key("class A { }"),
                 []);
 
         Assert.False(
             memo
                 .IsKnownClean(
                     UtilPath,
-                    Key(
-                        "class A { int x; }"),
+                    Key("class A { int x; }"),
                     out _));
 
         Assert.False(
@@ -375,15 +363,13 @@ public sealed class CleanFileMemoTests
         Assert.NotEqual(
             fingerprint,
             CleanFileMemo.SettingsFingerprintOf(
-                Options(
-                    disabledRule: "redundant_cast"),
+                Options(disabledRule: "redundant_cast"),
                 memberReorderEnabled: true));
 
         Assert.NotEqual(
             fingerprint,
             CleanFileMemo.SettingsFingerprintOf(
-                Options(
-                    indentSize: 2),
+                Options(indentSize: 2),
                 memberReorderEnabled: true));
 
         Assert.NotEqual(
@@ -400,21 +386,18 @@ public sealed class CleanFileMemoTests
         memo
             .Record(
                 UtilPath,
-                Key(
-                    "class A { }"),
+                Key("class A { }"),
                 []);
 
         Assert.False(
             memo
                 .IsKnownClean(
                     UtilPath,
-                    Key(
-                        "class A { }") with
+                    Key("class A { }") with
                     {
                         SettingsFingerprint
                             = CleanFileMemo.SettingsFingerprintOf(
-                                Options(
-                                    indentSize: 2),
+                                Options(indentSize: 2),
                                 memberReorderEnabled: true),
                     },
                     out _));
@@ -429,8 +412,7 @@ public sealed class CleanFileMemoTests
         memo
             .Record(
                 UtilPath,
-                Key(
-                    "class A { }"),
+                Key("class A { }"),
                 []);
 
         memo
@@ -456,8 +438,7 @@ public sealed class CleanFileMemoTests
             memo
                 .IsKnownClean(
                     UtilPath,
-                    Key(
-                        "class A { }"),
+                    Key("class A { }"),
                     out _));
     }
 
@@ -481,19 +462,16 @@ public sealed class CleanFileMemoTests
         (string Key, string Value)? rawKey = null)
     {
         HashSet<string> disabledRuleIds
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         if (disabledRule is not null)
         {
             disabledRuleIds
-                .Add(
-                    disabledRule);
+                .Add(disabledRule);
         }
 
         Dictionary<string, string> rawKeys
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         if (rawKey is { } pair)
         {

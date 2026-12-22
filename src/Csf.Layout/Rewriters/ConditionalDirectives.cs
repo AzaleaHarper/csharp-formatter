@@ -21,6 +21,5 @@ internal static class ConditionalDirectives
         SyntaxNode node)
         => node
             .DescendantTrivia()
-            .Any(
-                IsConditionalDirective);
+            .Any(IsConditionalDirective);
 }

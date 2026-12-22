@@ -38,20 +38,17 @@ public class C
         var matched
             = x is > 0 and < 100;
 
-        Use(
-            matched);
+        Use(matched);
 
         if (x is 1 or 2)
         {
-            Use(
-                flag);
+            Use(flag);
         }
 
         if (flag
             && x is 1 or 2)
         {
-            Use(
-                flag);
+            Use(flag);
         }
 
         while (x is > 0 and < 10)
@@ -66,15 +63,13 @@ public class C
                 _ => "other",
             };
 
-        Use(
-            label);
+        Use(label);
 
         var tight
             = x is 1
             or > 5 and < 10;
 
-        Use(
-            tight);
+        Use(tight);
 
         Use(
             x is 1 or 2);
@@ -84,13 +79,11 @@ public class C
             ? "a"
             : "b";
 
-        Use(
-            picked);
+        Use(picked);
 
         if (x is not (1 or 2))
         {
-            Use(
-                flag);
+            Use(flag);
         }
 
         var wrapped
@@ -104,19 +97,16 @@ public class C
                 _ => 0,
             };
 
-        Use(
-            wrapped);
+        Use(wrapped);
 
         var kind
             = node.Kind is 1 or 2;
 
-        Use(
-            kind);
+        Use(kind);
 
         if (node.Kind is 1 or 2)
         {
-            Use(
-                kind);
+            Use(kind);
         }
 
         while (node

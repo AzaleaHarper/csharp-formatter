@@ -16,8 +16,7 @@ internal static class UnusedMemberSafety
 {
     // A serializer reflecting over a type carrying one of these may populate any member of it.
     private static readonly IReadOnlySet<string> TypeLevelSerializationMarkers
-        = new HashSet<string>(
-            System.StringComparer.Ordinal)
+        = new HashSet<string>(System.StringComparer.Ordinal)
         {
             "DataContract",
             "JsonSerializable",
@@ -39,8 +38,7 @@ internal static class UnusedMemberSafety
         SemanticModel model)
     {
         var declaringFilePath
-            = DeclaringFilePath(
-                field);
+            = DeclaringFilePath(field);
 
         bool TreeIsForeign(
             SyntaxTree syntaxTree)
@@ -52,8 +50,7 @@ internal static class UnusedMemberSafety
         return !model
             .Compilation
             .SyntaxTrees
-            .Where(
-                TreeIsForeign)
+            .Where(TreeIsForeign)
             .Any(
                 syntaxTree => TreeAssignsField(
                     model.Compilation,
@@ -81,8 +78,7 @@ internal static class UnusedMemberSafety
     {
         var semanticModel
             = compilation
-                .GetSemanticModel(
-                    syntaxTree);
+                .GetSemanticModel(syntaxTree);
 
         var descendants
             = syntaxTree
@@ -100,8 +96,7 @@ internal static class UnusedMemberSafety
             ArgumentSyntax argument)
             => !argument
                 .RefKindKeyword
-                .IsKind(
-                    SyntaxKind.None)
+                .IsKind(SyntaxKind.None)
             && ExpressionBindsToField(
                 argument.Expression,
                 field,
@@ -109,12 +104,10 @@ internal static class UnusedMemberSafety
 
         return descendants
             .OfType<AssignmentExpressionSyntax>()
-            .Any(
-                AssignmentTargetsField)
+            .Any(AssignmentTargetsField)
             || descendants
                 .OfType<ArgumentSyntax>()
-                .Any(
-                    RefOrOutArgumentTargetsField);
+                .Any(RefOrOutArgumentTargetsField);
     }
 
     private static bool ExpressionBindsToField(
@@ -122,8 +115,7 @@ internal static class UnusedMemberSafety
         IFieldSymbol field,
         SemanticModel model)
         => model
-            .GetSymbolInfo(
-                expression)
+            .GetSymbolInfo(expression)
             .Symbol is IFieldSymbol boundField
         && SymbolEqualityComparer.Default
             .Equals(
@@ -148,8 +140,7 @@ internal static class UnusedMemberSafety
         => SemanticEntryPointMatch(
             methodSymbol,
             model)
-        || IsStaticMain(
-            methodSymbol);
+        || IsStaticMain(methodSymbol);
 
     private static bool SemanticEntryPointMatch(
         IMethodSymbol methodSymbol,
@@ -160,8 +151,7 @@ internal static class UnusedMemberSafety
                 methodSymbol,
                 semanticModel
                     .Compilation
-                    .GetEntryPoint(
-                        default));
+                    .GetEntryPoint(default));
 
     /// <summary>
     /// Returns true when an attribute may mark <paramref name="member"/> as used invisibly
@@ -177,8 +167,7 @@ internal static class UnusedMemberSafety
             .GetAttributes()
             .Length
         > 0
-        || ContainingTypeHasSerializationMarker(
-            member);
+        || ContainingTypeHasSerializationMarker(member);
 
     private static bool ContainingTypeHasSerializationMarker(
         ISymbol member)
@@ -204,12 +193,10 @@ internal static class UnusedMemberSafety
         }
 
         return names
-            .Contains(
-                attributeName)
+            .Contains(attributeName)
             || names
                 .Contains(
-                    StripAttributeSuffix(
-                        attributeName));
+                    StripAttributeSuffix(attributeName));
     }
 
     private static string StripAttributeSuffix(
@@ -271,10 +258,8 @@ internal static class UnusedMemberSafety
         }
 
         if (methodSymbol.IsExtern
-            || IsAnyPartialMethodPart(
-                methodSymbol)
-            || IsExplicitInterfaceImplementation(
-                methodSymbol))
+            || IsAnyPartialMethodPart(methodSymbol)
+            || IsExplicitInterfaceImplementation(methodSymbol))
         {
             return false;
         }
@@ -373,11 +358,9 @@ internal static class UnusedMemberSafety
         SemanticModel model,
         SimpleNameSyntax simpleName)
         => model
-            .GetSymbolInfo(
-                simpleName)
+            .GetSymbolInfo(simpleName)
             .Symbol is { } symbol
-        && SymbolReferenceIsSideEffectFree(
-            symbol);
+        && SymbolReferenceIsSideEffectFree(symbol);
 
     // A non-invoked method group and a type or namespace name (the receiver of `Type.Field`)
     // run nothing; a property is left out because its getter may.

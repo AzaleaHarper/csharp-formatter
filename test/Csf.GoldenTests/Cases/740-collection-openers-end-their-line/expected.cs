@@ -84,8 +84,7 @@ public class Catalogue
                 2,
             ]);
 
-        Send(
-            []);
+        Send([]);
 
         Send(
             1,

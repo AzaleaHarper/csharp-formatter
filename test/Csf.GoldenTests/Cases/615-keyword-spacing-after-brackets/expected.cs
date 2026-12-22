@@ -12,8 +12,7 @@ public class Shapes
         System.Collections.Generic.List<object?> users)
         => users
             .Exists(
-                user => Describe(
-                    user) is not null);
+                user => Describe(user) is not null);
 
     private static string? Describe(
         object? value)

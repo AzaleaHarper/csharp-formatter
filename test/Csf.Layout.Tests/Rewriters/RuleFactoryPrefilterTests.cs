@@ -97,8 +97,7 @@ public sealed class RuleFactoryPrefilterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var cSharpCompilation
             = CSharpCompilation.Create(
@@ -109,8 +108,7 @@ public sealed class RuleFactoryPrefilterTests
 
         var semanticModel
             = cSharpCompilation
-                .GetSemanticModel(
-                    syntaxTree);
+                .GetSemanticModel(syntaxTree);
 
         SemanticRewriterPipeline semanticRewriterPipeline
             = new(

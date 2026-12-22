@@ -20,25 +20,21 @@ public sealed class ProjectLoaderRestoreErrorsTests
         try
         {
             var projectPath
-                = RestoreErrorFixture.Write(
-                    rootDirectory.FullName);
+                = RestoreErrorFixture.Write(rootDirectory.FullName);
 
             var loadResult
                 = ProjectLoader.Load(
                     [
                         Path.Combine(
-                            Path.GetDirectoryName(
-                                projectPath)!,
+                            Path.GetDirectoryName(projectPath)!,
                             "Program.cs"),
                     ]);
 
             Assert.True(
                 File.Exists(
-                    RestoreInvoker.AssetsPathFor(
-                        projectPath)));
+                    RestoreInvoker.AssetsPathFor(projectPath)));
 
-            Assert.NotNull(
-                loadResult.Model);
+            Assert.NotNull(loadResult.Model);
 
             var outcome
                 = loadResult
@@ -48,8 +44,7 @@ public sealed class ProjectLoaderRestoreErrorsTests
                         outcome => outcome
                             .Project
                             .ProjectFilePath
-                            == Path.GetFullPath(
-                                projectPath));
+                            == Path.GetFullPath(projectPath));
 
             Assert.Equal(
                 ProjectSoundness.Degraded,
@@ -62,8 +57,7 @@ public sealed class ProjectLoaderRestoreErrorsTests
         finally
         {
             rootDirectory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

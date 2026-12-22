@@ -7,13 +7,10 @@ namespace Links;
 public class Gate
 {
     public int Id()
-        => Make(
-            1)
-            .Id;
+        => Make(1).Id;
 
     public int Length()
-        => Make(
-            1)
+        => Make(1)
             .Name
             .Length;
 
@@ -24,18 +21,13 @@ public class Gate
         Order v)
     {
         var made
-            = Make(
-                1)
-                .Id;
+            = Make(1).Id;
 
         var maybe
-            = Make(
-                1)
-                ?.Id;
+            = Make(1)?.Id;
 
         var first
-            = Make(
-                1)[0];
+            = Make(1)[0];
 
         var boxed
             = Weigh(
@@ -52,9 +44,7 @@ public class Gate
                 .Id;
 
         var created
-            = new Order(
-                1)
-                .Id;
+            = new Order(1).Id;
 
         var length
             = "text".Length;
@@ -62,15 +52,11 @@ public class Gate
         var bare
             = Make().Id;
 
-        Make(
-            1)
-            .Id
+        Make(1).Id
             = v.Id;
 
         Use(
-            Make(
-                1)
-                .Id);
+            Make(1).Id);
     }
 
     private static Order Make(

@@ -13,14 +13,12 @@ public class SourceFileReaderTests
                 .GetPreamble()
                 .Concat(
                     Encoding.BigEndianUnicode
-                        .GetBytes(
-                            "hi"))
+                        .GetBytes("hi"))
                 .ToArray();
 
         var (encoding,
              text)
-            = SourceFileReader.Decode(
-                bytes);
+            = SourceFileReader.Decode(bytes);
 
         Assert.Equal(
             SourceEncoding.Utf16Be,
@@ -39,14 +37,12 @@ public class SourceFileReaderTests
                 .GetPreamble()
                 .Concat(
                     Encoding.Unicode
-                        .GetBytes(
-                            "hi"))
+                        .GetBytes("hi"))
                 .ToArray();
 
         var (encoding,
              text)
-            = SourceFileReader.Decode(
-                bytes);
+            = SourceFileReader.Decode(bytes);
 
         Assert.Equal(
             SourceEncoding.Utf16Le,
@@ -69,14 +65,12 @@ public class SourceFileReaderTests
             }
                 .Concat(
                     Encoding.UTF8
-                        .GetBytes(
-                            "hello"))
+                        .GetBytes("hello"))
                 .ToArray();
 
         var (encoding,
              text)
-            = SourceFileReader.Decode(
-                bytes);
+            = SourceFileReader.Decode(bytes);
 
         Assert.Equal(
             SourceEncoding.Utf8Bom,
@@ -92,13 +86,11 @@ public class SourceFileReaderTests
     {
         var bytes
             = Encoding.UTF8
-                .GetBytes(
-                    "hello");
+                .GetBytes("hello");
 
         var (encoding,
              text)
-            = SourceFileReader.Decode(
-                bytes);
+            = SourceFileReader.Decode(bytes);
 
         Assert.Equal(
             SourceEncoding.Utf8NoBom,
@@ -116,8 +108,7 @@ public class SourceFileReaderTests
              text)
             = SourceFileReader.Decode(
                 Encoding.UTF8
-                    .GetBytes(
-                        "caf\uFFFD"));
+                    .GetBytes("caf\uFFFD"));
 
         Assert.Equal(
             SourceEncoding.Utf8NoBom,
@@ -327,8 +318,7 @@ public class SourceFileReaderTests
 
         var text
             = Encoding.UTF8
-                .GetString(
-                    bytes);
+                .GetString(bytes);
 
         Assert.EndsWith(
             "\n",
@@ -412,8 +402,7 @@ public class SourceFileReaderTests
 
         var text
             = Encoding.UTF8
-                .GetString(
-                    bytes);
+                .GetString(bytes);
 
         Assert.DoesNotContain(
             "\r",
@@ -429,33 +418,27 @@ public class SourceFileReaderTests
     {
         Assert.Equal(
             SourceEncoding.Utf8Bom,
-            SourceEncodingPolicy.CanonicalForExtension(
-                """.cs"""));
+            SourceEncodingPolicy.CanonicalForExtension(""".cs"""));
 
         Assert.Equal(
             SourceEncoding.Utf8Bom,
-            SourceEncodingPolicy.CanonicalForExtension(
-                """.csx"""));
+            SourceEncodingPolicy.CanonicalForExtension(""".csx"""));
 
         Assert.Equal(
             SourceEncoding.Utf8Bom,
-            SourceEncodingPolicy.CanonicalForExtension(
-                """.razor"""));
+            SourceEncodingPolicy.CanonicalForExtension(""".razor"""));
 
         Assert.Equal(
             SourceEncoding.Utf8Bom,
-            SourceEncodingPolicy.CanonicalForExtension(
-                """.cshtml"""));
+            SourceEncodingPolicy.CanonicalForExtension(""".cshtml"""));
 
         Assert.Equal(
             SourceEncoding.Utf8NoBom,
-            SourceEncodingPolicy.CanonicalForExtension(
-                """.json"""));
+            SourceEncodingPolicy.CanonicalForExtension(""".json"""));
 
         Assert.Equal(
             SourceEncoding.Utf8NoBom,
-            SourceEncodingPolicy.CanonicalForExtension(
-                """.txt"""));
+            SourceEncodingPolicy.CanonicalForExtension(""".txt"""));
     }
 
     [Fact]

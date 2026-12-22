@@ -22,15 +22,13 @@ public class ExpressionVisitorTests
         string source)
     {
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory.ParseExpression(source);
 
         Assert.Equal(
             source,
             _renderer
                 .Render(
-                    ExpressionVisitor.Build(
-                        expressionSyntax)));
+                    ExpressionVisitor.Build(expressionSyntax)));
     }
 
     [Fact]
@@ -44,23 +42,20 @@ public class ExpressionVisitorTests
             "from o in orders\n    where o.Ok\n    select o",
             _renderer
                 .Render(
-                    ExpressionVisitor.Build(
-                        expressionSyntax)));
+                    ExpressionVisitor.Build(expressionSyntax)));
     }
 
     [Fact]
     public void Dispatcher_Routes_A_Stackalloc_To_The_Array_Creation_Visitor()
     {
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                "stackalloc int[] { 1 }");
+            = SyntaxFactory.ParseExpression("stackalloc int[] { 1 }");
 
         Assert.Equal(
             "stackalloc int[]\n{\n    1\n}",
             _renderer
                 .Render(
-                    ExpressionVisitor.Build(
-                        expressionSyntax)));
+                    ExpressionVisitor.Build(expressionSyntax)));
     }
 
     [Theory]
@@ -80,15 +75,13 @@ public class ExpressionVisitorTests
         string source)
     {
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory.ParseExpression(source);
 
         Assert.Equal(
             source,
             _renderer
                 .Render(
-                    ExpressionVisitor.Build(
-                        expressionSyntax)));
+                    ExpressionVisitor.Build(expressionSyntax)));
     }
 
     [Fact]
@@ -96,14 +89,12 @@ public class ExpressionVisitorTests
     {
         // Spec § 3: a ternary takes the three-line shape whatever its length.
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                "a ? b : c");
+            = SyntaxFactory.ParseExpression("a ? b : c");
 
         Assert.Equal(
             "a\n    ? b\n    : c",
             _renderer
                 .Render(
-                    ExpressionVisitor.Build(
-                        expressionSyntax)));
+                    ExpressionVisitor.Build(expressionSyntax)));
     }
 }

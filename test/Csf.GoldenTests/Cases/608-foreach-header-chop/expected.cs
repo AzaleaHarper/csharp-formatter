@@ -13,14 +13,12 @@ public class Bar
                     .Resources
                     .Select(x => x.Id)))
         {
-            N(
-                id);
+            N(id);
         }
 
         foreach (var scope in data.Scopes)
         {
-            N(
-                scope);
+            N(scope);
         }
     }
 }

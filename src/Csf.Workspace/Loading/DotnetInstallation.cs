@@ -15,8 +15,7 @@ namespace Csf.Workspace.Loading;
 internal static class DotnetInstallation
 {
     private static readonly Lazy<string> ProcessExecutable
-        = new(
-            ResolveExecutable);
+        = new(ResolveExecutable);
 
     /// <summary>
     /// The <c>dotnet</c> executable to start: the one on <c>PATH</c>, else the one in the first
@@ -34,15 +33,11 @@ internal static class DotnetInstallation
     /// <summary>Every dotnet root on this machine, in priority order, each one existing.</summary>
     public static IEnumerable<string> Roots()
         => Roots(
-            Environment.GetEnvironmentVariable(
-                "DOTNET_ROOT"),
+            Environment.GetEnvironmentVariable("DOTNET_ROOT"),
             RuntimeRoot(),
-            Environment.GetEnvironmentVariable(
-                "PATH"),
-            Environment.GetEnvironmentVariable(
-                "HOME")
-                ?? Environment.GetEnvironmentVariable(
-                    "USERPROFILE"),
+            Environment.GetEnvironmentVariable("PATH"),
+            Environment.GetEnvironmentVariable("HOME")
+                ?? Environment.GetEnvironmentVariable("USERPROFILE"),
             StandardRoots(),
             LooksLikeRoot);
 
@@ -60,8 +55,7 @@ internal static class DotnetInstallation
         Func<string, bool> isRoot)
     {
         HashSet<string> seen
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         foreach (var candidate in Candidates(
             dotnetRoot,
@@ -72,15 +66,12 @@ internal static class DotnetInstallation
         {
             var root
                 = candidate
-                    .TrimEnd(
-                        Path.DirectorySeparatorChar);
+                    .TrimEnd(Path.DirectorySeparatorChar);
 
             if (root.Length > 0
                 && seen
-                    .Add(
-                        root)
-                && isRoot(
-                    root))
+                    .Add(root)
+                && isRoot(root))
             {
                 yield return root;
             }
@@ -119,8 +110,7 @@ internal static class DotnetInstallation
         IEnumerable<string> standardRoots,
         string? userHome)
     {
-        if (!string.IsNullOrEmpty(
-            dotnetRoot))
+        if (!string.IsNullOrEmpty(dotnetRoot))
         {
             yield return dotnetRoot;
         }
@@ -130,8 +120,7 @@ internal static class DotnetInstallation
             yield return runtimeRoot;
         }
 
-        if (PathExecutableRoot(
-            path) is { } pathRoot)
+        if (PathExecutableRoot(path) is { } pathRoot)
         {
             yield return pathRoot;
         }
@@ -154,8 +143,7 @@ internal static class DotnetInstallation
     private static string? PathExecutableRoot(
         string? path)
     {
-        if (string.IsNullOrEmpty(
-            path))
+        if (string.IsNullOrEmpty(path))
         {
             return null;
         }
@@ -170,18 +158,15 @@ internal static class DotnetInstallation
                     folder,
                     ExecutableName);
 
-            if (!File.Exists(
-                executable))
+            if (!File.Exists(executable))
             {
                 continue;
             }
 
             var target
-                = FinalLinkTarget(
-                    executable);
+                = FinalLinkTarget(executable);
 
-            return Path.GetDirectoryName(
-                target);
+            return Path.GetDirectoryName(target);
         }
 
         return null;
@@ -192,10 +177,8 @@ internal static class DotnetInstallation
     {
         try
         {
-            return new FileInfo(
-                executable)
-                .ResolveLinkTarget(
-                    returnFinalTarget: true)
+            return new FileInfo(executable)
+                .ResolveLinkTarget(returnFinalTarget: true)
                 ?.FullName
                 ?? executable;
         }
@@ -216,19 +199,15 @@ internal static class DotnetInstallation
     {
         var runtimeDirectory
             = RuntimeEnvironment.GetRuntimeDirectory()
-                .TrimEnd(
-                    Path.DirectorySeparatorChar);
+                .TrimEnd(Path.DirectorySeparatorChar);
 
         var sharedVersion
-            = Path.GetDirectoryName(
-                runtimeDirectory);
+            = Path.GetDirectoryName(runtimeDirectory);
 
         var shared
-            = Path.GetDirectoryName(
-                sharedVersion);
+            = Path.GetDirectoryName(sharedVersion);
 
-        return Path.GetDirectoryName(
-            shared);
+        return Path.GetDirectoryName(shared);
     }
 
     // The distributions' install folders, for a binary that runs on no runtime and sees no
@@ -276,11 +255,9 @@ internal static class DotnetInstallation
     internal static string ResolveExecutable()
     {
         var path
-            = Environment.GetEnvironmentVariable(
-                "PATH");
+            = Environment.GetEnvironmentVariable("PATH");
 
-        if (PathExecutableRoot(
-            path) is not null)
+        if (PathExecutableRoot(path) is not null)
         {
             return ExecutableName;
         }
@@ -292,8 +269,7 @@ internal static class DotnetInstallation
                     root,
                     ExecutableName);
 
-            if (File.Exists(
-                executable))
+            if (File.Exists(executable))
             {
                 return executable;
             }

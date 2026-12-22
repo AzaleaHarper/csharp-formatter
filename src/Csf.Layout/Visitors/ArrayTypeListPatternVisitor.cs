@@ -19,8 +19,7 @@ internal static class ArrayTypeListPatternVisitor
         ArrayTypeSyntax array)
     {
         var headerText
-            = TypeReferenceVisitor.Render(
-                array.ElementType);
+            = TypeReferenceVisitor.Render(array.ElementType);
 
         var inlineRankCount
             = array
@@ -41,18 +40,14 @@ internal static class ArrayTypeListPatternVisitor
 
         return new DocConcat(
             [
-                new DocText(
-                    headerText),
+                new DocText(headerText),
                 DocLine.Hard,
-                new DocText(
-                    "["),
+                new DocText("["),
                 new DocIndent(
                     1,
-                    BuildElements(
-                        arrayRankSpecifierSyntax)),
+                    BuildElements(arrayRankSpecifierSyntax)),
                 DocLine.Hard,
-                new DocText(
-                    "]"),
+                new DocText("]"),
             ]);
     }
 
@@ -81,25 +76,21 @@ internal static class ArrayTypeListPatternVisitor
                     - 1;
 
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
                 .Add(
-                    ExpressionVisitor.Build(
-                        listRank.Sizes[index]));
+                    ExpressionVisitor.Build(listRank.Sizes[index]));
 
             if (!isLast)
             {
                 docList
                     .Add(
-                        new DocText(
-                            ","));
+                        new DocText(","));
             }
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     /// <summary>
@@ -109,8 +100,7 @@ internal static class ArrayTypeListPatternVisitor
     public static bool IsArrayTypeListPattern(
         TypeSyntax type)
         => type is ArrayTypeSyntax array
-        && HasElementBearingRank(
-            array);
+        && HasElementBearingRank(array);
 
     private static bool HasElementBearingRank(
         ArrayTypeSyntax array)
@@ -118,8 +108,7 @@ internal static class ArrayTypeListPatternVisitor
             .RankSpecifiers
             .Count
         > 0
-        && HasRealSize(
-            array.RankSpecifiers[^1]);
+        && HasRealSize(array.RankSpecifiers[^1]);
 
     private static bool HasRealSize(
         ArrayRankSpecifierSyntax rankSpecifier)

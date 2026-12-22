@@ -23,15 +23,13 @@ public sealed class AssetsFileTests
                 """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
 
             Assert.Empty(
-                AssetsFile.Parse(
-                    assetsPath)
+                AssetsFile.Parse(assetsPath)
                     .RestoreErrors);
         }
         finally
         {
             directory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -64,8 +62,7 @@ public sealed class AssetsFileTests
                     """);
 
             var assetsFile
-                = AssetsFile.Parse(
-                    assetsPath);
+                = AssetsFile.Parse(assetsPath);
 
             Assert.Equal(
                 [
@@ -77,8 +74,7 @@ public sealed class AssetsFileTests
         finally
         {
             directory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -152,12 +148,10 @@ public sealed class AssetsFileTests
                 """);
 
             var assetsFile
-                = AssetsFile.Parse(
-                    assetsPath);
+                = AssetsFile.Parse(assetsPath);
 
             Assert.Equal(
-                Path.GetFullPath(
-                    dllPath),
+                Path.GetFullPath(dllPath),
                 assetsFile
                     .References
                     .Single()
@@ -166,8 +160,7 @@ public sealed class AssetsFileTests
         finally
         {
             directory
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -211,16 +204,14 @@ public sealed class AssetsFileTests
                 """);
 
             var assetsFile
-                = AssetsFile.Parse(
-                    assetsPath);
+                = AssetsFile.Parse(assetsPath);
 
             var net9References
                 = assetsFile
                     .References
                     .Where(
                         reference => reference.TargetFramework
-                            == new TargetFramework(
-                                "net9.0"))
+                            == new TargetFramework("net9.0"))
                     .Select(reference => reference.DllPath)
                     .ToList();
 
@@ -243,8 +234,7 @@ public sealed class AssetsFileTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -292,32 +282,25 @@ public sealed class AssetsFileTests
                 """);
 
             var assetsFile
-                = AssetsFile.Parse(
-                    assetsPath);
+                = AssetsFile.Parse(assetsPath);
 
             var resolved
                 = assetsFile
-                    .ResolvePackageFolder(
-                        "netstandard.library");
+                    .ResolvePackageFolder("netstandard.library");
 
-            Assert.NotNull(
-                resolved);
+            Assert.NotNull(resolved);
 
             Assert.True(
-                Directory.Exists(
-                    resolved));
+                Directory.Exists(resolved));
 
             Assert.Equal(
-                Path.GetFullPath(
-                    libraryFolder),
-                Path.GetFullPath(
-                    resolved));
+                Path.GetFullPath(libraryFolder),
+                Path.GetFullPath(resolved));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -354,19 +337,16 @@ public sealed class AssetsFileTests
                 """);
 
             var assetsFile
-                = AssetsFile.Parse(
-                    assetsPath);
+                = AssetsFile.Parse(assetsPath);
 
             Assert.Null(
                 assetsFile
-                    .ResolvePackageFolder(
-                        "No.Such.Package"));
+                    .ResolvePackageFolder("No.Such.Package"));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

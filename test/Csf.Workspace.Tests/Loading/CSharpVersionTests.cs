@@ -76,10 +76,8 @@ public sealed class CSharpVersionTests
         bool expected)
         => Assert.Equal(
             expected,
-            new CSharpVersion(
-                major)
-                .Allows(
-                    feature));
+            new CSharpVersion(major)
+                .Allows(feature));
 
     [Fact]
     public void Every_Feature_Has_A_Minimum_Version()
@@ -89,10 +87,8 @@ public sealed class CSharpVersionTests
         foreach (var feature in Enum.GetValues<LanguageFeature>())
         {
             _
-                = new CSharpVersion(
-                    99)
-                    .Allows(
-                        feature);
+                = new CSharpVersion(99)
+                    .Allows(feature);
         }
     }
 }

@@ -42,10 +42,8 @@ internal static class ChainChop
             return null;
         }
 
-        return TryFlattenChain(
-            expression) is { } chainLayout
-            ? BuildChain(
-                chainLayout)
+        return TryFlattenChain(expression) is { } chainLayout
+            ? BuildChain(chainLayout)
             : null;
     }
 
@@ -64,8 +62,7 @@ internal static class ChainChop
             out var segment))
         {
             segments
-                .Add(
-                    segment);
+                .Add(segment);
 
             expressionSyntax
                 = inner;
@@ -73,8 +70,7 @@ internal static class ChainChop
 
         if (segments.Count == 0
             || segments.Count == 1
-                && Atoms.IsAtom(
-                    root))
+                && Atoms.IsAtom(root))
         {
             return null;
         }
@@ -87,8 +83,7 @@ internal static class ChainChop
                 TrailingComment = DocEmpty.Instance,
             };
 
-        if (!AnySegmentChops(
-            segments))
+        if (!AnySegmentChops(segments))
         {
             return null;
         }
@@ -96,16 +91,14 @@ internal static class ChainChop
         // The receiver is built only once the chain is known to chop: the caller's inline
         // form builds it itself otherwise.
         var receiver
-            = ExpressionVisitor.Build(
-                expressionSyntax);
+            = ExpressionVisitor.Build(expressionSyntax);
 
         // A single member link on a receiver with parts (`Make(1).Id`, `(a + b).Id`) is no
         // atom, yet it leaves the receiver only when the receiver itself breaks: a link on a
         // one-line receiver has no line of its own to start (spec § 4).
         if (segments.Count == 1
             && segments[0].ArgumentList is null
-            && !DocShape.IsMultiLine(
-                receiver))
+            && !DocShape.IsMultiLine(receiver))
         {
             return null;
         }
@@ -123,15 +116,13 @@ internal static class ChainChop
         out ChainSegment segment)
     {
         var core
-            = CoreOf(
-                expression);
+            = CoreOf(expression);
 
         if (core is InvocationExpressionSyntax
             {
                 Expression: MemberAccessExpressionSyntax invokedMember,
             } invocation
-            && !LineCommentAfterDot(
-                invokedMember))
+            && !LineCommentAfterDot(invokedMember))
         {
             inner
                 = invokedMember.Expression;
@@ -148,8 +139,7 @@ internal static class ChainChop
         }
 
         if (core is MemberAccessExpressionSyntax memberAccess
-            && !LineCommentAfterDot(
-                memberAccess))
+            && !LineCommentAfterDot(memberAccess))
         {
             inner
                 = memberAccess.Expression;
@@ -224,8 +214,7 @@ internal static class ChainChop
         ExpressionSyntax receiver)
     {
         var chops
-            = ReceiverClassifier.ReceiverChops(
-                receiver);
+            = ReceiverClassifier.ReceiverChops(receiver);
 
         return new(
             ArgumentList: argumentList,
@@ -233,10 +222,8 @@ internal static class ChainChop
             LeadingComment: CommentVisitor.BuildLeading(
                 memberAccess.OperatorToken),
             // A link's type arguments stay on its line, however long.
-            NameText: SimpleNameRendering.TextWithoutTrivia(
-                memberAccess.Name),
-            OperatorText: DotText(
-                memberAccess.OperatorToken),
+            NameText: SimpleNameRendering.TextWithoutTrivia(memberAccess.Name),
+            OperatorText: DotText(memberAccess.OperatorToken),
             Postfixes: PostfixesOf(
                 chops,
                 core,
@@ -300,8 +287,7 @@ internal static class ChainChop
 
         docList.Reverse();
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static bool AnySegmentChops(
@@ -335,21 +321,17 @@ internal static class ChainChop
         {
             docList
                 .Add(
-                    BuildChainSegment(
-                        segment));
+                    BuildChainSegment(segment));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static DocConcat BuildChainSegment(
         ChainSegment chainSegment)
         => chainSegment.Chops
-        ? BuildChoppingSegment(
-            chainSegment)
-        : BuildInlineSegment(
-            chainSegment);
+        ? BuildChoppingSegment(chainSegment)
+        : BuildInlineSegment(chainSegment);
 
     private static DocConcat BuildChoppingSegment(
         ChainSegment chainSegment)
@@ -388,8 +370,7 @@ internal static class ChainChop
     private static DocText LinkText(
         string prefix,
         ChainSegment chainSegment)
-        => new(
-            $"{prefix}{chainSegment.OperatorText}{chainSegment.NameText}");
+        => new($"{prefix}{chainSegment.OperatorText}{chainSegment.NameText}");
 
     private static Doc LinkArguments(
         string prefix,

@@ -24,12 +24,10 @@ internal static class GeneratedTrees
     {
         Lazy<Func<SyntaxTree, bool>> test
             = new(
-                () => Resolve(
-                    trees));
+                () => Resolve(trees));
 
         return tree => test
-            .Value(
-                tree);
+            .Value(tree);
     }
 
     private static Func<SyntaxTree, bool> Resolve(
@@ -38,19 +36,15 @@ internal static class GeneratedTrees
         var paths
             = trees
                 .Select(tree => tree.FilePath)
-                .Where(
-                    Path.IsPathRooted)
-                .Distinct(
-                    StringComparer.Ordinal)
+                .Where(Path.IsPathRooted)
+                .Distinct(StringComparer.Ordinal)
                 .ToList();
 
         var resolver
-            = CsfConfigResolver.ForScope(
-                paths);
+            = CsfConfigResolver.ForScope(paths);
 
         if (!resolver
-            .AnyConfigSets(
-                GeneratedCode.EditorConfigKey))
+            .AnyConfigSets(GeneratedCode.EditorConfigKey))
         {
             return tree => GeneratedCode.IsGenerated(
                 editorConfig: null,
@@ -58,11 +52,9 @@ internal static class GeneratedTrees
         }
 
         return tree => GeneratedCode.IsGenerated(
-            Path.IsPathRooted(
-                tree.FilePath)
+            Path.IsPathRooted(tree.FilePath)
                 ? resolver
-                    .For(
-                        tree.FilePath)
+                    .For(tree.FilePath)
                     .RawKeys
                 : null,
             tree);

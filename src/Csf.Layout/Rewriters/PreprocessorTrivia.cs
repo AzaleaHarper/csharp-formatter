@@ -12,15 +12,13 @@ internal static class PreprocessorTrivia
     public static bool AnyMemberCarriesDirective(
         SyntaxList<MemberDeclarationSyntax> members)
         => members
-            .Any(
-                MemberCarriesDirective);
+            .Any(MemberCarriesDirective);
 
     private static bool MemberCarriesDirective(
         MemberDeclarationSyntax member)
         => member
             .GetLeadingTrivia()
-            .Concat(
-                member.GetTrailingTrivia())
+            .Concat(member.GetTrailingTrivia())
             .Any(
                 trivia => trivia.HasStructure && trivia.GetStructure() is DirectiveTriviaSyntax);
 }

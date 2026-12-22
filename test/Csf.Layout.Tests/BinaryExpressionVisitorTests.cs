@@ -24,8 +24,7 @@ public class BinaryExpressionVisitorTests
         // layout (the argument list) keeps it, and the chain breaks at its operator.
         Assert.Equal(
             "Count(\n    x, // why\n    y)\n    > 1",
-            Render(
-                "Count(x, // why\n y) > 1"));
+            Render("Count(x, // why\n y) > 1"));
     }
 
     [Theory]
@@ -50,8 +49,7 @@ public class BinaryExpressionVisitorTests
         // operator one level in.
         Assert.Equal(
             expected,
-            Render(
-                expression));
+            Render(expression));
     }
 
     [Fact]
@@ -65,8 +63,7 @@ public class BinaryExpressionVisitorTests
 
         Assert.Equal(
             expression,
-            Render(
-                expression));
+            Render(expression));
     }
 
     [Theory]
@@ -84,8 +81,7 @@ public class BinaryExpressionVisitorTests
         // Two atoms joined by one operator are a pair (spec § 3); the width plays no part.
         Assert.Equal(
             expression,
-            Render(
-                expression));
+            Render(expression));
     }
 
     [Fact]
@@ -94,8 +90,7 @@ public class BinaryExpressionVisitorTests
         // The operand breaks as it would anywhere; ` as T` is a postfix on its last line.
         Assert.Equal(
             "Weigh(\n    2,\n    1) as object",
-            Render(
-                "Weigh(2, 1) as object"));
+            Render("Weigh(2, 1) as object"));
     }
 
     [Theory]
@@ -106,8 +101,7 @@ public class BinaryExpressionVisitorTests
     {
         Assert.Equal(
             expression,
-            Render(
-                expression));
+            Render(expression));
     }
 
     [Theory]
@@ -135,8 +129,7 @@ public class BinaryExpressionVisitorTests
         // operand with parts does.
         Assert.Equal(
             expected,
-            Render(
-                expression));
+            Render(expression));
     }
 
     [Theory]
@@ -154,10 +147,10 @@ public class BinaryExpressionVisitorTests
         "a\n    && b > 0")]
     [InlineData(
         "name ?? Fallback(1)",
-        "name\n    ?? Fallback(\n        1)")]
+        "name\n    ?? Fallback(1)")]
     [InlineData(
         "Make(1) + a",
-        "Make(\n    1)\n    + a")]
+        "Make(1)\n    + a")]
     public void An_Operand_With_Parts_Breaks_The_Chain(
         string expression,
         string expected)
@@ -166,8 +159,7 @@ public class BinaryExpressionVisitorTests
         // it breaks with the pair itself kept whole (spec § 3).
         Assert.Equal(
             expected,
-            Render(
-                expression));
+            Render(expression));
     }
 
     private string Render(
@@ -191,8 +183,7 @@ public class BinaryExpressionVisitorTests
             "a\n    ?? b\n    ?? c",
             _renderer
                 .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
+                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -206,8 +197,7 @@ public class BinaryExpressionVisitorTests
             "a\n    + b\n    + c",
             _renderer
                 .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
+                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -224,8 +214,7 @@ public class BinaryExpressionVisitorTests
             "a + b\n    - c",
             _renderer
                 .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
+                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -242,8 +231,7 @@ public class BinaryExpressionVisitorTests
             "a\n    ?? b\n    ?? c\n    ?? d",
             _renderer
                 .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
+                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -260,8 +248,7 @@ public class BinaryExpressionVisitorTests
             "a\n    ?? (b ?? c)",
             _renderer
                 .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
+                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -277,8 +264,7 @@ public class BinaryExpressionVisitorTests
             "a\n    + b\n    + c",
             _renderer
                 .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
+                    BinaryExpressionVisitor.Build(binaryExpressionSyntax)));
     }
 
     [Fact]
@@ -293,17 +279,14 @@ public class BinaryExpressionVisitorTests
         var rendered
             = _renderer
                 .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax));
+                    BinaryExpressionVisitor.Build(binaryExpressionSyntax));
 
         foreach (var line in rendered
-            .Split(
-                '\n'))
+            .Split('\n'))
         {
             Assert.Equal(
                 0,
-                LeadingSpaces(
-                    line)
+                LeadingSpaces(line)
                     % 4);
         }
     }

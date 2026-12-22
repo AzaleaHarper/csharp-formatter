@@ -40,8 +40,7 @@ public static class ParameterReorder
         where T : SyntaxNode
     {
         if (elements.Count != permutation.Length
-            || IsIdentity(
-                permutation))
+            || IsIdentity(permutation))
         {
             return elements;
         }
@@ -50,8 +49,7 @@ public static class ParameterReorder
             = elements.Count;
 
         var endOfLine
-            = EndOfLineIn(
-                elements);
+            = EndOfLineIn(elements);
 
         var cores
             = new T[count];
@@ -101,8 +99,7 @@ public static class ParameterReorder
             while (indentStart > 0
                 && leading[
                     indentStart - 1]
-                    .IsKind(
-                        SyntaxKind.WhitespaceTrivia))
+                    .IsKind(SyntaxKind.WhitespaceTrivia))
             {
                 indentStart--;
             }
@@ -111,16 +108,14 @@ public static class ParameterReorder
                 =
                 [
                     ..leading
-                        .Take(
-                            indentStart),
+                        .Take(indentStart),
                 ];
 
             indents[index]
                 =
                 [
                     ..leading
-                        .Skip(
-                            indentStart),
+                        .Skip(indentStart),
                 ];
 
             var trailing
@@ -130,16 +125,13 @@ public static class ParameterReorder
                 =
                 [
                     ..trailing
-                        .Where(
-                            CommentTrivia.IsPlain),
+                        .Where(CommentTrivia.IsPlain),
                 ];
 
-            if (EndsLine(
-                trailing))
+            if (EndsLine(trailing))
             {
                 lineComments[index]
-                    .AddRange(
-                        comments);
+                    .AddRange(comments);
 
                 inlineComments[index]
                     = [];
@@ -151,15 +143,13 @@ public static class ParameterReorder
                     ]
                     : [
                         ..trailing
-                            .Where(
-                                IsEndOfLine),
+                            .Where(IsEndOfLine),
                     ];
             }
             else
             {
                 inlineComments[index]
-                    = SpacedComments(
-                        comments);
+                    = SpacedComments(comments);
 
                 slotEnds[index]
                     = comments.Count == 0
@@ -171,10 +161,8 @@ public static class ParameterReorder
 
             cores[index]
                 = element
-                    .WithLeadingTrivia(
-                        SyntaxTriviaList.Empty)
-                    .WithTrailingTrivia(
-                        SyntaxTriviaList.Empty);
+                    .WithLeadingTrivia(SyntaxTriviaList.Empty)
+                    .WithTrailingTrivia(SyntaxTriviaList.Empty);
         }
 
         var separatorCount
@@ -192,8 +180,7 @@ public static class ParameterReorder
         {
             var separator
                 = elements
-                    .GetSeparator(
-                        index);
+                    .GetSeparator(index);
 
             var trailing
                 = separator.TrailingTrivia;
@@ -202,8 +189,7 @@ public static class ParameterReorder
                 =
                 [
                     ..trailing
-                        .Where(
-                            CommentTrivia.IsPlain),
+                        .Where(CommentTrivia.IsPlain),
                 ];
 
             SyntaxTriviaList bareTrailing;
@@ -212,38 +198,32 @@ public static class ParameterReorder
                 .AddRange(
                     separator
                         .LeadingTrivia
-                        .Where(
-                            CommentTrivia.IsPlain));
+                        .Where(CommentTrivia.IsPlain));
 
             separatorEndsLine[index]
-                = EndsLine(
-                    trailing);
+                = EndsLine(trailing);
 
             if (separatorEndsLine[index])
             {
                 lineComments[index]
-                    .AddRange(
-                        comments);
+                    .AddRange(comments);
 
                 bareTrailing
                     = comments.Count == 0
                     ? trailing
                     : SyntaxFactory.TriviaList(
                         trailing
-                            .Where(
-                                IsEndOfLine));
+                            .Where(IsEndOfLine));
             }
             else if (index + 1
                 < count)
             {
                 labels[
                     index + 1]
-                    .AddRange(
-                        comments);
+                    .AddRange(comments);
 
                 bareTrailing
-                    = WithoutInlineComments(
-                        trailing);
+                    = WithoutInlineComments(trailing);
             }
             else
             {
@@ -254,10 +234,8 @@ public static class ParameterReorder
             separators[index]
                 = separator
                     .WithLeadingTrivia(
-                        WithoutCommentLines(
-                            separator.LeadingTrivia))
-                    .WithTrailingTrivia(
-                        bareTrailing);
+                        WithoutCommentLines(separator.LeadingTrivia))
+                    .WithTrailingTrivia(bareTrailing);
         }
 
         var oldIndexAt
@@ -304,20 +282,17 @@ public static class ParameterReorder
             foreach (var label in labels[oldIndex])
             {
                 leading
-                    .Add(
-                        label);
+                    .Add(label);
 
                 leading
-                    .Add(
-                        SyntaxFactory.Space);
+                    .Add(SyntaxFactory.Space);
             }
 
             if (hasSeparator
                 || moved.Count == 0)
             {
                 trailing
-                    .AddRange(
-                        slotEnds[slot]);
+                    .AddRange(slotEnds[slot]);
             }
             else
             {
@@ -325,36 +300,31 @@ public static class ParameterReorder
                 // and the list's closer moves to the next line.
                 trailing
                     .AddRange(
-                        SpacedComments(
-                            moved));
+                        SpacedComments(moved));
 
                 List<SyntaxTrivia> lineBreaks
                     =
                     [
                         ..slotEnds[slot]
-                            .Where(
-                                IsEndOfLine),
+                            .Where(IsEndOfLine),
                     ];
 
                 if (lineBreaks.Count > 0)
                 {
                     trailing
-                        .AddRange(
-                            lineBreaks);
+                        .AddRange(lineBreaks);
                 }
                 else
                 {
                     trailing
-                        .Add(
-                            endOfLine);
+                        .Add(endOfLine);
 
                     if (slot > 0
                         && separatorEndsLine[
                             slot - 1])
                     {
                         trailing
-                            .AddRange(
-                                indents[slot]);
+                            .AddRange(indents[slot]);
                     }
                 }
             }
@@ -362,10 +332,8 @@ public static class ParameterReorder
             rebuilt
                 .Add(
                     cores[oldIndex]
-                        .WithLeadingTrivia(
-                            leading)
-                        .WithTrailingTrivia(
-                            trailing));
+                        .WithLeadingTrivia(leading)
+                        .WithTrailingTrivia(trailing));
 
             if (hasSeparator)
             {
@@ -382,8 +350,7 @@ public static class ParameterReorder
             }
         }
 
-        return SyntaxFactory.SeparatedList<T>(
-            rebuilt);
+        return SyntaxFactory.SeparatedList<T>(rebuilt);
     }
 
     private static SyntaxTrivia EndOfLineIn<T>(
@@ -394,11 +361,9 @@ public static class ParameterReorder
         {
             foreach (var trivia in item
                 .GetLeadingTrivia()
-                .Concat(
-                    item.GetTrailingTrivia()))
+                .Concat(item.GetTrailingTrivia()))
             {
-                if (IsEndOfLine(
-                    trivia))
+                if (IsEndOfLine(trivia))
                 {
                     return trivia;
                 }
@@ -411,8 +376,7 @@ public static class ParameterReorder
     private static bool EndsLine(
         SyntaxTriviaList trivia)
         => trivia
-            .Any(
-                IsEndOfLine);
+            .Any(IsEndOfLine);
 
     private static SyntaxTriviaList WithoutInlineComments(
         SyntaxTriviaList trivia)
@@ -422,26 +386,21 @@ public static class ParameterReorder
 
         foreach (var item in trivia)
         {
-            if (CommentTrivia.IsPlain(
-                item)
+            if (CommentTrivia.IsPlain(item)
                 || item
-                    .IsKind(
-                        SyntaxKind.WhitespaceTrivia)
+                    .IsKind(SyntaxKind.WhitespaceTrivia)
                     && kept.Count > 0
                     && kept[^1]
-                        .IsKind(
-                            SyntaxKind.WhitespaceTrivia))
+                        .IsKind(SyntaxKind.WhitespaceTrivia))
             {
                 continue;
             }
 
             kept
-                .Add(
-                    item);
+                .Add(item);
         }
 
-        return SyntaxFactory.TriviaList(
-            kept);
+        return SyntaxFactory.TriviaList(kept);
     }
 
     // Leading trivia always starts a line.
@@ -455,20 +414,17 @@ public static class ParameterReorder
              index < trivia.Count;
              index++)
         {
-            if (!CommentTrivia.IsPlain(
-                trivia[index]))
+            if (!CommentTrivia.IsPlain(trivia[index]))
             {
                 kept
-                    .Add(
-                        trivia[index]);
+                    .Add(trivia[index]);
 
                 continue;
             }
 
             if (kept.Count > 0
                 && kept[^1]
-                    .IsKind(
-                        SyntaxKind.WhitespaceTrivia))
+                    .IsKind(SyntaxKind.WhitespaceTrivia))
             {
                 kept
                     .RemoveAt(
@@ -476,8 +432,7 @@ public static class ParameterReorder
             }
 
             if ((kept.Count == 0
-                || IsEndOfLine(
-                    kept[^1]))
+                || IsEndOfLine(kept[^1]))
                 && index + 1
                     < trivia.Count
                 && IsEndOfLine(
@@ -488,8 +443,7 @@ public static class ParameterReorder
             }
         }
 
-        return SyntaxFactory.TriviaList(
-            kept);
+        return SyntaxFactory.TriviaList(kept);
     }
 
     private static SyntaxToken WithLineComments(
@@ -498,16 +452,14 @@ public static class ParameterReorder
         SyntaxToken separator)
     {
         var trailing
-            = SpacedComments(
-                lineComments);
+            = SpacedComments(lineComments);
 
         List<SyntaxTrivia> lineBreaks
             =
             [
                 ..separator
                     .TrailingTrivia
-                    .Where(
-                        IsEndOfLine),
+                    .Where(IsEndOfLine),
             ];
 
         trailing
@@ -519,8 +471,7 @@ public static class ParameterReorder
                     ]);
 
         return separator
-            .WithTrailingTrivia(
-                trailing);
+            .WithTrailingTrivia(trailing);
     }
 
     private static List<SyntaxTrivia> SpacedComments(
@@ -532,12 +483,10 @@ public static class ParameterReorder
         foreach (var comment in comments)
         {
             spaced
-                .Add(
-                    SyntaxFactory.Space);
+                .Add(SyntaxFactory.Space);
 
             spaced
-                .Add(
-                    comment);
+                .Add(comment);
         }
 
         return spaced;
@@ -546,8 +495,7 @@ public static class ParameterReorder
     private static bool IsEndOfLine(
         SyntaxTrivia trivia)
         => trivia
-            .IsKind(
-                SyntaxKind.EndOfLineTrivia);
+            .IsKind(SyntaxKind.EndOfLineTrivia);
 
     /// <summary>
     /// Walks up to the family root of <paramref name="methodSymbol"/>, the member whose
@@ -561,22 +509,18 @@ public static class ParameterReorder
         IMethodSymbol methodSymbol)
     {
         HashSet<IMethodSymbol> visited
-            = new(
-                SymbolEqualityComparer.Default);
+            = new(SymbolEqualityComparer.Default);
 
         var root
-            = DefinitionPartOf(
-                methodSymbol);
+            = DefinitionPartOf(methodSymbol);
 
         while (visited
-            .Add(
-                root))
+            .Add(root))
         {
             var lifted
                 = DefinitionPartOf(
                     InterfaceMemberOf(
-                        TopmostOverridden(
-                            root)));
+                        TopmostOverridden(root)));
 
             if (SymbolEqualityComparer.Default
                 .Equals(
@@ -654,14 +598,12 @@ public static class ParameterReorder
         IMethodSymbol methodSymbol)
     {
         var iMethodSymbol
-            = DefinitionPartOf(
-                methodSymbol);
+            = DefinitionPartOf(methodSymbol);
 
         while (iMethodSymbol.OverriddenMethod is { } overridden)
         {
             iMethodSymbol
-                = DefinitionPartOf(
-                    overridden);
+                = DefinitionPartOf(overridden);
         }
 
         return iMethodSymbol;
@@ -687,9 +629,7 @@ public static class ParameterReorder
             return canonicalIndexer;
         }
 
-        return FamilyRootOf(
-            iMethodSymbol)
-            .AssociatedSymbol as IPropertySymbol
+        return FamilyRootOf(iMethodSymbol).AssociatedSymbol as IPropertySymbol
             ?? canonicalIndexer;
     }
 
@@ -754,29 +694,24 @@ public static class ParameterReorder
         IMethodSymbol methodSymbol)
     {
         List<IMethodSymbol> linkedRoots
-            = new(
-                1);
+            = new(1);
 
         AddDistinctRoot(
-            FamilyRootOf(
-                methodSymbol),
+            FamilyRootOf(methodSymbol),
             linkedRoots);
 
         foreach (var interfaceMember in ImplementedInterfaceMembersOf(
             methodSymbol))
         {
             AddDistinctRoot(
-                FamilyRootOf(
-                    interfaceMember),
+                FamilyRootOf(interfaceMember),
                 linkedRoots);
         }
 
-        foreach (var hiddenBaseMethod in HiddenBaseMethodsOf(
-            methodSymbol))
+        foreach (var hiddenBaseMethod in HiddenBaseMethodsOf(methodSymbol))
         {
             AddDistinctRoot(
-                FamilyRootOf(
-                    hiddenBaseMethod),
+                FamilyRootOf(hiddenBaseMethod),
                 linkedRoots);
         }
 
@@ -798,8 +733,7 @@ public static class ParameterReorder
         }
 
         roots
-            .Add(
-                root);
+            .Add(root);
     }
 
     // Resolved on the method's own declaring type, the most specific type whose interface mapping
@@ -823,8 +757,7 @@ public static class ParameterReorder
         }
 
         var overrideChain
-            = OverrideChainOf(
-                method);
+            = OverrideChainOf(method);
 
         foreach (var interfaceMethod in containingType
             .AllInterfaces
@@ -837,8 +770,7 @@ public static class ParameterReorder
                 .FindImplementationForInterfaceMember(
                     interfaceMethod) is IMethodSymbol implementation
                 && overrideChain
-                    .Contains(
-                        implementation.OriginalDefinition))
+                    .Contains(implementation.OriginalDefinition))
             {
                 yield return interfaceMethod;
             }
@@ -851,24 +783,20 @@ public static class ParameterReorder
         IMethodSymbol method)
     {
         HashSet<ISymbol> overrideChain
-            = new(
-                SymbolEqualityComparer.Default);
+            = new(SymbolEqualityComparer.Default);
 
         var chainMember
-            = DefinitionPartOf(
-                method);
+            = DefinitionPartOf(method);
 
         while (true)
         {
             overrideChain
-                .Add(
-                    chainMember.OriginalDefinition);
+                .Add(chainMember.OriginalDefinition);
 
             if (chainMember.PartialImplementationPart is { } implementationPart)
             {
                 overrideChain
-                    .Add(
-                        implementationPart.OriginalDefinition);
+                    .Add(implementationPart.OriginalDefinition);
             }
 
             if (chainMember.OverriddenMethod is not { } overridden)
@@ -877,8 +805,7 @@ public static class ParameterReorder
             }
 
             chainMember
-                = DefinitionPartOf(
-                    overridden);
+                = DefinitionPartOf(overridden);
         }
     }
 
@@ -905,8 +832,7 @@ public static class ParameterReorder
              baseType = baseType.BaseType)
         {
             foreach (var baseMethod in baseType
-                .GetMembers(
-                    method.Name)
+                .GetMembers(method.Name)
                 .OfType<IMethodSymbol>())
             {
                 if (HidesBaseMethod(
@@ -988,8 +914,7 @@ public static class ParameterReorder
 
         (int start,
          int end)
-            = ReorderableBlock(
-                rootMethod);
+            = ReorderableBlock(rootMethod);
 
         if (end - start
             < 2)
@@ -1002,8 +927,7 @@ public static class ParameterReorder
                 start,
                 end - start)
                 .OrderBy(
-                    oldIndex => GroupRank(
-                        rootMethod.Parameters[oldIndex]))
+                    oldIndex => GroupRank(rootMethod.Parameters[oldIndex]))
                 .ThenBy(
                     oldIndex => rootMethod
                         .Parameters[oldIndex]
@@ -1057,8 +981,7 @@ public static class ParameterReorder
         var isOptional
             = parameter.IsOptional || parameter.HasExplicitDefaultValue;
 
-        if (IsCancellationToken(
-            parameter))
+        if (IsCancellationToken(parameter))
         {
             return isOptional
                 ? 3

@@ -20,15 +20,13 @@ internal static class TupleTypeDoc
         var elementDocs
             = tuple
                 .Elements
-                .Select(
-                    ElementDoc)
+                .Select(ElementDoc)
                 .ToList();
 
         return ArgumentListVisitor.ChoppedOrFlat(
             elementDocs,
             ArgumentListVisitor.RoundBrackets,
-            TypeReferenceVisitor.Render(
-                tuple));
+            TypeReferenceVisitor.Render(tuple));
     }
 
     // `Identifier.Text` so `@class` keeps its `@`.
@@ -36,16 +34,12 @@ internal static class TupleTypeDoc
         TupleElementSyntax element)
         => element
             .Identifier
-            .IsKind(
-                SyntaxKind.None)
-        ? TypeReferenceVisitor.Build(
-            element.Type)
+            .IsKind(SyntaxKind.None)
+        ? TypeReferenceVisitor.Build(element.Type)
         : new DocConcat(
             [
-                TypeReferenceVisitor.Build(
-                    element.Type),
-                new DocText(
-                    $" {element.Identifier.Text}"),
+                TypeReferenceVisitor.Build(element.Type),
+                new DocText($" {element.Identifier.Text}"),
             ]);
 
     /// <summary>
@@ -55,6 +49,5 @@ internal static class TupleTypeDoc
     /// </summary>
     public static bool CanChop(
         TupleTypeSyntax tuple)
-        => CanRebuild.FromParts(
-            tuple);
+        => CanRebuild.FromParts(tuple);
 }

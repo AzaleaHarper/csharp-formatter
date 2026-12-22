@@ -17,8 +17,7 @@ public static class DaemonUnresponsive
         var what
             = error ?? $"the daemon at '{endpoint}' did not answer";
 
-        return DaemonPidFile.Read(
-            endpoint) is { } pid
+        return DaemonPidFile.Read(endpoint) is { } pid
             ? $"{what}; its process id is {pid}: end it, and the next run starts a fresh daemon"
             : $"{what}; end the daemon process, and the next run starts a fresh one";
     }

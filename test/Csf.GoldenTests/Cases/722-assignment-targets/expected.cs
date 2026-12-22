@@ -49,12 +49,10 @@ public class Order
             .Owner
             .Items[i]
             .Id
-            = Make(
-                v.Id);
+            = Make(v.Id);
 
         o.Id
-            = Make(
-                v.Id);
+            = Make(v.Id);
     }
 
     private int Make(

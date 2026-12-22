@@ -27,8 +27,7 @@ public class PairsTests
     {
         Assert.True(
             Pairs.IsPair(
-                Parse(
-                    expression)));
+                Parse(expression)));
     }
 
     [Theory]
@@ -54,8 +53,7 @@ public class PairsTests
     {
         Assert.False(
             Pairs.IsPair(
-                Parse(
-                    expression)));
+                Parse(expression)));
     }
 
     [Theory]
@@ -141,8 +139,7 @@ public class PairsTests
         Assert.Equal(
             expected,
             Atoms.IsAtom(
-                SyntaxFactory.ParseExpression(
-                    expression)));
+                SyntaxFactory.ParseExpression(expression)));
     }
 
     [Theory]
@@ -170,13 +167,11 @@ public class PairsTests
     {
         var parsed
             = (BinaryPatternSyntax)((IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
-                $"o is {pattern}"))
-                .Pattern;
+                $"o is {pattern}")).Pattern;
 
         Assert.Equal(
             expected,
-            Pairs.IsPair(
-                parsed));
+            Pairs.IsPair(parsed));
     }
 
     [Theory]
@@ -197,12 +192,10 @@ public class PairsTests
     {
         Assert.True(
             Pairs.IsPair(
-                Parse(
-                    expression)));
+                Parse(expression)));
     }
 
     private static BinaryExpressionSyntax Parse(
         string expression)
-        => (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
-            expression);
+        => (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(expression);
 }

@@ -51,7 +51,6 @@ internal static class Joiner
                 4,
                 5);
 
-        Console.WriteLine(
-            $"{joined}{count}{total}");
+        Console.WriteLine($"{joined}{count}{total}");
     }
 }

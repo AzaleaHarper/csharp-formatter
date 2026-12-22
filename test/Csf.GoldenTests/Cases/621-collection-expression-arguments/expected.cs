@@ -12,16 +12,14 @@ public class Bar
     private readonly HashSet<string> _names
         =
         [
-            with(
-                StringComparer.OrdinalIgnoreCase),
+            with(StringComparer.OrdinalIgnoreCase),
             "a",
         ];
 
     public HashSet<string> Inline
         =>
         [
-            with(
-                StringComparer.OrdinalIgnoreCase),
+            with(StringComparer.OrdinalIgnoreCase),
             "a",
         ];
 
@@ -29,21 +27,18 @@ public class Bar
         IEnumerable<string> rest)
         => Count(
             [
-                with(
-                    C),
+                with(C),
                 ..rest,
             ])
         + Count(
             [
-                with(
-                    C),
+                with(C),
             ]);
 
     public int Checked()
         => checked(Count(
             [
-                with(
-                    C),
+                with(C),
                 "a",
             ])
             + 1);
@@ -52,23 +47,20 @@ public class Bar
         => "n="
         + Count(
             [
-                with(
-                    C),
+                with(C),
                 "a",
             ]);
 
     public bool Logical()
         => Count(
             [
-                with(
-                    C),
+                with(C),
                 "a",
             ])
         > 0
         && Has(
             [
-                with(
-                    C),
+                with(C),
             ]);
 
     private static bool Has(
@@ -82,8 +74,7 @@ public class Bar
         List<int> sized
             =
             [
-                with(
-                    capacity: 10),
+                with(capacity: 10),
             ];
 
         Dictionary<string, int> two
@@ -99,24 +90,21 @@ public class Bar
         HashSet<string> spread
             =
             [
-                with(
-                    StringComparer.Ordinal),
+                with(StringComparer.Ordinal),
                 "x",
                 ..rest,
             ];
 
         Use(
             [
-                with(
-                    StringComparer.Ordinal),
+                with(StringComparer.Ordinal),
                 "x",
             ]);
 
         HashSet<string> picked
             = flag
             ? [
-                with(
-                    StringComparer.Ordinal),
+                with(StringComparer.Ordinal),
                 "x",
             ]
             : [];
@@ -125,8 +113,7 @@ public class Bar
             =
             [
                 // comparer first
-                with(
-                    StringComparer.Ordinal), // trailing
+                with(StringComparer.Ordinal), // trailing
                 "x",
             ];
     }
@@ -141,12 +128,10 @@ public class Bar
         : throw new ArgumentException(
             Count(
                 [
-                    with(
-                        C),
+                    with(C),
                     "a",
                 ])
-                .ToString(
-                    CultureInfo.InvariantCulture));
+                .ToString(CultureInfo.InvariantCulture));
 
     private static int Count(
         HashSet<string> names)
@@ -156,8 +141,7 @@ public class Bar
     {
         yield return
             [
-                with(
-                    C),
+                with(C),
                 "a",
             ];
     }

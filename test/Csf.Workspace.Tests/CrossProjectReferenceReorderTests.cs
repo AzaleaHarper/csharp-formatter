@@ -137,8 +137,7 @@ public sealed class CrossProjectReferenceReorderTests
                         Hierarchy,
                         path: "/repo/Lib/Hierarchy.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -151,11 +150,9 @@ public sealed class CrossProjectReferenceReorderTests
                         appSource,
                         path: "/repo/App/Use.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -164,13 +161,11 @@ public sealed class CrossProjectReferenceReorderTests
                 ProjectCompilationFactory.Of(
                     libCompilation,
                     "/repo/Lib/Lib.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
                 ProjectCompilationFactory.Of(
                     appCompilation,
                     "/repo/App/App.csproj",
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
             ],
             []);
     }

@@ -19,8 +19,7 @@ public sealed class LiftedLocalScopeTests
     {
         Assert.Empty(
             LiftedLocalScope.DeclaredLocalNames(
-                BlockOf(
-                    "try { } catch (System.Exception) { }")));
+                BlockOf("try { } catch (System.Exception) { }")));
     }
 
     [Fact]
@@ -30,8 +29,7 @@ public sealed class LiftedLocalScopeTests
         // block mentions the field but declares nothing.
         Assert.Empty(
             LiftedLocalScope.DeclaredLocalNames(
-                BlockOf(
-                    "_field = 1;")));
+                BlockOf("_field = 1;")));
     }
 
     [Fact]
@@ -48,12 +46,10 @@ public sealed class LiftedLocalScopeTests
     public void Collides_With_Sees_A_Name_In_Any_Destination_Subtree()
     {
         var statements
-            = StatementsOf(
-                "var a = 1; var b = 2; { var x = 3; }");
+            = StatementsOf("var a = 1; var b = 2; { var x = 3; }");
 
         var lifted
-            = StatementsOf(
-                "var x = 4;");
+            = StatementsOf("var x = 4;");
 
         Assert.True(
             LiftedLocalScope.CollidesWith(
@@ -63,15 +59,13 @@ public sealed class LiftedLocalScopeTests
         Assert.False(
             LiftedLocalScope.CollidesWith(
                 statements
-                    .Take(
-                        2),
+                    .Take(2),
                 lifted[0]));
     }
 
     private static List<StatementSyntax> StatementsOf(
         string statements)
-        => BlockOf(
-            statements)
+        => BlockOf(statements)
             .Statements
             .ToList();
 
@@ -79,8 +73,7 @@ public sealed class LiftedLocalScopeTests
     public void Collision_Is_By_Name_Not_By_Type()
     {
         Assert.True(
-            LiftingTheIfBodyCollides(
-                "string x = null; if (c) { int x = 2; }"));
+            LiftingTheIfBodyCollides("string x = null; if (c) { int x = 2; }"));
     }
 
     [Fact]
@@ -109,8 +102,7 @@ public sealed class LiftedLocalScopeTests
                 "first",
                 "second",
             ],
-            LiftedLocalScope.DeclaredLocalNames(
-                block));
+            LiftedLocalScope.DeclaredLocalNames(block));
     }
 
     [Fact]
@@ -118,8 +110,7 @@ public sealed class LiftedLocalScopeTests
     {
         // The clash is scope-wide, not order-dependent: a later sibling counts too.
         Assert.True(
-            LiftingTheIfBodyCollides(
-                "if (c) { var x = 2; } var x = 1;"));
+            LiftingTheIfBodyCollides("if (c) { var x = 2; } var x = 1;"));
     }
 
     [Fact]
@@ -138,24 +129,21 @@ public sealed class LiftedLocalScopeTests
         // `x` is declared by a sibling statement of the if; lifting the if body's `x` beside it
         // is CS0128.
         Assert.True(
-            LiftingTheIfBodyCollides(
-                "var x = 1; if (c) { var x = 2; }"));
+            LiftingTheIfBodyCollides("var x = 1; if (c) { var x = 2; }"));
     }
 
     [Fact]
     public void Lifting_A_Local_With_An_Unshared_Name_Does_Not_Collide()
     {
         Assert.False(
-            LiftingTheIfBodyCollides(
-                "var y = 1; if (c) { var x = 2; }"));
+            LiftingTheIfBodyCollides("var y = 1; if (c) { var x = 2; }"));
     }
 
     [Fact]
     public void Lifting_A_Subtree_That_Declares_No_Local_Does_Not_Collide()
     {
         Assert.False(
-            LiftingTheIfBodyCollides(
-                "var x = 1; if (c) { Run(x); }"));
+            LiftingTheIfBodyCollides("var x = 1; if (c) { Run(x); }"));
     }
 
     [Fact]
@@ -174,8 +162,7 @@ public sealed class LiftedLocalScopeTests
         string statements)
     {
         var block
-            = BlockOf(
-                statements);
+            = BlockOf(statements);
 
         var ifStatement
             = block

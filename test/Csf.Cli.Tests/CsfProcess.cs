@@ -34,17 +34,14 @@ internal static class CsfProcess
             = standardInput is not null;
 
         using var process
-            = Process.Start(
-                startInfo)
-            ?? throw new InvalidOperationException(
-                "csf did not start");
+            = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("csf did not start");
 
         if (standardInput is not null)
         {
             await process
                 .StandardInput
-                .WriteAsync(
-                    standardInput);
+                .WriteAsync(standardInput);
 
             process
                 .StandardInput
@@ -63,28 +60,24 @@ internal static class CsfProcess
 
         using CancellationTokenSource timeout
             = new(
-                TimeSpan.FromMinutes(
-                    2));
+                TimeSpan.FromMinutes(2));
 
         try
         {
             await process
-                .WaitForExitAsync(
-                    timeout.Token);
+                .WaitForExitAsync(timeout.Token);
 
             await Task.WhenAll(
                 standardOutput,
                 standardError)
-                .WaitAsync(
-                    timeout.Token);
+                .WaitAsync(timeout.Token);
         }
         catch (OperationCanceledException)
         {
             if (!process.HasExited)
             {
                 process
-                    .Kill(
-                        entireProcessTree: true);
+                    .Kill(entireProcessTree: true);
             }
 
             throw new TimeoutException(
@@ -124,8 +117,7 @@ internal static class CsfProcess
             ];
 
         ProcessStartInfo startInfo
-            = new(
-                effectiveCommand[0])
+            = new(effectiveCommand[0])
             {
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
@@ -134,15 +126,12 @@ internal static class CsfProcess
             };
 
         foreach (var argument in effectiveCommand
-            .Skip(
-                1)
-            .Concat(
-                arguments))
+            .Skip(1)
+            .Concat(arguments))
         {
             startInfo
                 .ArgumentList
-                .Add(
-                    argument);
+                .Add(argument);
         }
 
         startInfo.Environment["XDG_RUNTIME_DIR"]
@@ -150,8 +139,7 @@ internal static class CsfProcess
 
         startInfo
             .Environment
-            .Remove(
-                "CSF_NO_DAEMON");
+            .Remove("CSF_NO_DAEMON");
 
         foreach (var (name, value) in environment ?? new Dictionary<string, string>())
         {

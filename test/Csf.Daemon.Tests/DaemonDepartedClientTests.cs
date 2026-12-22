@@ -13,12 +13,10 @@ public sealed class DaemonDepartedClientTests
     : IDisposable
 {
     private static readonly TimeSpan Budget
-        = TimeSpan.FromSeconds(
-            30);
+        = TimeSpan.FromSeconds(30);
 
     private readonly string _tempDir
-        = Directory.CreateTempSubdirectory(
-            "csf-departed-")
+        = Directory.CreateTempSubdirectory("csf-departed-")
             .FullName;
 
     [Fact]
@@ -42,12 +40,10 @@ public sealed class DaemonDepartedClientTests
         string endpoint)
     {
         TaskCompletionSource runEntered
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         TaskCompletionSource clientGone
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         using DaemonServer server
             = new(
@@ -71,8 +67,7 @@ public sealed class DaemonDepartedClientTests
 
         var serving
             = server
-                .RunAsync(
-                    stop.Token);
+                .RunAsync(stop.Token);
 
         try
         {
@@ -89,8 +84,7 @@ public sealed class DaemonDepartedClientTests
 
                 await runEntered
                     .Task
-                    .WaitAsync(
-                        Budget);
+                    .WaitAsync(Budget);
             }
 
             clientGone.SetResult();
@@ -104,19 +98,15 @@ public sealed class DaemonDepartedClientTests
 
             await using var nextClient
                 = await factory
-                    .CreateConnector(
-                        endpoint)
-                    .ConnectAsync(
-                        CancellationToken.None);
+                    .CreateConnector(endpoint)
+                    .ConnectAsync(CancellationToken.None);
 
             await WriteRequestAsync(
                 nextClient,
-                DaemonRequest.Control(
-                    DaemonOp.Ping));
+                DaemonRequest.Control(DaemonOp.Ping));
 
             var pong
-                = await ReadResponseAsync(
-                    nextClient);
+                = await ReadResponseAsync(nextClient);
 
             Assert.Equal(
                 DaemonStatus.Ok,
@@ -127,8 +117,7 @@ public sealed class DaemonDepartedClientTests
             await stop.CancelAsync();
 
             await serving
-                .WaitAsync(
-                    Budget);
+                .WaitAsync(Budget);
         }
     }
 
@@ -139,18 +128,15 @@ public sealed class DaemonDepartedClientTests
         IDaemonTransportFactory factory)
     {
         using CancellationTokenSource budget
-            = new(
-                Budget);
+            = new(Budget);
 
         while (true)
         {
             try
             {
                 return await factory
-                    .CreateConnector(
-                        endpoint)
-                    .ConnectAsync(
-                        budget.Token);
+                    .CreateConnector(endpoint)
+                    .ConnectAsync(budget.Token);
             }
             catch (Exception exception)
             when (exception is not OperationCanceledException)
@@ -177,16 +163,14 @@ public sealed class DaemonDepartedClientTests
 
         await streamWriter
             .WriteLineAsync(
-                DaemonSerializer.SerializeRequest(
-                    request));
+                DaemonSerializer.SerializeRequest(request));
     }
 
     private static async Task WaitUntilAsync(
         Func<bool> condition)
     {
         using CancellationTokenSource budget
-            = new(
-                Budget);
+            = new(Budget);
 
         while (!condition())
         {
@@ -207,8 +191,7 @@ public sealed class DaemonDepartedClientTests
         return DaemonSerializer.DeserializeResponse(
             await streamReader
                 .ReadLineAsync()
-                .WaitAsync(
-                    Budget));
+                .WaitAsync(Budget));
     }
 
     public void Dispose()

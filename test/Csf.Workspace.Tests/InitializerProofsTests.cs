@@ -23,8 +23,7 @@ public sealed class InitializerProofsTests
     public void For_Is_Null_For_A_File_No_Project_Compiles()
         => Assert.Null(
             new InitializerProofs(
-                Model(
-                    HolderSource))
+                Model(HolderSource))
                 .For(
                     "/repo/P/Loose.cs",
                     "class Loose { }"));
@@ -33,8 +32,7 @@ public sealed class InitializerProofsTests
     public void For_Is_Null_When_A_Compilation_Holds_Another_Text()
         => Assert.Null(
             new InitializerProofs(
-                Model(
-                    HolderSource))
+                Model(HolderSource))
                 .For(
                     HolderPath,
                     $"{HolderSource} "));
@@ -43,8 +41,7 @@ public sealed class InitializerProofsTests
     public void For_Proves_The_Text_The_Compilations_Hold()
         => Assert.NotNull(
             new InitializerProofs(
-                Model(
-                    HolderSource))
+                Model(HolderSource))
                 .For(
                     HolderPath,
                     HolderSource));
@@ -90,8 +87,7 @@ public sealed class InitializerProofsTests
     private static FileInitializerProof Proof()
         => Assert.IsType<FileInitializerProof>(
             new InitializerProofs(
-                Model(
-                    HolderSource))
+                Model(HolderSource))
                 .For(
                     HolderPath,
                     HolderSource));
@@ -113,8 +109,7 @@ public sealed class InitializerProofsTests
                 ProjectFilePath: "/repo/P/P.csproj",
                 ProjectReferences: [],
                 TargetFrameworks: [
-                    new TargetFramework(
-                        "net9.0"),
+                    new TargetFramework("net9.0"),
                 ]);
 
         return new WorkspaceModel(
@@ -127,8 +122,7 @@ public sealed class InitializerProofsTests
                                 path: HolderPath),
                         ]),
                     project,
-                    new TargetFramework(
-                        "net9.0")),
+                    new TargetFramework("net9.0")),
             ],
             FormattingScope: [
                 HolderPath,
@@ -144,8 +138,7 @@ public sealed class InitializerProofsTests
     private static FieldDeclarationSyntax Field(
         string name,
         string source)
-        => CSharpSyntaxTree.ParseText(
-            source)
+        => CSharpSyntaxTree.ParseText(source)
             .GetRoot()
             .DescendantNodes()
             .OfType<FieldDeclarationSyntax>()

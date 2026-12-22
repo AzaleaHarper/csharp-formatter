@@ -17,8 +17,7 @@ public sealed class AttributeListSplitterRewriter
         T node)
         where T : SyntaxNode
         => (T)new AttributeListSplitterRewriter()
-            .Visit(
-                node)!;
+            .Visit(node)!;
 
     // MemberDeclarationSyntax covers every member kind in one arm. Attribute lists on a
     // compilation unit, parameter, type parameter or accessor are not split and reach the
@@ -31,13 +30,11 @@ public sealed class AttributeListSplitterRewriter
             node))
         {
             node
-                = SplitMember(
-                    member);
+                = SplitMember(member);
         }
 
         return base
-            .Visit(
-                node);
+            .Visit(node);
     }
 
     private static bool IsMemberWithGroupedAttributes(
@@ -45,8 +42,7 @@ public sealed class AttributeListSplitterRewriter
         SyntaxNode? node)
     {
         if (node is MemberDeclarationSyntax candidate
-            && HasMultiAttributeList(
-                candidate.AttributeLists))
+            && HasMultiAttributeList(candidate.AttributeLists))
         {
             member
                 = candidate;
@@ -73,8 +69,7 @@ public sealed class AttributeListSplitterRewriter
         MemberDeclarationSyntax member)
         => member
             .WithAttributeLists(
-                SplitLists(
-                    member.AttributeLists));
+                SplitLists(member.AttributeLists));
 
     private static SyntaxList<AttributeListSyntax> SplitLists(
         SyntaxList<AttributeListSyntax> lists)
@@ -89,8 +84,7 @@ public sealed class AttributeListSplitterRewriter
                 attributeListSyntaxList);
         }
 
-        return SyntaxFactory.List(
-            attributeListSyntaxList);
+        return SyntaxFactory.List(attributeListSyntaxList);
     }
 
     // Every comment survives once, in order: the first list keeps the original `[` and
@@ -108,8 +102,7 @@ public sealed class AttributeListSplitterRewriter
             <= 1)
         {
             attributeListSyntaxList
-                .Add(
-                    attributeList);
+                .Add(attributeList);
 
             return;
         }
@@ -130,8 +123,7 @@ public sealed class AttributeListSplitterRewriter
             var openBracket
                 = index == 0
                 ? attributeList.OpenBracketToken
-                : SyntaxFactory.Token(
-                    SyntaxKind.OpenBracketToken)
+                : SyntaxFactory.Token(SyntaxKind.OpenBracketToken)
                     .WithLeadingTrivia(
                         SplitTrivia.Before(
                             attribute,
@@ -142,13 +134,11 @@ public sealed class AttributeListSplitterRewriter
             var closeBracket
                 = index == lastIndex
                 ? attributeList.CloseBracketToken
-                : SyntaxFactory.Token(
-                    SyntaxKind.CloseBracketToken)
+                : SyntaxFactory.Token(SyntaxKind.CloseBracketToken)
                     .WithTrailingTrivia(
                         SplitTrivia.After(
                             attributes
-                                .GetSeparator(
-                                    index)));
+                                .GetSeparator(index)));
 
             attributeListSyntaxList
                 .Add(
@@ -156,14 +146,12 @@ public sealed class AttributeListSplitterRewriter
                         openBracket,
                         index == 0
                             ? attributeList.Target
-                            : SplitTrivia.WithoutComments(
-                                attributeList.Target),
+                            : SplitTrivia.WithoutComments(attributeList.Target),
                         SyntaxFactory.SingletonSeparatedList(
                             index == 0
                                 ? attribute
                                 : attribute
-                                    .WithLeadingTrivia(
-                                        SyntaxTriviaList.Empty)),
+                                    .WithLeadingTrivia(SyntaxTriviaList.Empty)),
                         closeBracket));
         }
     }

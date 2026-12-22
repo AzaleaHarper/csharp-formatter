@@ -56,10 +56,8 @@ public class DaemonTuiUnitTests
         tuiState
             .UpdateFromList(
                 [
-                    Session(
-                        "/ws/one"),
-                    Session(
-                        "/ws/two"),
+                    Session("/ws/one"),
+                    Session("/ws/two"),
                 ]);
 
         QueuedKeyReader queuedKeyReader
@@ -95,11 +93,9 @@ public class DaemonTuiUnitTests
         var snapshot
             = tuiState.Snapshot();
 
-        Assert.True(
-            shouldContinue);
+        Assert.True(shouldContinue);
 
-        Assert.False(
-            snapshot.AddModalVisible);
+        Assert.False(snapshot.AddModalVisible);
 
         Assert.Equal(
             1,
@@ -126,10 +122,8 @@ public class DaemonTuiUnitTests
 
         QueuedKeyReader queuedKeyReader
             = new(
-                Printable(
-                    '/'),
-                Printable(
-                    'w'),
+                Printable('/'),
+                Printable('w'),
                 new ConsoleKeyInfo(
                     'q',
                     ConsoleKey.Q,
@@ -161,14 +155,11 @@ public class DaemonTuiUnitTests
         var snapshot
             = tuiState.Snapshot();
 
-        Assert.False(
-            shouldContinue);
+        Assert.False(shouldContinue);
 
-        Assert.False(
-            snapshot.AddModalVisible);
+        Assert.False(snapshot.AddModalVisible);
 
-        Assert.Empty(
-            snapshot.EventLog);
+        Assert.Empty(snapshot.EventLog);
     }
 
     [Fact]
@@ -197,8 +188,7 @@ public class DaemonTuiUnitTests
                         shift: false),
                     CancellationToken.None);
 
-        Assert.False(
-            shouldContinue);
+        Assert.False(shouldContinue);
     }
 
     // The add-workspace modal's capture loop (TuiKeyHandler.HandleAddAsync) through the
@@ -213,12 +203,9 @@ public class DaemonTuiUnitTests
 
         QueuedKeyReader queuedKeyReader
             = new(
-                Printable(
-                    '/'),
-                Printable(
-                    'w'),
-                Printable(
-                    's'),
+                Printable('/'),
+                Printable('w'),
+                Printable('s'),
                 new ConsoleKeyInfo(
                     '\x1b',
                     ConsoleKey.Escape,
@@ -288,8 +275,7 @@ public class DaemonTuiUnitTests
                 height: 40);
 
         testConsole
-            .Write(
-                layout);
+            .Write(layout);
 
         var output
             = testConsole.Output;
@@ -332,8 +318,7 @@ public class DaemonTuiUnitTests
                 height: 40);
 
         testConsole
-            .Write(
-                layout);
+            .Write(layout);
 
         Assert.Contains(
             "DISCONNECTED",
@@ -379,8 +364,7 @@ public class DaemonTuiUnitTests
                 height: 40);
 
         testConsole
-            .Write(
-                layout);
+            .Write(layout);
 
         // Tokyo Night error red is #f7768e → ANSI true-color RGB 247;118;142.
         Assert.Contains(
@@ -416,8 +400,7 @@ public class DaemonTuiUnitTests
                 height: 40);
 
         testConsole
-            .Write(
-                layout);
+            .Write(layout);
 
         var output
             = testConsole.Output;
@@ -500,8 +483,7 @@ public class DaemonTuiUnitTests
                 height: 40);
 
         testConsole
-            .Write(
-                layout);
+            .Write(layout);
 
         var output
             = testConsole.Output;
@@ -653,8 +635,7 @@ public class DaemonTuiUnitTests
                 .All(
                     i => testConsole
                         .Output
-                        .Contains(
-                            $"reload /ws/{i}")),
+                        .Contains($"reload /ws/{i}")),
             testConsole.Output);
     }
 
@@ -665,16 +646,14 @@ public class DaemonTuiUnitTests
             = new();
 
         tuiState
-            .SetAddModalInput(
-                "stale");
+            .SetAddModalInput("stale");
 
         tuiState.OpenAddModal();
 
         var tuiSnapshot
             = tuiState.Snapshot();
 
-        Assert.True(
-            tuiSnapshot.AddModalVisible);
+        Assert.True(tuiSnapshot.AddModalVisible);
 
         Assert.Equal(
             "",
@@ -690,12 +669,9 @@ public class DaemonTuiUnitTests
         tuiState
             .UpdateFromList(
                 [
-                    MakeInfo(
-                        "a"),
-                    MakeInfo(
-                        "b"),
-                    MakeInfo(
-                        "c"),
+                    MakeInfo("a"),
+                    MakeInfo("b"),
+                    MakeInfo("c"),
                 ]);
 
         tuiState.SelectLast();
@@ -710,8 +686,7 @@ public class DaemonTuiUnitTests
         tuiState
             .UpdateFromList(
                 [
-                    MakeInfo(
-                        "a"),
+                    MakeInfo("a"),
                 ]);
 
         Assert.Equal(
@@ -730,12 +705,9 @@ public class DaemonTuiUnitTests
         tuiState
             .UpdateFromList(
                 [
-                    MakeInfo(
-                        "a"),
-                    MakeInfo(
-                        "b"),
-                    MakeInfo(
-                        "c"),
+                    MakeInfo("a"),
+                    MakeInfo("b"),
+                    MakeInfo("c"),
                 ]);
 
         tuiState.SelectDown();
@@ -785,8 +757,7 @@ public class DaemonTuiUnitTests
         tuiState.OpenAddModal();
 
         tuiState
-            .SetAddModalInput(
-                "/tmp/ws");
+            .SetAddModalInput("/tmp/ws");
 
         var tuiSnapshot
             = tuiState.Snapshot();
@@ -795,8 +766,7 @@ public class DaemonTuiUnitTests
             "/tmp/ws",
             tuiSnapshot.AddModalInput);
 
-        Assert.True(
-            tuiSnapshot.AddModalVisible);
+        Assert.True(tuiSnapshot.AddModalVisible);
     }
 
     [Fact]
@@ -820,8 +790,7 @@ public class DaemonTuiUnitTests
                 Workspace: null);
 
         tuiState
-            .UpdateFromPing(
-                daemonResponse);
+            .UpdateFromPing(daemonResponse);
 
         var tuiSnapshot
             = tuiState.Snapshot();
@@ -848,12 +817,10 @@ public class DaemonTuiUnitTests
         public QueuedKeyReader(
             params ConsoleKeyInfo[] keys)
             => _keys
-                = new Queue<ConsoleKeyInfo>(
-                    keys);
+                = new Queue<ConsoleKeyInfo>(keys);
 
         public Task<ConsoleKeyInfo> ReadKeyAsync(
             CancellationToken cancellationToken)
-            => Task.FromResult(
-                _keys.Dequeue());
+            => Task.FromResult(_keys.Dequeue());
     }
 }

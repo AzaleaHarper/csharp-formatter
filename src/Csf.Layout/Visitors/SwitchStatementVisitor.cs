@@ -19,13 +19,11 @@ internal static class SwitchStatementVisitor
         SwitchStatementSyntax @switch)
         => new DocConcat(
             [
-                new DocText(
-                    "switch "),
+                new DocText("switch "),
                 ConditionDoc.Build(
                     @switch.OpenParenToken,
                     @switch.Expression),
-                BuildBody(
-                    @switch.Sections),
+                BuildBody(@switch.Sections),
             ]);
 
     private static DocConcat BuildBody(
@@ -36,19 +34,16 @@ internal static class SwitchStatementVisitor
             return BuildEmptyBody();
         }
 
-        return BuildPopulatedBody(
-            sections);
+        return BuildPopulatedBody(sections);
     }
 
     private static DocConcat BuildEmptyBody()
         => new DocConcat(
             [
                 DocLine.Hard,
-                new DocText(
-                    "{"),
+                new DocText("{"),
                 DocLine.Hard,
-                new DocText(
-                    "}"),
+                new DocText("}"),
             ]);
 
     private static DocConcat BuildPopulatedBody(
@@ -56,34 +51,28 @@ internal static class SwitchStatementVisitor
         => new DocConcat(
             [
                 DocLine.Hard,
-                new DocText(
-                    "{"),
+                new DocText("{"),
                 new DocIndent(
                     1,
-                    BuildSectionList(
-                        sections)),
+                    BuildSectionList(sections)),
                 DocLine.Hard,
-                new DocText(
-                    "}"),
+                new DocText("}"),
             ]);
 
     private static DocConcat BuildSectionList(
         SyntaxList<SwitchSectionSyntax> sections)
     {
         List<Doc> docList
-            = new(
-                sections.Count);
+            = new(sections.Count);
 
         foreach (var section in sections)
         {
             docList
                 .Add(
-                    BuildSection(
-                        section));
+                    BuildSection(section));
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static DocConcat BuildSection(
@@ -99,27 +88,22 @@ internal static class SwitchStatementVisitor
         foreach (var label in section.Labels)
         {
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
                 .Add(
-                    CommentVisitor.BuildLeading(
-                        label));
+                    CommentVisitor.BuildLeading(label));
 
             docList
                 .Add(
-                    LabelDoc(
-                        label));
+                    LabelDoc(label));
         }
 
         docList
             .Add(
-                BuildSectionBody(
-                    section));
+                BuildSectionBody(section));
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     // A `case` label's pattern breaks as a pattern does anywhere, its items and combinator
@@ -132,28 +116,23 @@ internal static class SwitchStatementVisitor
         if (label is not CasePatternSwitchLabelSyntax casePattern)
         {
             return new DocText(
-                NormalizedText.SafeFlatText(
-                    label));
+                NormalizedText.SafeFlatText(label));
         }
 
         DocText @case
-            = new(
-                "case ");
+            = new("case ");
 
         var pattern
-            = PatternVisitor.HasAPropertyBlock(
-                casePattern.Pattern)
+            = PatternVisitor.HasAPropertyBlock(casePattern.Pattern)
             ? new DocIndent(
                 1,
                 PatternVisitor.Build(
                     casePattern.Pattern,
                     continuationIndent: 0))
-            : PatternVisitor.Build(
-                casePattern.Pattern);
+            : PatternVisitor.Build(casePattern.Pattern);
 
         DocText colon
-            = new(
-                ":");
+            = new(":");
 
         if (casePattern.WhenClause is not { } whenClause)
         {
@@ -168,17 +147,14 @@ internal static class SwitchStatementVisitor
         // After a pattern broken over lines the clause takes a line of its own at the item
         // level, as it does after a one-line pattern when its condition is deeper than a
         // pair (spec § 3).
-        if (!DocShape.IsMultiLine(
-            pattern)
-            && WhenClauseDoc.StaysOnThePatternLine(
-                whenClause))
+        if (!DocShape.IsMultiLine(pattern)
+            && WhenClauseDoc.StaysOnThePatternLine(whenClause))
         {
             return new DocConcat(
                 [
                     @case,
                     pattern,
-                    WhenClauseDoc.OnThePatternLine(
-                        whenClause),
+                    WhenClauseDoc.OnThePatternLine(whenClause),
                     colon,
                 ]);
         }
@@ -196,16 +172,13 @@ internal static class SwitchStatementVisitor
     private static Doc BuildSectionBody(
         SwitchSectionSyntax section)
     {
-        if (IsBracedBody(
-            section))
+        if (IsBracedBody(section))
         {
-            return BlockVisitor.Build(
-                (BlockSyntax)section.Statements[0]);
+            return BlockVisitor.Build((BlockSyntax)section.Statements[0]);
         }
 
         // A section CaseBodyBraceRewriter left bare: its switch shares a name across sections.
-        return BlockVisitor.BuildBareStatementList(
-            section.Statements);
+        return BlockVisitor.BuildBareStatementList(section.Statements);
     }
 
     private static bool IsBracedBody(

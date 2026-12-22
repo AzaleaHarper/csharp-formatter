@@ -17,8 +17,7 @@ public class CommandLineIdleTimeoutTests
                     "daemon",
                 ]);
 
-        Assert.Null(
-            commandLineOptions.IdleTimeout);
+        Assert.Null(commandLineOptions.IdleTimeout);
     }
 
     [Fact]
@@ -33,8 +32,7 @@ public class CommandLineIdleTimeoutTests
                 ]);
 
         Assert.Equal(
-            TimeSpan.FromHours(
-                2),
+            TimeSpan.FromHours(2),
             commandLineOptions.IdleTimeout);
     }
 
@@ -50,8 +48,7 @@ public class CommandLineIdleTimeoutTests
                 ]);
 
         Assert.Equal(
-            TimeSpan.FromMinutes(
-                5),
+            TimeSpan.FromMinutes(5),
             commandLineOptions.IdleTimeout);
     }
 
@@ -67,8 +64,7 @@ public class CommandLineIdleTimeoutTests
                 ]);
 
         Assert.Equal(
-            TimeSpan.FromSeconds(
-                30),
+            TimeSpan.FromSeconds(30),
             commandLineOptions.IdleTimeout);
     }
 

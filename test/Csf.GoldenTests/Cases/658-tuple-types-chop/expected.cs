@@ -40,11 +40,9 @@ public sealed class Notifications
                 current
                     = default;
 
-        Use(
-            current);
+        Use(current);
 
-        Use(
-            mapping);
+        Use(mapping);
     }
 
     private static void Use(

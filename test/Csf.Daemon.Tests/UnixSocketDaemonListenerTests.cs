@@ -7,8 +7,7 @@ public sealed class UnixSocketDaemonListenerTests
     : IDisposable
 {
     private readonly string _tempDir
-        = Directory.CreateTempSubdirectory(
-            "csf-listener-")
+        = Directory.CreateTempSubdirectory("csf-listener-")
             .FullName;
 
     private string SocketPath
@@ -20,18 +19,15 @@ public sealed class UnixSocketDaemonListenerTests
     public void A_Second_Listener_Leaves_The_First_Ones_Socket_Alone_And_Fails_To_Start()
     {
         using UnixSocketDaemonListener first
-            = new(
-                SocketPath);
+            = new(SocketPath);
 
         first.Start();
 
         using UnixSocketDaemonListener second
-            = new(
-                SocketPath);
+            = new(SocketPath);
 
         var exception
-            = Assert.Throws<DaemonEndpointInUseException>(
-                second.Start);
+            = Assert.Throws<DaemonEndpointInUseException>(second.Start);
 
         Assert.Equal(
             SocketPath,
@@ -41,12 +37,10 @@ public sealed class UnixSocketDaemonListenerTests
         second.Dispose();
 
         Assert.True(
-            File.Exists(
-                SocketPath));
+            File.Exists(SocketPath));
 
         Assert.True(
-            UnixSocketDaemonListener.SomeoneAnswers(
-                SocketPath));
+            UnixSocketDaemonListener.SomeoneAnswers(SocketPath));
     }
 
     [Fact]
@@ -60,28 +54,23 @@ public sealed class UnixSocketDaemonListenerTests
             "");
 
         Assert.True(
-            File.Exists(
-                SocketPath));
+            File.Exists(SocketPath));
 
         Assert.False(
-            UnixSocketDaemonListener.SomeoneAnswers(
-                SocketPath));
+            UnixSocketDaemonListener.SomeoneAnswers(SocketPath));
 
         using UnixSocketDaemonListener listener
-            = new(
-                SocketPath);
+            = new(SocketPath);
 
         listener.Start();
 
         Assert.True(
-            UnixSocketDaemonListener.SomeoneAnswers(
-                SocketPath));
+            UnixSocketDaemonListener.SomeoneAnswers(SocketPath));
 
         listener.Dispose();
 
         Assert.False(
-            File.Exists(
-                SocketPath));
+            File.Exists(SocketPath));
     }
 
     public void Dispose()

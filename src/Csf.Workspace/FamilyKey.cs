@@ -25,8 +25,7 @@ internal static class FamilyKey
         var documentationCommentId
             = iSymbol.GetDocumentationCommentId();
 
-        if (!string.IsNullOrEmpty(
-            documentationCommentId))
+        if (!string.IsNullOrEmpty(documentationCommentId))
         {
             return documentationCommentId;
         }

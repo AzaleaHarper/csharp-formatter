@@ -36,7 +36,6 @@ public class CommandLineJsonTests
                     "--json",
                 ]);
 
-        Assert.True(
-            commandLineOptions.EmitJson);
+        Assert.True(commandLineOptions.EmitJson);
     }
 }

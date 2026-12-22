@@ -31,8 +31,7 @@ public sealed class TrailingCommentOwnershipTests
     public void A_Comment_Before_The_Semicolon_Moves_It_One_Level_In()
     {
         var formatted
-            = Format(
-                "int M() { return y // note\n; }");
+            = Format("int M() { return y // note\n; }");
 
         Assert.Matches(
             "\n {8}return y // note\n {12};\n",
@@ -67,8 +66,7 @@ public sealed class TrailingCommentOwnershipTests
     public void A_Declaration_And_An_Assignment_End_Alike()
     {
         var formatted
-            = Format(
-                "void M() { var x = 1 // note\n; y = 1 // note\n; }");
+            = Format("void M() { var x = 1 // note\n; y = 1 // note\n; }");
 
         Assert.Matches(
             "\n {8}var x\n {12}= 1 // note\n {16};\n",
@@ -95,8 +93,7 @@ public sealed class TrailingCommentOwnershipTests
     public void An_Enum_Member_Comment_Follows_Its_Comma()
     {
         var formatted
-            = Format(
-                "enum E { A = 1 // note\n, B = 2, }");
+            = Format("enum E { A = 1 // note\n, B = 2, }");
 
         Assert.Matches(
             "\n {8}A = 1, // note\n {8}B = 2,\n",
@@ -123,8 +120,7 @@ public sealed class TrailingCommentOwnershipTests
             = because;
 
         var value
-            = CSharpSyntaxTree.ParseText(
-                source)
+            = CSharpSyntaxTree.ParseText(source)
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<LiteralExpressionSyntax>()
@@ -132,8 +128,7 @@ public sealed class TrailingCommentOwnershipTests
 
         Assert.Equal(
             owns,
-            CommentVisitor.OwnsTrailingComment(
-                value));
+            CommentVisitor.OwnsTrailingComment(value));
     }
 
     [Theory]
@@ -405,8 +400,7 @@ public sealed class TrailingCommentOwnershipTests
     public void One_Attribute_Argument_Keeps_Its_Comment_Before_The_Parenthesis()
     {
         var formatted
-            = Format(
-                "[System.Obsolete(\"first\" // note\n)] void M() { }");
+            = Format("[System.Obsolete(\"first\" // note\n)] void M() { }");
 
         Assert.Matches(
             "\\[System\\.Obsolete\\(\"first\" // note\n {8}\\)\\]",

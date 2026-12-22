@@ -13,8 +13,7 @@ public sealed class AlphabetizeUsingsRewriterTests
             = "using Zed = System.Int32;\nusing Alpha = System.Object;\n\nclass C { }";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.True(
             output
@@ -39,8 +38,7 @@ public sealed class AlphabetizeUsingsRewriterTests
             = "using N.Apple;\nusing N.\n    Cherry;\nusing N.Banana;\n\nclass C { }";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.True(
             output
@@ -72,8 +70,7 @@ public sealed class AlphabetizeUsingsRewriterTests
             = "using Foo;\nusing System.Text;\nusing System;\n\nclass C { }";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         var idxSystem
             = output
@@ -104,8 +101,7 @@ public sealed class AlphabetizeUsingsRewriterTests
         string source)
         => new AlphabetizeUsingsRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

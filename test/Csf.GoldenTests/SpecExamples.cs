@@ -68,27 +68,22 @@ internal static class SpecExamples
         string document)
     {
         Dictionary<string, string> befores
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         Dictionary<string, string> afters
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         HashSet<string> manual
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         HashSet<string> workspace
-            = new(
-                StringComparer.Ordinal);
+            = new(StringComparer.Ordinal);
 
         List<string> order
             = [];
 
         var lines
-            = Lines(
-                document);
+            = Lines(document);
 
         for (var index = 0;
              index < lines.Count;
@@ -142,8 +137,7 @@ internal static class SpecExamples
             if (kind == BeforeKind)
             {
                 order
-                    .Add(
-                        id);
+                    .Add(id);
 
                 foreach (var word in words)
                 {
@@ -151,11 +145,9 @@ internal static class SpecExamples
                         = word switch
                         {
                             "manual" => manual
-                                .Add(
-                                    id),
+                                .Add(id),
                             "workspace" => workspace
-                                .Add(
-                                    id),
+                                .Add(id),
                             _ => false,
                         };
 
@@ -179,8 +171,7 @@ internal static class SpecExamples
         foreach (var id in afters.Keys)
         {
             if (!befores
-                .ContainsKey(
-                    id))
+                .ContainsKey(id))
             {
                 throw new InvalidDataException(
                     $"example {id} has an after block and no before block");
@@ -200,11 +191,9 @@ internal static class SpecExamples
                     Before: befores[id],
                     Id: id,
                     IsManual: manual
-                        .Contains(
-                            id),
+                        .Contains(id),
                     NeedsWorkspace: workspace
-                        .Contains(
-                            id)))
+                        .Contains(id)))
             .ToList();
     }
 
@@ -218,8 +207,7 @@ internal static class SpecExamples
         string id)
     {
         var lines
-            = Lines(
-                document);
+            = Lines(document);
 
         var start
             = lines
@@ -234,8 +222,7 @@ internal static class SpecExamples
 
         if (start < 0)
         {
-            throw new InvalidDataException(
-                $"example {id} has no after block");
+            throw new InvalidDataException($"example {id} has no after block");
         }
 
         var end
@@ -254,8 +241,7 @@ internal static class SpecExamples
         lines
             .InsertRange(
                 start + 1,
-                Lines(
-                    code));
+                Lines(code));
 
         return string.Join(
             "\n",
@@ -271,8 +257,7 @@ internal static class SpecExamples
                 "\r\n",
                 "\n",
                 StringComparison.Ordinal)
-            .Split(
-                '\n')
+            .Split('\n')
             .ToList();
 
     // An example fence: ```csharp <before|after> id=<id> [word ...]. Any other line, a plain

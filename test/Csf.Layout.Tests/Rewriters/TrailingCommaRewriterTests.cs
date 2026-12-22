@@ -16,8 +16,7 @@ public sealed class TrailingCommaRewriterTests
             = "enum E { A }";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Equal(
             "enum E { A, }",
@@ -31,8 +30,7 @@ public sealed class TrailingCommaRewriterTests
             = "class C { void F() { var o = new O { A = 1 }; } }";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "A = 1, }",
@@ -63,8 +61,7 @@ public sealed class TrailingCommaRewriterTests
         string expected)
     {
         var output
-            = Rewrite(
-                $"class C {{ void F() {{ {statement} }} }}");
+            = Rewrite($"class C {{ void F() {{ {statement} }} }}");
 
         Assert.Contains(
             expected,
@@ -78,8 +75,7 @@ public sealed class TrailingCommaRewriterTests
             = "enum E { A, B, C }";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "C,",
@@ -93,8 +89,7 @@ public sealed class TrailingCommaRewriterTests
             = """class C { void F() { var o = new O { A = 1, B = 2 }; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "B = 2,",
@@ -113,8 +108,7 @@ public sealed class TrailingCommaRewriterTests
             """;
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "_ => 0,",
@@ -128,8 +122,7 @@ public sealed class TrailingCommaRewriterTests
             = """class C { void F(int a, int b) { G(1, 2); } void G(int a, int b) { } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.DoesNotContain(
             "int b,)",
@@ -148,8 +141,7 @@ public sealed class TrailingCommaRewriterTests
         string statement)
     {
         var output
-            = Rewrite(
-                $"class C {{ void F() {{ {statement} }} }}");
+            = Rewrite($"class C {{ void F() {{ {statement} }} }}");
 
         Assert.DoesNotContain(
             ",",
@@ -160,13 +152,11 @@ public sealed class TrailingCommaRewriterTests
         string source)
     {
         var syntaxNode
-            = CSharpSyntaxTree.ParseText(
-                source)
+            = CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         return new TrailingCommaRewriter()
-            .Visit(
-                syntaxNode)
+            .Visit(syntaxNode)
             .ToFullString();
     }
 }

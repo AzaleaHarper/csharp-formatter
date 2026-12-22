@@ -7,25 +7,21 @@
         {
             case 200:
             {
-                Log(
-                    "ok");
+                Log("ok");
 
-                Send(
-                    code);
+                Send(code);
 
                 break;
             }
             case 404:
             {
-                Log(
-                    "missing");
+                Log("missing");
 
                 break;
             }
             default:
             {
-                Log(
-                    "error");
+                Log("error");
 
                 break;
             }

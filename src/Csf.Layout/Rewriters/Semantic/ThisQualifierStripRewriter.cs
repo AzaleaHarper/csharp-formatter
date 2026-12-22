@@ -23,8 +23,7 @@ public sealed class ThisQualifierStripRewriter
     public ThisQualifierStripRewriter(
         SemanticModel model)
     {
-        ArgumentNullException.ThrowIfNull(
-            model);
+        ArgumentNullException.ThrowIfNull(model);
 
         _model
             = model;
@@ -35,41 +34,34 @@ public sealed class ThisQualifierStripRewriter
     {
         var memberAccessExpressionSyntax
             = (MemberAccessExpressionSyntax)base
-                .VisitMemberAccessExpression(
-                    node)!;
+                .VisitMemberAccessExpression(node)!;
 
-        if (!IsRedundantThisQualifier(
-            node))
+        if (!IsRedundantThisQualifier(node))
         {
             return memberAccessExpressionSyntax;
         }
 
-        return StripQualifier(
-            memberAccessExpressionSyntax);
+        return StripQualifier(memberAccessExpressionSyntax);
     }
 
     private bool IsRedundantThisQualifier(
         MemberAccessExpressionSyntax memberAccessExpression)
     {
-        if (!IsThisMemberAccess(
-            memberAccessExpression))
+        if (!IsThisMemberAccess(memberAccessExpression))
         {
             return false;
         }
 
-        return BareNameResolvesToSameMember(
-            memberAccessExpression);
+        return BareNameResolvesToSameMember(memberAccessExpression);
     }
 
     private static bool IsThisMemberAccess(
         MemberAccessExpressionSyntax memberAccessExpression)
         => memberAccessExpression
-            .IsKind(
-                SyntaxKind.SimpleMemberAccessExpression)
+            .IsKind(SyntaxKind.SimpleMemberAccessExpression)
         && memberAccessExpression
             .Expression
-            .IsKind(
-                SyntaxKind.ThisExpression);
+            .IsKind(SyntaxKind.ThisExpression);
 
     // LookupSymbols honours C# scoping, so a shadowing parameter or local comes back ahead
     // of the member; restricted to the member's name it yields at most the most-local binding.
@@ -78,8 +70,7 @@ public sealed class ThisQualifierStripRewriter
     {
         var iSymbol
             = _model
-                .GetSymbolInfo(
-                    memberAccessExpression)
+                .GetSymbolInfo(memberAccessExpression)
                 .Symbol;
 
         if (iSymbol is null)
@@ -114,8 +105,6 @@ public sealed class ThisQualifierStripRewriter
         MemberAccessExpressionSyntax memberAccessExpression)
         => memberAccessExpression
             .Name
-            .WithLeadingTrivia(
-                memberAccessExpression.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                memberAccessExpression.GetTrailingTrivia());
+            .WithLeadingTrivia(memberAccessExpression.GetLeadingTrivia())
+            .WithTrailingTrivia(memberAccessExpression.GetTrailingTrivia());
 }

@@ -13,15 +13,13 @@ internal class UncommonStatements
             }
             case 1:
             {
-                Console.WriteLine(
-                    "low");
+                Console.WriteLine("low");
 
                 break;
             }
             default:
             {
-                Console.WriteLine(
-                    "other");
+                Console.WriteLine("other");
 
                 break;
             }

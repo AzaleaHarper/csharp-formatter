@@ -86,8 +86,7 @@ public sealed class FormatSkipMarkerTests
             = "// @csformat-skip\nnamespace Foo { public class Bar { public int Value=1; void M( { } } }\n";
 
         var directory
-            = Directory.CreateTempSubdirectory(
-                "csf-skip")
+            = Directory.CreateTempSubdirectory("csf-skip")
                 .FullName;
 
         var file
@@ -114,13 +113,11 @@ public sealed class FormatSkipMarkerTests
             FormatStatus.NoChange,
             result.Status);
 
-        Assert.Empty(
-            result.Warnings);
+        Assert.Empty(result.Warnings);
 
         Assert.Equal(
             source,
-            await File.ReadAllTextAsync(
-                file));
+            await File.ReadAllTextAsync(file));
     }
 
     [Theory]
@@ -135,8 +132,7 @@ public sealed class FormatSkipMarkerTests
         string source)
     {
         Assert.False(
-            FormatSkipMarker.IsPresent(
-                source));
+            FormatSkipMarker.IsPresent(source));
     }
 
     [Theory]
@@ -149,8 +145,7 @@ public sealed class FormatSkipMarkerTests
         string source)
     {
         Assert.True(
-            FormatSkipMarker.IsPresent(
-                source));
+            FormatSkipMarker.IsPresent(source));
     }
 
     [Fact]
@@ -158,11 +153,9 @@ public sealed class FormatSkipMarkerTests
     {
         var (prePassResult,
              paths)
-            = await RunPrePassAsync(
-                skipped: true);
+            = await RunPrePassAsync(skipped: true);
 
-        Assert.Empty(
-            prePassResult.OutOfScope);
+        Assert.Empty(prePassResult.OutOfScope);
 
         foreach (var (path, text) in prePassResult.InScope)
         {
@@ -187,8 +180,7 @@ public sealed class FormatSkipMarkerTests
         Assert.False(
             prePassResult
                 .InScope
-                .ContainsKey(
-                    paths.UseOfSkippedDecl));
+                .ContainsKey(paths.UseOfSkippedDecl));
     }
 
     [Fact]
@@ -198,8 +190,7 @@ public sealed class FormatSkipMarkerTests
         // when no file is skipped, so the test above holds them back by the marker alone.
         var (prePassResult,
              paths)
-            = await RunPrePassAsync(
-                skipped: false);
+            = await RunPrePassAsync(skipped: false);
 
         var reordered
             = prePassResult.InScope[paths.Decl] + prePassResult.InScope[paths.SkippedDecl];
@@ -224,8 +215,7 @@ public sealed class FormatSkipMarkerTests
         bool skipped)
     {
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-skip-reorder-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-skip-reorder-");
 
         try
         {
@@ -304,8 +294,7 @@ public sealed class FormatSkipMarkerTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

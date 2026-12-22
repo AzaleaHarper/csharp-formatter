@@ -136,8 +136,7 @@ public sealed class TargetTypedNewRewriterTests
         // var x = new C() — csf's house style is `C x = new()`: `var` infers exactly the
         // created type, so the type moves onto the declaration and the creation drops it.
         var output
-            = Rewrite(
-                "class C { void M() { var x = new C(); } }");
+            = Rewrite("class C { void M() { var x = new C(); } }");
 
         Assert.Contains(
             "new()",
@@ -197,8 +196,7 @@ public sealed class TargetTypedNewRewriterTests
         // move onto the declaration; `var` must stay.
         Assert.Contains(
             "var",
-            Rewrite(
-                "class C { int M() => 1; void X() { var n = M(); } }"));
+            Rewrite("class C { int M() => 1; void X() { var n = M(); } }"));
     }
 
     [Fact]
@@ -291,17 +289,13 @@ public sealed class TargetTypedNewRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
-            = SemanticModelProvider.ForSingleTree(
-                syntaxTree);
+            = SemanticModelProvider.ForSingleTree(syntaxTree);
 
-        return new TargetTypedNewRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
+        return new TargetTypedNewRewriter(semanticModel)
+            .Visit(syntaxTree.GetRoot())
             .ToFullString();
     }
 }

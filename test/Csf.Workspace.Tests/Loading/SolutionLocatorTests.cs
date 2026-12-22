@@ -37,21 +37,18 @@ public sealed class SolutionLocatorTests
                         sourcePath,
                     ]);
 
-            Assert.Null(
-                solutionScope.SolutionPath);
+            Assert.Null(solutionScope.SolutionPath);
 
             Assert.Equal(
                 [
-                    Path.GetFullPath(
-                        projectPath),
+                    Path.GetFullPath(projectPath),
                 ],
                 solutionScope.ProjectPaths);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -95,21 +92,18 @@ public sealed class SolutionLocatorTests
                         sourcePath,
                     ]);
 
-            Assert.Null(
-                solutionScope.SolutionPath);
+            Assert.Null(solutionScope.SolutionPath);
 
             Assert.Equal(
                 [
-                    Path.GetFullPath(
-                        projectPath),
+                    Path.GetFullPath(projectPath),
                 ],
                 solutionScope.ProjectPaths);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -164,8 +158,7 @@ public sealed class SolutionLocatorTests
                     ]);
 
             Assert.Equal(
-                Path.GetFullPath(
-                    slnxPath),
+                Path.GetFullPath(slnxPath),
                 solutionScope.SolutionPath);
 
             Assert.Equal(
@@ -179,8 +172,7 @@ public sealed class SolutionLocatorTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -237,16 +229,14 @@ public sealed class SolutionLocatorTests
 
             Assert.Equal(
                 [
-                    Path.GetFullPath(
-                        projectPath),
+                    Path.GetFullPath(projectPath),
                 ],
                 solutionScope.ProjectPaths);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -345,15 +335,13 @@ public sealed class SolutionLocatorTests
                 solutionScope.SolutionPath);
 
             Assert.Contains(
-                Path.GetFullPath(
-                    appProject),
+                Path.GetFullPath(appProject),
                 solutionScope.ProjectPaths);
         }
         finally
         {
             root
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

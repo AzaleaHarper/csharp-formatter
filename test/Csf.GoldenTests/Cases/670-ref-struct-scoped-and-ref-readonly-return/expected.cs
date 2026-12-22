@@ -59,8 +59,7 @@ internal static class Pick
         int[] values)
     {
         ref int largest
-            = ref Largest(
-                values);
+            = ref Largest(values);
 
         largest
             = 0;
@@ -68,7 +67,6 @@ internal static class Pick
         ref readonly int f
             = ref Fallback();
 
-        Console.WriteLine(
-            f);
+        Console.WriteLine(f);
     }
 }

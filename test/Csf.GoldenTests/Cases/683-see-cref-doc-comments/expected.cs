@@ -12,8 +12,7 @@ public class Cache<TValue>
     /// <inheritdoc cref="Get(string)"/>
     public TValue this[
         string key]
-        => Get(
-            key);
+        => Get(key);
 
     /// <summary>Returns the value for <paramref name="key"/>, or throws <see cref="KeyNotFoundException"/>.</summary>
     /// <param name="key">The key; compare <see cref="Dictionary{TKey, TValue}.this[TKey]"/>.</param>

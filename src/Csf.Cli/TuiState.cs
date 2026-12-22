@@ -41,8 +41,7 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             _eventLog
-                .Add(
-                    entry);
+                .Add(entry);
         }
     }
 
@@ -132,8 +131,7 @@ internal sealed class TuiState
             _addModalInput.Clear();
 
             _addModalInput
-                .Append(
-                    text);
+                .Append(text);
         }
     }
 

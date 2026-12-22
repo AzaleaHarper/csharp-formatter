@@ -17,24 +17,19 @@ public sealed class CsfOptionsTests
             DefaultDisabledRules.Ids,
             csfOptions.DisabledRuleIds);
 
-        Assert.Empty(
-            csfOptions.DisabledRuleIds);
+        Assert.Empty(csfOptions.DisabledRuleIds);
 
-        Assert.True(
-            csfOptions.ReorderMembers);
+        Assert.True(csfOptions.ReorderMembers);
 
-        Assert.True(
-            csfOptions.ReorderParameters);
+        Assert.True(csfOptions.ReorderParameters);
 
         Assert.True(
             csfOptions
-                .RuleEnabled(
-                    "null_forgiving"));
+                .RuleEnabled("null_forgiving"));
 
         Assert.True(
             csfOptions
-                .RuleEnabled(
-                    "unused_private_member"));
+                .RuleEnabled("unused_private_member"));
     }
 
     [Fact]
@@ -43,11 +38,9 @@ public sealed class CsfOptionsTests
         var csfOptions
             = CsfOptions.Default;
 
-        Assert.True(
-            csfOptions.SortSystemDirectivesFirst);
+        Assert.True(csfOptions.SortSystemDirectivesFirst);
 
-        Assert.False(
-            csfOptions.SeparateImportDirectiveGroups);
+        Assert.False(csfOptions.SeparateImportDirectiveGroups);
     }
 
     [Fact]
@@ -68,14 +61,11 @@ public sealed class CsfOptionsTests
             LineEnding.Lf,
             whitespaceOptions.LineEnding);
 
-        Assert.True(
-            whitespaceOptions.InsertFinalNewline);
+        Assert.True(whitespaceOptions.InsertFinalNewline);
 
-        Assert.True(
-            whitespaceOptions.TrimTrailingWhitespace);
+        Assert.True(whitespaceOptions.TrimTrailingWhitespace);
 
-        Assert.False(
-            whitespaceOptions.Utf8Bom);
+        Assert.False(whitespaceOptions.Utf8Bom);
     }
 
     [Fact]
@@ -93,12 +83,10 @@ public sealed class CsfOptionsTests
 
         Assert.False(
             csfOptions
-                .RuleEnabled(
-                    "unused_using"));
+                .RuleEnabled("unused_using"));
 
         Assert.True(
             csfOptions
-                .RuleEnabled(
-                    "null_forgiving"));
+                .RuleEnabled("null_forgiving"));
     }
 }

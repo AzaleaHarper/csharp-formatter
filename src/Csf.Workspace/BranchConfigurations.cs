@@ -36,8 +36,7 @@ internal static class BranchConfigurations
         => For(
             root,
             [
-                new HashSet<string>(
-                    StringComparer.Ordinal),
+                new HashSet<string>(StringComparer.Ordinal),
             ]);
 
     /// <summary>
@@ -65,25 +64,21 @@ internal static class BranchConfigurations
         var symbols
             = branches
                 .SelectMany(branch => branch.Symbols)
-                .Distinct(
-                    StringComparer.Ordinal)
-                .Order(
-                    StringComparer.Ordinal)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
                 .ToList();
 
         var covered
             = branches
                 .Select(
                     branch => compiledUnder
-                        .Any(
-                            branch.IsActive))
+                        .Any(branch.IsActive))
                 .ToArray();
 
         List<IReadOnlyList<string>> sets
             = new();
 
-        foreach (var switched in SetsBySize(
-            symbols))
+        foreach (var switched in SetsBySize(symbols))
         {
             if (covered
                 .All(isCovered => isCovered))
@@ -97,8 +92,7 @@ internal static class BranchConfigurations
                     StringComparer.Ordinal);
 
             defined
-                .SymmetricExceptWith(
-                    switched);
+                .SymmetricExceptWith(switched);
 
             var turnsOnNew
                 = false;
@@ -109,8 +103,7 @@ internal static class BranchConfigurations
             {
                 if (!covered[index]
                     && branches[index]
-                        .IsActive(
-                            defined))
+                        .IsActive(defined))
                 {
                     covered[index]
                         = true;
@@ -125,8 +118,7 @@ internal static class BranchConfigurations
                 sets
                     .Add(
                         defined
-                            .Order(
-                                StringComparer.Ordinal)
+                            .Order(StringComparer.Ordinal)
                             .ToList());
             }
         }
@@ -153,8 +145,7 @@ internal static class BranchConfigurations
             = null;
 
         foreach (var directive in root
-            .DescendantTrivia(
-                descendIntoTrivia: true)
+            .DescendantTrivia(descendIntoTrivia: true)
             .Select(trivia => trivia.GetStructure())
             .OfType<DirectiveTriviaSyntax>())
         {
@@ -176,8 +167,7 @@ internal static class BranchConfigurations
                             []);
 
                     branches
-                        .Add(
-                            current);
+                        .Add(current);
 
                     break;
                 }
@@ -201,12 +191,10 @@ internal static class BranchConfigurations
 
                     elifChain
                         .Conditions
-                        .Add(
-                            elifDirective.Condition);
+                        .Add(elifDirective.Condition);
 
                     branches
-                        .Add(
-                            current);
+                        .Add(current);
 
                     break;
                 }
@@ -229,8 +217,7 @@ internal static class BranchConfigurations
                             ]);
 
                     branches
-                        .Add(
-                            current);
+                        .Add(current);
 
                     break;
                 }
@@ -328,8 +315,7 @@ internal static class BranchConfigurations
             = new();
 
         foreach (var directive in root
-            .DescendantTrivia(
-                descendIntoTrivia: true)
+            .DescendantTrivia(descendIntoTrivia: true)
             .Select(trivia => trivia.GetStructure())
             .OfType<DirectiveTriviaSyntax>())
         {
@@ -374,8 +360,7 @@ internal static class BranchConfigurations
             regions
                 .Add(
                     new ConditionalRegion(
-                        SymbolsNamedBy(
-                            conditions),
+                        SymbolsNamedBy(conditions),
                         TextSpan.FromBounds(
                             start,
                             directive
@@ -390,8 +375,7 @@ internal static class BranchConfigurations
             if (condition is not null)
             {
                 conditions
-                    .Add(
-                        condition);
+                    .Add(condition);
             }
 
             chains
@@ -418,10 +402,8 @@ internal static class BranchConfigurations
                 identifier => identifier
                     .Identifier
                     .ValueText)
-            .Distinct(
-                StringComparer.Ordinal)
-            .Order(
-                StringComparer.Ordinal)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
             .ToList();
 
     /// <summary>
@@ -436,8 +418,7 @@ internal static class BranchConfigurations
     {
         public IEnumerable<string> Symbols
             => EarlierConditions
-                .Append(
-                    Condition)
+                .Append(Condition)
                 .OfType<ExpressionSyntax>()
                 .SelectMany(
                     condition => condition
@@ -452,8 +433,7 @@ internal static class BranchConfigurations
             IReadOnlySet<string> defined)
             => (Parent is null
                 || Parent
-                    .IsActive(
-                        defined))
+                    .IsActive(defined))
             && !EarlierConditions
                 .Any(
                     condition => Holds(
@@ -475,12 +455,10 @@ internal static class BranchConfigurations
                             .Identifier
                             .ValueText),
                 LiteralExpressionSyntax literal => literal
-                    .IsKind(
-                        SyntaxKind.TrueLiteralExpression),
+                    .IsKind(SyntaxKind.TrueLiteralExpression),
                 PrefixUnaryExpressionSyntax prefixUnary
                     when prefixUnary
-                        .IsKind(
-                            SyntaxKind.LogicalNotExpression)
+                        .IsKind(SyntaxKind.LogicalNotExpression)
                     => !Holds(
                         prefixUnary.Operand,
                         defined),

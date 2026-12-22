@@ -27,8 +27,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
     public WorkspaceSessionAnalysisCacheTests()
     {
         _root
-            = Directory.CreateTempSubdirectory(
-                "csf-session-analyses-")
+            = Directory.CreateTempSubdirectory("csf-session-analyses-")
                 .FullName;
 
         _projectFolder
@@ -36,8 +35,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 _root,
                 "App");
 
-        Directory.CreateDirectory(
-            _projectFolder);
+        Directory.CreateDirectory(_projectFolder);
 
         _projectPath
             = Path.Combine(
@@ -65,8 +63,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
     [Fact]
     public void A_Changed_Source_Drops_The_Kept_Analysis()
     {
-        AnalysisThrough(
-            Use());
+        AnalysisThrough(Use());
 
         Write(
             "A.cs",
@@ -79,8 +76,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
             WorkspaceUse.Refreshed,
             warmWorkspace.Use);
 
-        AnalysisThrough(
-            warmWorkspace);
+        AnalysisThrough(warmWorkspace);
 
         Assert.Equal(
             2,
@@ -99,8 +95,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
     [Fact]
     public void A_Load_Drops_The_Kept_Analysis()
     {
-        AnalysisThrough(
-            Use());
+        AnalysisThrough(Use());
 
         File.WriteAllText(
             _projectPath,
@@ -113,8 +108,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
             WorkspaceUse.Loaded,
             warmWorkspace.Use);
 
-        AnalysisThrough(
-            warmWorkspace);
+        AnalysisThrough(warmWorkspace);
 
         Assert.Equal(
             2,
@@ -146,8 +140,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
             .KeepReorderAnalysis(
                 model,
                 parameterReorderEnabled: true,
-                Analysis(
-                    model));
+                Analysis(model));
 
         Assert.Null(
             warmWorkspace
@@ -171,8 +164,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
             = Use();
 
         var firstAnalysis
-            = AnalysisThrough(
-                first);
+            = AnalysisThrough(first);
 
         var second
             = Use();
@@ -187,8 +179,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
 
         Assert.Same(
             firstAnalysis,
-            AnalysisThrough(
-                second));
+            AnalysisThrough(second));
 
         Assert.Equal(
             1,
@@ -218,13 +209,11 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 _projectFolder,
                 "*.cs",
                 SearchOption.AllDirectories)
-                .Order(
-                    StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
                 .ToList();
 
         TargetFramework targetFramework
-            = new(
-                "net9.0");
+            = new("net9.0");
 
         ProjectFile projectFile
             = new(
@@ -247,8 +236,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 files
                     .Select(
                         file => CSharpSyntaxTree.ParseText(
-                            File.ReadAllText(
-                                file),
+                            File.ReadAllText(file),
                             path: file)));
 
         return new LoadResult(
@@ -292,8 +280,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         }
 
         var analysis
-            = Analysis(
-                model);
+            = Analysis(model);
 
         warmWorkspace
             .Analyses

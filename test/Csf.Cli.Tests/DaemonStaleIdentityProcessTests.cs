@@ -17,8 +17,7 @@ public sealed class DaemonStaleIdentityProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-stale-")
+        = Directory.CreateTempSubdirectory("csf-stale-")
             .FullName;
 
     public DaemonStaleIdentityProcessTests()
@@ -28,8 +27,7 @@ public sealed class DaemonStaleIdentityProcessTests
                 RuntimeDirectory,
                 "csf"));
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
     }
 
     private string LogPath
@@ -66,8 +64,7 @@ public sealed class DaemonStaleIdentityProcessTests
 
         var serving
             = staleDaemon
-                .RunAsync(
-                    stop.Token);
+                .RunAsync(stop.Token);
 
         var file
             = Path.Combine(
@@ -90,11 +87,9 @@ public sealed class DaemonStaleIdentityProcessTests
         // The stale daemon was told to shut down and did, with nobody here stopping it.
         await serving
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    30));
+                TimeSpan.FromSeconds(30));
 
-        Assert.False(
-            stop.IsCancellationRequested);
+        Assert.False(stop.IsCancellationRequested);
 
         // The run went through a daemon: the unformatted file would change, and neither
         // fallback to the client's own process was taken.
@@ -116,15 +111,12 @@ public sealed class DaemonStaleIdentityProcessTests
         // logging beside it.
         var pid
             = Assert.Single(
-                DaemonProcesses.WithRuntimeDirectory(
-                    RuntimeDirectory));
+                DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         var ping
-            = await DaemonClient.FromExplicitPath(
-                SocketPath)
+            = await DaemonClient.FromExplicitPath(SocketPath)
                 .SendAsync(
-                    DaemonRequest.Control(
-                        DaemonOp.Ping));
+                    DaemonRequest.Control(DaemonOp.Ping));
 
         Assert.Equal(
             DaemonStatus.Ok,
@@ -137,8 +129,7 @@ public sealed class DaemonStaleIdentityProcessTests
 
         Assert.Contains(
             $"csf daemon: pid={pid}",
-            await File.ReadAllTextAsync(
-                LogPath),
+            await File.ReadAllTextAsync(LogPath),
             StringComparison.Ordinal);
 
         var stopRun
@@ -157,15 +148,13 @@ public sealed class DaemonStaleIdentityProcessTests
         Assert.Empty(
             await DaemonProcesses.WaitUntilGoneAsync(
                 RuntimeDirectory,
-                TimeSpan.FromSeconds(
-                    30)));
+                TimeSpan.FromSeconds(30)));
     }
 
     public void Dispose()
     {
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,

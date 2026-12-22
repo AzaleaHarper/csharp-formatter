@@ -13,8 +13,7 @@ public sealed class DaemonAdminProcessTests
     : IAsyncLifetime
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-admin-")
+        = Directory.CreateTempSubdirectory("csf-admin-")
             .FullName;
 
     private string RuntimeDirectory
@@ -39,8 +38,7 @@ public sealed class DaemonAdminProcessTests
             1,
             added.ExitCode);
 
-        Assert.Empty(
-            await SessionRootsAsync());
+        Assert.Empty(await SessionRootsAsync());
     }
 
     [Fact]
@@ -56,8 +54,7 @@ public sealed class DaemonAdminProcessTests
                 work,
                 "proj");
 
-        Directory.CreateDirectory(
-            project);
+        Directory.CreateDirectory(project);
 
         await File.WriteAllTextAsync(
             Path.Combine(
@@ -161,8 +158,7 @@ public sealed class DaemonAdminProcessTests
                     .EnumerateArray()
                     .Select(
                         session => session
-                            .GetProperty(
-                                "workspaceRoot")
+                            .GetProperty("workspaceRoot")
                             .GetString()!),
             ]
             : [];
@@ -192,8 +188,7 @@ public sealed class DaemonAdminProcessTests
 
     public Task InitializeAsync()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
         return Task.CompletedTask;
     }
@@ -206,8 +201,7 @@ public sealed class DaemonAdminProcessTests
                 _root,
                 "never-added");
 
-        Directory.CreateDirectory(
-            neverAdded);
+        Directory.CreateDirectory(neverAdded);
 
         var removed
             = await CsfProcess.RunAsync(

@@ -15,8 +15,7 @@ public sealed class ProjectLoaderEveryRootRestoredTests
     public void Load_Restores_A_Second_Root_The_First_Projects_Restore_Did_Not_Reach()
     {
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                "csf-every-root-");
+            = Directory.CreateTempSubdirectory("csf-every-root-");
 
         try
         {
@@ -32,12 +31,10 @@ public sealed class ProjectLoaderEveryRootRestoredTests
                 ];
 
             var workspaceModel
-                = ProjectLoader.Load(
-                    sources)
+                = ProjectLoader.Load(sources)
                     .Model;
 
-            Assert.NotNull(
-                workspaceModel);
+            Assert.NotNull(workspaceModel);
 
             Assert.Equal(
                 2,
@@ -54,8 +51,7 @@ public sealed class ProjectLoaderEveryRootRestoredTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 

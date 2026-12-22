@@ -34,8 +34,7 @@ public class TypeReferenceVisitorBuildTests
             _renderer
                 .Render(
                     TypeReferenceVisitor.Build(
-                        SyntaxFactory.ParseTypeName(
-                            type))));
+                        SyntaxFactory.ParseTypeName(type))));
     }
 
     [Theory]
@@ -53,15 +52,12 @@ public class TypeReferenceVisitorBuildTests
         string type)
     {
         var syntax
-            = SyntaxFactory.ParseTypeName(
-                type);
+            = SyntaxFactory.ParseTypeName(type);
 
         Assert.Equal(
-            TypeReferenceVisitor.Render(
-                syntax),
+            TypeReferenceVisitor.Render(syntax),
             _renderer
                 .Render(
-                    TypeReferenceVisitor.Build(
-                        syntax)));
+                    TypeReferenceVisitor.Build(syntax)));
     }
 }

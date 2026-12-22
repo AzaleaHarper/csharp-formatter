@@ -45,8 +45,7 @@ internal class Upper
     {
         foreach (var item in items)
         {
-            Consume(
-                item);
+            Consume(item);
         }
     }
 
@@ -69,15 +68,12 @@ internal class Upper
         Convert<string, object> c
             = s => s;
 
-        Console.WriteLine(
-            widened.Produce());
+        Console.WriteLine(widened.Produce());
 
         Console.WriteLine(
-            c(
-                "x"));
+            c("x"));
 
         narrowed
-            .Consume(
-                "y");
+            .Consume("y");
     }
 }

@@ -32,8 +32,7 @@ public sealed class DaemonTuiBehaviourPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -65,8 +64,7 @@ public sealed class DaemonTuiBehaviourPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -87,8 +85,7 @@ public sealed class DaemonTuiBehaviourPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -101,8 +98,7 @@ public sealed class DaemonTuiBehaviourPtyTests
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -120,8 +116,7 @@ public sealed class DaemonTuiBehaviourPtyTests
 
             var exited
                 = process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs);
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs);
 
             await PtyTuiTestHelpers.DrainStdoutAsync(
                 stringBuilder,
@@ -139,8 +134,7 @@ public sealed class DaemonTuiBehaviourPtyTests
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -148,15 +142,13 @@ public sealed class DaemonTuiBehaviourPtyTests
     public async Task DaemonTui_WindowShrinksBelowTheMinimum_SaysWhatItNeeds_AndRecoversWhenItGrows()
     {
         if (!PtyTuiTestHelpers.IsPtyHostSupported()
-            || !File.Exists(
-                "/usr/bin/python3"))
+            || !File.Exists("/usr/bin/python3"))
         {
             return;
         }
 
         using var process
-            = PtyTuiTestHelpers.StartTuiInPty(
-                _daemonFixture.XdgRuntimeDir);
+            = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
 
         StringBuilder stringBuilder
             = new();
@@ -212,14 +204,12 @@ public sealed class DaemonTuiBehaviourPtyTests
 
             Assert.True(
                 process
-                    .WaitForExit(
-                        PtyTuiTestHelpers.ReadDeadlineMs),
+                    .WaitForExit(PtyTuiTestHelpers.ReadDeadlineMs),
                 $"TUI did not exit after the resizes. Captured stdout: {stringBuilder}");
         }
         finally
         {
-            PtyTuiTestHelpers.EnsureProcessExited(
-                process);
+            PtyTuiTestHelpers.EnsureProcessExited(process);
         }
     }
 
@@ -231,13 +221,11 @@ public sealed class DaemonTuiBehaviourPtyTests
         Process scriptProcess)
     {
         var tuiPid
-            = ChildPidOf(
-                scriptProcess.Id);
+            = ChildPidOf(scriptProcess.Id);
 
         using var python
             = Process.Start(
-                new ProcessStartInfo(
-                    "/usr/bin/python3")
+                new ProcessStartInfo("/usr/bin/python3")
                 {
                     ArgumentList
                         =
@@ -251,17 +239,14 @@ public sealed class DaemonTuiBehaviourPtyTests
                                 + "int(sys.argv[3]), 0, 0))\n",
                             $"/proc/{tuiPid}/fd/0",
                             rows
-                                .ToString(
-                                    CultureInfo.InvariantCulture),
+                                .ToString(CultureInfo.InvariantCulture),
                             columns
-                                .ToString(
-                                    CultureInfo.InvariantCulture),
+                                .ToString(CultureInfo.InvariantCulture),
                         },
                     RedirectStandardError = true,
                     UseShellExecute = false,
                 })
-            ?? throw new InvalidOperationException(
-                "python3 did not start");
+            ?? throw new InvalidOperationException("python3 did not start");
 
         var stderr
             = python
@@ -269,8 +254,7 @@ public sealed class DaemonTuiBehaviourPtyTests
                 .ReadToEnd();
 
         python
-            .WaitForExit(
-                5000);
+            .WaitForExit(5000);
 
         Assert.True(
             python.ExitCode == 0,
@@ -285,12 +269,10 @@ public sealed class DaemonTuiBehaviourPtyTests
              attempt < 50;
              attempt++)
         {
-            foreach (var procDir in Directory.EnumerateDirectories(
-                "/proc"))
+            foreach (var procDir in Directory.EnumerateDirectories("/proc"))
             {
                 if (!int.TryParse(
-                    Path.GetFileName(
-                        procDir),
+                    Path.GetFileName(procDir),
                     out var pid))
                 {
                     continue;
@@ -307,11 +289,9 @@ public sealed class DaemonTuiBehaviourPtyTests
                     var afterName
                         = stat[
                             (stat
-                                .LastIndexOf(
-                                    ')')
+                                .LastIndexOf(')')
                                 + 2)..]
-                            .Split(
-                                ' ');
+                            .Split(' ');
 
                     if (int.Parse(
                         afterName[1],
@@ -327,8 +307,7 @@ public sealed class DaemonTuiBehaviourPtyTests
                 }
             }
 
-            Thread.Sleep(
-                100);
+            Thread.Sleep(100);
         }
 
         throw new InvalidOperationException(

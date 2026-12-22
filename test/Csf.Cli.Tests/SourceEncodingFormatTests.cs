@@ -25,8 +25,7 @@ public sealed class SourceEncodingFormatTests
         = "namespace P;\n// café\npublic static class Use\n{\n    public static int Run() => Calc.Sub(1, 2);\n}\n";
 
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-encoding-")
+        = Directory.CreateTempSubdirectory("csf-encoding-")
             .FullName;
 
     [Fact]
@@ -44,18 +43,15 @@ public sealed class SourceEncodingFormatTests
                 "A.cs");
 
         var before
-            = File.ReadAllBytes(
-                path);
+            = File.ReadAllBytes(path);
 
         Assert.Equal(
             2,
-            await FormatAsync(
-                path));
+            await FormatAsync(path));
 
         Assert.Equal(
             before,
-            File.ReadAllBytes(
-                path));
+            File.ReadAllBytes(path));
     }
 
     [Fact]
@@ -63,25 +59,21 @@ public sealed class SourceEncodingFormatTests
     {
         WriteProject(
             Encoding.UTF8
-                .GetBytes(
-                    Use));
+                .GetBytes(Use));
 
         Assert.Equal(
             0,
-            await FormatAsync(
-                _root));
+            await FormatAsync(_root));
 
         Assert.Contains(
             "Sub(inta,intb)",
             Compact(
-                Text(
-                    "Calc.cs")));
+                Text("Calc.cs")));
 
         Assert.Contains(
             "Calc.Sub(2,1)",
             Compact(
-                Text(
-                    "Use.cs")));
+                Text("Use.cs")));
     }
 
     [Fact]
@@ -98,24 +90,20 @@ public sealed class SourceEncodingFormatTests
                     Use));
 
         var before
-            = File.ReadAllBytes(
-                use);
+            = File.ReadAllBytes(use);
 
         Assert.Equal(
             2,
-            await FormatAsync(
-                _root));
+            await FormatAsync(_root));
 
         Assert.Contains(
             "Sub(intb,inta)",
             Compact(
-                Text(
-                    "Calc.cs")));
+                Text("Calc.cs")));
 
         Assert.Equal(
             before,
-            File.ReadAllBytes(
-                use));
+            File.ReadAllBytes(use));
     }
 
     [Fact]
@@ -132,8 +120,7 @@ public sealed class SourceEncodingFormatTests
                     Use));
 
         var before
-            = File.ReadAllBytes(
-                use);
+            = File.ReadAllBytes(use);
 
         Assert.Equal(
             0,
@@ -145,13 +132,11 @@ public sealed class SourceEncodingFormatTests
         Assert.Contains(
             "Sub(intb,inta)",
             Compact(
-                Text(
-                    "Calc.cs")));
+                Text("Calc.cs")));
 
         Assert.Equal(
             before,
-            File.ReadAllBytes(
-                use));
+            File.ReadAllBytes(use));
     }
 
     // A project whose parameter reorder (Sub's b, a to a, b) rewrites Calc.cs and its
@@ -167,8 +152,7 @@ public sealed class SourceEncodingFormatTests
 
         Write(
             Encoding.UTF8
-                .GetBytes(
-                    Calc),
+                .GetBytes(Calc),
             "Calc.cs");
 
         return Write(
@@ -183,8 +167,7 @@ public sealed class SourceEncodingFormatTests
         => string.Concat(
             text
                 .Where(
-                    character => !char.IsWhiteSpace(
-                        character)));
+                    character => !char.IsWhiteSpace(character)));
 
     private string Text(
         string name)
@@ -212,18 +195,15 @@ public sealed class SourceEncodingFormatTests
                 "A.cs");
 
         var before
-            = File.ReadAllBytes(
-                path);
+            = File.ReadAllBytes(path);
 
         Assert.Equal(
             2,
-            await FormatAsync(
-                path));
+            await FormatAsync(path));
 
         Assert.Equal(
             before,
-            File.ReadAllBytes(
-                path));
+            File.ReadAllBytes(path));
     }
 
     // The text's encoded bytes with its one é replaced by invalid, after preamble.
@@ -235,19 +215,16 @@ public sealed class SourceEncodingFormatTests
     {
         var parts
             = text
-                .Split(
-                    'é');
+                .Split('é');
 
         return
             [
                 ..preamble,
                 ..encoding
-                    .GetBytes(
-                        parts[0]),
+                    .GetBytes(parts[0]),
                 ..invalid,
                 ..encoding
-                    .GetBytes(
-                        parts[1]),
+                    .GetBytes(parts[1]),
             ];
     }
 
@@ -257,18 +234,15 @@ public sealed class SourceEncodingFormatTests
         var path
             = Write(
                 Encoding.UTF8
-                    .GetBytes(
-                        Misindented),
+                    .GetBytes(Misindented),
                 "A.cs");
 
         Assert.Equal(
             0,
-            await FormatAsync(
-                path));
+            await FormatAsync(path));
 
         var text
-            = File.ReadAllText(
-                path);
+            = File.ReadAllText(path);
 
         Assert.NotEqual(
             Misindented,

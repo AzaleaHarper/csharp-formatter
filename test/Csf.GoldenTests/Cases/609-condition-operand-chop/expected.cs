@@ -14,11 +14,9 @@ public class Bar
                 events,
                 hash,
                 stamp,
-                new Options(
-                    1)))
+                new Options(1)))
         {
-            N(
-                events);
+            N(events);
         }
     }
 }

@@ -24,14 +24,12 @@ public class IdentifierVisitorTests
         string source)
     {
         var identifierNameSyntax
-            = (IdentifierNameSyntax)SyntaxFactory.ParseExpression(
-                source);
+            = (IdentifierNameSyntax)SyntaxFactory.ParseExpression(source);
 
         Assert.Equal(
             source,
             _renderer
                 .Render(
-                    IdentifierVisitor.Build(
-                        identifierNameSyntax)));
+                    IdentifierVisitor.Build(identifierNameSyntax)));
     }
 }

@@ -58,15 +58,13 @@ public static class DaemonSessionTablePrinter
         if (sessions.Count == 0)
         {
             textWriter
-                .WriteLine(
-                    "(no warm sessions)");
+                .WriteLine("(no warm sessions)");
 
             return;
         }
 
         textWriter
-            .WriteLine(
-                Header);
+            .WriteLine(Header);
 
         foreach (var workspaceSessionInfo in sessions)
         {

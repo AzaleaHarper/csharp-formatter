@@ -15,8 +15,7 @@ internal static class ArrayCreationVisitor
         => arrayCreation switch
         {
             ArrayCreationExpressionSyntax explicitCreation => BuildWithHeader(
-                $"new {NormalizedText.FlatText(
-                    explicitCreation.Type)}",
+                $"new {NormalizedText.FlatText(explicitCreation.Type)}",
                 explicitCreation.Initializer),
             ImplicitArrayCreationExpressionSyntax implicitCreation => BuildWithHeader(
                 $"new[{Commas(
@@ -25,8 +24,7 @@ internal static class ArrayCreationVisitor
                         .Count)}]",
                 implicitCreation.Initializer),
             StackAllocArrayCreationExpressionSyntax stackAlloc => BuildWithHeader(
-                $"stackalloc {NormalizedText.FlatText(
-                    stackAlloc.Type)}",
+                $"stackalloc {NormalizedText.FlatText(stackAlloc.Type)}",
                 stackAlloc.Initializer),
             ImplicitStackAllocArrayCreationExpressionSyntax implicitStackAlloc => BuildWithHeader(
                 "stackalloc[]",
@@ -41,16 +39,13 @@ internal static class ArrayCreationVisitor
     {
         if (initializer is null)
         {
-            return new DocText(
-                headerText);
+            return new DocText(headerText);
         }
 
         return new DocConcat(
             [
-                new DocText(
-                    headerText),
-                InitializerVisitor.Build(
-                    initializer),
+                new DocText(headerText),
+                InitializerVisitor.Build(initializer),
             ]);
     }
 

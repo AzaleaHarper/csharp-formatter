@@ -16,14 +16,12 @@ public class Arms
             10 => (1,
                    2),
             11 => Log(
-                Make(
-                    1),
+                Make(1),
                 2),
             3 => a
                 .b
                 .c,
-            4 => Factory.Create(
-                1),
+            4 => Factory.Create(1),
             5 => x ?? y,
             8 => new Order
             {
@@ -50,8 +48,7 @@ public class Arms
                 => "small",
             int j when j > 0 => "positive",
             int k
-                when Check(
-                    k)
+                when Check(k)
                 => "checked",
             int m when ready => "ready",
             int n when n.IsEven => "even",

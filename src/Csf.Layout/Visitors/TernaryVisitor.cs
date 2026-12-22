@@ -29,20 +29,17 @@ internal static class TernaryVisitor
                 ExpressionVisitor.Build(
                     ternary.Condition,
                     continuationIndent),
-                ConditionComment(
-                    ternary.Condition),
+                ConditionComment(ternary.Condition),
                 DocIndentation.Indented(
                     continuationIndent,
                     new DocConcat(
                         [
                             DocLine.Hard,
-                            CommentVisitor.BuildLeading(
-                                ternary.QuestionToken),
+                            CommentVisitor.BuildLeading(ternary.QuestionToken),
                             CommentVisitor.TokenThen(
                                 "? ",
                                 ternary.QuestionToken,
-                                ExpressionVisitor.Build(
-                                    ternary.WhenTrue)),
+                                ExpressionVisitor.Build(ternary.WhenTrue)),
                             // The false branch's same-line comment is the caller's, as for
                             // any expression's last token.
                             CommentVisitor.BuildSameLineTrailing(
@@ -50,13 +47,11 @@ internal static class TernaryVisitor
                                     .WhenTrue
                                     .GetLastToken()),
                             DocLine.Hard,
-                            CommentVisitor.BuildLeading(
-                                ternary.ColonToken),
+                            CommentVisitor.BuildLeading(ternary.ColonToken),
                             CommentVisitor.TokenThen(
                                 ": ",
                                 ternary.ColonToken,
-                                ExpressionVisitor.Build(
-                                    ternary.WhenFalse)),
+                                ExpressionVisitor.Build(ternary.WhenFalse)),
                         ])),
             ]);
 
@@ -65,9 +60,7 @@ internal static class TernaryVisitor
     private static Doc ConditionComment(
         ExpressionSyntax condition)
         => condition is BinaryExpressionSyntax binary
-        && BinaryExpressionVisitor.Breaks(
-            binary)
+        && BinaryExpressionVisitor.Breaks(binary)
         ? DocEmpty.Instance
-        : CommentVisitor.BuildSameLineTrailing(
-            condition.GetLastToken());
+        : CommentVisitor.BuildSameLineTrailing(condition.GetLastToken());
 }

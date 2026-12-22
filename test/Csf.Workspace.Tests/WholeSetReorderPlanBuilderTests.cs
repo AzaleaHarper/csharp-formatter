@@ -79,8 +79,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 ],
                 []);
 
-        Assert.True(
-            wholeSetReorderPlan.IsEmpty);
+        Assert.True(wholeSetReorderPlan.IsEmpty);
     }
 
     [Fact]
@@ -106,8 +105,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 ],
                 []);
 
-        Assert.True(
-            wholeSetReorderPlan.IsEmpty);
+        Assert.True(wholeSetReorderPlan.IsEmpty);
     }
 
     [Fact]
@@ -146,8 +144,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                         libSource,
                         path: "/repo/Lib.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -160,11 +157,9 @@ public sealed class WholeSetReorderPlanBuilderTests
                         appSource,
                         path: "/repo/App.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -174,13 +169,11 @@ public sealed class WholeSetReorderPlanBuilderTests
                     ProjectCompilationFactory.Of(
                         libCompilation,
                         "/repo/Lib.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                     ProjectCompilationFactory.Of(
                         appCompilation,
                         "/repo/App.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                 ],
                 []);
 
@@ -223,8 +216,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                         libSource,
                         path: "/repo/Lib.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -237,11 +229,9 @@ public sealed class WholeSetReorderPlanBuilderTests
                         appSource,
                         path: "/repo/App.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -251,13 +241,11 @@ public sealed class WholeSetReorderPlanBuilderTests
                     ProjectCompilationFactory.Of(
                         libCompilation,
                         "/repo/Lib.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                     ProjectCompilationFactory.Of(
                         appCompilation,
                         "/repo/App.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                 ],
                 []);
 
@@ -293,8 +281,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     syntaxTree,
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -303,16 +290,13 @@ public sealed class WholeSetReorderPlanBuilderTests
             = ProjectCompilationFactory.Of(
                 cSharpCompilation,
                 projectFilePath,
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         var soundOutcome
-            = SoundOutcome(
-                projectFilePath);
+            = SoundOutcome(projectFilePath);
 
         var degradedOutcome
-            = DegradedOutcome(
-                projectFilePath);
+            = DegradedOutcome(projectFilePath);
 
         var planWhenSound
             = WholeSetReorderPlanBuilder.Build(
@@ -373,8 +357,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     syntaxTree,
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -383,8 +366,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             = CSharpCompilation.Create(
                 "C",
                 [],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -393,22 +375,19 @@ public sealed class WholeSetReorderPlanBuilderTests
             = ProjectCompilationFactory.Of(
                 sharedCompilation,
                 projectFilePathA,
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         var projectCompilationB
             = ProjectCompilationFactory.Of(
                 sharedCompilation,
                 projectFilePathB,
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         var projectCompilationC
             = ProjectCompilationFactory.Of(
                 cCompilation,
                 projectFilePathC,
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
@@ -418,12 +397,9 @@ public sealed class WholeSetReorderPlanBuilderTests
                     projectCompilationC,
                 ],
                 [
-                    SoundOutcome(
-                        projectFilePathA),
-                    SoundOutcome(
-                        projectFilePathB),
-                    DegradedOutcome(
-                        projectFilePathC),
+                    SoundOutcome(projectFilePathA),
+                    SoundOutcome(projectFilePathB),
+                    DegradedOutcome(projectFilePathC),
                 ]);
 
         Assert.True(
@@ -434,8 +410,7 @@ public sealed class WholeSetReorderPlanBuilderTests
     private static ProjectLoadOutcome DegradedOutcome(
         string projectFilePath)
         => new(
-            Project(
-                projectFilePath),
+            Project(projectFilePath),
             ProjectSoundness.Degraded,
             Detail: "test");
 
@@ -472,8 +447,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                         libSource,
                         path: "/repo/Lib.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -486,11 +460,9 @@ public sealed class WholeSetReorderPlanBuilderTests
                         appSource,
                         path: "/repo/App.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -500,13 +472,11 @@ public sealed class WholeSetReorderPlanBuilderTests
                     ProjectCompilationFactory.Of(
                         libCompilation,
                         "/repo/Lib.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                     ProjectCompilationFactory.Of(
                         appCompilation,
                         "/repo/App.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                 ],
                 []);
 
@@ -525,33 +495,27 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         var virtualRoot
             = libCompilation
-                .GetTypeByMetadataName(
-                    "Checks")!
-                .GetMembers(
-                    "Check")
+                .GetTypeByMetadataName("Checks")!
+                .GetMembers("Check")
                 .OfType<IMethodSymbol>()
                 .Single();
 
         var plainOverride
             = appCompilation
-                .GetTypeByMetadataName(
-                    "ChecksTests")!
-                .GetMembers(
-                    "Check")
+                .GetTypeByMetadataName("ChecksTests")!
+                .GetMembers("Check")
                 .OfType<IMethodSymbol>()
                 .Single();
 
         Assert.Equal(
             expectedPermutation,
             wholeSetReorderPlan
-                .PermutationFor(
-                    virtualRoot));
+                .PermutationFor(virtualRoot));
 
         Assert.Equal(
             expectedPermutation,
             wholeSetReorderPlan
-                .PermutationFor(
-                    plainOverride));
+                .PermutationFor(plainOverride));
     }
 
     [Fact]
@@ -569,8 +533,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 ],
                 []);
 
-        Assert.False(
-            wholeSetReorderPlan.IsEmpty);
+        Assert.False(wholeSetReorderPlan.IsEmpty);
 
         Assert.Equal(
             1,
@@ -611,8 +574,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 ],
                 []);
 
-        Assert.False(
-            wholeSetReorderPlan.IsEmpty);
+        Assert.False(wholeSetReorderPlan.IsEmpty);
     }
 
     private static ProjectCompilation ProjectCompilationOf(
@@ -630,8 +592,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                     syntaxTree,
                 ]),
             $"/repo/Test.{moniker}.csproj",
-            new TargetFramework(
-                moniker));
+            new TargetFramework(moniker));
     }
 
     [Fact]
@@ -655,8 +616,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             """;
 
         var wholeSetReorderPlan
-            = BuildPlanFor(
-                source);
+            = BuildPlanFor(source);
 
         Assert.Contains(
             wholeSetReorderPlan.FamilyKeys,
@@ -694,8 +654,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     syntaxTree,
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -704,15 +663,13 @@ public sealed class WholeSetReorderPlanBuilderTests
             = ProjectCompilationFactory.Of(
                 cSharpCompilation,
                 projectFilePathA,
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         var projectCompilationB
             = ProjectCompilationFactory.Of(
                 cSharpCompilation,
                 projectFilePathB,
-                new TargetFramework(
-                    "net9.0"));
+                new TargetFramework("net9.0"));
 
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
@@ -721,10 +678,8 @@ public sealed class WholeSetReorderPlanBuilderTests
                     projectCompilationB,
                 ],
                 [
-                    SoundOutcome(
-                        projectFilePathA),
-                    SoundOutcome(
-                        projectFilePathB),
+                    SoundOutcome(projectFilePathA),
+                    SoundOutcome(projectFilePathB),
                 ]);
 
         Assert.False(
@@ -735,8 +690,7 @@ public sealed class WholeSetReorderPlanBuilderTests
     private static ProjectLoadOutcome SoundOutcome(
         string projectFilePath)
         => new(
-            Project(
-                projectFilePath),
+            Project(projectFilePath),
             ProjectSoundness.Sound,
             Detail: null);
 
@@ -780,8 +734,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             """;
 
         var rewritten
-            = ApplyPlanAndRewrite(
-                source);
+            = ApplyPlanAndRewrite(source);
 
         Assert.Contains(
             "public void Emit(string apple, int zebra)",
@@ -832,8 +785,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                         libSource,
                         path: "/repo/Lib.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References,
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
@@ -846,11 +798,9 @@ public sealed class WholeSetReorderPlanBuilderTests
                         appSource,
                         path: "/repo/App.cs"),
                 ],
-                FileSetCompilation.Create(
-                    [])
+                FileSetCompilation.Create([])
                     .References
-                    .Append(
-                        libCompilation.ToMetadataReference()),
+                    .Append(libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -860,13 +810,11 @@ public sealed class WholeSetReorderPlanBuilderTests
                     ProjectCompilationFactory.Of(
                         libCompilation,
                         "/repo/Lib.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                     ProjectCompilationFactory.Of(
                         appCompilation,
                         "/repo/App.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                        new TargetFramework("net9.0")),
                 ],
                 []);
 
@@ -901,8 +849,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             """;
 
         var wholeSetReorderPlan
-            = BuildPlanFor(
-                source);
+            = BuildPlanFor(source);
 
         Assert.DoesNotContain(
             wholeSetReorderPlan.FamilyKeys,
@@ -935,8 +882,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             """;
 
         var wholeSetReorderPlan
-            = BuildPlanFor(
-                source);
+            = BuildPlanFor(source);
 
         Assert.DoesNotContain(
             wholeSetReorderPlan.FamilyKeys,
@@ -955,8 +901,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         // would bind to both (CS0121). That family is dropped, while the
         // non-overloaded `Caller.Solo` is kept and reordered.
         var wholeSetReorderPlan
-            = BuildPlanFor(
-                OverloadedCtorAmbiguityFixture);
+            = BuildPlanFor(OverloadedCtorAmbiguityFixture);
 
         Assert.DoesNotContain(
             wholeSetReorderPlan.FamilyKeys,
@@ -977,8 +922,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         string source)
         => WholeSetReorderPlanBuilder.Build(
             [
-                CompilationOf(
-                    source),
+                CompilationOf(source),
             ],
             []);
 
@@ -989,8 +933,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         // keeps its parameter order (no CS0121), the non-overloaded method is
         // reordered, and the whole rewritten file compiles.
         var rewritten
-            = ApplyPlanAndRewrite(
-                OverloadedCtorAmbiguityFixture);
+            = ApplyPlanAndRewrite(OverloadedCtorAmbiguityFixture);
 
         Assert.Contains(
             """public Server(long apex, string mid, int num = 0, double dbl = 0.0, string between = "")""",
@@ -1005,16 +948,14 @@ public sealed class WholeSetReorderPlanBuilderTests
             "Solo(2, 1)",
             rewritten);
 
-        AssertCompiles(
-            rewritten);
+        AssertCompiles(rewritten);
     }
 
     private static string ApplyPlanAndRewrite(
         string source)
     {
         var projectCompilation
-            = CompilationOf(
-                source);
+            = CompilationOf(source);
 
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
@@ -1062,8 +1003,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                     syntaxTree,
                 ]),
             "/repo/Fixture.net9.0.csproj",
-            new TargetFramework(
-                "net9.0"));
+            new TargetFramework("net9.0"));
     }
 
     private static void AssertCompiles(
@@ -1072,8 +1012,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         var cSharpCompilation
             = FileSetCompilation.Create(
                 [
-                    CSharpSyntaxTree.ParseText(
-                        source),
+                    CSharpSyntaxTree.ParseText(source),
                 ]);
 
         var errors

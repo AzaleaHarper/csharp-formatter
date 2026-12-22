@@ -16,8 +16,7 @@ public sealed class DaemonIdleTimeoutProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-idle-")
+        = Directory.CreateTempSubdirectory("csf-idle-")
             .FullName;
 
     public DaemonIdleTimeoutProcessTests()
@@ -27,8 +26,7 @@ public sealed class DaemonIdleTimeoutProcessTests
                 RuntimeDirectory,
                 "csf"));
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
     }
 
     private string LogPath
@@ -68,8 +66,7 @@ public sealed class DaemonIdleTimeoutProcessTests
                         LogPath,
                     ],
                     RuntimeDirectory))
-            ?? throw new InvalidOperationException(
-                "csf daemon did not start");
+            ?? throw new InvalidOperationException("csf daemon did not start");
 
         var standardOutput
             = daemon
@@ -89,19 +86,16 @@ public sealed class DaemonIdleTimeoutProcessTests
 
             // Up and answering: the ping is the last connection the daemon sees.
             var ping
-                = await DaemonClient.FromExplicitPath(
-                    SocketPath)
+                = await DaemonClient.FromExplicitPath(SocketPath)
                     .SendAsync(
-                        DaemonRequest.Control(
-                            DaemonOp.Ping));
+                        DaemonRequest.Control(DaemonOp.Ping));
 
             Assert.True(
                 ping.Status == DaemonStatus.Ok,
                 ping.Error ?? ping.Status);
 
             // Nobody connects again: the daemon leaves by itself, and cleanly.
-            await WaitForExitAsync(
-                daemon);
+            await WaitForExitAsync(daemon);
 
             await Task.WhenAll(
                 standardOutput,
@@ -116,14 +110,12 @@ public sealed class DaemonIdleTimeoutProcessTests
             if (!daemon.HasExited)
             {
                 daemon
-                    .Kill(
-                        entireProcessTree: true);
+                    .Kill(entireProcessTree: true);
             }
         }
 
         var log
-            = await File.ReadAllTextAsync(
-                LogPath);
+            = await File.ReadAllTextAsync(LogPath);
 
         Assert.Contains(
             $"csf daemon: socket={SocketPath}",
@@ -148,12 +140,10 @@ public sealed class DaemonIdleTimeoutProcessTests
 
         // Its socket file went with it, and no daemon of this runtime folder remains.
         Assert.False(
-            File.Exists(
-                SocketPath));
+            File.Exists(SocketPath));
 
         Assert.Empty(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
     }
 
     // The socket file's appearance, or a failure that says why the daemon ended early.
@@ -163,11 +153,9 @@ public sealed class DaemonIdleTimeoutProcessTests
     {
         var deadline
             = DateTime.UtcNow
-            + TimeSpan.FromSeconds(
-                30);
+            + TimeSpan.FromSeconds(30);
 
-        while (!File.Exists(
-            SocketPath))
+        while (!File.Exists(SocketPath))
         {
             if (daemon.HasExited)
             {
@@ -181,8 +169,7 @@ public sealed class DaemonIdleTimeoutProcessTests
                     $"no socket at {SocketPath} within 30s; log:\n{ReadLogOrEmpty()}");
             }
 
-            await Task.Delay(
-                100);
+            await Task.Delay(100);
         }
     }
 
@@ -195,8 +182,7 @@ public sealed class DaemonIdleTimeoutProcessTests
             await daemon
                 .WaitForExitAsync()
                 .WaitAsync(
-                    TimeSpan.FromSeconds(
-                        60));
+                    TimeSpan.FromSeconds(60));
         }
         catch (TimeoutException)
         {
@@ -206,17 +192,14 @@ public sealed class DaemonIdleTimeoutProcessTests
     }
 
     private string ReadLogOrEmpty()
-        => File.Exists(
-            LogPath)
-        ? File.ReadAllText(
-            LogPath)
+        => File.Exists(LogPath)
+        ? File.ReadAllText(LogPath)
         : string.Empty;
 
     public void Dispose()
     {
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,

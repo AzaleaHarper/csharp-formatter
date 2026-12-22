@@ -15,8 +15,7 @@ public class Hugs
                  loginPolicy,
                  context,
                  cancellationToken) => AreMeetableAsync(
-                     allowedMethodsAccessor(
-                         instance),
+                     allowedMethodsAccessor(instance),
                      context,
                      loginPolicy,
                      cancellationToken));

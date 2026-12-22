@@ -21,8 +21,7 @@ public sealed class MemberOrderProofTests
         = "namespace P;\npublic class Widget\n{\n}\n";
 
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-member-proof-")
+        = Directory.CreateTempSubdirectory("csf-member-proof-")
             .FullName;
 
     // _gate runs code. _beta and _alpha run none, which only their types show: typeof into
@@ -37,17 +36,14 @@ public sealed class MemberOrderProofTests
         var holder
             = Write(
                 "Holder.cs",
-                Holder(
-                    "Widget"));
+                Holder("Widget"));
 
         Assert.Equal(
             0,
-            await FormatAsync(
-                holder));
+            await FormatAsync(holder));
 
         var formatted
-            = File.ReadAllText(
-                holder);
+            = File.ReadAllText(holder);
 
         Assert.Equal(
             [
@@ -55,18 +51,15 @@ public sealed class MemberOrderProofTests
                 "_alpha",
                 "_beta",
             ],
-            FieldOrder(
-                formatted));
+            FieldOrder(formatted));
 
         Assert.Equal(
             0,
-            await FormatAsync(
-                _root));
+            await FormatAsync(_root));
 
         Assert.Equal(
             formatted,
-            File.ReadAllText(
-                holder));
+            File.ReadAllText(holder));
     }
 
     // Amount converts from a string with an operator of its own: a call.
@@ -88,8 +81,7 @@ public sealed class MemberOrderProofTests
 
         Assert.Equal(
             0,
-            await FormatAsync(
-                holder));
+            await FormatAsync(holder));
 
         Assert.Equal(
             [
@@ -98,8 +90,7 @@ public sealed class MemberOrderProofTests
                 "_alpha",
             ],
             FieldOrder(
-                File.ReadAllText(
-                    holder)));
+                File.ReadAllText(holder)));
     }
 
     // The control for the proof: an _alpha whose value is a call keeps its place with the
@@ -118,8 +109,7 @@ public sealed class MemberOrderProofTests
 
         Assert.Equal(
             0,
-            await FormatAsync(
-                holder));
+            await FormatAsync(holder));
 
         Assert.Equal(
             [
@@ -128,8 +118,7 @@ public sealed class MemberOrderProofTests
                 "_alpha",
             ],
             FieldOrder(
-                File.ReadAllText(
-                    holder)));
+                File.ReadAllText(holder)));
     }
 
     private void WriteProject()
@@ -170,13 +159,11 @@ public sealed class MemberOrderProofTests
         var holder
             = Write(
                 "Holder.cs",
-                Holder(
-                    "Widget"));
+                Holder("Widget"));
 
         Assert.Equal(
             0,
-            await FormatAsync(
-                holder));
+            await FormatAsync(holder));
 
         Assert.Equal(
             [
@@ -185,8 +172,7 @@ public sealed class MemberOrderProofTests
                 "_alpha",
             ],
             FieldOrder(
-                File.ReadAllText(
-                    holder)));
+                File.ReadAllText(holder)));
     }
 
     private string Write(

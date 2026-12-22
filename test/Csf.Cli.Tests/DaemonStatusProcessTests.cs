@@ -12,17 +12,14 @@ public sealed class DaemonStatusProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-status-")
+        = Directory.CreateTempSubdirectory("csf-status-")
             .FullName;
 
     public DaemonStatusProcessTests()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
     }
 
     private string RuntimeDirectory
@@ -70,16 +67,14 @@ public sealed class DaemonStatusProcessTests
             StringComparison.Ordinal);
 
         var daemons
-            = DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory);
+            = DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory);
 
         Assert.True(
             daemons.Count == 1,
             $"{daemons.Count} daemons: {string.Join(", ", daemons)}");
 
         var commandLine
-            = File.ReadAllText(
-                $"/proc/{daemons[0]}/cmdline")
+            = File.ReadAllText($"/proc/{daemons[0]}/cmdline")
                 .Replace(
                     '\0',
                     ' ');
@@ -105,15 +100,13 @@ public sealed class DaemonStatusProcessTests
         Assert.Empty(
             await DaemonProcesses.WaitUntilGoneAsync(
                 RuntimeDirectory,
-                TimeSpan.FromSeconds(
-                    10)));
+                TimeSpan.FromSeconds(10)));
     }
 
     public void Dispose()
     {
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         Directory.Delete(
             _root,
@@ -161,7 +154,6 @@ public sealed class DaemonStatusProcessTests
             StringComparison.Ordinal);
 
         Assert.Empty(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
     }
 }

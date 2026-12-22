@@ -14,8 +14,7 @@ public class Account
         {
             if (value < 0)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(value));
+                throw new ArgumentOutOfRangeException(nameof(value));
             }
 
             field
@@ -29,8 +28,7 @@ public class Account
             => field ?? string.Empty;
         set
             => field
-                = string.IsNullOrWhiteSpace(
-                    value)
+                = string.IsNullOrWhiteSpace(value)
                 ? null
                 : value.Trim();
     }
@@ -53,8 +51,7 @@ public class Account
         set
             => field
                 = value?.Trim()
-                ?? throw new ArgumentNullException(
-                    nameof(value));
+                ?? throw new ArgumentNullException(nameof(value));
     }
         = "";
 

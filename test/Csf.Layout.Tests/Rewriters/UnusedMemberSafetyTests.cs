@@ -100,8 +100,7 @@ public sealed class UnusedMemberSafetyTests
 
         var semanticModel
             = cSharpCompilation
-                .GetSemanticModel(
-                    declaringTree);
+                .GetSemanticModel(declaringTree);
 
         var iFieldSymbol
             = declaringTree
@@ -110,8 +109,7 @@ public sealed class UnusedMemberSafetyTests
                 .OfType<VariableDeclaratorSyntax>()
                 .Select(
                     declarator => semanticModel
-                        .GetDeclaredSymbol(
-                            declarator))
+                        .GetDeclaredSymbol(declarator))
                 .OfType<IFieldSymbol>()
                 .Single(
                     symbol => symbol.Name == "_x");
@@ -197,8 +195,7 @@ public sealed class UnusedMemberSafetyTests
                 "C");
 
         Assert.False(
-            UnusedMemberSafety.HasErrors(
-                model));
+            UnusedMemberSafety.HasErrors(model));
     }
 
     [Fact]
@@ -212,8 +209,7 @@ public sealed class UnusedMemberSafetyTests
                 "C");
 
         Assert.True(
-            UnusedMemberSafety.HasErrors(
-                model));
+            UnusedMemberSafety.HasErrors(model));
     }
 
     // A MemberAccess that binds to a FIELD is pure (allow); to a PROPERTY is not (deny). The
@@ -313,8 +309,7 @@ public sealed class UnusedMemberSafetyTests
     {
         var (expression,
              model)
-            = RhsOf(
-                rhs);
+            = RhsOf(rhs);
 
         Assert.True(
             UnusedMemberSafety.IsSideEffectFree(
@@ -334,8 +329,7 @@ public sealed class UnusedMemberSafetyTests
             = $"class C {{ private object _rhs = {rhs}; {extraMembers} }} {extraTypes}";
 
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var semanticModel
             = CSharpCompilation.Create(
@@ -351,8 +345,7 @@ public sealed class UnusedMemberSafetyTests
                 syntaxTrees: [
                     syntaxTree,
                 ])
-                .GetSemanticModel(
-                    syntaxTree);
+                .GetSemanticModel(syntaxTree);
 
         var expressionSyntax
             = syntaxTree
@@ -470,8 +463,7 @@ public sealed class UnusedMemberSafetyTests
 
         var iMethodSymbol
             = type
-                .GetMembers(
-                    "P")
+                .GetMembers("P")
                 .OfType<IMethodSymbol>()
                 .Single(method => method.IsPartialDefinition);
 
@@ -517,12 +509,10 @@ public sealed class UnusedMemberSafetyTests
             .GetRoot()
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
-            .Where(
-                predicate)
+            .Where(predicate)
             .Select(
                 declaration => model
-                    .GetDeclaredSymbol(
-                        declaration))
+                    .GetDeclaredSymbol(declaration))
             .OfType<IMethodSymbol>()
             .First();
 
@@ -600,8 +590,7 @@ public sealed class UnusedMemberSafetyTests
         string typeName)
     {
         var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
+            = CSharpSyntaxTree.ParseText(source);
 
         var cSharpCompilation
             = CSharpCompilation.Create(
@@ -620,8 +609,7 @@ public sealed class UnusedMemberSafetyTests
 
         var semanticModel
             = cSharpCompilation
-                .GetSemanticModel(
-                    syntaxTree);
+                .GetSemanticModel(syntaxTree);
 
         var iNamedTypeSymbol
             = syntaxTree
@@ -630,8 +618,7 @@ public sealed class UnusedMemberSafetyTests
                 .OfType<TypeDeclarationSyntax>()
                 .Select(
                     declaration => semanticModel
-                        .GetDeclaredSymbol(
-                            declaration))
+                        .GetDeclaredSymbol(declaration))
                 .OfType<INamedTypeSymbol>()
                 .First(
                     symbol => symbol.Name == typeName);
@@ -644,7 +631,6 @@ public sealed class UnusedMemberSafetyTests
         string name,
         INamedTypeSymbol type)
         => type
-            .GetMembers(
-                name)
+            .GetMembers(name)
             .First();
 }

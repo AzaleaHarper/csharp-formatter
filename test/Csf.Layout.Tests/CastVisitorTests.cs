@@ -27,8 +27,7 @@ public class CastVisitorTests
             "(string)X.Value",
             _renderer
                 .Render(
-                    CastVisitor.Build(
-                        castExpressionSyntax)));
+                    CastVisitor.Build(castExpressionSyntax)));
     }
 
     [Fact]
@@ -42,22 +41,19 @@ public class CastVisitorTests
             "(System.Int32)o",
             _renderer
                 .Render(
-                    CastVisitor.Build(
-                        castExpressionSyntax)));
+                    CastVisitor.Build(castExpressionSyntax)));
     }
 
     [Fact]
     public void Simple_Cast_Has_No_Space_After_Closing_Paren()
     {
         var castExpressionSyntax
-            = (CastExpressionSyntax)SyntaxFactory.ParseExpression(
-                """(int)o""");
+            = (CastExpressionSyntax)SyntaxFactory.ParseExpression("""(int)o""");
 
         Assert.Equal(
             "(int)o",
             _renderer
                 .Render(
-                    CastVisitor.Build(
-                        castExpressionSyntax)));
+                    CastVisitor.Build(castExpressionSyntax)));
     }
 }

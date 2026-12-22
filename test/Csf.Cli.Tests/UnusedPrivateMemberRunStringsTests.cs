@@ -32,8 +32,7 @@ public sealed class UnusedPrivateMemberRunStringsTests
 
     public void Dispose()
     {
-        GC.SuppressFinalize(
-            this);
+        GC.SuppressFinalize(this);
 
         ClearWorkspace();
     }
@@ -77,8 +76,7 @@ public sealed class UnusedPrivateMemberRunStringsTests
         string appSource)
     {
         var directoryInfo
-            = Directory.CreateTempSubdirectory(
-                prefix: "csf-upm-run-strings-");
+            = Directory.CreateTempSubdirectory(prefix: "csf-upm-run-strings-");
 
         try
         {
@@ -138,8 +136,7 @@ public sealed class UnusedPrivateMemberRunStringsTests
                         path: libFile,
                         useWorkspace: true);
 
-            Assert.NotNull(
-                formatResult.FormattedText);
+            Assert.NotNull(formatResult.FormattedText);
 
             return formatResult.FormattedText;
         }
@@ -148,8 +145,7 @@ public sealed class UnusedPrivateMemberRunStringsTests
             ClearWorkspace();
 
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -200,21 +196,16 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 LangVersions: new Dictionary<TargetFramework, string>(),
                 NullableContextOptions: NullableContextOptions.Enable,
                 ProjectFilePath: Path.Combine(
-                    Path.GetDirectoryName(
-                        file)!,
+                    Path.GetDirectoryName(file)!,
                     Path.GetFileName(
-                        Path.GetDirectoryName(
-                            file))
+                        Path.GetDirectoryName(file))
                         + ".csproj"),
                 ProjectReferences: [],
                 TargetFrameworks: [
-                    new TargetFramework(
-                        "net11.0"),
+                    new TargetFramework("net11.0"),
                 ]),
-            new TargetFramework(
-                "net11.0"));
+            new TargetFramework("net11.0"));
 
     private static void ClearWorkspace()
-        => SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        => SemanticModelProvider.SetActiveWorkspace(workspace: null);
 }

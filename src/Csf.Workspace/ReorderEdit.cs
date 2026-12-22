@@ -113,8 +113,7 @@ internal static class ReorderEdits
                 .Select(
                     span => new TextChange(
                         span,
-                        Composed(
-                            span)))
+                        Composed(span)))
                 .ToList();
 
         private string Composed(
@@ -154,8 +153,7 @@ internal static class ReorderEdits
             if (changes
                 .Zip(
                     changes
-                        .Skip(
-                            1))
+                        .Skip(1))
                 .Any(
                     pair => pair
                         .First
@@ -169,10 +167,8 @@ internal static class ReorderEdits
                     $"the lists inside the reordered list at {span} in {_filePath} land on each other");
             }
 
-            return SourceText.From(
-                text)
-                .WithChanges(
-                    changes)
+            return SourceText.From(text)
+                .WithChanges(changes)
                 .ToString();
         }
 
@@ -205,8 +201,7 @@ internal static class ReorderEdits
                             placed.Start,
                             placed.Length),
                     _sourceText
-                        .ToString(
-                            inner),
+                        .ToString(inner),
                     StringComparison.Ordinal))
             {
                 throw new ReorderConflictException(
@@ -215,8 +210,7 @@ internal static class ReorderEdits
 
             return new TextChange(
                 placed,
-                Composed(
-                    inner));
+                Composed(inner));
         }
 
         // The element of the holder that holds the inner list, in a parse that reordered both:
@@ -237,8 +231,7 @@ internal static class ReorderEdits
                 {
                     if (element
                         .Written
-                        .Contains(
-                            inner))
+                        .Contains(inner))
                     {
                         return element;
                     }
@@ -260,15 +253,12 @@ internal static class ReorderEdits
                 .ThenByDescending(span => span.Length))
             {
                 while (holders
-                    .TryPeek(
-                        out var holder)
+                    .TryPeek(out var holder)
                     && !holder
-                        .Contains(
-                            span))
+                        .Contains(span))
                 {
                     if (holder
-                        .OverlapsWith(
-                            span))
+                        .OverlapsWith(span))
                     {
                         throw new ReorderConflictException(
                             $"the reordered lists at {holder} and {span} in {_filePath} overlap");
@@ -281,23 +271,19 @@ internal static class ReorderEdits
                     = new();
 
                 if (holders
-                    .TryPeek(
-                        out var parent))
+                    .TryPeek(out var parent))
                 {
                     _inner[parent]
-                        .Add(
-                            span);
+                        .Add(span);
                 }
                 else
                 {
                     _outermost
-                        .Add(
-                            span);
+                        .Add(span);
                 }
 
                 holders
-                    .Push(
-                        span);
+                    .Push(span);
             }
         }
     }

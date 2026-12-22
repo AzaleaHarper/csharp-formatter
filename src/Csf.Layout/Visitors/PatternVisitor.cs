@@ -32,50 +32,37 @@ internal static class PatternVisitor
             BinaryPatternSyntax binary => BuildBinary(
                 binary,
                 continuationIndent),
-            ConstantPatternSyntax constant => BuildInline(
-                constant),
-            DeclarationPatternSyntax declaration => BuildInline(
-                declaration),
-            DiscardPatternSyntax discard => BuildInline(
-                discard),
-            ListPatternSyntax list => BuildList(
-                list),
-            SlicePatternSyntax slice => BuildSlice(
-                slice),
+            ConstantPatternSyntax constant => BuildInline(constant),
+            DeclarationPatternSyntax declaration => BuildInline(declaration),
+            DiscardPatternSyntax discard => BuildInline(discard),
+            ListPatternSyntax list => BuildList(list),
+            SlicePatternSyntax slice => BuildSlice(slice),
             ParenthesizedPatternSyntax parenthesized => BuildParenthesized(
                 continuationIndent,
                 parenthesized),
-            RecursivePatternSyntax recursive => BuildRecursive(
-                recursive),
-            RelationalPatternSyntax relational => BuildInline(
-                relational),
-            TypePatternSyntax type => BuildInline(
-                type),
+            RecursivePatternSyntax recursive => BuildRecursive(recursive),
+            RelationalPatternSyntax relational => BuildInline(relational),
+            TypePatternSyntax type => BuildInline(type),
             UnaryPatternSyntax unary => BuildUnary(
                 continuationIndent,
                 unary),
-            VarPatternSyntax @var => BuildInline(
-                @var),
-            _ => BuildInline(
-                pattern),
+            VarPatternSyntax @var => BuildInline(@var),
+            _ => BuildInline(pattern),
         };
 
     // Two atom patterns joined by one combinator are a pair and stay whole (spec § 3).
     private static DocConcat BuildBinary(
         BinaryPatternSyntax binary,
         int continuationIndent)
-        => Pairs.IsPair(
-            binary)
+        => Pairs.IsPair(binary)
         ? new DocConcat(
             [
-                Build(
-                    binary.Left),
+                Build(binary.Left),
                 new DocText(
                     $" {binary
                         .OperatorToken
                         .Text} "),
-                Build(
-                    binary.Right),
+                Build(binary.Right),
             ])
         : BuildBrokenBinary(
             binary,
@@ -99,16 +86,14 @@ internal static class PatternVisitor
                         $"{binary
                             .OperatorToken
                             .Text} "),
-                    Build(
-                        binary.Right),
+                    Build(binary.Right),
                 ]);
 
         return new DocConcat(
             [
                 binary.Left is BinaryPatternSyntax leftChain
                     && leftChain
-                        .IsKind(
-                            binary.Kind())
+                        .IsKind(binary.Kind())
                     ? BuildBrokenBinary(
                         leftChain,
                         continuationIndent)
@@ -129,28 +114,23 @@ internal static class PatternVisitor
             .Count
             == 0)
         {
-            return BuildInline(
-                list);
+            return BuildInline(list);
         }
 
         var designationText
             = list.Designation is null
             ? ""
-            : $" {NormalizedText.FlatText(
-                list.Designation)}";
+            : $" {NormalizedText.FlatText(list.Designation)}";
 
         DocConcat brackets
             = new(
                 [
-                    new DocText(
-                        "["),
+                    new DocText("["),
                     new DocIndent(
                         1,
-                        BuildListElements(
-                            list)),
+                        BuildListElements(list)),
                     DocLine.Hard,
-                    new DocText(
-                        $"]{designationText}"),
+                    new DocText($"]{designationText}"),
                 ]);
 
         // After `is` the list opens `[` on the line below, as a collection expression does
@@ -195,38 +175,31 @@ internal static class PatternVisitor
                     - 1;
 
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
                 .Add(
-                    Build(
-                        list.Patterns[index]));
+                    Build(list.Patterns[index]));
 
             if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(
-                        new DocText(
-                            ","));
+                        new DocText(","));
             }
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static Doc BuildSlice(
         SlicePatternSyntax slice)
         => slice.Pattern is null
-        ? new DocText(
-            "..")
+        ? new DocText("..")
         : new DocConcat(
             [
-                new DocText(
-                    ".."),
-                Build(
-                    slice.Pattern),
+                new DocText(".."),
+                Build(slice.Pattern),
             ]);
 
     private static DocConcat BuildParenthesized(
@@ -234,13 +207,11 @@ internal static class PatternVisitor
         ParenthesizedPatternSyntax parenthesized)
         => new DocConcat(
             [
-                new DocText(
-                    "("),
+                new DocText("("),
                 Build(
                     parenthesized.Pattern,
                     continuationIndent),
-                new DocText(
-                    ")"),
+                new DocText(")"),
             ]);
 
     private static Doc BuildRecursive(
@@ -261,8 +232,7 @@ internal static class PatternVisitor
             {
                 Subpatterns.Count: >= 2,
             } positional
-            && CanRebuild.FromParts(
-                recursive))
+            && CanRebuild.FromParts(recursive))
         {
             return hasProperties
                 ? BuildRecursiveWithProperties(
@@ -279,29 +249,25 @@ internal static class PatternVisitor
         }
 
         var headerText
-            = BuildRecursiveHeaderText(
-                recursive);
+            = BuildRecursiveHeaderText(recursive);
 
         // Roslyn's normalizer spaces `Point (1)`; the parts glue as written unless a comment
         // between them needs the text kept.
         if (!hasProperties)
         {
-            return CanRebuild.FromParts(
-                recursive)
+            return CanRebuild.FromParts(recursive)
                 ? new DocText(
                     RecursiveTailText(
                         headerText,
                         recursive))
-                : BuildInline(
-                    recursive);
+                : BuildInline(recursive);
         }
 
         return BuildRecursiveWithProperties(
             recursive.Designation,
             headerText.Length == 0
                 ? DocEmpty.Instance
-                : new DocText(
-                    headerText),
+                : new DocText(headerText),
             propertyPatternClauseSyntax!);
     }
 
@@ -319,8 +285,7 @@ internal static class PatternVisitor
                 BuildSubpattern);
 
         var separatorComments
-            = ArgumentListVisitor.SeparatorComments(
-                propertyClause.Subpatterns);
+            = ArgumentListVisitor.SeparatorComments(propertyClause.Subpatterns);
 
         var hasTrailingComma
             = propertyClause
@@ -336,8 +301,7 @@ internal static class PatternVisitor
             = new(
                 [
                     DocLine.Hard,
-                    new DocText(
-                        "{"),
+                    new DocText("{"),
                     ArgumentListVisitor.OpenParenTrailing(
                         propertyClause.OpenBraceToken),
                     new DocIndent(
@@ -349,8 +313,7 @@ internal static class PatternVisitor
                     DocLine.Hard,
                     ArgumentListVisitor.CloseLeading(
                         propertyClause.CloseBraceToken),
-                    new DocText(
-                        $"}}{designationText}"),
+                    new DocText($"}}{designationText}"),
                 ]);
 
         return new DocConcat(
@@ -378,28 +341,23 @@ internal static class PatternVisitor
                 == subpatternDocs.Count - 1;
 
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
-                .Add(
-                    subpatternDocs[index]);
+                .Add(subpatternDocs[index]);
 
             if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(
-                        new DocText(
-                            ","));
+                        new DocText(","));
             }
 
             docList
-                .Add(
-                    separatorComments[index]);
+                .Add(separatorComments[index]);
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static string BuildRecursiveHeaderText(
@@ -407,8 +365,7 @@ internal static class PatternVisitor
     {
         var positionalText
             = recursive.PositionalPatternClause is { } positionalPatternClause
-            ? NormalizedText.SafeFlatText(
-                positionalPatternClause)
+            ? NormalizedText.SafeFlatText(positionalPatternClause)
             : "";
 
         return $"{TypeText(recursive)}{positionalText}";
@@ -417,8 +374,7 @@ internal static class PatternVisitor
     private static DocText BuildInline(
         SyntaxNode pattern)
         => new DocText(
-            NormalizedText.SafeFlatText(
-                pattern));
+            NormalizedText.SafeFlatText(pattern));
 
     private static DocConcat BuildUnary(
         int continuationIndent,
@@ -455,8 +411,7 @@ internal static class PatternVisitor
                     Subpatterns.Count: 0,
                 },
         } recursive
-        && CanRebuild.FromParts(
-            recursive)
+        && CanRebuild.FromParts(recursive)
         ? BuildPositionalThenTail(
             after,
             positional,
@@ -481,8 +436,7 @@ internal static class PatternVisitor
                 ? after
                 : new DocConcat(
                     [
-                        new DocText(
-                            $" {tail}"),
+                        new DocText($" {tail}"),
                         after,
                     ]));
     }
@@ -510,8 +464,7 @@ internal static class PatternVisitor
             text
                 = Append(
                     text,
-                    NormalizedText.SafeFlatText(
-                        designation));
+                    NormalizedText.SafeFlatText(designation));
         }
 
         return text;
@@ -537,8 +490,7 @@ internal static class PatternVisitor
         => new(
             Preferred: new DocConcat(
                 [
-                    new DocText(
-                        $"{TypeText(recursive)}("),
+                    new DocText($"{TypeText(recursive)}("),
                     new DocAlign(
                         new DocConcat(
                             [
@@ -550,8 +502,7 @@ internal static class PatternVisitor
                 ]),
             Fallback: new DocConcat(
                 [
-                    new DocText(
-                        $"{TypeText(recursive)}("),
+                    new DocText($"{TypeText(recursive)}("),
                     new DocIndent(
                         1,
                         new DocConcat(
@@ -591,14 +542,12 @@ internal static class PatternVisitor
                 || !firstOnOpenLine)
             {
                 items
-                    .Add(
-                        DocLine.Hard);
+                    .Add(DocLine.Hard);
             }
 
             items
                 .Add(
-                    BuildSubpattern(
-                        subpatterns[index]));
+                    BuildSubpattern(subpatterns[index]));
 
             items
                 .Add(
@@ -609,24 +558,20 @@ internal static class PatternVisitor
                             : ","));
         }
 
-        return new DocConcat(
-            items);
+        return new DocConcat(items);
     }
 
     private static Doc BuildSubpattern(
         SubpatternSyntax subpattern)
     {
         var labelText
-            = SubpatternLabelText(
-                subpattern);
+            = SubpatternLabelText(subpattern);
 
         var doc
-            = Build(
-                subpattern.Pattern);
+            = Build(subpattern.Pattern);
 
         var leading
-            = CommentVisitor.BuildArgumentLeading(
-                subpattern);
+            = CommentVisitor.BuildArgumentLeading(subpattern);
 
         if (labelText.Length == 0)
         {
@@ -642,8 +587,7 @@ internal static class PatternVisitor
         return new DocConcat(
             [
                 leading,
-                new DocText(
-                    labelText),
+                new DocText(labelText),
                 doc,
             ]);
     }
@@ -654,8 +598,7 @@ internal static class PatternVisitor
         if (subpattern.ExpressionColon is { } expressionColon)
         {
             var expressionText
-                = NormalizedText.FlatText(
-                    expressionColon.Expression);
+                = NormalizedText.FlatText(expressionColon.Expression);
 
             return $"{expressionText}: ";
         }
@@ -685,12 +628,10 @@ internal static class PatternVisitor
             {
                 PropertyPatternClause.Subpatterns.Count: > 0,
             } => true,
-            UnaryPatternSyntax unary => HasAPropertyBlock(
-                unary.Pattern),
+            UnaryPatternSyntax unary => HasAPropertyBlock(unary.Pattern),
             ParenthesizedPatternSyntax parenthesized => HasAPropertyBlock(
                 parenthesized.Pattern),
-            BinaryPatternSyntax binary => HasAPropertyBlock(
-                binary.Left),
+            BinaryPatternSyntax binary => HasAPropertyBlock(binary.Left),
             _ => false,
         };
 
@@ -712,6 +653,5 @@ internal static class PatternVisitor
             .DescendantTrivia()
             .Any(
                 trivia => trivia
-                    .IsKind(
-                        SyntaxKind.SingleLineCommentTrivia));
+                    .IsKind(SyntaxKind.SingleLineCommentTrivia));
 }

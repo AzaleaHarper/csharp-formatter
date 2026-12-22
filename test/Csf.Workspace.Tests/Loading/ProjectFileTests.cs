@@ -48,27 +48,23 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             Assert.False(
                 projectFile
                     .EffectiveCSharpVersion
-                    .Allows(
-                        LanguageFeature.FileScopedNamespaces));
+                    .Allows(LanguageFeature.FileScopedNamespaces));
 
             Assert.Equal(
                 LanguageVersion.CSharp9,
                 projectFile
                     .LanguageVersionFor(
-                        new TargetFramework(
-                            "net6.0")));
+                        new TargetFramework("net6.0")));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -112,17 +108,14 @@ public sealed class ProjectFileTests
                     ? LanguageVersion.Latest
                         .MapSpecifiedToEffectiveVersion()
                     : LanguageVersion.CSharp13,
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .LanguageVersionFor(
-                        new TargetFramework(
-                            "net9.0")));
+                        new TargetFramework("net9.0")));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -189,17 +182,14 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 expected,
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .EffectiveCSharpVersion
-                    .Allows(
-                        LanguageFeature.FileScopedNamespaces));
+                    .Allows(LanguageFeature.FileScopedNamespaces));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -253,17 +243,14 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 expected,
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .EffectiveCSharpVersion
-                    .Allows(
-                        LanguageFeature.NewlinesInInterpolations));
+                    .Allows(LanguageFeature.NewlinesInInterpolations));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -309,17 +296,14 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 expected,
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .EffectiveCSharpVersion
-                    .Allows(
-                        LanguageFeature.SwitchExpression));
+                    .Allows(LanguageFeature.SwitchExpression));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -342,32 +326,27 @@ public sealed class ProjectFileTests
                     TfmEvaluations: new Dictionary<string, TfmEvaluation>
                     {
                         ["net11.0"]
-                            = EvaluatedWithLangVersion(
-                                "15.0"),
+                            = EvaluatedWithLangVersion("15.0"),
                         ["netstandard2.0"]
-                            = EvaluatedWithLangVersion(
-                                "7.3"),
+                            = EvaluatedWithLangVersion("7.3"),
                     }));
 
         Assert.False(
             projectFile
                 .EffectiveCSharpVersion
-                .Allows(
-                    LanguageFeature.FileScopedNamespaces));
+                .Allows(LanguageFeature.FileScopedNamespaces));
 
         Assert.Equal(
             LanguageVersion.CSharp7_3,
             projectFile
                 .LanguageVersionFor(
-                    new TargetFramework(
-                        "netstandard2.0")));
+                    new TargetFramework("netstandard2.0")));
 
         Assert.Equal(
             LanguageVersion.CSharp15,
             projectFile
                 .LanguageVersionFor(
-                    new TargetFramework(
-                        "net11.0")));
+                    new TargetFramework("net11.0")));
     }
 
     private static TfmEvaluation EvaluatedWithLangVersion(
@@ -418,8 +397,7 @@ public sealed class ProjectFileTests
                 """);
 
             var compileFiles
-                = ProjectFile.Parse(
-                    projectPath)
+                = ProjectFile.Parse(projectPath)
                     .CompileFiles;
 
             Assert.Contains(
@@ -437,8 +415,7 @@ public sealed class ProjectFileTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -491,8 +468,7 @@ public sealed class ProjectFileTests
                 """);
 
             var compileFiles
-                = ProjectFile.Parse(
-                    projectPath)
+                = ProjectFile.Parse(projectPath)
                     .CompileFiles;
 
             Assert.Contains(
@@ -508,8 +484,7 @@ public sealed class ProjectFileTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -544,15 +519,13 @@ public sealed class ProjectFileTests
                 """);
 
             Assert.Empty(
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .CompileFiles);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -584,8 +557,7 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             Assert.Equal(
                 [
@@ -594,8 +566,7 @@ public sealed class ProjectFileTests
                 ],
                 projectFile
                     .DefineConstantsFor(
-                        new TargetFramework(
-                            "net8.0")));
+                        new TargetFramework("net8.0")));
 
             Assert.Equal(
                 [
@@ -603,14 +574,12 @@ public sealed class ProjectFileTests
                 ],
                 projectFile
                     .DefineConstantsFor(
-                        new TargetFramework(
-                            "net9.0")));
+                        new TargetFramework("net9.0")));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -658,15 +627,13 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 expected,
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .ImplicitUsingsEnabled);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -720,17 +687,14 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 expected,
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .LanguageVersionFor(
-                        new TargetFramework(
-                            moniker)));
+                        new TargetFramework(moniker)));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -784,15 +748,13 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 expected,
-                ProjectFile.Parse(
-                    projectPath)
+                ProjectFile.Parse(projectPath)
                     .NullableContextOptions);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -826,19 +788,16 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             Assert.All(
                 projectFile.ProjectReferences,
-                entry => Assert.True(
-                    entry.PrivateAssetsAll));
+                entry => Assert.True(entry.PrivateAssetsAll));
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -869,15 +828,12 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             Assert.Equal(
                 [
-                    new TargetFramework(
-                        "net8.0"),
-                    new TargetFramework(
-                        "net9.0"),
+                    new TargetFramework("net8.0"),
+                    new TargetFramework("net9.0"),
                 ],
                 projectFile.TargetFrameworks);
 
@@ -898,8 +854,7 @@ public sealed class ProjectFileTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -933,8 +888,7 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             Assert.Equal(
                 2,
@@ -948,11 +902,9 @@ public sealed class ProjectFileTests
                     .Single(
                         entry => entry
                             .Path
-                            .Contains(
-                                "Private"));
+                            .Contains("Private"));
 
-            Assert.True(
-                privateEntry.PrivateAssetsAll);
+            Assert.True(privateEntry.PrivateAssetsAll);
 
             var publicEntry
                 = projectFile
@@ -960,17 +912,14 @@ public sealed class ProjectFileTests
                     .Single(
                         entry => entry
                             .Path
-                            .Contains(
-                                "Public"));
+                            .Contains("Public"));
 
-            Assert.False(
-                publicEntry.PrivateAssetsAll);
+            Assert.False(publicEntry.PrivateAssetsAll);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1005,21 +954,17 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             var projectReferenceEntry
-                = Assert.Single(
-                    projectFile.ProjectReferences);
+                = Assert.Single(projectFile.ProjectReferences);
 
-            Assert.True(
-                projectReferenceEntry.PrivateAssetsAll);
+            Assert.True(projectReferenceEntry.PrivateAssetsAll);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1054,21 +999,17 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             var projectReferenceEntry
-                = Assert.Single(
-                    projectFile.ProjectReferences);
+                = Assert.Single(projectFile.ProjectReferences);
 
-            Assert.False(
-                projectReferenceEntry.PrivateAssetsAll);
+            Assert.False(projectReferenceEntry.PrivateAssetsAll);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1103,8 +1044,7 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             var analyzerEntry
                 = projectFile
@@ -1112,11 +1052,9 @@ public sealed class ProjectFileTests
                     .Single(
                         entry => entry
                             .Path
-                            .Contains(
-                                "Analyzers"));
+                            .Contains("Analyzers"));
 
-            Assert.False(
-                analyzerEntry.ReferenceOutputAssembly);
+            Assert.False(analyzerEntry.ReferenceOutputAssembly);
 
             var libEntry
                 = projectFile
@@ -1124,17 +1062,14 @@ public sealed class ProjectFileTests
                     .Single(
                         entry => entry
                             .Path
-                            .Contains(
-                                "Lib"));
+                            .Contains("Lib"));
 
-            Assert.True(
-                libEntry.ReferenceOutputAssembly);
+            Assert.True(libEntry.ReferenceOutputAssembly);
         }
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1181,13 +1116,11 @@ public sealed class ProjectFileTests
                 "class Generated { }");
 
             var projectFile
-                = ProjectFile.Parse(
-                    projectPath);
+                = ProjectFile.Parse(projectPath);
 
             Assert.Equal(
                 [
-                    new TargetFramework(
-                        "net9.0"),
+                    new TargetFramework("net9.0"),
                 ],
                 projectFile.TargetFrameworks);
 
@@ -1213,8 +1146,7 @@ public sealed class ProjectFileTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 
@@ -1251,8 +1183,7 @@ public sealed class ProjectFileTests
                 """);
 
             var monikers
-                = ProjectFile.Parse(
-                    projectPath)
+                = ProjectFile.Parse(projectPath)
                     .TargetFrameworks
                     .Select(targetFramework => targetFramework.Moniker)
                     .ToList();
@@ -1275,8 +1206,7 @@ public sealed class ProjectFileTests
         finally
         {
             directoryInfo
-                .Delete(
-                    recursive: true);
+                .Delete(recursive: true);
         }
     }
 }

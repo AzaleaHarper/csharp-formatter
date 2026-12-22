@@ -19,8 +19,7 @@ internal static class DelegateVisitor
         DelegateDeclarationSyntax @delegate)
         => new DocConcat(
             [
-                BuildAsMember(
-                    @delegate),
+                BuildAsMember(@delegate),
                 DocLine.Hard,
             ]);
 
@@ -28,21 +27,14 @@ internal static class DelegateVisitor
         DelegateDeclarationSyntax @delegate)
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(
-                    @delegate),
-                AttributeVisitor.Build(
-                    @delegate.AttributeLists),
+                CommentVisitor.BuildLeading(@delegate),
+                AttributeVisitor.Build(@delegate.AttributeLists),
                 new DocText(
-                    HeaderText(
-                        @delegate)),
-                ParameterListVisitor.Build(
-                    @delegate.ParameterList),
-                ConstraintClauseVisitor.Build(
-                    @delegate.ConstraintClauses),
-                new DocText(
-                    ";"),
-                CommentVisitor.BuildTrailing(
-                    @delegate),
+                    HeaderText(@delegate)),
+                ParameterListVisitor.Build(@delegate.ParameterList),
+                ConstraintClauseVisitor.Build(@delegate.ConstraintClauses),
+                new DocText(";"),
+                CommentVisitor.BuildTrailing(@delegate),
             ]);
 
     private static string HeaderText(
@@ -62,8 +54,7 @@ internal static class DelegateVisitor
                 + """ """;
 
         var returnType
-            = TypeReferenceVisitor.Render(
-                @delegate.ReturnType);
+            = TypeReferenceVisitor.Render(@delegate.ReturnType);
 
         var identifier
             = @delegate
@@ -71,8 +62,7 @@ internal static class DelegateVisitor
                 .IdentifierText();
 
         var typeParameters
-            = TypeParameterVisitor.Render(
-                @delegate.TypeParameterList);
+            = TypeParameterVisitor.Render(@delegate.TypeParameterList);
 
         return $"{modifiers}delegate {returnType} {identifier}{typeParameters}";
     }

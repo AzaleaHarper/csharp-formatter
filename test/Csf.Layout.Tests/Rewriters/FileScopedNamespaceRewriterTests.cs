@@ -13,8 +13,7 @@ public sealed class FileScopedNamespaceRewriterTests
             = "namespace Foo; class Bar { }";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Equal(
             input,
@@ -35,8 +34,7 @@ public sealed class FileScopedNamespaceRewriterTests
             """;
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.DoesNotContain(
             "namespace Foo;",
@@ -62,8 +60,7 @@ public sealed class FileScopedNamespaceRewriterTests
             """;
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.DoesNotContain(
             "namespace Foo;",
@@ -84,8 +81,7 @@ public sealed class FileScopedNamespaceRewriterTests
             """;
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "namespace Foo;",
@@ -112,8 +108,7 @@ public sealed class FileScopedNamespaceRewriterTests
             """;
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "namespace Foo;",
@@ -132,8 +127,7 @@ public sealed class FileScopedNamespaceRewriterTests
         string source)
         => new FileScopedNamespaceRewriter()
             .Visit(
-                CSharpSyntaxTree.ParseText(
-                    source)
+                CSharpSyntaxTree.ParseText(source)
                     .GetRoot())
             .ToFullString();
 }

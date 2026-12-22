@@ -15,8 +15,7 @@ public sealed class RedundantEmptyStatementRewriterTests
             = "class C { void M() {\n DoThing();\n /* keep me */ ;\n MoreThing();\n } }";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "/* keep me */ ;",
@@ -27,8 +26,7 @@ public sealed class RedundantEmptyStatementRewriterTests
     public void Keeps_A_Commented_Semicolon_After_A_Body()
         => Assert.Contains(
             "}; // end of K",
-            Rewrite(
-                "class K { }; // end of K"));
+            Rewrite("class K { }; // end of K"));
 
     [Fact]
     public void Keeps_A_For_Loop_Empty_Body()
@@ -39,8 +37,7 @@ public sealed class RedundantEmptyStatementRewriterTests
             = """class C { void M() { for (;;) ; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "for (;;) ;",
@@ -56,8 +53,7 @@ public sealed class RedundantEmptyStatementRewriterTests
             = """class C { void M() { goto end; end: ; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "end: ;",
@@ -73,8 +69,7 @@ public sealed class RedundantEmptyStatementRewriterTests
             = """class C { void M() { while (F()) ; } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Contains(
             "while (F()) ;",
@@ -88,8 +83,7 @@ public sealed class RedundantEmptyStatementRewriterTests
         string declaration)
         => Assert.Equal(
             declaration,
-            Rewrite(
-                declaration));
+            Rewrite(declaration));
 
     [Fact]
     public void Removes_A_Free_Standing_Empty_Statement_In_A_Block()
@@ -98,8 +92,7 @@ public sealed class RedundantEmptyStatementRewriterTests
             = """class C { void M() { DoThing(); ; MoreThing(); } }""";
 
         var output
-            = Rewrite(
-                input);
+            = Rewrite(input);
 
         Assert.Equal(
             """class C { void M() { DoThing(); MoreThing(); } }""",
@@ -117,20 +110,17 @@ public sealed class RedundantEmptyStatementRewriterTests
         string declaration)
         => Assert.DoesNotContain(
             "};",
-            Rewrite(
-                declaration));
+            Rewrite(declaration));
 
     private static string Rewrite(
         string source)
     {
         var syntaxNode
-            = CSharpSyntaxTree.ParseText(
-                source)
+            = CSharpSyntaxTree.ParseText(source)
                 .GetRoot();
 
         return new RedundantEmptyStatementRewriter()
-            .Visit(
-                syntaxNode)
+            .Visit(syntaxNode)
             .ToFullString();
     }
 }

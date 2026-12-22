@@ -15,8 +15,7 @@ public sealed class DaemonClientTimeoutTests
     private readonly Socket _silent;
 
     private readonly string _tempDir
-        = Directory.CreateTempSubdirectory(
-            "csf-silent-")
+        = Directory.CreateTempSubdirectory("csf-silent-")
             .FullName;
 
     public DaemonClientTimeoutTests()
@@ -31,8 +30,7 @@ public sealed class DaemonClientTimeoutTests
 
         _silent
             .Bind(
-                new UnixDomainSocketEndPoint(
-                    SocketPath));
+                new UnixDomainSocketEndPoint(SocketPath));
 
         _silent.Listen();
     }
@@ -55,16 +53,13 @@ public sealed class DaemonClientTimeoutTests
                 socketPath: Path.Combine(
                     _tempDir,
                     "nobody.sock"),
-                responseTimeout: TimeSpan.FromMilliseconds(
-                    300));
+                responseTimeout: TimeSpan.FromMilliseconds(300));
 
         var contact
             = await daemonClient
-                .ContactAsync(
-                    Ping);
+                .ContactAsync(Ping);
 
-        Assert.False(
-            contact.TimedOut);
+        Assert.False(contact.TimedOut);
 
         Assert.Contains(
             "daemon connect failed",
@@ -80,8 +75,7 @@ public sealed class DaemonClientTimeoutTests
         var daemonClient
             = DaemonClient.FromExplicitPath(
                 socketPath: SocketPath,
-                responseTimeout: TimeSpan.FromMilliseconds(
-                    300));
+                responseTimeout: TimeSpan.FromMilliseconds(300));
 
         var result
             = await daemonClient
@@ -108,25 +102,21 @@ public sealed class DaemonClientTimeoutTests
         var daemonClient
             = DaemonClient.FromExplicitPath(
                 socketPath: SocketPath,
-                responseTimeout: TimeSpan.FromMilliseconds(
-                    300));
+                responseTimeout: TimeSpan.FromMilliseconds(300));
 
         var stopwatch
             = Stopwatch.StartNew();
 
         var contact
             = await daemonClient
-                .ContactAsync(
-                    Ping);
+                .ContactAsync(Ping);
 
         Assert.True(
             stopwatch.Elapsed
-                < TimeSpan.FromSeconds(
-                    5),
+                < TimeSpan.FromSeconds(5),
             $"the request took {stopwatch.Elapsed}");
 
-        Assert.True(
-            contact.TimedOut);
+        Assert.True(contact.TimedOut);
 
         Assert.Equal(
             DaemonStatus.Errored,

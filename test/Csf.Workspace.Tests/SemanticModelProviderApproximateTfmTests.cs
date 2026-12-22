@@ -23,8 +23,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
     public void False_When_No_Workspace_Is_Published()
     {
         // Single-file / no-workspace mode: the floor never fires, so the rule keeps its full fold.
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(workspace: null);
 
         Assert.False(
             SemanticModelProvider.ProjectHasApproximateTfmReferences(
@@ -34,8 +33,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
     [Fact]
     public void False_When_The_Files_Only_Tfm_Has_Accurate_References()
     {
-        PublishWorkspaceWith(
-            referencesAreApproximate: false);
+        PublishWorkspaceWith(referencesAreApproximate: false);
 
         Assert.False(
             SemanticModelProvider.ProjectHasApproximateTfmReferences(
@@ -49,8 +47,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
     {
         // The file's project has a host-fallback TFM (say netstandard2.0 modelled against net11's
         // annotated TPA): the floor fires so the nullable-sensitive removal rules keep every `!`.
-        PublishWorkspaceWith(
-            referencesAreApproximate: true);
+        PublishWorkspaceWith(referencesAreApproximate: true);
 
         Assert.True(
             SemanticModelProvider.ProjectHasApproximateTfmReferences(
@@ -75,8 +72,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
             = ProjectCompilationFactory.Of(
                 cSharpCompilation,
                 "/repo/P.csproj",
-                new TargetFramework(
-                    "netstandard2.0"),
+                new TargetFramework("netstandard2.0"),
                 referencesAreApproximate);
 
         WorkspaceModel workspaceModel
@@ -87,8 +83,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
                 FormattingScope: [],
                 Universe: []);
 
-        SemanticModelProvider.SetActiveWorkspace(
-            workspace: workspaceModel);
+        SemanticModelProvider.SetActiveWorkspace(workspace: workspaceModel);
     }
 
     private static SyntaxTree BoundTree()
@@ -97,6 +92,5 @@ public sealed class SemanticModelProviderApproximateTfmTests
             path: FilePath);
 
     private static void ClearWorkspace()
-        => SemanticModelProvider.SetActiveWorkspace(
-            workspace: null);
+        => SemanticModelProvider.SetActiveWorkspace(workspace: null);
 }

@@ -17,8 +17,7 @@ public sealed class Positions
             epsilon);
 
     public int ShortBody
-        => Compute(
-            alphaValue);
+        => Compute(alphaValue);
 
     public static int Total { get; }
         = ComputeEverything(
@@ -29,8 +28,7 @@ public sealed class Positions
             epsilonValue);
 
     public static int ShortTotal { get; }
-        = Compute(
-            alphaValue);
+        = Compute(alphaValue);
 
     public int Lambda()
         => Run(
@@ -173,8 +171,7 @@ public sealed class Positions
                 return 5;
             }
             case Branch branch
-                when Matches(
-                    branch):
+                when Matches(branch):
             {
                 return 6;
             }

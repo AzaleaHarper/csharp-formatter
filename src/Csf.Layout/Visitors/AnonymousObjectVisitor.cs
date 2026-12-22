@@ -21,24 +21,19 @@ internal static class AnonymousObjectVisitor
             .Count
             == 0)
         {
-            return new DocText(
-                "new { }");
+            return new DocText("new { }");
         }
 
         return new DocConcat(
             [
-                new DocText(
-                    "new"),
+                new DocText("new"),
                 DocLine.Hard,
-                new DocText(
-                    "{"),
+                new DocText("{"),
                 new DocIndent(
                     1,
-                    BuildMemberList(
-                        anonymousObject)),
+                    BuildMemberList(anonymousObject)),
                 DocLine.Hard,
-                new DocText(
-                    "}"),
+                new DocText("}"),
             ]);
     }
 
@@ -64,25 +59,21 @@ internal static class AnonymousObjectVisitor
                 == members.Count - 1;
 
             docList
-                .Add(
-                    DocLine.Hard);
+                .Add(DocLine.Hard);
 
             docList
                 .Add(
-                    BuildMember(
-                        members[index]));
+                    BuildMember(members[index]));
 
             if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(
-                        new DocText(
-                            ","));
+                        new DocText(","));
             }
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static Doc BuildMember(
@@ -92,12 +83,9 @@ internal static class AnonymousObjectVisitor
         // line, anything deeper splits at `=` (spec § 3).
         if (member.NameEquals is null)
         {
-            return Atoms.IsAtom(
-                member.Expression)
-                ? Atoms.Text(
-                    member.Expression)
-                : ExpressionVisitor.Build(
-                    member.Expression);
+            return Atoms.IsAtom(member.Expression)
+                ? Atoms.Text(member.Expression)
+                : ExpressionVisitor.Build(member.Expression);
         }
 
         DocText name
@@ -108,14 +96,12 @@ internal static class AnonymousObjectVisitor
                     .Identifier
                     .Text);
 
-        if (Atoms.IsAtom(
-            member.Expression))
+        if (Atoms.IsAtom(member.Expression))
         {
             return EqualsClauseDoc.BuildInline(
                 "=",
                 name,
-                Atoms.Text(
-                    member.Expression));
+                Atoms.Text(member.Expression));
         }
 
         return EqualsClauseDoc.BuildWrapped(
@@ -125,9 +111,7 @@ internal static class AnonymousObjectVisitor
             {
                 Elements.Count: > 0,
             } collection
-                ? CollectionExpressionVisitor.BuildBlock(
-                    collection)
-                : ExpressionVisitor.BuildOnContinuationLine(
-                    member.Expression));
+                ? CollectionExpressionVisitor.BuildBlock(collection)
+                : ExpressionVisitor.BuildOnContinuationLine(member.Expression));
     }
 }

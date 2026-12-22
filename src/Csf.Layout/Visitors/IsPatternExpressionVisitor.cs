@@ -29,17 +29,14 @@ internal static class IsPatternExpressionVisitor
         // A chopping pattern leads with a hard line, so a trailing space after `is`
         // would dangle at the end of the previous line.
         var separator
-            = HasChoppingPattern(
-                isPattern.Pattern)
+            = HasChoppingPattern(isPattern.Pattern)
             ? " is"
             : " is ";
 
         return new DocConcat(
             [
-                ExpressionVisitor.Build(
-                    isPattern.Expression),
-                new DocText(
-                    separator),
+                ExpressionVisitor.Build(isPattern.Expression),
+                new DocText(separator),
                 PatternVisitor.Build(
                     isPattern.Pattern,
                     continuationIndent),

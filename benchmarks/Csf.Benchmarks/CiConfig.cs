@@ -20,11 +20,9 @@ internal abstract class BenchmarkConfigBase
 {
     protected BenchmarkConfigBase()
     {
-        AddDiagnoser(
-            MemoryDiagnoser.Default);
+        AddDiagnoser(MemoryDiagnoser.Default);
 
-        AddColumnProvider(
-            DefaultColumnProviders.Instance);
+        AddColumnProvider(DefaultColumnProviders.Instance);
 
         AddColumn(
             StatisticColumn.Mean,
@@ -37,28 +35,23 @@ internal abstract class BenchmarkConfigBase
             StatisticColumn.P95);
 
         // Markdown table for the CI job summary; full HTML for local browsing.
-        AddExporter(
-            MarkdownExporter.GitHub);
+        AddExporter(MarkdownExporter.GitHub);
 
-        AddExporter(
-            HtmlExporter.Default);
+        AddExporter(HtmlExporter.Default);
 
         // RPlotExporter always writes the raw per-iteration measurements
         // (`*-measurements.csv`) and renders density plots from them when R is on PATH.
         // CsvMeasurementsExporter is not added: RPlotExporter pulls it in, and registering
         // it again triggers a config warning.
-        AddExporter(
-            RPlotExporter.Default);
+        AddExporter(RPlotExporter.Default);
 
-        AddLogger(
-            ConsoleLogger.Default);
+        AddLogger(ConsoleLogger.Default);
 
         // Every measurement here sits in the millisecond range; left to its per-column
         // auto-scaling, BenchmarkDotNet picks microseconds and prints `142,185.7 us`.
         WithSummaryStyle(
             SummaryStyle.Default
-                .WithTimeUnit(
-                    TimeUnit.Millisecond));
+                .WithTimeUnit(TimeUnit.Millisecond));
     }
 }
 
@@ -72,11 +65,9 @@ internal sealed class CiConfig
 {
     public CiConfig()
     {
-        AddJob(
-            Job.ShortRun);
+        AddJob(Job.ShortRun);
 
-        WithOptions(
-            ConfigOptions.DisableLogFile);
+        WithOptions(ConfigOptions.DisableLogFile);
     }
 }
 
@@ -90,7 +81,6 @@ internal sealed class LocalConfig
 {
     public LocalConfig()
     {
-        AddJob(
-            Job.Default);
+        AddJob(Job.Default);
     }
 }

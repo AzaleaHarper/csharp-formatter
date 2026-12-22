@@ -48,21 +48,18 @@ internal static class ArgumentListVisitor
             .Count
             == 0)
         {
-            return new DocText(
-                "()");
+            return new DocText("()");
         }
 
         // A hole below C# 11 must stay on one physical line (CS8967), so no chop there.
         if (SemanticContext.InFlatInterpolationHole)
         {
-            return BuildInlineArguments(
-                argumentList.Arguments);
+            return BuildInlineArguments(argumentList.Arguments);
         }
 
         var chopped
             = BuildChopped(
-                argumentDocs: RenderArguments(
-                    argumentList),
+                argumentDocs: RenderArguments(argumentList),
                 brackets: RoundBrackets,
                 comments: ListComments.Of(
                     close: argumentList.CloseParenToken,
@@ -70,16 +67,15 @@ internal static class ArgumentListVisitor
                     open: argumentList.OpenParenToken),
                 linePrefix: linePrefix);
 
-        // A lone lambda with an atom body reads as one fact (`.Select(x => x.Name)`): it
-        // stays beside `(` while that line fits in the width, what follows `)` counted, and
-        // past it chops as any argument does (spec § 3, exception 9).
-        return IsSoleAtomLambda(
-            argumentList)
+        // A lone atom (`Use(index)`, `new(initialState: false)`) or a lone lambda with an
+        // atom body (`.Select(x => x.Name)`) reads as one fact: it stays beside `(` while
+        // that line fits in the width, what follows `)` counted, and past it chops as any
+        // argument does (spec § 3, exception 9).
+        return IsSoleInlineArgument(argumentList)
             ? new DocGroup(
                 new DocIfBreak(
                     WhenBroken: chopped,
-                    WhenFlat: BuildInlineArguments(
-                        argumentList.Arguments)))
+                    WhenFlat: BuildInlineArguments(argumentList.Arguments)))
             : chopped;
     }
 
@@ -91,8 +87,7 @@ internal static class ArgumentListVisitor
                 arguments.Count * 2
                     + 1)
             {
-                new DocText(
-                    "("),
+                new DocText("("),
             };
 
         for (var index = 0;
@@ -103,23 +98,19 @@ internal static class ArgumentListVisitor
             {
                 docList
                     .Add(
-                        new DocText(
-                            ", "));
+                        new DocText(", "));
             }
 
             docList
                 .Add(
-                    RenderArgument(
-                        arguments[index]));
+                    RenderArgument(arguments[index]));
         }
 
         docList
             .Add(
-                new DocText(
-                    ")"));
+                new DocText(")"));
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     private static List<Doc> RenderArguments(
@@ -129,23 +120,29 @@ internal static class ArgumentListVisitor
             argumentList.OpenParenToken,
             RenderArgument);
 
-    private static bool IsSoleAtomLambda(
+    private static bool IsSoleInlineArgument(
         ArgumentListSyntax argumentList)
         => argumentList
             .Arguments
             .Count
         == 1
-        && argumentList
-            .Arguments[0]
-            .Expression is LambdaExpressionSyntax lambda
-        && IsAtomLambda(
-            lambda)
+        && IsInlineArgument(
+            argumentList
+                .Arguments[0]
+                .Expression)
         && !argumentList
             .DescendantTrivia()
             .Any(
-                trivia => CommentTrivia.IsAny(
-                    trivia)
+                trivia => CommentTrivia.IsAny(trivia)
                     || trivia.IsDirective);
+
+    // A token spanning lines (a verbatim or raw string) keeps its own line.
+    private static bool IsInlineArgument(
+        ExpressionSyntax expression)
+        => expression is LambdaExpressionSyntax lambda
+        ? IsAtomLambda(lambda)
+        : Atoms.IsAtom(expression)
+            && !SpansLines(expression);
 
     // At most one parameter, as a list of two or more hugs its parentheses over lines of
     // its own (§ 3), and nothing on the lambda or its parameter beyond a type and a
@@ -174,15 +171,17 @@ internal static class ArgumentListVisitor
                             && parameter.Default is null),
             _ => false,
         }
-        && Atoms.IsAtom(
-            body)
-        && !body
+        && Atoms.IsAtom(body)
+        && !SpansLines(body);
+
+    private static bool SpansLines(
+        SyntaxNode node)
+        => node
             .DescendantTokens()
             .Any(
                 token => token
                     .Text
-                    .Contains(
-                        '\n'));
+                    .Contains('\n'));
 
     public static Doc Build(
         AttributeArgumentListSyntax argumentList)
@@ -192,8 +191,7 @@ internal static class ArgumentListVisitor
             .Count
             == 0)
         {
-            return new DocText(
-                "()");
+            return new DocText("()");
         }
 
         // A single atom argument stays inline (spec § 3, exception 2); one with parts (an
@@ -216,8 +214,7 @@ internal static class ArgumentListVisitor
                         argumentList
                             .Arguments[0]
                             .GetLastToken()),
-                    new DocText(
-                        ")"),
+                    new DocText(")"),
                 ]);
         }
 
@@ -239,8 +236,7 @@ internal static class ArgumentListVisitor
         => RenderWithPrefix(
             argument,
             argument.Expression,
-            AttributeArgumentPrefix(
-                argument));
+            AttributeArgumentPrefix(argument));
 
     private static string AttributeArgumentPrefix(
         AttributeArgumentSyntax argument)
@@ -257,8 +253,7 @@ internal static class ArgumentListVisitor
 
         if (argument.NameColon is not null)
         {
-            return NameColonPrefix(
-                argument.NameColon);
+            return NameColonPrefix(argument.NameColon);
         }
 
         return "";
@@ -301,8 +296,7 @@ internal static class ArgumentListVisitor
                 argumentDocs.Count * 3
                     + 2)
             {
-                new DocText(
-                    brackets.Open),
+                new DocText(brackets.Open),
                 openParenTrailing,
                 new DocIndent(
                     1,
@@ -315,8 +309,7 @@ internal static class ArgumentListVisitor
                         separatorComments: separatorComments)),
             };
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     /// <summary>
@@ -363,8 +356,7 @@ internal static class ArgumentListVisitor
         return new DocFirstFit(
             Preferred: new DocConcat(
                 [
-                    new DocText(
-                        brackets.Open),
+                    new DocText(brackets.Open),
                     new DocAlign(
                         BuildChoppedItems(
                             afterClose: afterClose,
@@ -404,16 +396,14 @@ internal static class ArgumentListVisitor
                 || !firstOnOpenLine)
             {
                 docList
-                    .Add(
-                        DocLine.Hard);
+                    .Add(DocLine.Hard);
             }
 
             if (linePrefix.Length > 0)
             {
                 docList
                     .Add(
-                        new DocText(
-                            linePrefix));
+                        new DocText(linePrefix));
             }
 
             // In a chain segment the prefix positions only the argument's first line; its
@@ -435,36 +425,30 @@ internal static class ArgumentListVisitor
                 // A `//` comment after the last argument runs to end of line, so the
                 // closing bracket must drop to the next line or it is swallowed.
                 docList
-                    .Add(
-                        doc);
+                    .Add(doc);
 
                 if (closeLeading is not DocEmpty)
                 {
                     docList
-                        .Add(
-                            DocLine.Hard);
+                        .Add(DocLine.Hard);
 
                     docList
-                        .Add(
-                            closeLeading);
+                        .Add(closeLeading);
                 }
                 else if (doc is not DocEmpty)
                 {
                     docList
-                        .Add(
-                            DocLine.Hard);
+                        .Add(DocLine.Hard);
                 }
 
                 docList
                     .Add(
-                        new DocText(
-                            closeBracket));
+                        new DocText(closeBracket));
 
                 if (afterClose is not null)
                 {
                     docList
-                        .Add(
-                            afterClose);
+                        .Add(afterClose);
                 }
 
                 continue;
@@ -472,16 +456,13 @@ internal static class ArgumentListVisitor
 
             docList
                 .Add(
-                    new DocText(
-                        ","));
+                    new DocText(","));
 
             docList
-                .Add(
-                    separatorComments[index]);
+                .Add(separatorComments[index]);
         }
 
-        return new DocConcat(
-            docList);
+        return new DocConcat(docList);
     }
 
     /// <summary>
@@ -500,10 +481,8 @@ internal static class ArgumentListVisitor
                     closeLeading: DocEmpty.Instance,
                     linePrefix: "",
                     openParenTrailing: DocEmpty.Instance,
-                    separatorComments: NoSeparatorComments(
-                        itemDocs.Count)),
-                WhenFlat: new DocText(
-                    flatText)));
+                    separatorComments: NoSeparatorComments(itemDocs.Count)),
+                WhenFlat: new DocText(flatText)));
 
     private static Doc[] NoSeparatorComments(
         int count)
@@ -523,8 +502,7 @@ internal static class ArgumentListVisitor
     /// </summary>
     internal static Doc CloseLeading(
         SyntaxToken closeBracketToken)
-        => CommentVisitor.BuildLeading(
-            closeBracketToken);
+        => CommentVisitor.BuildLeading(closeBracketToken);
 
     /// <summary>
     /// True when an argument carries a same-line block-comment label
@@ -553,11 +531,9 @@ internal static class ArgumentListVisitor
     /// </summary>
     internal static Doc OpenParenTrailing(
         SyntaxToken openParenToken)
-        => CommentVisitor.HasInlineTrailingBlockComment(
-            openParenToken)
+        => CommentVisitor.HasInlineTrailingBlockComment(openParenToken)
         ? DocEmpty.Instance
-        : CommentVisitor.BuildTrailing(
-            openParenToken);
+        : CommentVisitor.BuildTrailing(openParenToken);
 
     /// <summary>
     /// One argument as it lays out anywhere: its name-colon and ref kind, then its
@@ -568,8 +544,7 @@ internal static class ArgumentListVisitor
         => RenderWithPrefix(
             argument,
             argument.Expression,
-            ArgumentPrefix(
-                argument));
+            ArgumentPrefix(argument));
 
     // Every argument lays out as the same expression does anywhere (spec § 3).
     private static DocConcat RenderWithPrefix(
@@ -578,8 +553,7 @@ internal static class ArgumentListVisitor
         string prefix)
         => RenderWithPrefix(
             argument,
-            ExpressionVisitor.Build(
-                expression),
+            ExpressionVisitor.Build(expression),
             prefix);
 
     private static DocConcat RenderWithPrefix(
@@ -588,8 +562,7 @@ internal static class ArgumentListVisitor
         string prefix)
     {
         var leadingComment
-            = CommentVisitor.BuildArgumentLeading(
-                argument);
+            = CommentVisitor.BuildArgumentLeading(argument);
 
         if (prefix.Length == 0)
         {
@@ -603,8 +576,7 @@ internal static class ArgumentListVisitor
         return new DocConcat(
             [
                 leadingComment,
-                new DocText(
-                    prefix),
+                new DocText(prefix),
                 expressionDoc,
             ]);
     }
@@ -617,14 +589,12 @@ internal static class ArgumentListVisitor
         var nameColon
             = argument.NameColon is null
             ? ""
-            : NameColonPrefix(
-                argument.NameColon);
+            : NameColonPrefix(argument.NameColon);
 
         var refKind
             = argument
                 .RefKindKeyword
-                .IsKind(
-                    SyntaxKind.None)
+                .IsKind(SyntaxKind.None)
             ? ""
             : $"{argument
                 .RefKindKeyword
@@ -651,8 +621,7 @@ internal static class ArgumentListVisitor
         where TNode : SyntaxNode
     {
         List<Doc> argumentDocs
-            = new(
-                arguments.Count);
+            = new(arguments.Count);
 
         for (var index = 0;
              index < arguments.Count;
@@ -663,8 +632,7 @@ internal static class ArgumentListVisitor
                     new DocConcat(
                         [
                             PrependPrecedingLabel(
-                                renderArgument(
-                                    arguments[index]),
+                                renderArgument(arguments[index]),
                                 PrecedingToken(
                                     arguments,
                                     index,
@@ -682,8 +650,7 @@ internal static class ArgumentListVisitor
         SyntaxToken precedingToken)
     {
         var doc
-            = CommentVisitor.BuildInlineLabelFromTrailing(
-                precedingToken);
+            = CommentVisitor.BuildInlineLabelFromTrailing(precedingToken);
 
         if (doc is DocEmpty)
         {
@@ -733,15 +700,12 @@ internal static class ArgumentListVisitor
                 = index < nodes.SeparatorCount
                 ? new DocConcat(
                     [
-                        CommentVisitor.BuildItemLineComments(
-                            nodes[index]),
+                        CommentVisitor.BuildItemLineComments(nodes[index]),
                         CommentVisitor.BuildTrailingExcludingInlineBlock(
                             nodes
-                                .GetSeparator(
-                                    index)),
+                                .GetSeparator(index)),
                     ])
-                : CommentVisitor.BuildItemLineComments(
-                    nodes[index]);
+                : CommentVisitor.BuildItemLineComments(nodes[index]);
         }
 
         return comments;
@@ -765,11 +729,8 @@ internal static class ArgumentListVisitor
             SyntaxToken open)
             where TNode : SyntaxNode
             => new(
-                CloseLeading: ArgumentListVisitor.CloseLeading(
-                    close),
-                OpenTrailing: ArgumentListVisitor.OpenParenTrailing(
-                    open),
-                Separators: ArgumentListVisitor.SeparatorComments(
-                    items));
+                CloseLeading: ArgumentListVisitor.CloseLeading(close),
+                OpenTrailing: ArgumentListVisitor.OpenParenTrailing(open),
+                Separators: ArgumentListVisitor.SeparatorComments(items));
     }
 }

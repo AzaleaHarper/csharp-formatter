@@ -22,8 +22,7 @@ public sealed class CanonicalTodoRewriter
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public CanonicalTodoRewriter()
-        : base(
-            visitIntoStructuredTrivia: false) { }
+        : base(visitIntoStructuredTrivia: false) { }
 
     public override SyntaxTrivia VisitTrivia(
         SyntaxTrivia trivia)
@@ -37,8 +36,7 @@ public sealed class CanonicalTodoRewriter
     {
         var match
             = MarkerRegex
-                .Match(
-                    line);
+                .Match(line);
 
         if (!match.Success)
         {
@@ -66,8 +64,7 @@ public sealed class CanonicalTodoRewriter
     // A bare marker inside a block comment has no prefix to normalise.
     private static string NormalisePrefix(
         string prefix)
-        => string.IsNullOrWhiteSpace(
-            prefix)
+        => string.IsNullOrWhiteSpace(prefix)
         ? prefix
         : prefix.TrimEnd() + " ";
 }

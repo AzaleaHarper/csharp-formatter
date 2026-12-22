@@ -26,11 +26,9 @@ internal static class HeaderDeclarationDoc
             .Variables
             .Count
             == 1
-            || !CanRebuildFromParts(
-                declaration))
+            || !CanRebuildFromParts(declaration))
         {
-            return Build(
-                declaration);
+            return Build(declaration);
         }
 
         DocIndent chopped
@@ -39,8 +37,7 @@ internal static class HeaderDeclarationDoc
                 new DocConcat(
                     [
                         DocLine.Hard,
-                        Build(
-                            declaration),
+                        Build(declaration),
                     ]));
 
         return CommentVisitor.HasTrailingComment(
@@ -50,8 +47,7 @@ internal static class HeaderDeclarationDoc
             ? chopped
             : new DocFirstFit(
                 Preferred: new DocAlign(
-                    Build(
-                        declaration)),
+                    Build(declaration)),
                 Fallback: chopped);
     }
 
@@ -61,8 +57,7 @@ internal static class HeaderDeclarationDoc
     /// </summary>
     public static Doc Assignment(
         AssignmentExpressionSyntax assignment)
-        => Pairs.IsWrittenWhole(
-            assignment.Right)
+        => Pairs.IsWrittenWhole(assignment.Right)
         && !CommentVisitor.HasLeadingCommentOrDirective(
             assignment.OperatorToken)
         ? EqualsClauseDoc.BuildInline(
@@ -70,24 +65,19 @@ internal static class HeaderDeclarationDoc
                 .OperatorToken
                 .Text,
             assignment.OperatorToken,
-            ExpressionVisitor.Build(
-                assignment.Left),
-            ExpressionVisitor.Build(
-                assignment.Right),
+            ExpressionVisitor.Build(assignment.Left),
+            ExpressionVisitor.Build(assignment.Right),
             assignment.Right)
-        : AssignmentVisitor.BuildStatement(
-            assignment);
+        : AssignmentVisitor.BuildStatement(assignment);
 
     public static Doc Build(
         VariableDeclarationSyntax declaration)
     {
         // A comment between the parts has no place in the rebuilt form (spec § 3,
         // exception 7); one inside a value is the value's own layout's to place.
-        if (!CanRebuildFromParts(
-            declaration))
+        if (!CanRebuildFromParts(declaration))
         {
-            return TextDoc(
-                declaration);
+            return TextDoc(declaration);
         }
 
         var variables
@@ -95,12 +85,9 @@ internal static class HeaderDeclarationDoc
 
         return new DocConcat(
             [
-                new DocText(
-                    $"{NormalizedText.FlatText(declaration.Type)} "),
-                Declarator(
-                    variables[0]),
-                LaterDeclarators(
-                    variables),
+                new DocText($"{NormalizedText.FlatText(declaration.Type)} "),
+                Declarator(variables[0]),
+                LaterDeclarators(variables),
             ]);
     }
 
@@ -112,8 +99,7 @@ internal static class HeaderDeclarationDoc
         foreach (var declarator in declaration.Variables)
         {
             if (declarator.ArgumentList is not null
-                || CommentVisitor.HasTrailingComment(
-                    declarator.Identifier))
+                || CommentVisitor.HasTrailingComment(declarator.Identifier))
             {
                 return false;
             }
@@ -137,15 +123,13 @@ internal static class HeaderDeclarationDoc
         => new(
             [
                 new DocText(
-                    NormalizedText.SafeFlatText(
-                        declaration)),
+                    NormalizedText.SafeFlatText(declaration)),
                 declaration
                     .Variables
                     .Last()
                     .Initializer
                     ?.Value is { } lastValue
-                    ? CommentVisitor.OwnedTrailingCommentOfText(
-                        lastValue)
+                    ? CommentVisitor.OwnedTrailingCommentOfText(lastValue)
                     : DocEmpty.Instance,
             ]);
 
@@ -168,21 +152,17 @@ internal static class HeaderDeclarationDoc
         {
             docs
                 .Add(
-                    new DocText(
-                        ","));
+                    new DocText(","));
+
+            docs
+                .Add(DocLine.Hard);
 
             docs
                 .Add(
-                    DocLine.Hard);
-
-            docs
-                .Add(
-                    Declarator(
-                        variables[index]));
+                    Declarator(variables[index]));
         }
 
-        return new DocConcat(
-            docs);
+        return new DocConcat(docs);
     }
 
     private static Doc Declarator(
@@ -211,16 +191,13 @@ internal static class HeaderDeclarationDoc
     public static Doc ValueAfterName(
         EqualsValueClauseSyntax initializer,
         Doc name)
-        => Pairs.IsWrittenWhole(
-            initializer.Value)
-        && !CommentVisitor.HasLeadingCommentOrDirective(
-            initializer.EqualsToken)
+        => Pairs.IsWrittenWhole(initializer.Value)
+        && !CommentVisitor.HasLeadingCommentOrDirective(initializer.EqualsToken)
         ? EqualsClauseDoc.BuildInline(
             "=",
             initializer.EqualsToken,
             name,
-            ExpressionVisitor.Build(
-                initializer.Value),
+            ExpressionVisitor.Build(initializer.Value),
             initializer.Value)
         : EqualsClauseDoc.BuildClause(
             initializer,

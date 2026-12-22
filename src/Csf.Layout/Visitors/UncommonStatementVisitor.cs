@@ -18,14 +18,10 @@ internal static class UncommonStatementVisitor
         StatementSyntax statement)
         => statement switch
         {
-            CheckedStatementSyntax @checked => BuildChecked(
-                @checked),
-            EmptyStatementSyntax => new DocText(
-                ";"),
-            GotoStatementSyntax @goto => BuildGoto(
-                @goto),
-            LabeledStatementSyntax labeled => BuildLabeled(
-                labeled),
+            CheckedStatementSyntax @checked => BuildChecked(@checked),
+            EmptyStatementSyntax => new DocText(";"),
+            GotoStatementSyntax @goto => BuildGoto(@goto),
+            LabeledStatementSyntax labeled => BuildLabeled(labeled),
             _ => throw new ArgumentException(
                 $"UncommonStatementVisitor does not handle {statement.GetType().Name}",
                 nameof(statement)),
@@ -39,15 +35,13 @@ internal static class UncommonStatementVisitor
                     @checked
                         .Keyword
                         .ValueText),
-                BlockVisitor.Build(
-                    @checked.Block),
+                BlockVisitor.Build(@checked.Block),
             ]);
 
     private static DocText BuildGoto(
         GotoStatementSyntax @goto)
         => new DocText(
-            NormalizedText.SafeFlatText(
-                @goto));
+            NormalizedText.SafeFlatText(@goto));
 
     private static DocConcat BuildLabeled(
         LabeledStatementSyntax labeled)
@@ -57,13 +51,11 @@ internal static class UncommonStatementVisitor
                     $"{labeled
                         .Identifier
                         .IdentifierText()}:"),
-                NamesItsStatement(
-                    labeled)
+                NamesItsStatement(labeled)
                     ? DocEmpty.Instance
                     : LayoutConstants.BlankLine(),
                 DocLine.Hard,
-                BlockVisitor.BuildTopLevelStatement(
-                    labeled.Statement),
+                BlockVisitor.BuildTopLevelStatement(labeled.Statement),
             ]);
 
     // A label on a loop or switch is the name `break`/`continue` address, so it hugs it.

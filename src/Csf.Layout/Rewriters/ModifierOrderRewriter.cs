@@ -21,8 +21,7 @@ public sealed class ModifierOrderRewriter
             .VisitClassDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
@@ -30,8 +29,7 @@ public sealed class ModifierOrderRewriter
             .VisitConstructorDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitConversionOperatorDeclaration(
         ConversionOperatorDeclarationSyntax node)
@@ -39,8 +37,7 @@ public sealed class ModifierOrderRewriter
             .VisitConversionOperatorDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitDelegateDeclaration(
         DelegateDeclarationSyntax node)
@@ -48,8 +45,7 @@ public sealed class ModifierOrderRewriter
             .VisitDelegateDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
@@ -57,8 +53,7 @@ public sealed class ModifierOrderRewriter
             .VisitEnumDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitEventDeclaration(
         EventDeclarationSyntax node)
@@ -66,8 +61,7 @@ public sealed class ModifierOrderRewriter
             .VisitEventDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitEventFieldDeclaration(
         EventFieldDeclarationSyntax node)
@@ -75,8 +69,7 @@ public sealed class ModifierOrderRewriter
             .VisitEventFieldDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitFieldDeclaration(
         FieldDeclarationSyntax node)
@@ -84,8 +77,7 @@ public sealed class ModifierOrderRewriter
             .VisitFieldDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitIndexerDeclaration(
         IndexerDeclarationSyntax node)
@@ -93,8 +85,7 @@ public sealed class ModifierOrderRewriter
             .VisitIndexerDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
@@ -102,8 +93,7 @@ public sealed class ModifierOrderRewriter
             .VisitInterfaceDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
@@ -111,8 +101,7 @@ public sealed class ModifierOrderRewriter
             .VisitMethodDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitOperatorDeclaration(
         OperatorDeclarationSyntax node)
@@ -120,8 +109,7 @@ public sealed class ModifierOrderRewriter
             .VisitOperatorDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitPropertyDeclaration(
         PropertyDeclarationSyntax node)
@@ -129,8 +117,7 @@ public sealed class ModifierOrderRewriter
             .VisitPropertyDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
@@ -138,8 +125,7 @@ public sealed class ModifierOrderRewriter
             .VisitRecordDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
@@ -147,8 +133,7 @@ public sealed class ModifierOrderRewriter
             .VisitStructDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     public override SyntaxNode? VisitUnionDeclaration(
         UnionDeclarationSyntax node)
@@ -156,8 +141,7 @@ public sealed class ModifierOrderRewriter
             .VisitUnionDeclaration(
                 node
                     .WithModifiers(
-                        Sort(
-                            node.Modifiers)));
+                        Sort(node.Modifiers)));
 
     private static Dictionary<SyntaxKind, int> BuildRank()
     {
@@ -226,28 +210,23 @@ public sealed class ModifierOrderRewriter
                      index) => (token,
                                 index))
                 .OrderBy(
-                    pair => RankOf(
-                        pair.token))
+                    pair => RankOf(pair.token))
                 .ThenBy(pair => pair.index)
                 .Select(
                     pair => pair
                         .token
                         .WithLeadingTrivia()
-                        .WithTrailingTrivia(
-                            SyntaxFactory.Space))
+                        .WithTrailingTrivia(SyntaxFactory.Space))
                 .ToArray();
 
         sorted[0]
             = sorted[0]
-                .WithLeadingTrivia(
-                    leading);
+                .WithLeadingTrivia(leading);
 
         sorted[^1]
             = sorted[^1]
-                .WithTrailingTrivia(
-                    trailing);
+                .WithTrailingTrivia(trailing);
 
-        return SyntaxFactory.TokenList(
-            sorted);
+        return SyntaxFactory.TokenList(sorted);
     }
 }

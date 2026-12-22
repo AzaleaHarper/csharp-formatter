@@ -16,17 +16,14 @@ public sealed class DaemonUnwritableFileProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-unwritable-")
+        = Directory.CreateTempSubdirectory("csf-unwritable-")
             .FullName;
 
     public DaemonUnwritableFileProcessTests()
     {
-        Directory.CreateDirectory(
-            RuntimeDirectory);
+        Directory.CreateDirectory(RuntimeDirectory);
 
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
     }
 
     private string RuntimeDirectory
@@ -42,11 +39,9 @@ public sealed class DaemonUnwritableFileProcessTests
     public void Dispose()
     {
         DaemonProcesses.Kill(
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
-        foreach (var file in Directory.EnumerateFiles(
-            Work))
+        foreach (var file in Directory.EnumerateFiles(Work))
         {
             File.SetUnixFileMode(
                 file,
@@ -62,12 +57,10 @@ public sealed class DaemonUnwritableFileProcessTests
     public async Task The_Daemon_Reports_The_File_Formats_The_Other_And_Lives_On()
     {
         var readOnly
-            = WriteSource(
-                "Ro.cs");
+            = WriteSource("Ro.cs");
 
         var writable
-            = WriteSource(
-                "Ok.cs");
+            = WriteSource("Ok.cs");
 
         File.SetUnixFileMode(
             readOnly,
@@ -103,19 +96,16 @@ public sealed class DaemonUnwritableFileProcessTests
 
         Assert.DoesNotContain(
             "X{get;set;}",
-            File.ReadAllText(
-                writable),
+            File.ReadAllText(writable),
             StringComparison.Ordinal);
 
         Assert.Contains(
             "X{get;set;}",
-            File.ReadAllText(
-                readOnly),
+            File.ReadAllText(readOnly),
             StringComparison.Ordinal);
 
         var daemons
-            = DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory);
+            = DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory);
 
         Assert.True(
             daemons.Count == 1,
@@ -143,8 +133,7 @@ public sealed class DaemonUnwritableFileProcessTests
 
         Assert.Equal(
             daemons,
-            DaemonProcesses.WithRuntimeDirectory(
-                RuntimeDirectory));
+            DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
     }
 
     private string WriteSource(
@@ -176,17 +165,14 @@ public sealed class DaemonUnwritableFileProcessTests
         }
 
         var setpriv
-            = (Environment.GetEnvironmentVariable(
-                "PATH")
+            = (Environment.GetEnvironmentVariable("PATH")
                 ?? "")
-                .Split(
-                    Path.PathSeparator)
+                .Split(Path.PathSeparator)
                 .Select(
                     folder => Path.Combine(
                         folder,
                         "setpriv"))
-                .FirstOrDefault(
-                    File.Exists)
+                .FirstOrDefault(File.Exists)
             ?? throw new InvalidOperationException(
                 "this test runs as root and needs setpriv (util-linux) to make a file unwritable");
 

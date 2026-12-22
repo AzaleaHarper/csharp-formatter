@@ -24,17 +24,14 @@ public sealed class TargetTypedDefaultRewriter
 {
     public TargetTypedDefaultRewriter(
         SemanticModel model)
-        : base(
-            model) { }
+        : base(model) { }
 
     protected override ExpressionSyntax FoldToTargetTyped(
         DefaultExpressionSyntax value)
         => LiteralExpression(
             SyntaxKind.DefaultLiteralExpression,
-            Token(
-                SyntaxKind.DefaultKeyword))
-            .WithTriviaFrom(
-                value);
+            Token(SyntaxKind.DefaultKeyword))
+            .WithTriviaFrom(value);
 
     protected override bool MatchesDeclaredType(
         TypeSyntax declaredType,
@@ -42,14 +39,12 @@ public sealed class TargetTypedDefaultRewriter
     {
         var declaredTypeSymbol
             = Model
-                .GetTypeInfo(
-                    declaredType)
+                .GetTypeInfo(declaredType)
                 .Type;
 
         var defaultType
             = Model
-                .GetTypeInfo(
-                    value)
+                .GetTypeInfo(value)
                 .Type;
 
         if (declaredTypeSymbol is null || defaultType is null)

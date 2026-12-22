@@ -19,13 +19,11 @@ public sealed class WorkspaceSessionEnvironmentTests
     public WorkspaceSessionEnvironmentTests()
     {
         _root
-            = Directory.CreateTempSubdirectory(
-                "csf-session-env-")
+            = Directory.CreateTempSubdirectory("csf-session-env-")
                 .FullName;
 
         _session
-            = new WorkspaceSession(
-                _root);
+            = new WorkspaceSession(_root);
     }
 
     [Fact]

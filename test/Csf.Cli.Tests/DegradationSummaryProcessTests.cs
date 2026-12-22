@@ -12,13 +12,11 @@ public sealed class DegradationSummaryProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory.CreateTempSubdirectory(
-            "csf-degradation-summary-")
+        = Directory.CreateTempSubdirectory("csf-degradation-summary-")
             .FullName;
 
     public DegradationSummaryProcessTests()
-        => Directory.CreateDirectory(
-            RuntimeDirectory);
+        => Directory.CreateDirectory(RuntimeDirectory);
 
     private string RuntimeDirectory
         => Path.Combine(
@@ -34,12 +32,10 @@ public sealed class DegradationSummaryProcessTests
     public async Task A_Project_That_Does_Not_Load_Is_Reported_With_Parameter_Reorder_Off()
     {
         var path
-            = WriteDegradedProject(
-                reorderParameters: false);
+            = WriteDegradedProject(reorderParameters: false);
 
         var run
-            = await CheckAsync(
-                path);
+            = await CheckAsync(path);
 
         Assert.Contains(
             "csf: 1 project(s) degraded/failed; unused_private_member off: App (",
@@ -50,12 +46,10 @@ public sealed class DegradationSummaryProcessTests
     public async Task A_Project_That_Does_Not_Load_Is_Reported_With_Parameter_Reorder_On()
     {
         var path
-            = WriteDegradedProject(
-                reorderParameters: true);
+            = WriteDegradedProject(reorderParameters: true);
 
         var run
-            = await CheckAsync(
-                path);
+            = await CheckAsync(path);
 
         Assert.Contains(
             "csf: 1 project(s) degraded/failed; reorder limited to the sound set, unused_private_member off: App (",
@@ -68,8 +62,7 @@ public sealed class DegradationSummaryProcessTests
     private string WriteDegradedProject(
         bool reorderParameters)
     {
-        Directory.CreateDirectory(
-            Work);
+        Directory.CreateDirectory(Work);
 
         Directory.CreateDirectory(
             Path.Combine(
@@ -115,10 +108,8 @@ public sealed class DegradationSummaryProcessTests
 
         File.SetLastWriteTimeUtc(
             assetsPath,
-            File.GetLastWriteTimeUtc(
-                projectPath)
-                .AddMinutes(
-                    1));
+            File.GetLastWriteTimeUtc(projectPath)
+                .AddMinutes(1));
 
         var path
             = Path.Combine(

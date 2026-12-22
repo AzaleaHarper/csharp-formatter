@@ -195,8 +195,7 @@ public sealed class ReceiverClassifierTests
     {
         var at
             = marked
-                .IndexOf(
-                    '^');
+                .IndexOf('^');
 
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
@@ -208,8 +207,7 @@ public sealed class ReceiverClassifierTests
         var receiver
             = syntaxTree
                 .GetRoot()
-                .FindToken(
-                    at)
+                .FindToken(at)
                 .Parent as IdentifierNameSyntax;
 
         Assert.True(
@@ -226,13 +224,10 @@ public sealed class ReceiverClassifierTests
                     "probe",
                     [
                         syntaxTree,
-                        CSharpSyntaxTree.ParseText(
-                            otherFile),
+                        CSharpSyntaxTree.ParseText(otherFile),
                     ])
-                    .GetSemanticModel(
-                        syntaxTree));
+                    .GetSemanticModel(syntaxTree));
 
-        return ReceiverClassifier.ReceiverChops(
-            receiver);
+        return ReceiverClassifier.ReceiverChops(receiver);
     }
 }

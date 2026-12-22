@@ -49,8 +49,7 @@ public sealed class WorkspaceAnalysisCache
     {
         var entry
             = _byModel
-                .GetOrCreateValue(
-                    model);
+                .GetOrCreateValue(model);
 
         lock (entry)
         {

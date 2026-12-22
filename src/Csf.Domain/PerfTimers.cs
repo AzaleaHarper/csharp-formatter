@@ -46,8 +46,7 @@ public static class PerfTimers
         = new long[Enum.GetValues<PerfPhase>().Length];
 
     private static readonly ConcurrentDictionary<string, long> RuleTicks
-        = new(
-            StringComparer.Ordinal);
+        = new(StringComparer.Ordinal);
 
     private static volatile bool _enabled
         = EnvironmentSaysOn();
@@ -131,8 +130,7 @@ public static class PerfTimers
 
     private static bool EnvironmentSaysOn()
         => string.Equals(
-            Environment.GetEnvironmentVariable(
-                "CSF_FINE_TIMINGS"),
+            Environment.GetEnvironmentVariable("CSF_FINE_TIMINGS"),
             "1",
             StringComparison.Ordinal);
 
@@ -151,8 +149,7 @@ public static class PerfTimers
 
         writer
             .WriteLine(
-                $"[perf] parse={Seconds(
-                    PerfPhase.Parse)} bindPrimary={Seconds(
+                $"[perf] parse={Seconds(PerfPhase.Parse)} bindPrimary={Seconds(
                     PerfPhase.BindPrimary)} rewrite={Seconds(
                     PerfPhase.Rewrite)} bindRender={Seconds(
                     PerfPhase.BindRender)} build={Seconds(
@@ -174,16 +171,14 @@ public static class PerfTimers
         {
             writer
                 .WriteLine(
-                    $"[perf-rule]   {entry.Key,-28} {Seconds(
-                        entry.Value),7}s");
+                    $"[perf-rule]   {entry.Key,-28} {Seconds(entry.Value),7}s");
         }
     }
 
     private static string Seconds(
         PerfPhase phase)
         => Seconds(
-            Interlocked.Read(
-                ref PhaseTicks[(int)phase]));
+            Interlocked.Read(ref PhaseTicks[(int)phase]));
 
     private static string Seconds(
         long ticks)

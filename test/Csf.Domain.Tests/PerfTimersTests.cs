@@ -18,8 +18,7 @@ public sealed class PerfTimersTests
     public void A_New_Run_Reports_Its_Own_Time_Not_The_Last_Runs()
     {
         var fineTimings
-            = Environment.GetEnvironmentVariable(
-                "CSF_FINE_TIMINGS");
+            = Environment.GetEnvironmentVariable("CSF_FINE_TIMINGS");
 
         try
         {
@@ -83,8 +82,7 @@ public sealed class PerfTimersTests
         StringWriter stringWriter
             = new();
 
-        PerfTimers.Report(
-            stringWriter);
+        PerfTimers.Report(stringWriter);
 
         return stringWriter.ToString();
     }
@@ -92,8 +90,7 @@ public sealed class PerfTimersTests
     [Fact]
     public void When_Off_Now_Returns_Zero()
     {
-        Assert.False(
-            PerfTimers.Enabled);
+        Assert.False(PerfTimers.Enabled);
 
         Assert.Equal(
             0L,
@@ -114,8 +111,7 @@ public sealed class PerfTimersTests
             "some_rule",
             PerfTimers.Now());
 
-        PerfTimers.Report(
-            stringWriter);
+        PerfTimers.Report(stringWriter);
 
         Assert.Equal(
             "",

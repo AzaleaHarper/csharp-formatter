@@ -35,8 +35,7 @@ public static class TreeOrigin
             || syntaxTree.FilePath == origin.FilePath
                 && syntaxTree
                     .Options
-                    .Equals(
-                        origin.Options))
+                    .Equals(origin.Options))
         {
             return root;
         }

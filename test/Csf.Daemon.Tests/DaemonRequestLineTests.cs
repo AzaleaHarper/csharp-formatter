@@ -20,8 +20,7 @@ public sealed class DaemonRequestLineTests
             = await ServeAsync(
                 new ScriptedConnection(
                     DaemonSerializer.SerializeRequest(
-                        DaemonRequest.Control(
-                            DaemonOp.Ping)),
+                        DaemonRequest.Control(DaemonOp.Ping)),
                     0,
                     "\r\n"));
 
@@ -44,8 +43,7 @@ public sealed class DaemonRequestLineTests
                 "\"}\n");
 
         var daemonResponse
-            = await ServeAsync(
-                connection);
+            = await ServeAsync(connection);
 
         Assert.Equal(
             DaemonStatus.Errored,
@@ -68,8 +66,7 @@ public sealed class DaemonRequestLineTests
             = await ServeAsync(
                 new ScriptedConnection(
                     DaemonSerializer.SerializeRequest(
-                        DaemonRequest.Control(
-                            DaemonOp.Ping)),
+                        DaemonRequest.Control(DaemonOp.Ping)),
                     0,
                     ""));
 
@@ -85,22 +82,19 @@ public sealed class DaemonRequestLineTests
         using DaemonServer daemonServer
             = new(
                 socketPath: "scripted",
-                transportFactory: new OneConnectionTransport(
-                    connection),
+                transportFactory: new OneConnectionTransport(connection),
                 workspaceRoot: Path.GetTempPath());
 
         using CancellationTokenSource stop = new();
 
         var serving
             = daemonServer
-                .RunAsync(
-                    stop.Token);
+                .RunAsync(stop.Token);
 
         await connection
             .Closed
             .WaitAsync(
-                TimeSpan.FromSeconds(
-                    60));
+                TimeSpan.FromSeconds(60));
 
         stop.Cancel();
 
@@ -116,11 +110,9 @@ public sealed class DaemonRequestLineTests
         var line
             = connection
                 .Written
-                .TrimEnd(
-                    '\n');
+                .TrimEnd('\n');
 
-        return DaemonSerializer.DeserializeResponse(
-            line)
+        return DaemonSerializer.DeserializeResponse(line)
             ?? throw new InvalidOperationException(
                 $"the server answered '{line}'");
     }
@@ -146,8 +138,7 @@ public sealed class DaemonRequestLineTests
                 Timeout.InfiniteTimeSpan,
                 cancellationToken);
 
-            throw new OperationCanceledException(
-                cancellationToken);
+            throw new OperationCanceledException(cancellationToken);
         }
 
         public void Dispose() { }
@@ -166,14 +157,12 @@ public sealed class DaemonRequestLineTests
 
         public IDaemonListener CreateListener(
             string endpoint)
-            => new OneConnectionListener(
-                connection);
+            => new OneConnectionListener(connection);
 
         public Task<bool> IsListeningAsync(
             string endpoint,
             CancellationToken cancellationToken)
-            => Task.FromResult(
-                true);
+            => Task.FromResult(true);
     }
 
     // A connection whose request is a head, a run of 'a' of the given length, and a tail,
@@ -185,18 +174,15 @@ public sealed class DaemonRequestLineTests
         : Stream
     {
         private readonly TaskCompletionSource _closed
-            = new(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         private readonly byte[] _head
             = Encoding.UTF8
-                .GetBytes(
-                    head);
+                .GetBytes(head);
 
         private readonly byte[] _tail
             = Encoding.UTF8
-                .GetBytes(
-                    tail);
+                .GetBytes(tail);
 
         private readonly MemoryStream _written
             = new();
@@ -230,8 +216,7 @@ public sealed class DaemonRequestLineTests
 
         public string Written
             => Encoding.UTF8
-                .GetString(
-                    _written.ToArray());
+                .GetString(_written.ToArray());
 
         protected override void Dispose(
             bool disposing)
@@ -239,8 +224,7 @@ public sealed class DaemonRequestLineTests
             _closed.TrySetResult();
 
             base
-                .Dispose(
-                    disposing);
+                .Dispose(disposing);
         }
 
         public override void Flush() { }
@@ -258,8 +242,7 @@ public sealed class DaemonRequestLineTests
             {
                 buffer[
                     offset + served]
-                    = ByteAt(
-                        BytesServed);
+                    = ByteAt(BytesServed);
 
                 served++;
 

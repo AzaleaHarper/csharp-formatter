@@ -66,8 +66,7 @@ public unsafe class Resources
         using var count = n - 1;
 
         await using var conn
-            = Connect(
-                s);
+            = Connect(s);
 
         fixed (byte* p = array)
         {
@@ -78,15 +77,13 @@ public unsafe class Resources
         }
 
         fixed (char* p
-            = GetString(
-                s))
+            = GetString(s))
         {
         }
 
         fixed (byte* p = array,
                q
-                   = Other(
-                       s))
+                   = Other(s))
         {
         }
     }

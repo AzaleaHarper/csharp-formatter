@@ -11,13 +11,11 @@ public sealed class SemanticRewriterPipelineFilterTests
     {
         var withAll
             = SemanticRewriterPipeline.RuleIds(
-                disabledRuleIds: new HashSet<string>(
-                    StringComparer.Ordinal));
+                disabledRuleIds: new HashSet<string>(StringComparer.Ordinal));
 
         var withoutOne
             = SemanticRewriterPipeline.RuleIds(
-                disabledRuleIds: new HashSet<string>(
-                    StringComparer.Ordinal)
+                disabledRuleIds: new HashSet<string>(StringComparer.Ordinal)
                 {
                     "unused_using",
                 });
@@ -44,8 +42,7 @@ public sealed class SemanticRewriterPipelineFilterTests
         Assert.Contains(
             "unused_private_member",
             SemanticRewriterPipeline.RuleIds(
-                disabledRuleIds: new HashSet<string>(
-                    StringComparer.Ordinal)));
+                disabledRuleIds: new HashSet<string>(StringComparer.Ordinal)));
     }
 
     [Fact]
@@ -57,8 +54,7 @@ public sealed class SemanticRewriterPipelineFilterTests
         Assert.DoesNotContain(
             "unused_private_member",
             SemanticRewriterPipeline.RuleIds(
-                disabledRuleIds: new HashSet<string>(
-                    StringComparer.Ordinal)
+                disabledRuleIds: new HashSet<string>(StringComparer.Ordinal)
                 {
                     "unused_private_member",
                 }));

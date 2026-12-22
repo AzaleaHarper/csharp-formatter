@@ -103,8 +103,7 @@ internal static class ArgumentEvaluationOrder
                 or TypeOfExpressionSyntax
                 or DefaultExpressionSyntax => true,
             _ => model
-                .GetConstantValue(
-                    expression)
+                .GetConstantValue(expression)
                 .HasValue,
         };
 
@@ -133,32 +132,27 @@ internal static class ArgumentEvaluationOrder
             RecursivePatternSyntax or ListPatternSyntax => true,
             BinaryExpressionSyntax binary
                 when binary
-                    .IsKind(
-                        SyntaxKind.AddExpression)
+                    .IsKind(SyntaxKind.AddExpression)
                     && model
-                        .GetTypeInfo(
-                            binary)
+                        .GetTypeInfo(binary)
                         .Type is
                     {
                         SpecialType: SpecialType.System_String,
                     }
                     && (!IsToStringFree(
                         model
-                            .GetTypeInfo(
-                                binary.Left)
+                            .GetTypeInfo(binary.Left)
                             .Type)
                         || !IsToStringFree(
                             model
-                                .GetTypeInfo(
-                                    binary.Right)
+                                .GetTypeInfo(binary.Right)
                                 .Type))
                 => true,
             ExpressionSyntax expression => RunsUserDefinedConversion(
                 expression,
                 model)
                 || model
-                    .GetSymbolInfo(
-                        expression)
+                    .GetSymbolInfo(expression)
                     .Symbol is IMethodSymbol
                 {
                     MethodKind: MethodKind.UserDefinedOperator or MethodKind.Conversion,
@@ -176,7 +170,6 @@ internal static class ArgumentEvaluationOrder
         ExpressionSyntax expression,
         SemanticModel model)
         => model
-            .GetConversion(
-                expression)
+            .GetConversion(expression)
             .IsUserDefined;
 }

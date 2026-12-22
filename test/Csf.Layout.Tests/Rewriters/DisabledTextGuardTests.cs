@@ -49,13 +49,11 @@ public sealed class DisabledTextGuardTests
 
         Assert.True(
             alone
-                .MightReference(
-                    "Hidden.Value"));
+                .MightReference("Hidden.Value"));
 
         Assert.False(
             touched
-                .MightReference(
-                    "Hidden.Value"));
+                .MightReference("Hidden.Value"));
     }
 
     [Fact]
@@ -79,19 +77,16 @@ public sealed class DisabledTextGuardTests
                             }
                             """,
                     new CSharpParseOptions()
-                        .WithPreprocessorSymbols(
-                            "FOO"))
+                        .WithPreprocessorSymbols("FOO"))
                     .GetRoot());
 
         Assert.False(
             guard
-                .MightReference(
-                    "WhenFoo"));
+                .MightReference("WhenFoo"));
 
         Assert.True(
             guard
-                .MightReference(
-                    "Otherwise"));
+                .MightReference("Otherwise"));
     }
 
     [Fact]
@@ -115,8 +110,7 @@ public sealed class DisabledTextGuardTests
 
         Assert.True(
             guard
-                .MightReference(
-                    "Hidden"));
+                .MightReference("Hidden"));
     }
 
     [Fact]
@@ -140,8 +134,7 @@ public sealed class DisabledTextGuardTests
 
         Assert.True(
             guard
-                .MightReference(
-                    "Hidden"));
+                .MightReference("Hidden"));
     }
 
     [Fact]
@@ -163,8 +156,7 @@ public sealed class DisabledTextGuardTests
 
         Assert.True(
             guard
-                .MightReference(
-                    "Hidden"));
+                .MightReference("Hidden"));
     }
 
     [Fact]
@@ -190,18 +182,15 @@ public sealed class DisabledTextGuardTests
 
         Assert.False(
             guard
-                .MightReference(
-                    "Hidden"));
+                .MightReference("Hidden"));
 
         Assert.True(
             guard
-                .MightReference(
-                    "HiddenHelper"));
+                .MightReference("HiddenHelper"));
 
         Assert.True(
             guard
-                .MightReference(
-                    "Hidden2"));
+                .MightReference("Hidden2"));
     }
 
     [Fact]
@@ -223,8 +212,7 @@ public sealed class DisabledTextGuardTests
 
         Assert.False(
             guard
-                .MightReference(
-                    "hidden"));
+                .MightReference("hidden"));
     }
 
     [Fact]
@@ -248,8 +236,7 @@ public sealed class DisabledTextGuardTests
 
         Assert.False(
             guard
-                .MightReference(
-                    "Visible"));
+                .MightReference("Visible"));
     }
 
     [Fact]
@@ -278,8 +265,7 @@ public sealed class DisabledTextGuardTests
     public void A_Root_Without_Disabled_Text_Gives_The_None_Guard()
     {
         var guard
-            = GuardFor(
-                "class C { void M() { Visible(); } }");
+            = GuardFor("class C { void M() { Visible(); } }");
 
         Assert.Same(
             DisabledTextGuard.None,
@@ -303,8 +289,7 @@ public sealed class DisabledTextGuardTests
                 }
                 """);
 
-        Assert.True(
-            guard.ContainsAnyIdentifier());
+        Assert.True(guard.ContainsAnyIdentifier());
     }
 
     [Fact]
@@ -328,15 +313,13 @@ public sealed class DisabledTextGuardTests
             DisabledTextGuard.None,
             guard);
 
-        Assert.False(
-            guard.ContainsAnyIdentifier());
+        Assert.False(guard.ContainsAnyIdentifier());
     }
 
     private static DisabledTextGuard GuardFor(
         string source)
         => DisabledTextGuard.ForNode(
-            Parse(
-                source)
+            Parse(source)
                 .GetRoot());
 
     [Fact]
@@ -346,8 +329,7 @@ public sealed class DisabledTextGuardTests
         var guard
             = DisabledTextGuard.ForTrees(
                 [
-                    Parse(
-                        "partial class C { void Hidden() { } }"),
+                    Parse("partial class C { void Hidden() { } }"),
                     Parse(
                         """
                             partial class C
@@ -364,8 +346,7 @@ public sealed class DisabledTextGuardTests
 
         Assert.True(
             guard
-                .MightReference(
-                    "Hidden"));
+                .MightReference("Hidden"));
     }
 
     [Fact]
@@ -374,10 +355,8 @@ public sealed class DisabledTextGuardTests
         var guard
             = DisabledTextGuard.ForTrees(
                 [
-                    Parse(
-                        "class A { }"),
-                    Parse(
-                        "class B { }"),
+                    Parse("class A { }"),
+                    Parse("class B { }"),
                 ]);
 
         Assert.Same(
@@ -387,21 +366,18 @@ public sealed class DisabledTextGuardTests
 
     private static SyntaxTree Parse(
         string source)
-        => CSharpSyntaxTree.ParseText(
-            source);
+        => CSharpSyntaxTree.ParseText(source);
 
     [Fact]
     public void The_None_Guard_References_Nothing()
     {
         Assert.False(
             DisabledTextGuard.None
-                .MightReference(
-                    "Hidden"));
+                .MightReference("Hidden"));
 
         Assert.False(
             DisabledTextGuard.None
-                .MightReference(
-                    "Hidden.Value"));
+                .MightReference("Hidden.Value"));
 
         Assert.False(
             DisabledTextGuard.None

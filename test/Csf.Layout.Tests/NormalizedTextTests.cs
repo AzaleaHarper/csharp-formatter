@@ -31,16 +31,14 @@ public class NormalizedTextTests
         => Assert.Equal(
             expected,
             NormalizedText.SafeNormalizedText(
-                SyntaxFactory.ParseStatement(
-                    source)));
+                SyntaxFactory.ParseStatement(source)));
 
     [Fact]
     public void SafeNormalizedText_Identical_To_Plain_For_Node_With_No_Interpolation()
     {
         // The overwhelming majority of nodes have no interpolated string at all; the helper
         // is a transparent pass-through to NormalizeWhitespace for them.
-        AssertIdenticalToPlain(
-            """int    x =  1 +2 ;""");
+        AssertIdenticalToPlain("""int    x =  1 +2 ;""");
     }
 
     [Fact]
@@ -48,8 +46,7 @@ public class NormalizedTextTests
     {
         // A normal `$"..."` string (no verbatim escaped quote) normalizes correctly, so the
         // helper must produce exactly what the plain idiom does — including any hole tightening.
-        AssertIdenticalToPlain(
-            """return Wrap($"{ a }-{b }");""");
+        AssertIdenticalToPlain("""return Wrap($"{ a }-{b }");""");
     }
 
     [Fact]
@@ -57,16 +54,14 @@ public class NormalizedTextTests
     {
         // A verbatim interpolated string with NO escaped quote normalizes correctly and so
         // stays on the plain path, byte-for-byte.
-        AssertIdenticalToPlain(
-            """return @$"{key}-{val}";""");
+        AssertIdenticalToPlain("""return @$"{key}-{val}";""");
     }
 
     private static void AssertIdenticalToPlain(
         string source)
     {
         var statementSyntax
-            = SyntaxFactory.ParseStatement(
-                source);
+            = SyntaxFactory.ParseStatement(source);
 
         var plain
             = statementSyntax
@@ -76,8 +71,7 @@ public class NormalizedTextTests
 
         Assert.Equal(
             plain,
-            NormalizedText.SafeNormalizedText(
-                statementSyntax));
+            NormalizedText.SafeNormalizedText(statementSyntax));
     }
 
     [Fact]
@@ -100,12 +94,10 @@ public class NormalizedTextTests
                 corruptingStrings)} }}";
 
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory.ParseExpression(source);
 
         var safeNormalizedText
-            = NormalizedText.SafeNormalizedText(
-                expressionSyntax);
+            = NormalizedText.SafeNormalizedText(expressionSyntax);
 
         foreach (var corruptingString in corruptingStrings)
         {
@@ -124,13 +116,11 @@ public class NormalizedTextTests
             = "(@$\"\"\"{a}\"\"\", @$\"\"\"{b}\"\"\")";
 
         var expressionSyntax
-            = SyntaxFactory.ParseExpression(
-                source);
+            = SyntaxFactory.ParseExpression(source);
 
         Assert.Equal(
             source,
-            NormalizedText.SafeNormalizedText(
-                expressionSyntax)
+            NormalizedText.SafeNormalizedText(expressionSyntax)
                 .Trim());
     }
 
@@ -144,13 +134,11 @@ public class NormalizedTextTests
             = "return @$\"\"\"{key}\"\":{val},\";";
 
         var statementSyntax
-            = SyntaxFactory.ParseStatement(
-                source);
+            = SyntaxFactory.ParseStatement(source);
 
         Assert.Equal(
             source,
-            NormalizedText.SafeNormalizedText(
-                statementSyntax)
+            NormalizedText.SafeNormalizedText(statementSyntax)
                 .Trim());
     }
 
@@ -173,6 +161,5 @@ public class NormalizedTextTests
         => Assert.Equal(
             expected,
             NormalizedText.SafeNormalizedText(
-                SyntaxFactory.ParseStatement(
-                    source)));
+                SyntaxFactory.ParseStatement(source)));
 }

@@ -64,8 +64,7 @@ public sealed class RedundantNullForgivingRewriter
         IReadOnlyList<SemanticModel> models,
         bool referencesAreApproximate = false)
     {
-        ArgumentNullException.ThrowIfNull(
-            models);
+        ArgumentNullException.ThrowIfNull(models);
 
         if (models.Count == 0)
         {
@@ -89,42 +88,36 @@ public sealed class RedundantNullForgivingRewriter
     {
         var postfixUnaryExpressionSyntax
             = (PostfixUnaryExpressionSyntax)base
-                .VisitPostfixUnaryExpression(
-                    node)!;
+                .VisitPostfixUnaryExpression(node)!;
 
-        if (!IsSuppressNullableWarning(
-            node))
+        if (!IsSuppressNullableWarning(node))
         {
             return postfixUnaryExpressionSyntax;
         }
 
         // Binding reads the original node; the visited operand is returned so inner rewrites
         // survive.
-        if (!OperandIsProvablyNonNull(
-            node))
+        if (!OperandIsProvablyNonNull(node))
         {
             return postfixUnaryExpressionSyntax;
         }
 
         return postfixUnaryExpressionSyntax
             .Operand
-            .WithTriviaFrom(
-                postfixUnaryExpressionSyntax);
+            .WithTriviaFrom(postfixUnaryExpressionSyntax);
     }
 
     private static bool IsSuppressNullableWarning(
         PostfixUnaryExpressionSyntax node)
         => node
-            .IsKind(
-                SyntaxKind.SuppressNullableWarningExpression);
+            .IsKind(SyntaxKind.SuppressNullableWarningExpression);
 
     private bool OperandIsProvablyNonNull(
         PostfixUnaryExpressionSyntax node)
     {
         var typeInfo
             = _model
-                .GetTypeInfo(
-                    node.Operand);
+                .GetTypeInfo(node.Operand);
 
         var iTypeSymbol
             = typeInfo.Type;
@@ -137,27 +130,23 @@ public sealed class RedundantNullForgivingRewriter
 
         if (iTypeSymbol.IsValueType)
         {
-            if (IsNullableValueType(
-                iTypeSymbol))
+            if (IsNullableValueType(iTypeSymbol))
             {
                 return false;
             }
 
-            if (OperandConvertsToValueType(
-                node))
+            if (OperandConvertsToValueType(node))
             {
                 return true;
             }
         }
 
-        if (IsObliviousNullableContext(
-            typeInfo))
+        if (IsObliviousNullableContext(typeInfo))
         {
             return false;
         }
 
-        return RemovingSuppressionAddsNoNullableWarning(
-            node);
+        return RemovingSuppressionAddsNoNullableWarning(node);
     }
 
     private static bool IsNullableValueType(
@@ -173,8 +162,7 @@ public sealed class RedundantNullForgivingRewriter
     private bool OperandConvertsToValueType(
         PostfixUnaryExpressionSyntax node)
         => _model
-            .GetTypeInfo(
-                node)
+            .GetTypeInfo(node)
             .ConvertedType is
         {
             IsValueType: true,
@@ -214,10 +202,8 @@ public sealed class RedundantNullForgivingRewriter
                     node,
                     node
                         .Operand
-                        .WithTriviaFrom(
-                            node)
-                        .WithAdditionalAnnotations(
-                            syntaxAnnotation))
+                        .WithTriviaFrom(node)
+                        .WithAdditionalAnnotations(syntaxAnnotation))
                 .SyntaxTree;
 
         var isolatedMemberSpan
@@ -245,16 +231,14 @@ public sealed class RedundantNullForgivingRewriter
         SyntaxTree strippedTree,
         SyntaxAnnotation syntaxAnnotation)
     {
-        if (!IsInIsolatedMemberBody(
-            node))
+        if (!IsInIsolatedMemberBody(node))
         {
             return null;
         }
 
         return strippedTree
             .GetRoot()
-            .GetAnnotatedNodes(
-                syntaxAnnotation)
+            .GetAnnotatedNodes(syntaxAnnotation)
             .Single()
             .FirstAncestorOrSelf<MemberDeclarationSyntax>()!
             .FullSpan;
@@ -333,8 +317,7 @@ public sealed class RedundantNullForgivingRewriter
         => container is not null
         && container
             .Span
-            .Contains(
-                node.Span);
+            .Contains(node.Span);
 
     // Baseline and candidate are both bound in this model's compilation from the same bound tree,
     // so the only variable is the strip itself under this framework's references. A baseline that
@@ -407,10 +390,8 @@ public sealed class RedundantNullForgivingRewriter
                     .Any(
                         diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
                 NullableWarnings: diagnostics
-                    .Where(
-                        IsNullableWarning)
-                    .Select(
-                        NullableWarningFingerprint)
+                    .Where(IsNullableWarning)
+                    .Select(NullableWarningFingerprint)
                     .ToHashSet());
 
         _baselineByModel[model]
@@ -426,10 +407,8 @@ public sealed class RedundantNullForgivingRewriter
         => !BindingOf(
             model,
             strippedTree)
-            .GetDiagnostics(
-                textSpan)
-            .Any(
-                IsNullableWarning);
+            .GetDiagnostics(textSpan)
+            .Any(IsNullableWarning);
 
     private static IEnumerable<string> NullableWarningsBinding(
         SemanticModel model,
@@ -438,10 +417,8 @@ public sealed class RedundantNullForgivingRewriter
             model,
             tree)
             .GetDiagnostics()
-            .Where(
-                IsNullableWarning)
-            .Select(
-                NullableWarningFingerprint);
+            .Where(IsNullableWarning)
+            .Select(NullableWarningFingerprint);
 
     // A framework that reads at another C# version binds the text parsed again at that version:
     // the same text, so the warning spans compare, read as that framework's build reads it.
