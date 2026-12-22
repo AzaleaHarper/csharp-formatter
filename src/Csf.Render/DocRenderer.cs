@@ -9,25 +9,17 @@ namespace Csf.Render;
 /// </summary>
 public sealed class DocRenderer
 {
-    /// <summary>
-    /// How deep <see cref="DocFirstFit"/> trials nest before one takes its preferred form
-    /// untried: each level walks its subtree again, so the bound keeps a deep nest of hugged
-    /// lists from costing 2^depth walks.
-    /// </summary>
-    private const int MaxTrialDepth
-        = 6;
-
-    /// <summary>A line's end in the output: a newline, or a text's own masked newline.</summary>
-    private static readonly char[] LineEnds
-        =
-        [
-            '\n',
-            VerbatimNewlineMask,
-        ];
-
     // Covers typical nesting depth; deeper levels grow the cache on first use.
     private const int InitialIndentCacheCount
         = 16;
+
+    /// <summary>
+    /// How deep <see cref="DocFirstFit"/> trials nest before one takes its preferred form
+    /// untried: a form that does not fit costs its subtree a second walk, so the bound keeps a
+    /// deep nest of lists that do not fit from costing 2^depth walks.
+    /// </summary>
+    private const int MaxTrialDepth
+        = 6;
 
     /// <summary>
     /// A private-use character standing in for a text's own newline while the text passes run.
@@ -174,14 +166,15 @@ public sealed class DocRenderer
             }
             case DocText docText:
             {
-                if (renderState.CommentStarts is { } commentStarts
+                if (renderState.TrialDepth > 0
                     && docText
                         .Value
                         .StartsWith(
                             "//",
                             StringComparison.Ordinal))
                 {
-                    commentStarts
+                    renderState
+                        .CommentStarts
                         .Add(
                             renderState
                                 .Output
@@ -270,11 +263,8 @@ public sealed class DocRenderer
             }
             case DocFirstFit docFirstFit:
             {
-                Walk(
-                    FirstThatFits(
-                        docFirstFit,
-                        isFlat,
-                        renderState),
+                WalkFirstFit(
+                    docFirstFit,
                     isFlat,
                     renderState);
 
@@ -330,141 +320,6 @@ public sealed class DocRenderer
                     doc);
             }
         }
-    }
-
-    /// <summary>
-    /// A <see cref="DocFirstFit"/>'s choice: the preferred form when its lines fit, else the
-    /// fallback when its lines fit, else the preferred form still. In a flat line, and past
-    /// <see cref="MaxTrialDepth"/> trials deep, the preferred form untried.
-    /// </summary>
-    private Doc FirstThatFits(
-        DocFirstFit docFirstFit,
-        bool isFlat,
-        RenderState renderState)
-    {
-        if (isFlat
-            || renderState.TrialDepth >= MaxTrialDepth
-            || RendersWithinWidth(
-                docFirstFit.Preferred,
-                renderState))
-        {
-            return docFirstFit.Preferred;
-        }
-
-        return RendersWithinWidth(
-            docFirstFit.Fallback,
-            renderState)
-            ? docFirstFit.Fallback
-            : docFirstFit.Preferred;
-    }
-
-    /// <summary>
-    /// True when <paramref name="doc"/>, walked from where the walk stands into a scratch
-    /// state, writes no line whose code runs past the width, what follows it on its last line
-    /// included. A <c>//</c> comment counts for nothing (<see cref="MeasureRest"/>), and a
-    /// text's own newline ends a line as any other does.
-    /// </summary>
-    private bool RendersWithinWidth(
-        Doc doc,
-        RenderState renderState)
-    {
-        RenderState trial
-            = new()
-            {
-                CommentStarts = [],
-                CurrentAlignSpaces = renderState.CurrentAlignSpaces,
-                CurrentColumn = renderState.CurrentColumn,
-                CurrentIndentLevel = renderState.CurrentIndentLevel,
-                TrialDepth
-                    = renderState.TrialDepth + 1,
-            };
-
-        trial
-            .Rest
-            .AddRange(
-                renderState.Rest);
-
-        Walk(
-            doc,
-            isFlat: false,
-            trial);
-
-        var output
-            = trial
-                .Output
-                .ToString();
-
-        var lineStart
-            = 0;
-
-        var startColumn
-            = renderState.CurrentColumn;
-
-        var lastLineWidth
-            = 0;
-
-        while (true)
-        {
-            var lineEnd
-                = output
-                    .IndexOfAny(
-                        LineEnds,
-                        lineStart);
-
-            var end
-                = lineEnd < 0
-                ? output.Length
-                : lineEnd;
-
-            foreach (var commentStart in trial.CommentStarts)
-            {
-                if (commentStart >= lineStart
-                    && commentStart < end)
-                {
-                    end
-                        = commentStart;
-
-                    break;
-                }
-            }
-
-            lastLineWidth
-                = startColumn
-                + output
-                    .AsSpan(
-                        lineStart,
-                        end - lineStart)
-                    .TrimEnd(
-                        ' ')
-                    .Length;
-
-            if (lastLineWidth > _maxLineLength)
-            {
-                return false;
-            }
-
-            if (lineEnd < 0)
-            {
-                break;
-            }
-
-            lineStart
-                = lineEnd + 1;
-
-            startColumn
-                = 0;
-        }
-
-        var budget
-            = _maxLineLength - lastLineWidth;
-
-        var pendingSpaces
-            = 0;
-
-        return RestFits(
-            ref budget,
-            ref pendingSpaces,
-            trial);
     }
 
     private static void EmitNewlineAtColumnZero(
@@ -639,6 +494,187 @@ public sealed class DocRenderer
 
         renderState.CurrentAlignSpaces
             = outerAlignSpaces;
+    }
+
+    /// <summary>
+    /// Walks a <see cref="DocFirstFit"/>: the preferred form, kept when its lines fit; else,
+    /// the output taken back to where it started, the fallback, kept when its lines fit; else
+    /// the preferred form's output put back. Each form is walked where it stands, so a form
+    /// that fits is walked once. In a flat line, and past <see cref="MaxTrialDepth"/> trials
+    /// deep, the preferred form untried.
+    /// </summary>
+    private void WalkFirstFit(
+        DocFirstFit docFirstFit,
+        bool isFlat,
+        RenderState renderState)
+    {
+        if (isFlat
+            || renderState.TrialDepth >= MaxTrialDepth)
+        {
+            Walk(
+                docFirstFit.Preferred,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
+        var start
+            = RenderMark.Of(
+                renderState);
+
+        renderState.TrialDepth++;
+
+        try
+        {
+            if (WalksWithinWidth(
+                docFirstFit.Preferred,
+                start,
+                renderState))
+            {
+                return;
+            }
+
+            var preferred
+                = RenderedSince.Take(
+                    renderState,
+                    start);
+
+            if (WalksWithinWidth(
+                docFirstFit.Fallback,
+                start,
+                renderState))
+            {
+                return;
+            }
+
+            start
+                .RollBack(
+                    renderState);
+
+            preferred
+                .PutBack(
+                    renderState);
+        }
+        finally
+        {
+            renderState.TrialDepth--;
+
+            // Out of every trial, the comment positions are spent.
+            if (renderState.TrialDepth == 0)
+            {
+                renderState
+                    .CommentStarts
+                    .Clear();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Walks <paramref name="doc"/> and tells whether no line it wrote, from
+    /// <paramref name="start"/> on, runs past the width, what follows it on its last line
+    /// included. A <c>//</c> comment counts for nothing (<see cref="MeasureRest"/>).
+    /// </summary>
+    private bool WalksWithinWidth(
+        Doc doc,
+        RenderMark start,
+        RenderState renderState)
+    {
+        Walk(
+            doc,
+            isFlat: false,
+            renderState);
+
+        var output
+            = renderState
+                .Output
+                .ToString(
+                    start.OutputLength,
+                    renderState
+                        .Output
+                        .Length
+                        - start.OutputLength);
+
+        var commentStarts
+            = CollectionsMarshal.AsSpan(
+                renderState.CommentStarts)[start.CommentCount..];
+
+        var lineStart
+            = 0;
+
+        var startColumn
+            = start.Column;
+
+        var commentIndex
+            = 0;
+
+        int lastLineWidth;
+
+        while (true)
+        {
+            var lineEnd
+                = output
+                    .IndexOf(
+                        '\n',
+                        lineStart);
+
+            var end
+                = lineEnd < 0
+                ? output.Length
+                : lineEnd;
+
+            while (commentIndex < commentStarts.Length
+                && commentStarts[commentIndex] - start.OutputLength
+                    < lineStart)
+            {
+                commentIndex++;
+            }
+
+            if (commentIndex < commentStarts.Length
+                && commentStarts[commentIndex] - start.OutputLength
+                    < end)
+            {
+                end
+                    = commentStarts[commentIndex] - start.OutputLength;
+            }
+
+            lastLineWidth
+                = startColumn
+                + output
+                    .AsSpan(
+                        lineStart,
+                        end - lineStart)
+                    .TrimEnd(
+                        ' ')
+                    .Length;
+
+            if (lastLineWidth > _maxLineLength)
+            {
+                return false;
+            }
+
+            if (lineEnd < 0)
+            {
+                break;
+            }
+
+            lineStart
+                = lineEnd + 1;
+
+            startColumn
+                = 0;
+        }
+
+        var budget
+            = _maxLineLength - lastLineWidth;
+
+        var pendingSpaces
+            = 0;
+
+        return RestFits(
+            ref budget,
+            ref pendingSpaces,
+            renderState);
     }
 
     private void EmitGroup(

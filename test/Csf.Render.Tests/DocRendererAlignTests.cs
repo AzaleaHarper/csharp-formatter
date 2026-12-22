@@ -105,6 +105,46 @@ public class DocRendererAlignTests
     }
 
     [Fact]
+    public void A_First_Fit_Inside_A_Fallback_Chooses_Again_From_Where_The_Fallback_Puts_It()
+    {
+        // The outer's preferred form runs past the width whatever the inner list chooses
+        // there; its output taken back, the outer falls back to a new line one level in, and
+        // the inner list, tried again from there, hugs.
+        var inner
+            = HuggedOrChopped(
+                "a,",
+                $"{new string('i', 30)})");
+
+        Assert.Equal(
+            $"{new string('h', 60)}\n    (a,\n     {new string('i', 30)})",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                new string(
+                                    'h',
+                                    60)),
+                            new DocFirstFit(
+                                Preferred: new DocConcat(
+                                    [
+                                        new DocText(
+                                            new string(
+                                                'p',
+                                                30)),
+                                        inner,
+                                    ]),
+                                Fallback: new DocIndent(
+                                    1,
+                                    new DocConcat(
+                                        [
+                                            DocLine.Hard,
+                                            inner,
+                                        ]))),
+                        ])));
+    }
+
+    [Fact]
     public void A_First_Fit_Keeps_Its_Preferred_Form_When_Neither_Fits()
     {
         string item
@@ -167,6 +207,35 @@ public class DocRendererAlignTests
                                     second),
                             ])),
                 ]));
+
+    [Fact]
+    public void A_First_Fit_That_Falls_Back_Takes_Back_A_Verbatim_Newline_It_Wrote()
+    {
+        // The preferred form's verbatim line runs to 90 columns; the fallback's position
+        // list must not keep that form's newline, or the text passes would mask a character
+        // that is no newline.
+        var verbatim
+            = $"@\"a\n{new string('v', 89)}\"";
+
+        Assert.Equal(
+            "  x\nshort",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                "  x"),
+                            new DocFirstFit(
+                                Preferred: new DocText(
+                                    verbatim),
+                                Fallback: new DocConcat(
+                                    [
+                                        DocLine.Hard,
+                                        new DocText(
+                                            "short"),
+                                    ])),
+                        ])));
+    }
 
     [Fact]
     public void A_Group_Inside_An_Align_Stays_Flat_While_It_Fits()

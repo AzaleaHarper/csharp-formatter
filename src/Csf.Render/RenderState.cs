@@ -7,10 +7,11 @@ internal sealed class RenderState
 {
     /// <summary>
     /// Inside a <see cref="Csf.Domain.DocFirstFit"/>'s trial: the <see cref="Output"/>
-    /// positions where a <c>//</c> comment starts, so the trial measures each line's code only.
-    /// Null outside a trial.
+    /// positions where a <c>//</c> comment starts, in order, so the trial measures each line's
+    /// code only. Recorded only while <see cref="TrialDepth"/> is above 0.
     /// </summary>
-    public List<int>? CommentStarts { get; init; }
+    public List<int> CommentStarts { get; }
+        = new();
 
     /// <summary>
     /// The spaces a line break writes after the indent of
@@ -38,9 +39,10 @@ internal sealed class RenderState
 
     /// <summary>
     /// How many <see cref="Csf.Domain.DocFirstFit"/> trials this walk is inside: past a bound a
-    /// trial takes the preferred form untried, so nested lists cost no more than a few walks.
+    /// trial takes the preferred form untried, so a deep nest of lists that do not fit costs
+    /// no more than a bounded number of walks.
     /// </summary>
-    public int TrialDepth { get; init; }
+    public int TrialDepth { get; set; }
 
     /// <summary>
     /// The <see cref="Output"/> positions of the newlines inside a text of its own: a
@@ -73,4 +75,120 @@ internal struct RestFrame
     public IReadOnlyList<Csf.Domain.Doc> Items { get; }
 
     public int Next { get; set; }
+}
+
+/// <summary>
+/// Where a <see cref="RenderState"/> stood before a <see cref="Csf.Domain.DocFirstFit"/>
+/// trial: what a walk appends to (the output and the positions recorded in it) and the
+/// column. Indent level and alignment need no mark: a walk restores both when it returns.
+/// </summary>
+internal readonly record struct RenderMark(
+    int Column,
+    int CommentCount,
+    int OutputLength,
+    int VerbatimNewlineCount)
+{
+    public static RenderMark Of(
+        RenderState renderState)
+        => new(
+            Column: renderState.CurrentColumn,
+            CommentCount: renderState
+                .CommentStarts
+                .Count,
+            OutputLength: renderState
+                .Output
+                .Length,
+            VerbatimNewlineCount: renderState
+                .VerbatimNewlines
+                .Count);
+
+    /// <summary>Takes back everything written since the mark.</summary>
+    public void RollBack(
+        RenderState renderState)
+    {
+        renderState
+            .Output
+            .Length
+            = OutputLength;
+
+        renderState
+            .CommentStarts
+            .RemoveRange(
+                CommentCount,
+                renderState
+                    .CommentStarts
+                    .Count
+                    - CommentCount);
+
+        renderState
+            .VerbatimNewlines
+            .RemoveRange(
+                VerbatimNewlineCount,
+                renderState
+                    .VerbatimNewlines
+                    .Count
+                    - VerbatimNewlineCount);
+
+        renderState.CurrentColumn
+            = Column;
+    }
+}
+
+/// <summary>
+/// What a walk wrote since a <see cref="RenderMark"/>, taken out of the state so another form
+/// can be tried in its place and put back when that form does no better.
+/// </summary>
+internal sealed record RenderedSince(
+    int Column,
+    List<int> CommentStarts,
+    string Text,
+    List<int> VerbatimNewlines)
+{
+    /// <summary>Writes it back where it was taken from.</summary>
+    public void PutBack(
+        RenderState renderState)
+    {
+        renderState
+            .Output
+            .Append(
+                Text);
+
+        renderState
+            .CommentStarts
+            .AddRange(
+                CommentStarts);
+
+        renderState
+            .VerbatimNewlines
+            .AddRange(
+                VerbatimNewlines);
+
+        renderState.CurrentColumn
+            = Column;
+    }
+
+    public static RenderedSince Take(
+        RenderState renderState,
+        RenderMark start)
+    {
+        RenderedSince rendered
+            = new(
+                Column: renderState.CurrentColumn,
+                CommentStarts: renderState.CommentStarts[start.CommentCount..],
+                Text: renderState
+                    .Output
+                    .ToString(
+                        start.OutputLength,
+                        renderState
+                            .Output
+                            .Length
+                            - start.OutputLength),
+                VerbatimNewlines: renderState.VerbatimNewlines[start.VerbatimNewlineCount..]);
+
+        start
+            .RollBack(
+                renderState);
+
+        return rendered;
+    }
 }
