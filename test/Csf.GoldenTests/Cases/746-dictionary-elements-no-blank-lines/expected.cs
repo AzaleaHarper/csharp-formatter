@@ -10,14 +10,8 @@ public class Lookup
     private readonly Dictionary<int, string> _names
         = new()
         {
-            {
-                1,
-                "one"
-            },
-            {
-                2,
-                "two"
-            },
+            { 1, "one" },
+            { 2, "two" },
         };
 
     private readonly int[,] _grid
@@ -39,19 +33,13 @@ public class Lookup
         Dictionary<int, string> names
             = new()
             {
-                {
-                    1,
-                    "one"
-                },
+                { 1, "one" },
                 // the second
                 {
                     2,
                     Make(x)
                 },
-                {
-                    3,
-                    "three"
-                }, // last
+                { 3, "three" }, // last
             };
 
         Dictionary<int, string> indexed
