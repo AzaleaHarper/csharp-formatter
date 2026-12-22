@@ -15,11 +15,11 @@ public class Hugs
                  loginPolicy,
                  context,
                  cancellationToken) => AreMeetableAsync(
-                    allowedMethodsAccessor(
-                        instance),
-                    context,
-                    loginPolicy,
-                    cancellationToken));
+                     allowedMethodsAccessor(
+                         instance),
+                     context,
+                     loginPolicy,
+                     cancellationToken));
     }
 
     public void Comments(
@@ -30,6 +30,13 @@ public class Hugs
             = ( // why
                 left,
                 right) => left;
+
+        Func<int, int, int> afterOpenBreaks
+            = ( // why
+                left,
+                right) => Merge(
+                    left,
+                    right);
 
         Func<int, int, int> aboveFirst
             = (
@@ -58,6 +65,34 @@ public class Hugs
                y);
     }
 
+    public void FarRight(
+        Builder builder,
+        Flow flow)
+    {
+        builder
+            .AddTrustedDeviceServiceMock(
+                authorizeTrustedDeviceAsyncFunc: () => (
+                    TrustedDeviceMock.Identity,
+                    AuthorizeFailedReason.None));
+
+        var title
+            = flow switch
+            {
+                Flow.Recovery => (Resources.WindowTitle_Flow_Recovery,
+                                  Resources.WindowTitle_Step_Unconfirmed),
+                _ => (Resources.WindowTitle_Default,
+                      Resources.WindowTitle_Step_Default),
+            };
+
+        builder
+            .Register(
+                handlerForTheTrustedDeviceFlowWithAVeryLongName: (
+                    trustedDeviceIdentity,
+                    cancellationToken) => Handle(
+                        trustedDeviceIdentity,
+                        cancellationToken));
+    }
+
     public void Positions(
         Dictionary<(int, int), int> grid,
         int x,
@@ -66,8 +101,8 @@ public class Hugs
         Func<int, int, int> merge
             = (left,
                right) => Merge(
-                  left,
-                  right);
+                   left,
+                   right);
 
         Func<int, int, int> sum
             = (left,
@@ -76,8 +111,8 @@ public class Hugs
         Func<int, int, Task<int>> later
             = async (left,
                      right) => await Delay(
-                  left,
-                  right);
+                         left,
+                         right);
 
         Func<int, int, int> block
             = (left,

@@ -31,8 +31,8 @@ public sealed class LabelPrinter(
                 async ([FromQuery(Name = "carrier-code-for-the-shipment")]
                        string carrierCode,
                        CancellationToken cancellationToken) => await Track(
-                    carrierCode,
-                    cancellationToken));
+                           carrierCode,
+                           cancellationToken));
     }
 
     public void Print(

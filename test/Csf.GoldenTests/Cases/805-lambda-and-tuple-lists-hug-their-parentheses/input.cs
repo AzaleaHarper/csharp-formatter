@@ -25,6 +25,13 @@ public class Hugs
         Run(delegate (int left, int right) { return left; });
     }
 
+    public void FarRight(Builder builder, Flow flow)
+    {
+        builder.AddTrustedDeviceServiceMock(authorizeTrustedDeviceAsyncFunc: () => (TrustedDeviceMock.Identity, AuthorizeFailedReason.None));
+        var title = flow switch { Flow.Recovery => (Resources.WindowTitle_Flow_Recovery, Resources.WindowTitle_Step_Unconfirmed), _ => (Resources.WindowTitle_Default, Resources.WindowTitle_Step_Default) };
+        builder.Register(handlerForTheTrustedDeviceFlowWithAVeryLongName: (trustedDeviceIdentity, cancellationToken) => Handle(trustedDeviceIdentity, cancellationToken));
+    }
+
     public (int First, int Second) Returned(int x) => (x, x + 1);
 
     public (int, int) Statement(int x)
@@ -36,6 +43,8 @@ public class Hugs
     {
         Func<int, int, int> afterOpen = ( // why
             left, right) => left;
+        Func<int, int, int> afterOpenBreaks = ( // why
+            left, right) => Merge(left, right);
         Func<int, int, int> aboveFirst = (
             // first
             left, right) => left;

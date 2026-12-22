@@ -54,8 +54,8 @@ public class Lists
         var track
             = async (string trackingNumber,
                      CancellationToken cancellationToken) => await Track(
-                  trackingNumber,
-                  cancellationToken);
+                         trackingNumber,
+                         cancellationToken);
 
         var del
             = delegate (

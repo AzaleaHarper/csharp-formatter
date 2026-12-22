@@ -95,6 +95,64 @@ internal static class ParameterListVisitor
                 $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
 
+    private static (SyntaxToken Open, SyntaxToken Close) BracketTokens(
+        BaseParameterListSyntax parameterList)
+        => parameterList switch
+        {
+            BracketedParameterListSyntax bracketed => (
+                Open: bracketed.OpenBracketToken,
+                Close: bracketed.CloseBracketToken),
+            ParameterListSyntax parenthesized => (
+                Open: parenthesized.OpenParenToken,
+                Close: parenthesized.CloseParenToken),
+            _ => throw new NotImplementedException(
+                $"parameter list kind {parameterList.GetType().Name} is not supported"),
+        };
+
+    /// <summary>
+    /// A lambda's list of two or more parameters, then <paramref name="afterClose"/> (the
+    /// arrow and the body) in the list's frame: hugged to its parentheses, the first parameter
+    /// beside <c>(</c> and each later one lined up with it, or chopped as a method's list where
+    /// a comment at either end or the width calls for it
+    /// (<see cref="ArgumentListVisitor.BuildHuggedOrChopped"/>, spec § 10). A list with a
+    /// directive among its parameters stays as written, the rest after it.
+    /// </summary>
+    public static Doc BuildLambdaList(
+        ParameterListSyntax parameterList,
+        Doc afterClose)
+    {
+        if (parameterList.ContainsDirectives)
+        {
+            return new DocConcat(
+                [
+                    VerbatimDoc(
+                        parameterList),
+                    afterClose,
+                ]);
+        }
+
+        var parameters
+            = parameterList.Parameters;
+
+        return ArgumentListVisitor.BuildHuggedOrChopped(
+            argumentDocs: ArgumentListVisitor.RenderArguments(
+                parameters,
+                parameterList.OpenParenToken,
+                RenderParameter),
+            brackets: ArgumentListVisitor.RoundBrackets,
+            closeLeading: ArgumentListVisitor.CloseLeading(
+                parameterList.CloseParenToken),
+            commentAtOpen: CommentVisitor.HasTrailingComment(
+                parameterList.OpenParenToken)
+                || CommentVisitor.HasLeadingCommentOrDirective(
+                    parameters[0]),
+            openParenTrailing: ArgumentListVisitor.OpenParenTrailing(
+                parameterList.OpenParenToken),
+            separatorComments: ArgumentListVisitor.SeparatorComments(
+                parameters),
+            afterClose: afterClose);
+    }
+
     /// <summary>
     /// The list's source text, every line after the first at column zero so a directive lands
     /// at column 0 (spec § 14) and a disabled-text parameter keeps its indent.
@@ -138,50 +196,6 @@ internal static class ParameterListVisitor
 
         return new DocConcat(
             docList);
-    }
-
-    private static (SyntaxToken Open, SyntaxToken Close) BracketTokens(
-        BaseParameterListSyntax parameterList)
-        => parameterList switch
-        {
-            BracketedParameterListSyntax bracketed => (Open: bracketed.OpenBracketToken,
-                                                       Close: bracketed.CloseBracketToken),
-            ParameterListSyntax parenthesized => (Open: parenthesized.OpenParenToken,
-                                                  Close: parenthesized.CloseParenToken),
-            _ => throw new NotImplementedException(
-                $"parameter list kind {parameterList.GetType().Name} is not supported"),
-        };
-
-    /// <summary>
-    /// A lambda's list of two or more parameters hugged to its parentheses
-    /// (<see cref="ArgumentListVisitor.BuildHugged"/>, spec § 10), the first parameter beside
-    /// <c>(</c> and each later one lined up with it; null when a comment at either end or a
-    /// directive among the parameters keeps the list in the form <see cref="Build"/> gives it.
-    /// </summary>
-    public static Doc? BuildHugged(
-        ParameterListSyntax parameterList)
-    {
-        var parameters
-            = parameterList.Parameters;
-
-        return parameterList.ContainsDirectives
-            ? null
-            : ArgumentListVisitor.BuildHugged(
-                argumentDocs: ArgumentListVisitor.RenderArguments(
-                    parameters,
-                    parameterList.OpenParenToken,
-                    RenderParameter),
-                brackets: ArgumentListVisitor.RoundBrackets,
-                closeLeading: ArgumentListVisitor.CloseLeading(
-                    parameterList.CloseParenToken),
-                commentAtOpen: CommentVisitor.HasTrailingComment(
-                    parameterList.OpenParenToken)
-                    || CommentVisitor.HasLeadingCommentOrDirective(
-                        parameters[0]),
-                openParenTrailing: ArgumentListVisitor.OpenParenTrailing(
-                    parameterList.OpenParenToken),
-                separatorComments: ArgumentListVisitor.SeparatorComments(
-                    parameters));
     }
 
     private static DocConcat RenderParameter(

@@ -5,7 +5,9 @@ namespace Csf.Render.Tests;
 
 /// <summary>
 /// <see cref="DocAlign"/>: the line breaks inside it start at the column where it starts,
-/// its own indents counted from there (spec § 2, a list hugged to its parentheses).
+/// its own indents counted from there (spec § 2, a list hugged to its parentheses); and
+/// <see cref="DocFirstFit"/>, which falls back to `(` ending its line where lining up would
+/// pass the width.
 /// </summary>
 public class DocRendererAlignTests
 {
@@ -13,6 +15,158 @@ public class DocRendererAlignTests
         = new(
             indentWidth: 4,
             maxLineLength: 80);
+
+    [Fact]
+    public void A_First_Fit_Counts_What_Follows_On_Its_Last_Line()
+    {
+        // The hugged lines fit, 60 + 1 + 15 = 76 columns, but the 10 columns after it on the
+        // last line do not.
+        Assert.Equal(
+            $"{new string('h', 60)}(\n    a,\n    {new string('i', 14)}){new string('t', 10)}",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                new string(
+                                    'h',
+                                    60)),
+                            HuggedOrChopped(
+                                "a,",
+                                $"{new string('i', 14)})"),
+                            new DocText(
+                                new string(
+                                    't',
+                                    10)),
+                        ])));
+    }
+
+    [Fact]
+    public void A_First_Fit_Does_Not_Count_A_Line_Comment()
+    {
+        // The comment runs the first line past 80 columns; code alone fits, so the list hugs.
+        Assert.Equal(
+            $"{new string('h', 40)}(a, // {new string('c', 40)}\n{new string(' ', 41)}b)",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                new string(
+                                    'h',
+                                    40)),
+                            new DocFirstFit(
+                                Preferred: new DocConcat(
+                                    [
+                                        new DocText(
+                                            "("),
+                                        new DocAlign(
+                                            new DocConcat(
+                                                [
+                                                    new DocText(
+                                                        "a,"),
+                                                    new DocText(
+                                                        " "),
+                                                    new DocText(
+                                                        $"// {new string('c', 40)}"),
+                                                    DocLine.Hard,
+                                                    new DocText(
+                                                        "b)"),
+                                                ])),
+                                    ]),
+                                Fallback: new DocText(
+                                    "fallback")),
+                        ])));
+    }
+
+    [Fact]
+    public void A_First_Fit_Falls_Back_When_A_Line_Would_Pass_The_Width_And_The_Fallback_Fits()
+    {
+        // Hugged, the second line would run to 60 + 1 + 30 = 91 columns; chopped it is 34.
+        string item
+            = new(
+                'i',
+                29);
+
+        Assert.Equal(
+            $"{new string('h', 60)}(\n    a,\n    {item})",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                new string(
+                                    'h',
+                                    60)),
+                            HuggedOrChopped(
+                                "a,",
+                                $"{item})"),
+                        ])));
+    }
+
+    [Fact]
+    public void A_First_Fit_Keeps_Its_Preferred_Form_When_Neither_Fits()
+    {
+        string item
+            = new(
+                'i',
+                90);
+
+        Assert.Equal(
+            $"(a,\n {item})",
+            _renderer
+                .Render(
+                    HuggedOrChopped(
+                        "a,",
+                        $"{item})")));
+    }
+
+    [Fact]
+    public void A_First_Fit_Takes_Its_Preferred_Form_While_Every_Line_Fits()
+        => Assert.Equal(
+            $"{new string('h', 40)}(a,\n{new string(' ', 41)}b)",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                new string(
+                                    'h',
+                                    40)),
+                            HuggedOrChopped(
+                                "a,",
+                                "b)"),
+                        ])));
+
+    // `(` and the two items hugged, or `(` ending its line and the items one level in.
+    private static DocFirstFit HuggedOrChopped(
+        string first,
+        string second)
+        => new(
+            Preferred: new DocConcat(
+                [
+                    new DocText(
+                        "("),
+                    Aligned(
+                        first,
+                        second),
+                ]),
+            Fallback: new DocConcat(
+                [
+                    new DocText(
+                        "("),
+                    new DocIndent(
+                        1,
+                        new DocConcat(
+                            [
+                                DocLine.Hard,
+                                new DocText(
+                                    first),
+                                DocLine.Hard,
+                                new DocText(
+                                    second),
+                            ])),
+                ]));
 
     [Fact]
     public void A_Group_Inside_An_Align_Stays_Flat_While_It_Fits()

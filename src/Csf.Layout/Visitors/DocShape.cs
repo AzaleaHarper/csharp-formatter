@@ -72,6 +72,9 @@ internal static class DocShape
             DocAlign align => IsMultiLine(
                 assumeFlat,
                 align.Inner),
+            DocFirstFit firstFit => IsMultiLine(
+                assumeFlat,
+                firstFit.Preferred),
             _ => false,
         };
 
@@ -263,6 +266,16 @@ internal static class DocShape
                     Visit(
                         assumeFlat,
                         docAlign.Inner,
+                        indent);
+
+                    return;
+                }
+                case DocFirstFit docFirstFit:
+                {
+                    // Read as the form it prefers, as the probe reads a group.
+                    Visit(
+                        assumeFlat,
+                        docFirstFit.Preferred,
                         indent);
 
                     return;

@@ -8,8 +8,8 @@ namespace Csf.Layout.Visitors;
 /// Builds the Doc IR for a declaration expression (<c>var (a, b)</c> as a
 /// deconstruction target, or <c>out var x</c>). A parenthesized designation with two
 /// or more items chops one per line hugged to its parentheses like a tuple, the first
-/// beside <c>(</c> and each later one lined up with it (spec § 3); every other designation
-/// renders inline.
+/// beside <c>(</c> and each later one lined up with it, or with <c>(</c> ending the line
+/// where lining up would pass the width (spec § 3); every other designation renders inline.
 /// </summary>
 internal static class DeclarationExpressionVisitor
 {
@@ -52,13 +52,21 @@ internal static class DeclarationExpressionVisitor
                     BuildDesignator)
                 .ToList();
 
+        // Hugged like a tuple, or `(` ending the line where lining up would pass the width.
         return new DocConcat(
             [
                 new DocText(
                     $"{typeText} ("),
-                new DocAlign(
-                    BuildChoppedItems(
-                        designatorDocs)),
+                new DocFirstFit(
+                    Preferred: new DocAlign(
+                        BuildChoppedItems(
+                            designatorDocs,
+                            firstOnOpenLine: true)),
+                    Fallback: new DocIndent(
+                        1,
+                        BuildChoppedItems(
+                            designatorDocs,
+                            firstOnOpenLine: false))),
             ]);
     }
 
@@ -69,7 +77,8 @@ internal static class DeclarationExpressionVisitor
                 designator));
 
     private static DocConcat BuildChoppedItems(
-        List<Doc> designatorDocs)
+        List<Doc> designatorDocs,
+        bool firstOnOpenLine)
     {
         List<Doc> docList
             = new(
@@ -85,7 +94,8 @@ internal static class DeclarationExpressionVisitor
                 = index
                 == designatorDocs.Count - 1;
 
-            if (index > 0)
+            if (index > 0
+                || !firstOnOpenLine)
             {
                 docList
                     .Add(

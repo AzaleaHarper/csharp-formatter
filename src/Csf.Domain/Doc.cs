@@ -92,6 +92,19 @@ public sealed record DocAlign(
     : Doc;
 
 /// <summary>
+/// <paramref name="Preferred"/>, unless one of its lines would run past the width while every
+/// line of <paramref name="Fallback"/> fits: then <paramref name="Fallback"/>. Each is tried as
+/// it would render from the current column, with what follows it on its last line, and a
+/// <c>//</c> comment counts for nothing, as in a group's fit test. A list hugged to its
+/// parentheses prefers that form and falls back to <c>(</c> ending its line where lining up
+/// under a <c>(</c> far to the right would pass the width (spec § 2).
+/// </summary>
+public sealed record DocFirstFit(
+    Doc Preferred,
+    Doc Fallback)
+    : Doc;
+
+/// <summary>
 /// Decreases indent by <paramref name="Levels"/> while rendering <paramref name="Inner"/>:
 /// a label sits one level out from the statements around it.
 /// </summary>

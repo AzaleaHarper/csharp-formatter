@@ -20,9 +20,9 @@ public static class Endpoints
             = async (string trackingNumber,
                      [FromQuery(Name = "carrier")] string carrierCode,
                      CancellationToken cancellationToken) => await Track(
-                  trackingNumber,
-                  carrierCode,
-                  cancellationToken);
+                         trackingNumber,
+                         carrierCode,
+                         cancellationToken);
 
         var log
             = async (string trackingNumber,
@@ -41,9 +41,9 @@ public static class Endpoints
                 async (string trackingNumber,
                        [FromQuery(Name = "carrier")] string carrierCode,
                        CancellationToken cancellationToken) => await Track(
-                    trackingNumber,
-                    carrierCode,
-                    cancellationToken));
+                           trackingNumber,
+                           carrierCode,
+                           cancellationToken));
 
         app
             .MapGet(
@@ -53,10 +53,11 @@ public static class Endpoints
         app
             .MapPost(
                 "/admin/rates",
-                [Authorize(Roles = "Administrator")] async (RateTableUpload upload,
-                                                            IRateTableStore store) => await store
-                    .Save(
-                        upload));
+                [Authorize(Roles = "Administrator")] async (
+                    RateTableUpload upload,
+                    IRateTableStore store) => await store
+                        .Save(
+                            upload));
 
         Func<int, int, int, int> pick
             = (firstOperandWithALongName,

@@ -33,6 +33,8 @@ public static class BlankLineNormalizer
             DocAlign docAlign => WithInner(
                 docAlign,
                 docAlign.Inner),
+            DocFirstFit docFirstFit => NormalizeFirstFit(
+                docFirstFit),
             _ => doc,
         };
 
@@ -232,5 +234,28 @@ public static class BlankLineNormalizer
             {
                 Inner = doc,
             };
+    }
+
+    private static DocFirstFit NormalizeFirstFit(
+        DocFirstFit docFirstFit)
+    {
+        var preferred
+            = Normalize(
+                docFirstFit.Preferred);
+
+        var fallback
+            = Normalize(
+                docFirstFit.Fallback);
+
+        return ReferenceEquals(
+            preferred,
+            docFirstFit.Preferred)
+            && ReferenceEquals(
+                fallback,
+                docFirstFit.Fallback)
+            ? docFirstFit
+            : new DocFirstFit(
+                preferred,
+                fallback);
     }
 }

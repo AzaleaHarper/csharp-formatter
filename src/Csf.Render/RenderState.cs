@@ -6,6 +6,13 @@ namespace Csf.Render;
 internal sealed class RenderState
 {
     /// <summary>
+    /// Inside a <see cref="Csf.Domain.DocFirstFit"/>'s trial: the <see cref="Output"/>
+    /// positions where a <c>//</c> comment starts, so the trial measures each line's code only.
+    /// Null outside a trial.
+    /// </summary>
+    public List<int>? CommentStarts { get; init; }
+
+    /// <summary>
     /// The spaces a line break writes after the indent of
     /// <see cref="CurrentIndentLevel"/>: inside a <see cref="Csf.Domain.DocAlign"/>, the
     /// distance from that indent to the column the aligned doc starts at; 0 elsewhere.
@@ -28,6 +35,12 @@ internal sealed class RenderState
     /// </summary>
     public List<RestFrame> Rest { get; }
         = new();
+
+    /// <summary>
+    /// How many <see cref="Csf.Domain.DocFirstFit"/> trials this walk is inside: past a bound a
+    /// trial takes the preferred form untried, so nested lists cost no more than a few walks.
+    /// </summary>
+    public int TrialDepth { get; init; }
 
     /// <summary>
     /// The <see cref="Output"/> positions of the newlines inside a text of its own: a

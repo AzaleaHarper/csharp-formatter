@@ -157,8 +157,10 @@ public class LambdaVisitorTests
     [Fact]
     public void A_Lambdas_Attributes_Stay_On_Its_Line_And_Its_Parameters_Chop()
     {
+        // Lined up under the `(` at column 44, the second parameter's line would run to 81
+        // columns: the list takes the method form, `(` ending its line (spec § 2).
         Assert.Equal(
-            "[Authorize(Roles = \"Administrator\")] async (RateTableUpload upload,\n                                            IRateTableStore store) => await store\n    .Save(\n        upload)",
+            "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) => await store\n        .Save(\n            upload)",
             Render(
                 """[Authorize(Roles = "Administrator")] async (RateTableUpload upload, IRateTableStore store) => await store.Save(upload)"""));
     }
@@ -177,7 +179,7 @@ public class LambdaVisitorTests
     public void A_Long_Parameter_List_Chops_The_Same_Way()
     {
         Assert.Equal(
-            "async (string trackingNumber,\n       [FromQuery(Name = \"carrier\")] string carrierCode,\n       CancellationToken cancellationToken) => await Track(\n    trackingNumber)",
+            "async (string trackingNumber,\n       [FromQuery(Name = \"carrier\")] string carrierCode,\n       CancellationToken cancellationToken) => await Track(\n           trackingNumber)",
             Render(
                 """async (string trackingNumber, [FromQuery(Name = "carrier")] string carrierCode, CancellationToken cancellationToken) => await Track(trackingNumber)"""));
     }
@@ -256,7 +258,7 @@ public class LambdaVisitorTests
     {
         // The body continues one level in from the lambda's own line, the parameters' level.
         Assert.Equal(
-            "(int first,\n int second) => Compute(\n    first,\n    second,\n    \"a literal long enough to run past eighty\")",
+            "(int first,\n int second) => Compute(\n     first,\n     second,\n     \"a literal long enough to run past eighty\")",
             Render(
                 """(int first, int second) => Compute(first, second, "a literal long enough to run past eighty")"""));
     }

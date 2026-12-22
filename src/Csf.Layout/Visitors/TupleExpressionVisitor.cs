@@ -25,43 +25,26 @@ internal static class TupleExpressionVisitor
         // later one lined up with it, through the argument list's builder, so an element's
         // comments land where an argument's do: a block comment before its comma, a `//`
         // comment after it. A comment after `(` or above the first element, after the last
-        // element or before `)` keeps the tuple in the argument list's chopped form, `(`
-        // ending its line (`)` on a line of its own after a last element's `//`).
-        var argumentDocs
-            = ArgumentListVisitor.RenderArguments(
+        // element or before `)`, or a `(` so far right that lining up would pass the width,
+        // puts the tuple in the argument list's chopped form, `(` ending its line (`)` on a
+        // line of its own after a last element's `//`).
+        return ArgumentListVisitor.BuildHuggedOrChopped(
+            argumentDocs: ArgumentListVisitor.RenderArguments(
                 tuple.Arguments,
                 openParenToken: default,
-                ArgumentListVisitor.RenderArgument);
-
-        var closeLeading
-            = ArgumentListVisitor.CloseLeading(
-                tuple.CloseParenToken);
-
-        var openParenTrailing
-            = CommentVisitor.BuildTrailing(
-                tuple.OpenParenToken);
-
-        var separatorComments
-            = ArgumentListVisitor.SeparatorComments(
-                tuple.Arguments);
-
-        return ArgumentListVisitor.BuildHugged(
-            argumentDocs: argumentDocs,
+                ArgumentListVisitor.RenderArgument),
             brackets: ArgumentListVisitor.RoundBrackets,
-            closeLeading: closeLeading,
+            closeLeading: ArgumentListVisitor.CloseLeading(
+                tuple.CloseParenToken),
             commentAtOpen: CommentVisitor.HasTrailingComment(
                 tuple.OpenParenToken)
                 || CommentVisitor.HasLeadingCommentOrDirective(
                     tuple.Arguments[0]),
-            openParenTrailing: openParenTrailing,
-            separatorComments: separatorComments)
-            ?? ArgumentListVisitor.BuildChopped(
-                argumentDocs: argumentDocs,
-                brackets: ArgumentListVisitor.RoundBrackets,
-                closeLeading: closeLeading,
-                linePrefix: "",
-                openParenTrailing: openParenTrailing,
-                separatorComments: separatorComments);
+            openParenTrailing: CommentVisitor.BuildTrailing(
+                tuple.OpenParenToken),
+            separatorComments: ArgumentListVisitor.SeparatorComments(
+                tuple.Arguments),
+            afterClose: DocEmpty.Instance);
     }
 
     private static DocText BuildInline(

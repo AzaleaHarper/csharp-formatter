@@ -11,9 +11,9 @@ public static class Arrows
             = (string first,
                string second,
                string separator = " => ") => Join(
-                  first,
-                  separator,
-                  second);
+                   first,
+                   separator,
+                   second);
 
         app
             .MapGet(
