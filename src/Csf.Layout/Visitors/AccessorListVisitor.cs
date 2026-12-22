@@ -92,7 +92,7 @@ internal static class AccessorListVisitor
         return new DocConcat(docList);
     }
 
-    private static DocConcat BuildAccessor(
+    private static Doc BuildAccessor(
         AccessorDeclarationSyntax accessor)
     {
         var prefix
@@ -140,16 +140,62 @@ internal static class AccessorListVisitor
         AccessorDeclarationSyntax accessor)
         => accessor.ExpressionBody is not null;
 
-    private static DocConcat BuildExpressionBodiedAccessor(
+    private static Doc BuildExpressionBodiedAccessor(
         AccessorDeclarationSyntax accessor,
         string prefix)
     {
-        return new DocConcat(
-            [
-                new DocText(prefix),
-                ExpressionBodyDoc.IndentedArrowLine(accessor.ExpressionBody!),
-            ]);
+        DocConcat arrowLine
+            = new(
+                [
+                    new DocText(prefix),
+                    ExpressionBodyDoc.IndentedArrowLine(
+                        accessor.ExpressionBody!),
+                ]);
+
+        // An accessor whose body is an atom or a pair (`get => _name;`,
+        // `set => _name = value;`) stays on one line while it fits in 80 columns, as an
+        // auto-accessor does; past it `=>` takes its own line (spec § 3, exception 11).
+        return HasOneLineBody(accessor)
+            ? new DocGroup(
+                new DocIfBreak(
+                    WhenBroken: arrowLine,
+                    WhenFlat: new DocConcat(
+                        [
+                            new DocText($"{prefix} => "),
+                            ExpressionVisitor.Build(
+                                accessor
+                                    .ExpressionBody!
+                                    .Expression),
+                            new DocText(";"),
+                        ])))
+            : arrowLine;
     }
+
+    // An atom, a pair, or an assignment of an atom to an atom, with no comment or directive
+    // from the keyword to the `;` and no token spanning lines.
+    private static bool HasOneLineBody(
+        AccessorDeclarationSyntax accessor)
+        => accessor.ExpressionBody is
+        {
+            Expression: var body,
+        }
+        && (Pairs.IsWrittenWhole(body)
+            || body is AssignmentExpressionSyntax assignment
+                && Atoms.IsAtom(assignment.Left)
+                && Atoms.IsAtom(assignment.Right))
+        && !NormalizedText.HasMultiLineToken(body)
+        && !accessor
+            .Keyword
+            .TrailingTrivia
+            .Any(IsCommentOrDirective)
+        && !accessor
+            .ExpressionBody
+            .DescendantTrivia()
+            .Any(IsCommentOrDirective)
+        && !accessor
+            .SemicolonToken
+            .LeadingTrivia
+            .Any(IsCommentOrDirective);
 
     private static DocConcat BuildAutoAccessor(
         string prefix)

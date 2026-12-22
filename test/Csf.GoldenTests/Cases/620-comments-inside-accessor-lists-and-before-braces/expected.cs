@@ -13,28 +13,23 @@ public class Settings
     public int Count
     {
         // read often
-        get
-            => _count; // cached
+        get => _count; // cached
         // validated by the caller
-        set
-            => _count = value;
+        set => _count = value;
         // no init accessor
     }
 
     public int Debug
     {
-        get
-            => _count;
+        get => _count;
 #if DEBUG
-        set
-            => _count = value;
+        set => _count = value;
 #endif
     }
 
     public string Name
     {
-        get
-            => _name;
+        get => _name;
 #pragma warning disable CS0618 // the setter is obsolete
         [Obsolete]
         set
