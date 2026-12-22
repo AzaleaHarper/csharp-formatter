@@ -83,6 +83,31 @@ public class PropertyVisitorTests
     }
 
     [Fact]
+    public void Property_With_Accessor_Bodies_With_Parts_Wraps_Each_Arrow()
+    {
+        // Spec § 6: an accessor whose body has parts starts its `=>` on a new line.
+        var source
+            = """public class C { public int Foo { get => _a + _b + _c; set => _x = value * 2; } }""";
+
+        Assert.Equal(
+            "public class C\n{\n    public int Foo\n    {\n        get\n            => _a\n            + _b\n            + _c;\n        set\n            => _x\n                = value * 2;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
+    public void Property_With_Atom_Accessor_Bodies_Keeps_Each_On_One_Line()
+    {
+        // Spec § 3, exception 11: an accessor whose body is an atom, or an atom assigned to
+        // an atom, stays on one line while it fits.
+        var source
+            = """public class C { public int Foo { get => 0; set => _ = value; } }""";
+
+        Assert.Equal(
+            "public class C\n{\n    public int Foo\n    {\n        get => 0;\n        set => _ = value;\n    }\n}\n",
+            Render(source));
+    }
+
+    [Fact]
     public void Property_With_Attribute_Renders_Attribute_On_Line_Above()
     {
         var source
@@ -102,18 +127,6 @@ public class PropertyVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public int Foo\n    {\n        get\n        {\n        }\n    }\n}\n",
-            Render(source));
-    }
-
-    [Fact]
-    public void Property_With_Expression_Bodied_Accessors_Wraps_Each_Arrow()
-    {
-        // Spec § 6: an accessor's `=>` starts a new line.
-        var source
-            = """public class C { public int Foo { get => 0; set => _ = value; } }""";
-
-        Assert.Equal(
-            "public class C\n{\n    public int Foo\n    {\n        get\n            => 0;\n        set\n            => _ = value;\n    }\n}\n",
             Render(source));
     }
 

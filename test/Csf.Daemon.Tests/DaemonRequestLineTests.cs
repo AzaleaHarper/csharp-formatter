@@ -207,8 +207,7 @@ public sealed class DaemonRequestLineTests
 
         public override long Position
         {
-            get
-                => BytesServed;
+            get => BytesServed;
             set
                 => throw new NotSupportedException();
         }

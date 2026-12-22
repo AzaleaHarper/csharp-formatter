@@ -27,8 +27,7 @@ partial class Widget
 
     public partial string Name
     {
-        get
-            => name;
+        get => name;
         set
         {
             name
@@ -40,10 +39,8 @@ partial class Widget
 
     public partial event EventHandler? Changed
     {
-        add
-            => changed += value;
-        remove
-            => changed -= value;
+        add => changed += value;
+        remove => changed -= value;
     }
 
     public partial int Measure(

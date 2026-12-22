@@ -71,12 +71,13 @@ public class AccessorListVisitorTests
     public void Mixed_Auto_And_Expression_Body_Forces_Multi_Line()
     {
         // One accessor expression-bodied → not auto-property; multi-line shape applies.
-        // The bare `set` becomes `set;` on its own line at the +1 indent.
+        // The bare `set` becomes `set;` on its own line at the +1 indent; the atom body keeps
+        // `get => 0;` on one line (spec § 3, exception 11).
         var source
             = "public class C { public int X { get => 0; set; } }";
 
         Assert.Equal(
-            "public class C\n{\n    public int X\n    {\n        get\n            => 0;\n        set;\n    }\n}\n",
+            "public class C\n{\n    public int X\n    {\n        get => 0;\n        set;\n    }\n}\n",
             Render(source));
     }
 

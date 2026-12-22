@@ -8,8 +8,7 @@ public class Account
 {
     public decimal Balance
     {
-        get
-            => field;
+        get => field;
         set
         {
             if (value < 0)
@@ -24,8 +23,7 @@ public class Account
 
     public string? Description
     {
-        get
-            => field ?? string.Empty;
+        get => field ?? string.Empty;
         set
             => field
                 = string.IsNullOrWhiteSpace(value)
