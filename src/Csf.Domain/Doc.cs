@@ -40,12 +40,24 @@ public sealed record DocLine(
 
 /// <summary>
 /// A unit of layout that either fits flat or breaks. The renderer tries flat first.
-/// Setting <paramref name="ShouldBreak"/> to <c>true</c> forces the broken form.
+/// Setting <paramref name="ShouldBreak"/> to <c>true</c> forces the broken form. With
+/// <paramref name="Id"/>, a <see cref="DocIfBreak"/> after the group can follow its choice.
 /// </summary>
 public sealed record DocGroup(
     Doc Inner,
-    bool ShouldBreak = false)
+    bool ShouldBreak = false,
+    DocGroupId? Id = null)
     : Doc;
+
+/// <summary>
+/// Names a <see cref="DocGroup"/> for a <see cref="DocIfBreak"/> that follows it on its line
+/// (Prettier's group id): what comes after a group can take one form when the group breaks
+/// and another when it stays flat without being inside the group, where its fit test would
+/// read it flat. A switch arm's result follows <c>=&gt;</c> beside a <c>when</c> clause kept on
+/// the pattern's line, and starts a line of its own one level in below a clause that took
+/// one, while the clause's fit test still measures the result's first line.
+/// </summary>
+public sealed class DocGroupId;
 
 /// <summary>
 /// <paramref name="Head"/>, a space, then <paramref name="Tail"/> on one line while that line
@@ -118,11 +130,15 @@ public sealed record DocOutdent(
 
 /// <summary>
 /// Renders <paramref name="WhenBroken"/> if the enclosing group broke, else
-/// <paramref name="WhenFlat"/>.
+/// <paramref name="WhenFlat"/>. With <paramref name="Follows"/>, it takes the branch of the
+/// group that id names instead, a group written earlier on its line, and reads that group as
+/// flat until it is walked, as a fit test does: the group's own fit test measures
+/// <paramref name="WhenFlat"/> after it. Either branch renders in the enclosing mode.
 /// </summary>
 public sealed record DocIfBreak(
     Doc WhenBroken,
-    Doc WhenFlat)
+    Doc WhenFlat,
+    DocGroupId? Follows = null)
     : Doc;
 
 /// <summary>Concatenates a list of <see cref="Doc"/>s in order.</summary>

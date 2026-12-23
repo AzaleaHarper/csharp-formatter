@@ -17,7 +17,8 @@ internal static class DocShape
     /// Whether a non-forced <see cref="DocGroup"/> breaks depends on the width, which
     /// this probe cannot know, so it reads the group as its flat projection (a
     /// <see cref="DocIfBreak"/> inside resolves to <see cref="DocIfBreak.WhenFlat"/>)
-    /// and a forced group as its broken content. A <see cref="DocBreakBeforeTail"/> is
+    /// and a forced group as its broken content; a <see cref="DocIfBreak"/> that follows a
+    /// named group reads as that group does. A <see cref="DocBreakBeforeTail"/> is
     /// read as its one-line form, the layout it prefers; reading it as nothing loses the
     /// line breaks inside it.
     /// </remarks>
@@ -53,6 +54,13 @@ internal static class DocShape
                 : IsMultiLine(
                     assumeFlat: true,
                     doc: group.Inner),
+            // One that follows a named group reads as that group does, flat.
+            DocIfBreak
+            {
+                Follows: not null,
+            } follower => IsMultiLine(
+                assumeFlat,
+                follower.WhenFlat),
             DocIfBreak ifBreak => assumeFlat
                 ? IsMultiLine(
                     assumeFlat: true,
@@ -230,7 +238,7 @@ internal static class DocShape
                 {
                     Visit(
                         assumeFlat,
-                        assumeFlat
+                        assumeFlat || ifBreak.Follows is not null
                             ? ifBreak.WhenFlat
                             : ifBreak.WhenBroken,
                         indent);

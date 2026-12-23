@@ -176,13 +176,18 @@ internal static class SwitchExpressionVisitor
             arm,
             patternBreaks))
         {
-            return new DocConcat(
-                [
-                    WhenClauseDoc.OnThePatternLine(whenClause),
-                    BuildArmResult(
-                        arm,
-                        arrowStartsItsLine: false),
-                ]);
+            return WhenClauseDoc.OnThePatternLineWhileItFits(
+                whenClause,
+                besideIt: BuildArmResult(
+                    arm,
+                    arrowStartsItsLine: false),
+                belowIt: new DocConcat(
+                    [
+                        DocLine.Hard,
+                        BuildArmResult(
+                            arm,
+                            arrowStartsItsLine: true),
+                    ]));
         }
 
         return WhenClauseDoc.OnItsOwnLine(

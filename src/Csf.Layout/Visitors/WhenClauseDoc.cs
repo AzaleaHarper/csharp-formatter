@@ -6,9 +6,9 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// The <c>when</c> clause of a switch-expression arm or a <c>case</c> label (spec § 3): a
 /// condition that is an atom or a pair (<c>when ready</c>, <c>when i > 0</c>) stays on the
-/// pattern's line; any other starts the next line one level in and breaks from there, and
-/// what follows the clause (<c>=&gt; result</c>, <c>:</c>) then starts a line of its own at
-/// that indent.
+/// pattern's line while that line fits in 80 columns; any other, and one whose line would
+/// pass the width, starts the next line one level in and breaks from there, and what follows
+/// the clause (<c>=&gt; result</c>, <c>:</c>) then starts a line of its own at that indent.
 /// </summary>
 internal static class WhenClauseDoc
 {
@@ -31,8 +31,50 @@ internal static class WhenClauseDoc
                     tail,
                 ]));
 
-    /// <summary>The clause after the pattern, on the pattern's line.</summary>
-    public static Doc OnThePatternLine(
+    /// <summary>
+    /// The clause on the pattern's line, then <paramref name="besideIt"/>, while that line,
+    /// what follows included, fits in the width; past it the clause on a line of its own as
+    /// any other condition's (<see cref="OnItsOwnLine"/>), then <paramref name="belowIt"/>
+    /// one level in. Only the first line of what follows counts: a result that breaks lower
+    /// down leaves the clause where it is.
+    /// </summary>
+    public static Doc OnThePatternLineWhileItFits(
+        WhenClauseSyntax whenClause,
+        Doc besideIt,
+        Doc belowIt)
+    {
+        if (!AtomJoin.WidthJudges(whenClause))
+        {
+            return new DocConcat(
+                [
+                    OnThePatternLine(whenClause),
+                    besideIt,
+                ]);
+        }
+
+        DocGroupId clause
+            = new();
+
+        return new DocConcat(
+            [
+                new DocGroup(
+                    new DocIfBreak(
+                        WhenBroken: OnItsOwnLine(
+                            whenClause,
+                            DocEmpty.Instance),
+                        WhenFlat: OnThePatternLine(whenClause)),
+                    Id: clause),
+                new DocIfBreak(
+                    Follows: clause,
+                    WhenBroken: new DocIndent(
+                        1,
+                        belowIt),
+                    WhenFlat: besideIt),
+            ]);
+    }
+
+    // The clause after the pattern, on the pattern's line.
+    private static DocConcat OnThePatternLine(
         WhenClauseSyntax whenClause)
         => new DocConcat(
             [
