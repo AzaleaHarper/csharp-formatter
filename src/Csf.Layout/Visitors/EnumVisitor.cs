@@ -164,14 +164,8 @@ internal static class EnumVisitor
                     .Identifier
                     .IdentifierText());
 
-        return Atoms.IsAtom(equalsValueClause.Value)
-            ? EqualsClauseDoc.BuildInline(
-                "=",
-                equalsValueClause.EqualsToken,
-                name,
-                Atoms.Text(equalsValueClause.Value),
-                equalsValueClause.Value)
-            : EqualsClauseDoc.BuildWrapped(
+        var wrapped
+            = EqualsClauseDoc.BuildWrapped(
                 DocEmpty.Instance,
                 "=",
                 equalsValueClause.EqualsToken,
@@ -180,6 +174,27 @@ internal static class EnumVisitor
                     equalsValueClause.EqualsToken,
                     equalsValueClause.Value),
                 equalsValueClause.Value);
+
+        if (!Atoms.IsAtom(equalsValueClause.Value))
+        {
+            return wrapped;
+        }
+
+        // An atom value stays beside `=` while the member's line fits in 80 columns, and
+        // past it splits after `=` as any other value does (spec § 3).
+        var joined
+            = EqualsClauseDoc.BuildInline(
+                "=",
+                equalsValueClause.EqualsToken,
+                name,
+                Atoms.Text(equalsValueClause.Value),
+                equalsValueClause.Value);
+
+        return AtomJoin.BesideOperatorWhileItFits(
+            joined,
+            asAnyOther: wrapped,
+            operatorToken: equalsValueClause.EqualsToken,
+            value: equalsValueClause.Value);
     }
 
     private static string MemberBodyText(

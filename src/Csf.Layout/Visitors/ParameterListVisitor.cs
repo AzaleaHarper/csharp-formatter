@@ -246,22 +246,18 @@ internal static class ParameterListVisitor
                 prefix);
         }
 
-        // An atom default stays beside the name as a header declaration's value does; any
-        // other splits at `=` as a declaration does (spec § 3).
+        // An atom default stays beside the name while the parameter's line fits in 80 columns;
+        // past it, and for any other default, the value splits at `=` as a declaration's does
+        // (spec § 3).
         return WithAttributesAbove(
             head: modifiers => DeclarationHeadDoc.Build(
-                afterName: Atoms.IsAtom(equalsValueClause.Value)
-                    ? new DocText(
-                        tail[
-                            parameter
-                                .Identifier
-                                .IdentifierText()
-                                .Length..])
-                    : EqualsClauseDoc.BuildWrapped(
-                        "=",
-                        DocEmpty.Instance,
-                        ExpressionVisitor.BuildOnContinuationLine(
-                            equalsValueClause.Value)),
+                afterName: DefaultAfterName(
+                    equalsValueClause,
+                    tail[
+                        parameter
+                            .Identifier
+                            .IdentifierText()
+                            .Length..]),
                 name: parameter
                     .Identifier
                     .IdentifierText(),
@@ -357,5 +353,31 @@ internal static class ParameterListVisitor
         return attributesText[position..] == " "
             ? docs
             : null;
+    }
+
+    private static Doc DefaultAfterName(
+        EqualsValueClauseSyntax equalsValueClause,
+        string afterNameText)
+    {
+        var wrapped
+            = EqualsClauseDoc.BuildWrapped(
+                "=",
+                DocEmpty.Instance,
+                ExpressionVisitor.BuildOnContinuationLine(
+                    equalsValueClause.Value));
+
+        if (!Atoms.IsAtom(equalsValueClause.Value))
+        {
+            return wrapped;
+        }
+
+        DocText joined
+            = new(afterNameText);
+
+        return AtomJoin.BesideOperatorWhileItFits(
+            joined,
+            asAnyOther: wrapped,
+            operatorToken: equalsValueClause.EqualsToken,
+            value: equalsValueClause.Value);
     }
 }

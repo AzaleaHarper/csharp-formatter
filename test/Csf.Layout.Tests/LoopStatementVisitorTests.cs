@@ -101,6 +101,19 @@ public class LoopStatementVisitorTests
             Render(source));
     }
 
+    [Fact]
+    public void For_Header_Atom_Value_Past_The_Width_Splits_At_Equals()
+    {
+        // The atom beside `=` runs the first clause to column 81: the value splits at `=` as a
+        // value with parts does, and the clauses stay hugged (spec § 3, exception 5).
+        var source
+            = "public class C { public void M() { for (var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX; x < n; x++) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (var x\n                 = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX;\n             x < n;\n             x++)\n        {\n        }\n    }\n}\n",
+            Render(source));
+    }
+
     [Theory]
     [InlineData(
         "for ( // why\n var i = 0; i < n; i++) { }",
@@ -128,13 +141,13 @@ public class LoopStatementVisitorTests
     [Fact]
     public void For_Header_Past_The_Width_When_Hugged_Ends_Its_Line_At_The_Parenthesis()
     {
-        // Lined up one column inside `for (`, the first clause runs to column 81; with `for (`
-        // ending its line it fits, so the header takes that form (spec § 3).
+        // Lined up one column inside `for (`, the condition, which cannot break, runs to column
+        // 81; with `for (` ending its line it fits, so the header takes that form (spec § 3).
         var source
-            = "public class C { public void M() { for (var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX; x < n; x++) { } } }";
+            = "public class C { public void M() { for (var x = 0; identifierThatTakesTheHuggedConditionToColumnEightyOneExactlyXYZABC; x++) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX;\n            x < n;\n            x++)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (\n            var x = 0;\n            identifierThatTakesTheHuggedConditionToColumnEightyOneExactlyXYZABC;\n            x++)\n        {\n        }\n    }\n}\n",
             Render(source));
     }
 

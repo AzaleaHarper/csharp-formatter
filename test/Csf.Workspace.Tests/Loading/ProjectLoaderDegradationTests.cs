@@ -12,7 +12,8 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void A_Malformed_Csproj_On_The_Graph_Walk_Path_Degrades_That_Project_Not_The_Whole_Run()
     {
-        using var degradationFixture = DegradationFixture.WithMalformedGraphReference();
+        using var degradationFixture
+            = DegradationFixture.WithMalformedGraphReference();
 
         var loadResult
             = ProjectLoader.Load(
@@ -36,8 +37,8 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void A_Missing_Referenced_Project_Degrades_The_Referrer_But_Loads_The_Rest()
     {
-        using var
-            degradationFixture = DegradationFixture.WithMissingReference();
+        using var degradationFixture
+            = DegradationFixture.WithMissingReference();
 
         var loadResult
             = ProjectLoader.Load(
@@ -120,7 +121,8 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void A_Self_Referencing_Project_Is_Degraded_As_A_Cycle()
     {
-        using var degradationFixture = DegradationFixture.WithSelfReferencingProject();
+        using var degradationFixture
+            = DegradationFixture.WithSelfReferencingProject();
 
         var loadResult
             = ProjectLoader.Load(
@@ -154,7 +156,8 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void An_Acyclic_Project_A_Cycle_Depends_On_Stays_Sound_While_The_Cycle_Is_Degraded()
     {
-        using var degradationFixture = DegradationFixture.WithCycleDependingOnAcyclicProject();
+        using var degradationFixture
+            = DegradationFixture.WithCycleDependingOnAcyclicProject();
 
         var loadResult
             = ProjectLoader.Load(
@@ -196,8 +199,8 @@ public sealed class ProjectLoaderDegradationTests
         // The analyzer project is even missing, but a ReferenceOutputAssembly="false" reference is
         // a build-only edge, not a compile reference, so the loader skips it and App stays Sound
         // (unlike WithMissingReference).
-        using var
-            degradationFixture = DegradationFixture.WithAnalyzerReference();
+        using var degradationFixture
+            = DegradationFixture.WithAnalyzerReference();
 
         var loadResult
             = ProjectLoader.Load(
@@ -900,7 +903,8 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
     [Fact]
     public void A_Sound_Projects_File_Binds_Against_Its_Project_Model_Despite_A_Failed_Peer()
     {
-        using var degradationFixture = ProjectLoaderDegradationTests.DegradationFixture.WithOneSoundOneBroken();
+        using var degradationFixture
+            = ProjectLoaderDegradationTests.DegradationFixture.WithOneSoundOneBroken();
 
         var loadResult
             = ProjectLoader.Load(

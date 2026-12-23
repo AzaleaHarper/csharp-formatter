@@ -58,12 +58,13 @@ public class ParameterListVisitorTests
                 "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 
     [Fact]
-    public void An_Atom_Default_Stays_Beside_Its_Name_However_Long()
+    public void An_Atom_Default_Past_80_Columns_Splits_At_Equals()
     {
-        // The name stays beside the type (names never wrap in a parameter list) and an atom default
-        // stays beside the name: an atom has no part to break at (spec § 3).
+        // The name stays beside the type (names never wrap in a parameter list); an atom default
+        // stays beside the name while the line fits in 80 columns, and past it splits at `=` as
+        // any other default does (spec § 3).
         Assert.Contains(
-            "    public void Measure(\n        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real)",
+            "    public void Measure(\n        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind\n            = OrchardHarvestPredictionCompositeKind.Real)",
             Render(
                 "public class C { public void Measure(OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real) { } }"));
     }

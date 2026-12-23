@@ -352,11 +352,13 @@ public sealed class DaemonParityTests
         => AssertParityAcrossAChangeAsync(
             new Dictionary<string, string>
             {
-                ["All.slnx"] = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n",
+                ["All.slnx"]
+                    = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n",
                 ["Lib/Lib.csproj"] = Project,
                 ["Lib/Calc.cs"] = OrderedCalc,
                 ["App/App.csproj"] = Project,
-                ["App/Use.cs"] = "namespace App;\npublic static class Use\n{\n    public static int Run() => 1;\n}\n",
+                ["App/Use.cs"]
+                    = "namespace App;\npublic static class Use\n{\n    public static int Run() => 1;\n}\n",
             },
             folder =>
             {
@@ -451,7 +453,8 @@ public sealed class DaemonParityTests
         => AssertParityAsync(
             new Dictionary<string, string>
             {
-                ["App.slnx"] = "<Solution>\n  <Project Path=\"src/App/App.csproj\" />\n</Solution>\n",
+                ["App.slnx"]
+                    = "<Solution>\n  <Project Path=\"src/App/App.csproj\" />\n</Solution>\n",
                 ["src/App/App.csproj"] = Csharp73Project,
                 ["src/App/A.cs"] = BlockNamespace,
             },
@@ -835,11 +838,13 @@ public sealed class DaemonParityTests
         await AssertParityAcrossAChangeAsync(
             new Dictionary<string, string>
             {
-                ["All.slnx"] = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n",
+                ["All.slnx"]
+                    = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n",
                 ["Lib/Lib.csproj"] = Project,
                 ["Lib/Calc.cs"] = Calc,
                 ["App/App.csproj"] = ProjectReferencingLib,
-                ["App/Use.cs"] = "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n",
+                ["App/Use.cs"]
+                    = "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n",
             },
             _ =>
             {

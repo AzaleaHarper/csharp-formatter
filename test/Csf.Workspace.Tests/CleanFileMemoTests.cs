@@ -141,7 +141,8 @@ public sealed class CleanFileMemoTests
             = workspaceModel.WithRewrittenFiles(
                 new Dictionary<string, string>
                 {
-                    [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                    [CallerPath]
+                        = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
                 });
 
         Assert.True(
@@ -171,7 +172,8 @@ public sealed class CleanFileMemoTests
             = workspaceModel.WithRewrittenFiles(
                 new Dictionary<string, string>
                 {
-                    [UtilPath] = "public static class Util { public static void M(int zed, int alpha) { } public static void N() { } }",
+                    [UtilPath]
+                        = "public static class Util { public static void M(int zed, int alpha) { } public static void N() { } }",
                 });
 
         Assert.False(

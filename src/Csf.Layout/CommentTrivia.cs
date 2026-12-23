@@ -28,6 +28,16 @@ internal static class CommentTrivia
         or SyntaxKind.MultiLineDocumentationCommentTrivia;
 
     /// <summary>
+    /// A comment, a directive or the text a directive disables: trivia that puts text where
+    /// a joined line has no place for it.
+    /// </summary>
+    public static bool IsAnyOrDirective(
+        SyntaxTrivia trivia)
+        => IsAny(trivia)
+        || trivia.IsDirective
+        || trivia.IsKind(SyntaxKind.DisabledTextTrivia);
+
+    /// <summary>
     /// A block comment (<c>/* */</c> or <c>/** */</c>), which other text may follow on its line.
     /// </summary>
     public static bool IsBlock(

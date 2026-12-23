@@ -108,7 +108,8 @@ public sealed class ReorderPlanCacheTests
             = workspaceModel.WithRewrittenFiles(
                 new Dictionary<string, string>
                 {
-                    [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                    [CallerPath]
+                        = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
                 });
 
         var cachedPlan
@@ -150,7 +151,8 @@ public sealed class ReorderPlanCacheTests
             = workspaceModel.WithRewrittenFiles(
                 new Dictionary<string, string>
                 {
-                    [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                    [CallerPath]
+                        = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
                 });
 
         var cachedPlan
@@ -196,7 +198,8 @@ public sealed class ReorderPlanCacheTests
             = workspaceModel.WithRewrittenFiles(
                 new Dictionary<string, string>
                 {
-                    [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); P(3, 4); } void P(int zed, int alpha) { } }",
+                    [CallerPath]
+                        = "public class Caller { void Use() { Util.M(1, 2); P(3, 4); } void P(int zed, int alpha) { } }",
                 });
 
         var cachedPlan
@@ -243,7 +246,8 @@ public sealed class ReorderPlanCacheTests
             = workspaceModel.WithRewrittenFiles(
                 new Dictionary<string, string>
                 {
-                    [CallerPath] = "public class Caller { string Use() => nameof(Util.M); }",
+                    [CallerPath]
+                        = "public class Caller { string Use() => nameof(Util.M); }",
                 });
 
         var cachedPlan

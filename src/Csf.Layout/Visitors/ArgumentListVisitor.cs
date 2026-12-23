@@ -72,10 +72,9 @@ internal static class ArgumentListVisitor
         // that line fits in the width, what follows `)` counted, and past it chops as any
         // argument does (spec § 3, exception 9).
         return IsSoleInlineArgument(argumentList)
-            ? new DocGroup(
-                new DocIfBreak(
-                    WhenBroken: chopped,
-                    WhenFlat: BuildInlineArguments(argumentList.Arguments)))
+            ? AtomJoin.WhileItFits(
+                joined: BuildInlineArguments(argumentList.Arguments),
+                asAnyOther: chopped)
             : chopped;
     }
 

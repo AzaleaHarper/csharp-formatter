@@ -4,6 +4,7 @@
     {
         for (var index = 0; index < n; index++) { Use(index); }
         for (var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX; x < n; x++) { }
+        for (var x = 0; identifierThatTakesTheHuggedConditionToColumnEightyOneExactlyXYZABC; x++) { }
         for ( // why
             var i = 0; i < n; i++) { }
         for (var i = 0; /* bound */ i < n; i++) { }
