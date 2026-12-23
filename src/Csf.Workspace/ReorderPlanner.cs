@@ -2202,9 +2202,9 @@ internal sealed class ReorderPlanner
                     // A reduced extension call (`app.UseMiddleware<T>()`) has type parameters of
                     // its own that carry no attributes: the marks are on the method it was
                     // reduced from, whose type parameters match the call's type arguments.
-                    IMethodSymbol method => ((method.ReducedFrom
-                                                 ?? method).TypeParameters,
-                                             method.TypeArguments),
+                    IMethodSymbol method => (
+                        (method.ReducedFrom ?? method).TypeParameters,
+                        method.TypeArguments),
                     INamedTypeSymbol type => (type.TypeParameters,
                                               type.TypeArguments),
                     _ => ([],

@@ -63,7 +63,8 @@ internal static class WhenClauseDoc
                             whenClause,
                             DocEmpty.Instance),
                         WhenFlat: OnThePatternLine(whenClause)),
-                    Id: clause),
+                    Id: clause,
+                    IsAtomJoin: true),
                 new DocIfBreak(
                     Follows: clause,
                     WhenBroken: new DocIndent(

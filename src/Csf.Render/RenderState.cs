@@ -13,6 +13,12 @@ internal sealed class RenderState
     private Dictionary<Csf.Domain.DocGroupId, bool>? _groupsBroken;
 
     /// <summary>
+    /// How many atom joins (<see cref="Csf.Domain.DocGroup.IsAtomJoin"/>) the walk has broken:
+    /// a trial whose form breaks one more does not fit (spec § 2).
+    /// </summary>
+    public int AtomJoinsBroken { get; set; }
+
+    /// <summary>
     /// Inside a <see cref="Csf.Domain.DocFirstFit"/>'s trial: the <see cref="Output"/>
     /// positions where a <c>//</c> comment starts, in order, so the trial measures each line's
     /// code only. Recorded only while <see cref="TrialDepth"/> is above 0.

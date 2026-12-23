@@ -110,9 +110,9 @@ public static class SolutionLocator
                 .OfType<string>()
                 .Distinct(StringComparer.Ordinal)
                 .Select(
-                    solutionPath => (Path: solutionPath,
-                                     Projects: ProjectPathsOrNone(
-                                         solutionPath)))
+                    solutionPath => (
+                        Path: solutionPath,
+                        Projects: ProjectPathsOrNone(solutionPath)))
                 .Where(
                     solution => solution
                         .Projects
