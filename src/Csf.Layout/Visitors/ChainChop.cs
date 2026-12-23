@@ -306,6 +306,7 @@ internal static class ChainChop
         return new(
             ArgumentList: argumentList,
             Chops: ReceiverClassifier.ReceiverChops(receiver),
+            Expression: expression,
             // The indexes as an unbroken link writes them, as one an escape keeps on its
             // receiver's line writes them (whole, the link moving first), and as one on a
             // line of its own writes them.
@@ -411,7 +412,8 @@ internal static class ChainChop
             };
 
         // A link kept on its receiver's line while it fits takes its own line in the broken
-        // form, below a type too; until then its indexes stay whole, so it moves first.
+        // form, below a type too; until then its indexes stay whole, so it moves first. In a
+        // chain that chops, the link on a type does the same.
         foreach (var segment in chainLayout.Segments)
         {
             docList.Add(
@@ -419,15 +421,79 @@ internal static class ChainChop
                     && (segment.Chops
                         || chainLayout.Escape is not LinkEscape.None)
                     ? BuildChoppingSegment(segment)
-                    : BuildInlineSegment(
-                        segment,
-                        linksChop || chainLayout.Escape is LinkEscape.None
-                            ? segment.InlinePostfixes
-                            : segment.JoinedPostfixes));
+                    : linksChop
+                        ? BuildLinkOnATypeWhileItFits(segment)
+                        : BuildInlineSegment(
+                            segment,
+                            chainLayout.Escape is LinkEscape.None
+                                ? segment.InlinePostfixes
+                                : segment.JoinedPostfixes));
         }
 
         return new DocConcat(docList);
     }
+
+    // The link on a type that starts a chain that chops (`Substitute.For<IStore>()`,
+    // `string.Join(`) stays on the type's line as a single link on a type does (spec § 4): a
+    // call with arguments while `.Name(` fits, any other link while its line fits; past it,
+    // the link takes a line of its own as the links after it do. A comment in it keeps it.
+    private static Doc BuildLinkOnATypeWhileItFits(
+        ChainSegment chainSegment)
+    {
+        if (chainSegment.LeadingComment is not DocEmpty
+            || !AtomJoin.WidthJudges(chainSegment.Expression))
+        {
+            return BuildInlineSegment(
+                chainSegment,
+                chainSegment.InlinePostfixes);
+        }
+
+        var inline
+            = BuildInlineSegment(
+                chainSegment,
+                chainSegment.JoinedPostfixes);
+
+        var chopping
+            = BuildChoppingSegment(chainSegment);
+
+        return chainSegment.ArgumentList is
+        {
+            Arguments.Count: > 0,
+        } argumentList
+            ? new DocFirstFit(
+                Fallback: chopping,
+                Head: new DocConcat(
+                    [
+                        LinkText(
+                            "",
+                            chainSegment),
+                        new DocText(
+                            argumentList
+                                .OpenParenToken
+                                .Text),
+                    ]),
+                Preferred: inline)
+            : AtomJoin.WhileItFits(
+                inline,
+                asAnyOther: chopping);
+    }
+
+    private static DocConcat BuildInlineSegment(
+        ChainSegment chainSegment,
+        Doc postfixes)
+        // The segment did not break, so its argument list chops at the ordinary indent.
+        => new DocConcat(
+            [
+                chainSegment.LeadingComment,
+                LinkText(
+                    "",
+                    chainSegment),
+                LinkArguments(
+                    "",
+                    chainSegment),
+                postfixes,
+                chainSegment.TrailingComment,
+            ]);
 
     private static DocConcat BuildChoppingSegment(
         ChainSegment chainSegment)
@@ -444,23 +510,6 @@ internal static class ChainChop
                     ChainDotIndentText,
                     chainSegment),
                 chainSegment.Postfixes,
-                chainSegment.TrailingComment,
-            ]);
-
-    private static DocConcat BuildInlineSegment(
-        ChainSegment chainSegment,
-        Doc postfixes)
-        // The segment did not break, so its argument list chops at the ordinary indent.
-        => new DocConcat(
-            [
-                chainSegment.LeadingComment,
-                LinkText(
-                    "",
-                    chainSegment),
-                LinkArguments(
-                    "",
-                    chainSegment),
-                postfixes,
                 chainSegment.TrailingComment,
             ]);
 
@@ -509,6 +558,7 @@ internal static class ChainChop
     private readonly record struct ChainSegment(
         ArgumentListSyntax? ArgumentList,
         bool Chops,
+        ExpressionSyntax Expression,
         Doc InlinePostfixes,
         Doc JoinedPostfixes,
         Doc LeadingComment,
