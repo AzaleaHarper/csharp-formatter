@@ -402,11 +402,36 @@ public static class ProjectLoader
             return LoadResult.FileOnly;
         }
 
-        return new LoadResult(
-            BuildModel(
+        var workspaceModel
+            = BuildModel(
                 failures,
                 formattingScope,
-                loadedProjects));
+                loadedProjects);
+
+        return new LoadResult(
+            solutionScope
+                .WithConsumersUnseen
+                .Count
+                == 0
+                ? workspaceModel
+                : workspaceModel with
+                {
+                    LoadOutcomes
+                        = workspaceModel
+                            .Outcomes
+                            .Select(
+                                outcome => outcome with
+                                {
+                                    ConsumersSeen
+                                        = !solutionScope
+                                            .WithConsumersUnseen
+                                            .Contains(
+                                                outcome
+                                                    .Project
+                                                    .ProjectFilePath),
+                                })
+                            .ToList(),
+                });
     }
 
     // One decision up front: a restore that finds nothing to do does not touch the assets

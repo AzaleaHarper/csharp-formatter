@@ -12,6 +12,42 @@ namespace Csf.Workspace;
 internal static class ReorderEligibility
 {
     /// <summary>
+    /// The projects some caller csf never saw could call into: each whose consumers the
+    /// repository scan did not cover (<see cref="ProjectLoadOutcome.ConsumersSeen"/>), and
+    /// every project it transitively depends on, which that project's unseen neighbours can
+    /// reference too. The reorder leaves every family they take part in as it is.
+    /// </summary>
+    public static HashSet<string> ProjectPathsWithUnseenCallers(
+        IReadOnlyList<ProjectLoadOutcome> outcomes)
+    {
+        HashSet<string> unseenPaths
+            = new(StringComparer.Ordinal);
+
+        if (outcomes.All(outcome => outcome.ConsumersSeen))
+        {
+            return unseenPaths;
+        }
+
+        var dependenciesByPath
+            = DependenciesByPath(outcomes);
+
+        foreach (var outcome in outcomes)
+        {
+            if (!outcome.ConsumersSeen)
+            {
+                MarkUnsafeFrom(
+                    dependenciesByPath,
+                    outcome
+                        .Project
+                        .ProjectFilePath,
+                    unseenPaths);
+            }
+        }
+
+        return unseenPaths;
+    }
+
+    /// <summary>
     /// <paramref name="plan"/> without the families whose declaring project is not in
     /// <paramref name="reorderSafeProjectPaths"/>.
     /// </summary>
@@ -67,15 +103,7 @@ internal static class ReorderEligibility
         IReadOnlyList<ProjectLoadOutcome> outcomes)
     {
         var dependenciesByPath
-            = outcomes.ToDictionary(
-                outcome => outcome
-                    .Project
-                    .ProjectFilePath,
-                outcome => (IReadOnlyList<string>)outcome
-                    .Project
-                    .ProjectReferencePaths
-                    .ToList(),
-                StringComparer.Ordinal);
+            = DependenciesByPath(outcomes);
 
         HashSet<string> unsafePaths
             = new(StringComparer.Ordinal);
@@ -112,6 +140,18 @@ internal static class ReorderEligibility
 
         return safePaths;
     }
+
+    private static Dictionary<string, IReadOnlyList<string>> DependenciesByPath(
+        IReadOnlyList<ProjectLoadOutcome> outcomes)
+        => outcomes.ToDictionary(
+            outcome => outcome
+                .Project
+                .ProjectFilePath,
+            outcome => (IReadOnlyList<string>)outcome
+                .Project
+                .ProjectReferencePaths
+                .ToList(),
+            StringComparer.Ordinal);
 
     private static void MarkUnsafeFrom(
         Dictionary<string, IReadOnlyList<string>> dependenciesByPath,

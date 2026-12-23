@@ -46,6 +46,9 @@ internal static class WholeSetReorderPlanBuilder
                         .Compilation
                         .SyntaxTrees));
 
+        var unseenCallerPaths
+            = ReorderEligibility.ProjectPathsWithUnseenCallers(loadOutcomes);
+
         var collectTimestamp
             = WorkspacePhaseTimers.Now();
 
@@ -72,15 +75,23 @@ internal static class WholeSetReorderPlanBuilder
                 compilations,
                 planCache);
 
+        ReorderPlanner CollectFor(
+            int index)
+            => CollectCandidatesFor(
+                compilations[index],
+                isGenerated,
+                callersSeen: !unseenCallerPaths.Contains(
+                    compilations[index]
+                        .Project
+                        .ProjectFilePath));
+
         Parallel.For(
             0,
             compilations.Count,
             collectOptions,
             index => planners[index]
                 = cached[index]?.Planner
-                ?? CollectCandidatesFor(
-                    compilations[index],
-                    isGenerated));
+                ?? CollectFor(index));
 
         var anyCandidate
             = planners.Any(planner => planner.HasCandidates);
@@ -101,9 +112,9 @@ internal static class WholeSetReorderPlanBuilder
         // again: every cached planner is replaced by a fresh collect, and the run gates
         // everything, as a run without a cache does.
         if (!CachedPlansApply(
+            anyCandidate,
             cached,
-            namesFingerprint,
-            anyCandidate))
+            namesFingerprint))
         {
             Parallel.For(
                 0,
@@ -114,9 +125,7 @@ internal static class WholeSetReorderPlanBuilder
                     if (cached[index] is not null)
                     {
                         planners[index]
-                            = CollectCandidatesFor(
-                                compilations[index],
-                                isGenerated);
+                            = CollectFor(index);
                     }
                 });
 
@@ -280,12 +289,14 @@ internal static class WholeSetReorderPlanBuilder
 
     private static ReorderPlanner CollectCandidatesFor(
         ProjectCompilation projectCompilation,
-        Func<SyntaxTree, bool> isGenerated)
+        Func<SyntaxTree, bool> isGenerated,
+        bool callersSeen)
     {
         ReorderPlanner reorderPlanner
             = new(
-                projectCompilation.Compilation,
-                isGenerated);
+                compilation: projectCompilation.Compilation,
+                callersSeen: callersSeen,
+                isGenerated: isGenerated);
 
         reorderPlanner.CollectCandidates();
 
@@ -309,9 +320,9 @@ internal static class WholeSetReorderPlanBuilder
     // True when every cached plan was gated under this run's candidate names and
     // any-candidate flag, so each stands for what its gate would produce in this run.
     private static bool CachedPlansApply(
+        bool anyCandidate,
         ReorderPlanCache.Entry?[] cached,
-        string? namesFingerprint,
-        bool anyCandidate)
+        string? namesFingerprint)
         => cached.All(
             entry => entry is null
                 || entry.RanGate == anyCandidate
@@ -458,8 +469,8 @@ internal static class WholeSetReorderPlanBuilder
 
         ReorderPlanner planner
             = new(
-                compilation,
-                isGenerated);
+                compilation: compilation,
+                isGenerated: isGenerated);
 
         planner.CollectCandidates();
 
@@ -520,9 +531,9 @@ internal static class WholeSetReorderPlanBuilder
             = variants
                 .Select(
                     variant => new ReorderPlanner(
-                        variant.Compilation,
-                        isGenerated,
-                        variant.OnlyHere))
+                        compilation: variant.Compilation,
+                        isGenerated: isGenerated,
+                        onlyHere: variant.OnlyHere))
                 .ToArray();
 
         if (anyCandidate)

@@ -136,6 +136,11 @@ internal sealed class ReorderPlanner
     private readonly HashSet<ISymbol> _blocked
         = new(SymbolEqualityComparer.Default);
 
+    // False for a project some caller csf never saw could call into
+    // (ReorderEligibility.ProjectPathsWithUnseenCallers): every family it takes part in keeps
+    // its order, here and in every other compilation.
+    private readonly bool _callersSeen;
+
     // The whole workspace's, set by CompletePlan before any gate walk.
     private ReorderCandidateNames _candidateNames
         = new();
@@ -188,12 +193,16 @@ internal sealed class ReorderPlanner
 
     public ReorderPlanner(
         CSharpCompilation compilation,
+        bool callersSeen = true,
         Func<SyntaxTree, bool>? isGenerated = null,
         IReadOnlyDictionary<SyntaxTree, IReadOnlyList<TextSpan>>? onlyHere
             = null)
     {
         _compilation
             = compilation;
+
+        _callersSeen
+            = callersSeen;
 
         _isGenerated
             = isGenerated;
@@ -1389,6 +1398,15 @@ internal sealed class ReorderPlanner
 
         var consideredFamilyKeys
             = ConsideredFamilyKeys();
+
+        // Its own candidates drop below with every blocked root; a family another compilation
+        // owns drops there, as one an unrewritable reference reaches does.
+        if (!_callersSeen)
+        {
+            _blocked.UnionWith(_familyRootOf.Values);
+
+            _unrewritableReferenceFamilyKeys.UnionWith(consideredFamilyKeys);
+        }
 
         if (_candidates.Count == 0)
         {

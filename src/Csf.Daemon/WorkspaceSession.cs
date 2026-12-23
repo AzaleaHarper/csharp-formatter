@@ -563,6 +563,10 @@ public sealed class WorkspaceSession
                 DateTimeOffset.UtcNow,
                 projectInputs,
                 Sorted(solutionScope.ProjectPaths),
+                Sorted(
+                    [
+                        ..solutionScope.WithConsumersUnseen,
+                    ]),
                 Sources(
                     walked,
                     workspaceModel),
@@ -1101,6 +1105,7 @@ public sealed class WorkspaceSession
         DateTimeOffset loadedAt,
         Dictionary<string, FileStamp?> projectInputs,
         List<string> projectPaths,
+        List<string> consumersUnseen,
         Dictionary<string, FileStamp> sources,
         IReadOnlyList<string> walkRoots,
         HashSet<string> walkedFiles,
@@ -1117,6 +1122,11 @@ public sealed class WorkspaceSession
 
         public List<string> ProjectPaths { get; }
             = projectPaths;
+
+        // SolutionScope.WithConsumersUnseen as the load saw it: a repository made or removed
+        // since changes which signatures the reorder may touch.
+        public List<string> ConsumersUnseen { get; }
+            = consumersUnseen;
 
         public Dictionary<string, FileStamp> Sources { get; }
             = sources;
@@ -1165,6 +1175,19 @@ public sealed class WorkspaceSession
                     StringComparer.Ordinal))
             {
                 return Reload("the project set changed");
+            }
+
+            if (!state
+                .ConsumersUnseen
+                .SequenceEqual(
+                    Sorted(
+                        [
+                            ..solutionScope.WithConsumersUnseen,
+                        ]),
+                    StringComparer.Ordinal))
+            {
+                return Reload(
+                    "the projects whose consumers csf can see changed");
             }
 
             if (!SameEnvironment(
