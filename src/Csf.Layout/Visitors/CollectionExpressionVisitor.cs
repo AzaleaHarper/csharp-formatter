@@ -140,8 +140,8 @@ internal static class CollectionExpressionVisitor
         CollectionElementSyntax element)
         => element switch
         {
-            ExpressionElementSyntax expressionElement => ExpressionVisitor.Build(
-                expressionElement.Expression),
+            ExpressionElementSyntax expressionElement => ExpressionVisitor
+                .Build(expressionElement.Expression),
             SpreadElementSyntax spread => new DocConcat(
                 [
                     new DocText(".."),

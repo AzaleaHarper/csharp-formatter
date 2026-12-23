@@ -30,7 +30,8 @@ internal static class ExtensionImplementation
             .FirstOrDefault(
                 declared => SymbolEqualityComparer.Default
                     .Equals(
-                        declared.AssociatedExtensionImplementation?.OriginalDefinition,
+                        declared
+                            .AssociatedExtensionImplementation?.OriginalDefinition,
                         method.OriginalDefinition));
     }
 

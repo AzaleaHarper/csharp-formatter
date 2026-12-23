@@ -26,7 +26,8 @@ internal static class DeclarationExpressionVisitor
 
     private static bool IsChoppedParenthesizedDesignation(
         DeclarationExpressionSyntax declaration)
-        => declaration.Designation is ParenthesizedVariableDesignationSyntax parenthesized
+        => declaration
+            .Designation is ParenthesizedVariableDesignationSyntax parenthesized
         && parenthesized
             .Variables
             .Count

@@ -31,8 +31,8 @@ public class ObjectCreationVisitorTests
     public void Implicit_Object_Creation_Renders_Without_Type()
     {
         var implicitObjectCreationExpressionSyntax
-            = (ImplicitObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """new(1, 2)""");
+            = (ImplicitObjectCreationExpressionSyntax)SyntaxFactory
+                .ParseExpression("""new(1, 2)""");
 
         Assert.Equal(
             "new(\n    1,\n    2)",

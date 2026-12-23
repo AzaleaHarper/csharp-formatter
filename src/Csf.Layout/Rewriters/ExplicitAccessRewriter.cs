@@ -130,10 +130,14 @@ public sealed class ExplicitAccessRewriter
         MemberDeclarationSyntax member)
         => member switch
         {
-            EventDeclarationSyntax e => e.ExplicitInterfaceSpecifier is not null,
-            IndexerDeclarationSyntax i => i.ExplicitInterfaceSpecifier is not null,
-            MethodDeclarationSyntax m => m.ExplicitInterfaceSpecifier is not null,
-            PropertyDeclarationSyntax p => p.ExplicitInterfaceSpecifier is not null,
+            EventDeclarationSyntax e => e
+                .ExplicitInterfaceSpecifier is not null,
+            IndexerDeclarationSyntax i => i
+                .ExplicitInterfaceSpecifier is not null,
+            MethodDeclarationSyntax m => m
+                .ExplicitInterfaceSpecifier is not null,
+            PropertyDeclarationSyntax p => p
+                .ExplicitInterfaceSpecifier is not null,
             _ => false,
         };
 

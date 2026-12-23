@@ -536,7 +536,8 @@ public sealed class FormatRunner
         HashSet<string> symbols,
         SyntaxTrivia trivia)
     {
-        if (trivia.GetStructure() is not ConditionalDirectiveTriviaSyntax conditionalDirective)
+        if (trivia
+            .GetStructure() is not ConditionalDirectiveTriviaSyntax conditionalDirective)
         {
             return;
         }
@@ -635,7 +636,8 @@ public sealed class FormatRunner
         // keyed by raw path, as the workspace binding is, so a path that misses it misses the
         // binding too, where the rule's soundness floor stops it anyway.
         var fileHasDeadMemberCandidates
-            = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles
+            = SemanticModelProvider
+                .CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles
             || deadCandidateFiles.Contains(path);
 
         return new PassInputs(
@@ -1043,7 +1045,8 @@ public sealed class FormatRunner
                 notPatternAllowed: inputs
                     .LanguageGates
                     .NotPattern,
-                projectHasApproximateTfmReferences: inputs.ProjectHasApproximateTfmReferences,
+                projectHasApproximateTfmReferences: inputs
+                    .ProjectHasApproximateTfmReferences,
                 rawStringLiteralsAllowed: inputs
                     .LanguageGates
                     .RawStringLiterals,
@@ -1053,7 +1056,8 @@ public sealed class FormatRunner
                 // The string values of every compilation of the run: unused_private_member
                 // keeps a private member another project names by reflection. Asked for
                 // only when that rule weighs a removal; memoized per workspace model.
-                stringValuesOfTheRun: () => SemanticModelProvider.CurrentWorkspaceStringValues,
+                stringValuesOfTheRun: () => SemanticModelProvider
+                    .CurrentWorkspaceStringValues,
                 switchExpressionAllowed: inputs
                     .LanguageGates
                     .SwitchExpression,
@@ -1070,7 +1074,8 @@ public sealed class FormatRunner
                 // unused_private_member removes code on proven non-usage, so it fires on a
                 // fully sound workspace only (false in single-file mode). Read here because
                 // Csf.Layout cannot see SemanticModelProvider.
-                workspaceIsFullySound: SemanticModelProvider.CurrentWorkspaceIsFullySound);
+                workspaceIsFullySound: SemanticModelProvider
+                    .CurrentWorkspaceIsFullySound);
 
         PerfTimers.Add(
             PerfPhase.Rewrite,

@@ -35,8 +35,8 @@ internal static class ObjectCreationVisitor
         => creation switch
         {
             ImplicitObjectCreationExpressionSyntax => "new",
-            ObjectCreationExpressionSyntax explicitCreation => $"new {NormalizedText.FlatText(
-                explicitCreation.Type)}",
+            ObjectCreationExpressionSyntax explicitCreation => $"new {NormalizedText
+                .FlatText(explicitCreation.Type)}",
             _ => throw new NotImplementedException(
                 $"object creation kind {creation.GetType().Name} is not supported"),
         };

@@ -87,8 +87,8 @@ public class CommentVisitorTests
         bool expected)
     {
         var parsed
-            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                lambda);
+            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression(lambda);
 
         Assert.Equal(
             expected,

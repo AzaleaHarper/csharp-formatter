@@ -35,7 +35,8 @@ public class DocRendererTests
                                                     new DocConcat(
                                                         [
                                                             new DocLine(
-                                                                LineMode.SoftLine),
+                                                                LineMode
+                                                                    .SoftLine),
                                                             new DocText("arg>"),
                                                         ])),
                                             ])),
@@ -123,7 +124,8 @@ public class DocRendererTests
                                                     new DocConcat(
                                                         [
                                                             new DocLine(
-                                                                LineMode.SoftLine),
+                                                                LineMode
+                                                                    .SoftLine),
                                                             new DocText("arg>"),
                                                         ])),
                                             ])),

@@ -33,8 +33,8 @@ public class ElementAccessVisitorTests
             expected,
             _renderer.Render(
                 ElementAccessVisitor.Build(
-                    (ElementAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                        source))));
+                    (ElementAccessExpressionSyntax)SyntaxFactory
+                        .ParseExpression(source))));
 
     [Fact]
     public void Multi_Index_Renders_With_Comma_Space()

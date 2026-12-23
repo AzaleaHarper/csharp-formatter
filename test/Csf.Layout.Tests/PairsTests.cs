@@ -166,8 +166,8 @@ public class PairsTests
         bool expected)
     {
         var parsed
-            = (BinaryPatternSyntax)((IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
-                $"o is {pattern}")).Pattern;
+            = (BinaryPatternSyntax)((IsPatternExpressionSyntax)SyntaxFactory
+                .ParseExpression($"o is {pattern}")).Pattern;
 
         Assert.Equal(
             expected,

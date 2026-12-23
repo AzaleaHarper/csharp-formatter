@@ -605,7 +605,8 @@ internal static class WholeSetReorderPlanBuilder
                                 .Start,
                             UnboundReferenceKind.CompiledNowhere,
                             member.ToDisplayString(
-                                SymbolDisplayFormat.CSharpShortErrorMessageFormat),
+                                SymbolDisplayFormat
+                                    .CSharpShortErrorMessageFormat),
                             [
                                 familyKey,
                             ]));

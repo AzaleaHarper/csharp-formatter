@@ -26,7 +26,8 @@ internal static class RoundTripRendering
             = new DocRenderer()
                 .Render(
                     CSharpDocBuilder.Build(
-                        (Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax)tree.GetRoot()))
+                        (Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax)tree
+                            .GetRoot()))
                 .Replace(
                     "\r\n",
                     "\n");

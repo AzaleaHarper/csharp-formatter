@@ -313,8 +313,10 @@ internal static class BranchConfigurations
             ExpressionSyntax? condition
                 = directive switch
                 {
-                    IfDirectiveTriviaSyntax ifDirective => ifDirective.Condition,
-                    ElifDirectiveTriviaSyntax elifDirective => elifDirective.Condition,
+                    IfDirectiveTriviaSyntax ifDirective => ifDirective
+                        .Condition,
+                    ElifDirectiveTriviaSyntax elifDirective => elifDirective
+                        .Condition,
                     _ => null,
                 };
 

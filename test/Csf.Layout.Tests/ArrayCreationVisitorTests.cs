@@ -47,8 +47,8 @@ public class ArrayCreationVisitorTests
     public void Implicit_Array_Creation_Aligns_Braces_With_Caller()
     {
         var implicitArrayCreationExpressionSyntax
-            = (ImplicitArrayCreationExpressionSyntax)SyntaxFactory.ParseExpression(
-                """new[] { 1, 2, 3 }""");
+            = (ImplicitArrayCreationExpressionSyntax)SyntaxFactory
+                .ParseExpression("""new[] { 1, 2, 3 }""");
 
         Assert.Equal(
             "new[]\n{\n    1,\n    2,\n    3\n}",

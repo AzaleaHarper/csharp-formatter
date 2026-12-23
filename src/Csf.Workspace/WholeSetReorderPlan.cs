@@ -79,13 +79,13 @@ internal sealed class WholeSetReorderPlan
         ISymbol symbol)
         => symbol switch
         {
-            IMethodSymbol method => Csf.Layout.Rewriters.Semantic.ParameterReorder.FamilyRootOf(
-                method),
+            IMethodSymbol method => Csf.Layout.Rewriters.Semantic.ParameterReorder
+                .FamilyRootOf(method),
             IPropertySymbol
             {
                 IsIndexer: true,
-            } indexer => Csf.Layout.Rewriters.Semantic.ParameterReorder.IndexerFamilyRootOf(
-                indexer),
+            } indexer => Csf.Layout.Rewriters.Semantic.ParameterReorder
+                .IndexerFamilyRootOf(indexer),
             _ => symbol,
         };
 

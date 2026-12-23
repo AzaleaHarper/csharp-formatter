@@ -68,7 +68,8 @@ public sealed class LinqQueryToMethodRewriter
             return false;
         }
 
-        if (queryBodySyntax.SelectOrGroup is not SelectClauseSyntax selectClause)
+        if (queryBodySyntax
+            .SelectOrGroup is not SelectClauseSyntax selectClause)
         {
             return false;
         }

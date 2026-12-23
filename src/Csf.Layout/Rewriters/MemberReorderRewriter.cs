@@ -494,7 +494,8 @@ public sealed class MemberReorderRewriter
                     new SyntaxAnnotation(
                         WrittenMethodSlotKind,
                         slot.ToString(
-                            System.Globalization.CultureInfo.InvariantCulture)));
+                            System.Globalization.CultureInfo
+                                .InvariantCulture)));
 
             slot++;
         }
@@ -696,7 +697,8 @@ public sealed class MemberReorderRewriter
                     .Declaration
                     .Variables
                     .Any(variable => variable.Initializer is not null),
-            PropertyDeclarationSyntax property => property.Initializer is not null
+            PropertyDeclarationSyntax property => property
+                .Initializer is not null
                 && property
                     .Modifiers
                     .Any(SyntaxKind.StaticKeyword)
@@ -725,10 +727,10 @@ public sealed class MemberReorderRewriter
                 => MemberGroup.StaticFields,
             FieldDeclarationSyntax => MemberGroup.InstanceFields,
             ConstructorDeclarationSyntax => MemberGroup.Constructors,
-            PropertyDeclarationSyntax
-                or IndexerDeclarationSyntax => MemberGroup.Properties,
-            EventDeclarationSyntax
-                or EventFieldDeclarationSyntax => MemberGroup.Events,
+            PropertyDeclarationSyntax or IndexerDeclarationSyntax => MemberGroup
+                .Properties,
+            EventDeclarationSyntax or EventFieldDeclarationSyntax => MemberGroup
+                .Events,
             MethodDeclarationSyntax
                 or DestructorDeclarationSyntax
                 or OperatorDeclarationSyntax

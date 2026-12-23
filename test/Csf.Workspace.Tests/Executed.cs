@@ -97,12 +97,13 @@ internal static class Executed
 
         Assert.True(
             emitResult.Success,
-            $"The probe does not compile with [{string.Join(", ", symbols)}]:\n{string.Join(
-                '\n',
-                emitResult
-                    .Diagnostics
-                    .Where(
-                        diagnostic => diagnostic.Severity
-                            == DiagnosticSeverity.Error))}");
+            $"The probe does not compile with [{string.Join(", ", symbols)}]:\n{string
+                .Join(
+                    '\n',
+                    emitResult
+                        .Diagnostics
+                        .Where(
+                            diagnostic => diagnostic.Severity
+                                == DiagnosticSeverity.Error))}");
     }
 }

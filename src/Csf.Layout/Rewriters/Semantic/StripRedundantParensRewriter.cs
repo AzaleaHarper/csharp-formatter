@@ -246,11 +246,13 @@ public sealed class StripRedundantParensRewriter
         {
             MemberAccessExpressionSyntax memberAccess => memberAccess.Expression
                 == parenthesizedExpression,
-            ElementAccessExpressionSyntax elementAccess => elementAccess.Expression
+            ElementAccessExpressionSyntax elementAccess => elementAccess
+                .Expression
                 == parenthesizedExpression,
             InvocationExpressionSyntax invocation => invocation.Expression
                 == parenthesizedExpression,
-            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess.Expression
+            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess
+                .Expression
                 == parenthesizedExpression,
             PostfixUnaryExpressionSyntax => true,
             _ => false,
@@ -288,7 +290,8 @@ public sealed class StripRedundantParensRewriter
         ExpressionSyntax inner,
         ParenthesizedExpressionSyntax parenthesizedExpression)
     {
-        if (parenthesizedExpression.Parent is not BinaryExpressionSyntax parentBinary)
+        if (parenthesizedExpression
+            .Parent is not BinaryExpressionSyntax parentBinary)
         {
             return false;
         }

@@ -58,10 +58,10 @@ internal static class InitializerProof
                         .IsKind(SyntaxKind.ArrayInitializerExpression),
                     PostfixUnaryExpressionSyntax postfix => postfix.IsKind(
                         SyntaxKind.SuppressNullableWarningExpression),
-                    PrefixUnaryExpressionSyntax prefix => ExpressionShapes.IsPureUnaryOperator(
-                        prefix.Kind()),
-                    InvocationExpressionSyntax invocation => ExpressionShapes.IsNameOf(
-                        invocation),
+                    PrefixUnaryExpressionSyntax prefix => ExpressionShapes
+                        .IsPureUnaryOperator(prefix.Kind()),
+                    InvocationExpressionSyntax invocation => ExpressionShapes
+                        .IsNameOf(invocation),
                     _ => false,
                 });
 

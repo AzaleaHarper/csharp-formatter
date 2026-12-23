@@ -260,12 +260,12 @@ internal static class TypeVisitor
         => member switch
         {
             BaseFieldDeclarationSyntax field => FieldVisitor.Build(field),
-            ConstructorDeclarationSyntax constructor => ConstructorVisitor.Build(
-                constructor),
-            ConversionOperatorDeclarationSyntax conversionOperator => OperatorVisitor.Build(
-                conversionOperator),
-            DelegateDeclarationSyntax @delegate => DelegateVisitor.BuildAsMember(
-                @delegate),
+            ConstructorDeclarationSyntax constructor => ConstructorVisitor
+                .Build(constructor),
+            ConversionOperatorDeclarationSyntax conversionOperator => OperatorVisitor
+                .Build(conversionOperator),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor
+                .BuildAsMember(@delegate),
             DestructorDeclarationSyntax destructor => DestructorVisitor.Build(
                 destructor),
             EnumDeclarationSyntax @enum => EnumVisitor.BuildAsMember(@enum),

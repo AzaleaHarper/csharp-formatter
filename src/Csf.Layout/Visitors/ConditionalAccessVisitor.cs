@@ -9,8 +9,9 @@ namespace Csf.Layout.Visitors;
 /// Builds the Doc IR for a conditional-access chain, <c>receiver?.a.b()</c>, which breaks
 /// one link per line as a <c>.</c> chain does (spec § 4); a single <c>?.</c> member, element
 /// access or argument-free call is an atom with its receiver, and a single <c>?.</c> call on an
-/// atom keeps its link there too; both stay on the receiver's line (spec § 3, § 4) unless
-/// the receiver itself breaks (<c>Make(</c> / <c>    1,</c> / <c>    2)</c> / <c>    ?.Id</c>).
+/// atom keeps its link there too; both stay on the receiver's line while it fits in 80
+/// columns (spec § 3, § 4) and the receiver itself does not break (<c>Make(</c> /
+/// <c>    1,</c> / <c>    2)</c> / <c>    ?.Id</c>).
 /// </summary>
 /// <remarks>
 /// Roslyn shapes a <c>?.</c> chain as a <see cref="ConditionalAccessExpressionSyntax"/>
@@ -97,6 +98,25 @@ internal static class ConditionalAccessVisitor
                     Preferred = preferredLinks,
                 }
                 : BuildInline(conditionalAccess);
+        }
+
+        // A single `?.` link that makes an atom with its receiver (`o?.Ok`, `o?.Reset()`)
+        // stays on the receiver's line while that line fits in 80 columns, what follows
+        // included; past it the link takes a line of its own as a chain's does (spec § 3).
+        if (Atoms.IsAtom(conditionalAccess)
+            && AtomJoin.WidthJudges(conditionalAccess)
+            && BuildLinks(
+                conditionalAccess,
+                receiver,
+                linksChop: false) is { } joined
+            && BuildLinks(
+                conditionalAccess,
+                receiver,
+                linksChop: true) is { } chopped)
+        {
+            return AtomJoin.WhileItFits(
+                joined,
+                asAnyOther: chopped);
         }
 
         return BuildLinksAfter(
@@ -363,9 +383,10 @@ internal static class ConditionalAccessVisitor
                 links.Add(
                     [
                         new DocText(
-                            $"{operatorText}{CommentVisitor.InlineBlockCommentsAfter(
-                                memberBinding.OperatorToken)}{SimpleNameRendering.TextWithoutTrivia(
-                                memberBinding.Name)}"),
+                            LinkText(
+                                operatorText,
+                                memberBinding.OperatorToken,
+                                memberBinding.Name)),
                         CommentAfter(
                             memberBinding
                                 .Name
@@ -401,9 +422,10 @@ internal static class ConditionalAccessVisitor
                         links: links,
                         newLink: true,
                         part: new DocText(
-                            $".{CommentVisitor.InlineBlockCommentsAfter(
-                                memberAccess.OperatorToken)}{SimpleNameRendering.TextWithoutTrivia(
-                                memberAccess.Name)}"))
+                            LinkText(
+                                ".",
+                                memberAccess.OperatorToken,
+                                memberAccess.Name)))
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: false,
@@ -484,6 +506,16 @@ internal static class ConditionalAccessVisitor
             }
         }
     }
+
+    // A link's operator, the block comments written after it and its name, as one text.
+    private static string LinkText(
+        string operatorText,
+        SyntaxToken operatorToken,
+        SimpleNameSyntax name)
+        => string.Concat(
+            operatorText,
+            CommentVisitor.InlineBlockCommentsAfter(operatorToken),
+            SimpleNameRendering.TextWithoutTrivia(name));
 
     // The comment after the chain's own last token belongs to the caller.
     private static Doc CommentAfter(
