@@ -516,12 +516,23 @@ public sealed class DocRenderer
 
         renderState.TrialDepth++;
 
+        // The atom joins a form broke count only if that form is the one written.
+        var atomJoinsBroken
+            = renderState.AtomJoinsBroken;
+
         try
         {
-            if (WalksWithinWidth(
-                docFirstFit.Preferred,
-                start,
-                renderState))
+            var preferredIsWithinWidth
+                = WalksWithinWidth(
+                    docFirstFit.Preferred,
+                    start,
+                    renderState);
+
+            var preferredAtomJoinsBroken
+                = renderState.AtomJoinsBroken;
+
+            if (preferredIsWithinWidth
+                && preferredAtomJoinsBroken == atomJoinsBroken)
             {
                 return;
             }
@@ -531,10 +542,17 @@ public sealed class DocRenderer
                     renderState,
                     start);
 
+            renderState.AtomJoinsBroken
+                = atomJoinsBroken;
+
+            // Atoms break last, but the width comes first: the fallback is written when it
+            // fits where the preferred form does not, or fits as well and breaks no atom.
             if (WalksWithinWidth(
                 docFirstFit.Fallback,
                 start,
-                renderState))
+                renderState)
+                && (!preferredIsWithinWidth
+                    || renderState.AtomJoinsBroken == atomJoinsBroken))
             {
                 return;
             }
@@ -542,6 +560,9 @@ public sealed class DocRenderer
             start.RollBack(renderState);
 
             preferred.PutBack(renderState);
+
+            renderState.AtomJoinsBroken
+                = preferredAtomJoinsBroken;
         }
         finally
         {
@@ -698,6 +719,11 @@ public sealed class DocRenderer
             renderState.RecordChoiceOf(
                 broke: !isFlat,
                 group: named);
+        }
+
+        if (!isFlat && docGroup.IsAtomJoin)
+        {
+            renderState.AtomJoinsBroken++;
         }
 
         Walk(

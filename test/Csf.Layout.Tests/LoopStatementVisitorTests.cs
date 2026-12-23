@@ -102,15 +102,15 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
-    public void For_Header_Atom_Value_Past_The_Width_Splits_At_Equals()
+    public void For_Header_Atom_Value_Past_The_Width_Moves_The_Clauses_In()
     {
-        // The atom beside `=` runs the first clause to column 81: the value splits at `=` as a
-        // value with parts does, and the clauses stay hugged (spec § 3, exception 5).
+        // The atom beside `=` runs the first clause to column 81: hugged, the value would split
+        // at `=`, so the clauses move one level in, the atom whole (atoms break last, § 2).
         var source
             = "public class C { public void M() { for (var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX; x < n; x++) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (var x\n                 = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX;\n             x < n;\n             x++)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (\n            var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX;\n            x < n;\n            x++)\n        {\n        }\n    }\n}\n",
             Render(source));
     }
 

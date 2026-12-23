@@ -89,17 +89,25 @@ public class AtomJoinTests
         "public class C { public void M() { for (var index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; index < 10; index++) { } } }",
         "public class C\n{\n    public void M()\n    {\n        for (var index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;\n             index < 10;\n             index++)\n        {\n        }\n    }\n}\n")]
     [InlineData(
-        "a for header declaration splits after its operator at 81 columns",
+        "a for header declaration past 80 columns moves its clauses in, the atom whole",
         "public class C { public void M() { for (var index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; index < 10; index++) { } } }",
-        "public class C\n{\n    public void M()\n    {\n        for (var index\n                 = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;\n             index < 10;\n             index++)\n        {\n        }\n    }\n}\n")]
+        "public class C\n{\n    public void M()\n    {\n        for (\n            var index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;\n            index < 10;\n            index++)\n        {\n        }\n    }\n}\n")]
+    [InlineData(
+        "a for header declaration splits after its operator where moved in it passes 80 columns",
+        "public class C { public void M() { for (var index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; index < 10; index++) { } } }",
+        "public class C\n{\n    public void M()\n    {\n        for (var index\n                 = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;\n             index < 10;\n             index++)\n        {\n        }\n    }\n}\n")]
     [InlineData(
         "a for header assignment stays beside its operator at 80 columns",
         "public class C { public void M() { for (index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; index < 10; index++) { } } }",
         "public class C\n{\n    public void M()\n    {\n        for (index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;\n             index < 10;\n             index++)\n        {\n        }\n    }\n}\n")]
     [InlineData(
-        "a for header assignment splits after its operator at 81 columns",
+        "a for header assignment past 80 columns moves its clauses in, the atom whole",
         "public class C { public void M() { for (index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; index < 10; index++) { } } }",
-        "public class C\n{\n    public void M()\n    {\n        for (index\n                 = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;\n             index < 10;\n             index++)\n        {\n        }\n    }\n}\n")]
+        "public class C\n{\n    public void M()\n    {\n        for (\n            index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;\n            index < 10;\n            index++)\n        {\n        }\n    }\n}\n")]
+    [InlineData(
+        "a for header assignment splits after its operator where moved in it passes 80 columns",
+        "public class C { public void M() { for (index = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; index < 10; index++) { } } }",
+        "public class C\n{\n    public void M()\n    {\n        for (index\n                 = startAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;\n             index < 10;\n             index++)\n        {\n        }\n    }\n}\n")]
     public void An_Atom_Beside_Its_Operator_Splits_After_It_Past_80_Columns(
         string because,
         string source,

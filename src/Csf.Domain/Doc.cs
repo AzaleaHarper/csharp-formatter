@@ -42,11 +42,15 @@ public sealed record DocLine(
 /// A unit of layout that either fits flat or breaks. The renderer tries flat first.
 /// Setting <paramref name="ShouldBreak"/> to <c>true</c> forces the broken form. With
 /// <paramref name="Id"/>, a <see cref="DocIfBreak"/> after the group can follow its choice.
+/// <paramref name="IsAtomJoin"/> marks the 80-column escape of an atom kept on the line of
+/// what comes before it: a <see cref="DocFirstFit"/> form that fits only by breaking one does
+/// not fit, so a list hugged to <c>(</c> moves in before an atom inside it breaks.
 /// </summary>
 public sealed record DocGroup(
     Doc Inner,
     bool ShouldBreak = false,
-    DocGroupId? Id = null)
+    DocGroupId? Id = null,
+    bool IsAtomJoin = false)
     : Doc;
 
 /// <summary>
@@ -103,7 +107,8 @@ public sealed record DocAlign(
 
 /// <summary>
 /// <paramref name="Preferred"/>, unless one of its lines would run past the width while every
-/// line of <paramref name="Fallback"/> fits: then <paramref name="Fallback"/>. Each is tried as
+/// line of <paramref name="Fallback"/> fits, or both fit and only <paramref name="Preferred"/>
+/// breaks an atom join (<see cref="DocGroup.IsAtomJoin"/>): then <paramref name="Fallback"/>. Each is tried as
 /// it would render from the current column, with what follows it on its last line, and a
 /// <c>//</c> comment counts for nothing, as in a group's fit test. A list hugged to its
 /// parentheses prefers that form and falls back to <c>(</c> ending its line where lining up

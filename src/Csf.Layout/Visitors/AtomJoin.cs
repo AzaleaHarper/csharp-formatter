@@ -48,9 +48,10 @@ internal static class AtomJoin
         Doc joined,
         Doc asAnyOther)
         => new(
-            new DocIfBreak(
+            Inner: new DocIfBreak(
                 WhenBroken: asAnyOther,
-                WhenFlat: joined));
+                WhenFlat: joined),
+            IsAtomJoin: true);
 
     /// <summary>
     /// True when the width alone can judge <paramref name="node"/> on one line: no comment or

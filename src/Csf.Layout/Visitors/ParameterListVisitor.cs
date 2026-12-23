@@ -88,14 +88,12 @@ internal static class ParameterListVisitor
         BaseParameterListSyntax parameterList)
         => parameterList switch
         {
-            BracketedParameterListSyntax bracketed => (Open: bracketed
-                                                           .OpenBracketToken,
-                                                       Close: bracketed
-                                                           .CloseBracketToken),
-            ParameterListSyntax parenthesized => (Open: parenthesized
-                                                      .OpenParenToken,
-                                                  Close: parenthesized
-                                                      .CloseParenToken),
+            BracketedParameterListSyntax bracketed => (
+                Open: bracketed.OpenBracketToken,
+                Close: bracketed.CloseBracketToken),
+            ParameterListSyntax parenthesized => (
+                Open: parenthesized.OpenParenToken,
+                Close: parenthesized.CloseParenToken),
             _ => throw new NotImplementedException(
                 $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
