@@ -683,9 +683,7 @@ public sealed class DocRenderer
     {
         if (docGroup.Id is { } id)
         {
-            renderState
-                .GroupsBroken
-                .Remove(id);
+            renderState.ForgetChoiceOf(id);
         }
 
         var isFlat
@@ -697,8 +695,9 @@ public sealed class DocRenderer
 
         if (docGroup.Id is { } named)
         {
-            renderState.GroupsBroken[named]
-                = !isFlat;
+            renderState.RecordChoiceOf(
+                broke: !isFlat,
+                group: named);
         }
 
         Walk(
