@@ -54,6 +54,7 @@ internal static class ConditionalAccessVisitor
             return BuildLinks(
                 conditionalAccess,
                 receiver,
+                linkCanMove: true,
                 linksChop: false) is { } preferred
                 && BuildLinks(
                     conditionalAccess,
@@ -108,6 +109,7 @@ internal static class ConditionalAccessVisitor
             && BuildLinks(
                 conditionalAccess,
                 receiver,
+                linkCanMove: true,
                 linksChop: false) is { } joined
             && BuildLinks(
                 conditionalAccess,
@@ -256,15 +258,18 @@ internal static class ConditionalAccessVisitor
                 || DocShape.IsMultiLine(receiver));
 
     // The receiver and its links, each starting a line of its own when they chop; null when
-    // the shape holds a node kind the decomposition does not recognise.
+    // the shape holds a node kind the decomposition does not recognise. While a link can
+    // still take a line of its own (an escape's joined form), its indexes stay whole.
     private static DocConcat? BuildLinks(
         ConditionalAccessExpressionSyntax conditionalAccess,
         Doc receiver,
-        bool linksChop)
+        bool linksChop,
+        bool linkCanMove = false)
     {
         var links
             = TryFlattenLinks(
                 conditionalAccess,
+                linkCanMove,
                 linksChop,
                 out var tailAssignment);
 
@@ -321,6 +326,7 @@ internal static class ConditionalAccessVisitor
     // when the shape holds a node kind the decomposition does not recognise.
     private static List<List<Doc>>? TryFlattenLinks(
         ConditionalAccessExpressionSyntax conditionalAccess,
+        bool linkCanMove,
         bool linksChop,
         out AssignmentExpressionSyntax? tailAssignment)
     {
@@ -331,6 +337,7 @@ internal static class ConditionalAccessVisitor
             = new()
             {
                 LastToken = conditionalAccess.GetLastToken(),
+                LinkCanMove = linkCanMove,
                 LinksChop = linksChop,
             };
 
@@ -530,7 +537,9 @@ internal static class ConditionalAccessVisitor
         FlattenState state)
         => state.LinksChop
         ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(argumentList)
-        : ElementAccessVisitor.BuildBrackets(argumentList);
+        : state.LinkCanMove
+            ? ElementAccessVisitor.BuildBracketsWhole(argumentList)
+            : ElementAccessVisitor.BuildBrackets(argumentList);
 
     private static bool AppendPostfixOrLink(
         List<List<Doc>> links,
@@ -603,11 +612,13 @@ internal static class ConditionalAccessVisitor
     }
 
     // Carries what the link walk cannot see from one node: the chain's last token, whether
-    // its links take lines of their own, and the assignment of a `receiver?.chain = rhs`
-    // statement, which Roslyn nests inside the conditional access.
+    // its links take lines of their own or still can, and the assignment of a
+    // `receiver?.chain = rhs` statement, which Roslyn nests inside the conditional access.
     private sealed class FlattenState
     {
         public SyntaxToken LastToken { get; init; }
+
+        public bool LinkCanMove { get; init; }
 
         public bool LinksChop { get; init; }
 
