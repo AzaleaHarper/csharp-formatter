@@ -188,7 +188,8 @@ internal sealed class ReorderPlanner
     public ReorderPlanner(
         CSharpCompilation compilation,
         Func<SyntaxTree, bool>? isGenerated = null,
-        IReadOnlyDictionary<SyntaxTree, IReadOnlyList<TextSpan>>? onlyHere = null)
+        IReadOnlyDictionary<SyntaxTree, IReadOnlyList<TextSpan>>? onlyHere
+            = null)
     {
         _compilation
             = compilation;

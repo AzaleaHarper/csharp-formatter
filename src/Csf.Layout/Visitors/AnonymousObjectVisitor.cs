@@ -77,7 +77,8 @@ internal static class AnonymousObjectVisitor
         AnonymousObjectMemberDeclaratorSyntax member)
     {
         // Members follow the initializer rule: an atom value keeps `Name = value` on one
-        // line, anything deeper splits at `=` (spec § 3).
+        // line while it fits in 80 columns; past it, and for anything deeper, the value
+        // splits at `=` (spec § 3).
         if (member.NameEquals is null)
         {
             return Atoms.IsAtom(member.Expression)
@@ -93,22 +94,35 @@ internal static class AnonymousObjectVisitor
                     .Identifier
                     .Text);
 
-        if (Atoms.IsAtom(member.Expression))
+        var wrapped
+            = EqualsClauseDoc.BuildWrapped(
+                "=",
+                name,
+                member.Expression is CollectionExpressionSyntax
+                {
+                    Elements.Count: > 0,
+                } collection
+                    ? CollectionExpressionVisitor.BuildBlock(collection)
+                    : ExpressionVisitor.BuildOnContinuationLine(
+                        member.Expression));
+
+        if (!Atoms.IsAtom(member.Expression))
         {
-            return EqualsClauseDoc.BuildInline(
+            return wrapped;
+        }
+
+        var joined
+            = EqualsClauseDoc.BuildInline(
                 "=",
                 name,
                 Atoms.Text(member.Expression));
-        }
 
-        return EqualsClauseDoc.BuildWrapped(
-            "=",
-            name,
-            member.Expression is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collection
-                ? CollectionExpressionVisitor.BuildBlock(collection)
-                : ExpressionVisitor.BuildOnContinuationLine(member.Expression));
+        return AtomJoin.BesideOperatorWhileItFits(
+            joined,
+            asAnyOther: wrapped,
+            operatorToken: member
+                .NameEquals
+                .EqualsToken,
+            value: member.Expression);
     }
 }

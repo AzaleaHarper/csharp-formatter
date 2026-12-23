@@ -27,8 +27,10 @@ public sealed class GreenhouseClimate
             = delegate { };
 
     public void Measure(
-        OrchardHarvestPredictionComposite expectedOrchardHarvestPredictionComposite = null,
-        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real)
+        OrchardHarvestPredictionComposite expectedOrchardHarvestPredictionComposite
+            = null,
+        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind
+            = OrchardHarvestPredictionCompositeKind.Real)
     {
         OrchardHarvestPredictionComposite
             expectedOrchardHarvestPredictionComposite2

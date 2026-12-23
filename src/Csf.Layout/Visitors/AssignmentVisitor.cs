@@ -13,31 +13,42 @@ internal static class AssignmentVisitor
     public static Doc Build(
         AssignmentExpressionSyntax assignment)
     {
-        // An atom value stays beside the operator; a deeper value splits after it (spec § 3).
-        // So does any value after a target that breaks (an initializer's chopped index key),
-        // as a statement's assignment does.
+        // An atom value stays beside the operator while that line fits in 80 columns; past
+        // it, and for a deeper value, the value splits after the operator (spec § 3). So does
+        // any value after a target that breaks (an initializer's chopped index key), as a
+        // statement's assignment does.
         var target
             = ExpressionVisitor.Build(assignment.Left);
 
         var operatorComment
             = OperatorComment(assignment);
 
-        if (operatorComment is DocEmpty
-            && Atoms.IsAtom(assignment.Right)
-            && !DocShape.IsMultiLine(target))
+        var wrapped
+            = BuildWrapped(
+                assignment,
+                operatorComment,
+                target);
+
+        if (operatorComment is not DocEmpty
+            || !Atoms.IsAtom(assignment.Right)
+            || DocShape.IsMultiLine(target))
         {
-            return EqualsClauseDoc.BuildInline(
+            return wrapped;
+        }
+
+        var joined
+            = EqualsClauseDoc.BuildInline(
                 OperatorText(assignment),
                 assignment.OperatorToken,
                 target,
                 Atoms.Text(assignment.Right),
                 assignment.Right);
-        }
 
-        return BuildWrapped(
-            assignment,
-            operatorComment,
-            target);
+        return AtomJoin.BesideOperatorWhileItFits(
+            joined,
+            asAnyOther: wrapped,
+            operatorToken: assignment.OperatorToken,
+            value: assignment.Right);
     }
 
     /// <summary>

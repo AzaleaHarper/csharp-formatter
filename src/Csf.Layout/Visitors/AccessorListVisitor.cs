@@ -1,6 +1,5 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -156,18 +155,17 @@ internal static class AccessorListVisitor
         // `set => _name = value;`) stays on one line while it fits in 80 columns, as an
         // auto-accessor does; past it `=>` takes its own line (spec § 3, exception 11).
         return HasOneLineBody(accessor)
-            ? new DocGroup(
-                new DocIfBreak(
-                    WhenBroken: arrowLine,
-                    WhenFlat: new DocConcat(
-                        [
-                            new DocText($"{prefix} => "),
-                            ExpressionVisitor.Build(
-                                accessor
-                                    .ExpressionBody!
-                                    .Expression),
-                            new DocText(";"),
-                        ])))
+            ? AtomJoin.WhileItFits(
+                joined: new DocConcat(
+                    [
+                        new DocText($"{prefix} => "),
+                        ExpressionVisitor.Build(
+                            accessor
+                                .ExpressionBody!
+                                .Expression),
+                        new DocText(";"),
+                    ]),
+                asAnyOther: arrowLine)
             : arrowLine;
     }
 
@@ -187,15 +185,15 @@ internal static class AccessorListVisitor
         && !accessor
             .Keyword
             .TrailingTrivia
-            .Any(IsCommentOrDirective)
+            .Any(CommentTrivia.IsAnyOrDirective)
         && !accessor
             .ExpressionBody
             .DescendantTrivia()
-            .Any(IsCommentOrDirective)
+            .Any(CommentTrivia.IsAnyOrDirective)
         && !accessor
             .SemicolonToken
             .LeadingTrivia
-            .Any(IsCommentOrDirective);
+            .Any(CommentTrivia.IsAnyOrDirective);
 
     private static DocConcat BuildAutoAccessor(
         string prefix)
@@ -239,21 +237,15 @@ internal static class AccessorListVisitor
         => accessorList
             .OpenBraceToken
             .TrailingTrivia
-            .Any(IsCommentOrDirective)
+            .Any(CommentTrivia.IsAnyOrDirective)
         || accessorList
             .Accessors
             .Any(
                 accessor => accessor
                     .DescendantTrivia()
-                    .Any(IsCommentOrDirective))
+                    .Any(CommentTrivia.IsAnyOrDirective))
         || accessorList
             .CloseBraceToken
             .LeadingTrivia
-            .Any(IsCommentOrDirective);
-
-    private static bool IsCommentOrDirective(
-        SyntaxTrivia trivia)
-        => CommentTrivia.IsAny(trivia)
-        || trivia.IsDirective
-        || trivia.IsKind(SyntaxKind.DisabledTextTrivia);
+            .Any(CommentTrivia.IsAnyOrDirective);
 }

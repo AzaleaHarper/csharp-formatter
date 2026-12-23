@@ -45,10 +45,9 @@ internal static class InitializerVisitor
         // block form (spec § 3, exception 10).
         if (IsAtomEntry(initializer))
         {
-            return new DocGroup(
-                new DocIfBreak(
-                    WhenBroken: block,
-                    WhenFlat: BuildRow(initializer)));
+            return AtomJoin.WhileItFits(
+                joined: BuildRow(initializer),
+                asAnyOther: block);
         }
 
         return isAnElement
@@ -208,16 +207,11 @@ internal static class InitializerVisitor
                 token => token != initializer.OpenBraceToken
                     && token
                         .LeadingTrivia
-                        .Any(IsCommentOrDirective)
+                        .Any(CommentTrivia.IsAnyOrDirective)
                     || token != initializer.CloseBraceToken
                         && token
                             .TrailingTrivia
-                            .Any(IsCommentOrDirective));
-
-    private static bool IsCommentOrDirective(
-        SyntaxTrivia trivia)
-        => CommentTrivia.IsAny(trivia)
-        || trivia.IsDirective;
+                            .Any(CommentTrivia.IsAnyOrDirective));
 
     private static DocConcat BuildRow(
         InitializerExpressionSyntax initializer)

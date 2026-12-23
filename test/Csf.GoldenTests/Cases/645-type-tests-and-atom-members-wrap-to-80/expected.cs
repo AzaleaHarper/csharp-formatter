@@ -13,14 +13,16 @@ public sealed class Mapper
         Options options
             = new()
             {
-                SomeVeryLongPropertyNameForTheOption = configuration.SomeVeryLongSettingName,
+                SomeVeryLongPropertyNameForTheOption
+                    = configuration.SomeVeryLongSettingName,
                 Short = configuration.Short,
             };
 
         var shape
             = new
             {
-                SomeVeryLongPropertyNameForTheShape = configuration.SomeVeryLongSettingName,
+                SomeVeryLongPropertyNameForTheShape
+                    = configuration.SomeVeryLongSettingName,
                 Short = 1,
             };
 

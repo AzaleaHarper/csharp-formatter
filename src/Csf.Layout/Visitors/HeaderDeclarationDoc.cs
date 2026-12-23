@@ -53,22 +53,35 @@ internal static class HeaderDeclarationDoc
 
     /// <summary>
     /// An assignment initializer of a <c>for</c> header (<c>i = 0</c>): a value written whole
-    /// stays beside the operator as a declaration's does; any other splits after it.
+    /// stays beside the operator while its line fits in 80 columns; past it, and for any
+    /// other value, the value splits after the operator as a statement's does.
     /// </summary>
     public static Doc Assignment(
         AssignmentExpressionSyntax assignment)
-        => Pairs.IsWrittenWhole(assignment.Right)
-        && !CommentVisitor.HasLeadingCommentOrDirective(
-            assignment.OperatorToken)
-        ? EqualsClauseDoc.BuildInline(
-            assignment
-                .OperatorToken
-                .Text,
-            assignment.OperatorToken,
-            ExpressionVisitor.Build(assignment.Left),
-            ExpressionVisitor.Build(assignment.Right),
-            assignment.Right)
-        : AssignmentVisitor.BuildStatement(assignment);
+    {
+        var wrapped
+            = AssignmentVisitor.BuildStatement(assignment);
+
+        if (!Pairs.IsWrittenWhole(assignment.Right)
+            || CommentVisitor.HasLeadingCommentOrDirective(
+                assignment.OperatorToken))
+        {
+            return wrapped;
+        }
+
+        return AtomJoin.BesideOperatorWhileItFits(
+            joined: EqualsClauseDoc.BuildInline(
+                assignment
+                    .OperatorToken
+                    .Text,
+                assignment.OperatorToken,
+                ExpressionVisitor.Build(assignment.Left),
+                ExpressionVisitor.Build(assignment.Right),
+                assignment.Right),
+            operatorToken: assignment.OperatorToken,
+            value: assignment.Right,
+            asAnyOther: wrapped);
+    }
 
     public static Doc Build(
         VariableDeclarationSyntax declaration)
@@ -179,13 +192,10 @@ internal static class HeaderDeclarationDoc
     }
 
     /// <summary>
-    /// The <c>= value</c> after a header declarator's name, or a <c>using var</c>'s: a value
-    /// written whole (an atom or a pair: <c>= 0</c>, <c>= list.Count</c>, <c>= n - 1</c>,
-    /// <c>= Open()</c>) stays beside the <c>=</c>; any other splits at <c>=</c> as a
-    /// declaration's does (<c>var r</c> / <c>    = Open(</c> / <c>        s,</c> /
-    /// <c>        1)</c>).
+    /// <c>name = value</c> on one line where <see cref="ValueAfterName"/> may keep it so (a
+    /// value written whole, no comment or directive above the <c>=</c>); otherwise null.
     /// </summary>
-    public static Doc ValueAfterName(
+    public static Doc? JoinedValueAfterName(
         EqualsValueClauseSyntax initializer,
         Doc name)
         => Pairs.IsWrittenWhole(initializer.Value)
@@ -196,8 +206,33 @@ internal static class HeaderDeclarationDoc
             name,
             ExpressionVisitor.Build(initializer.Value),
             initializer.Value)
-        : EqualsClauseDoc.BuildClause(
+        : null;
+
+    /// <summary>
+    /// The <c>= value</c> after a header declarator's name, or a <c>using var</c>'s: a value
+    /// written whole (an atom or a pair: <c>= 0</c>, <c>= list.Count</c>, <c>= n - 1</c>,
+    /// <c>= Open()</c>) stays beside the <c>=</c> while its line fits in 80 columns; past it,
+    /// and for any other value, the value splits at <c>=</c> as a declaration's does
+    /// (<c>var r</c> / <c>    = Open(</c> / <c>        s,</c> / <c>        1)</c>).
+    /// </summary>
+    public static Doc ValueAfterName(
+        EqualsValueClauseSyntax initializer,
+        Doc name)
+    {
+        var wrapped
+            = EqualsClauseDoc.BuildClause(
+                initializer,
+                "=",
+                name);
+
+        return JoinedValueAfterName(
             initializer,
-            "=",
-            name);
+            name) is { } joined
+            ? AtomJoin.BesideOperatorWhileItFits(
+                joined,
+                asAnyOther: wrapped,
+                operatorToken: initializer.EqualsToken,
+                value: initializer.Value)
+            : wrapped;
+    }
 }

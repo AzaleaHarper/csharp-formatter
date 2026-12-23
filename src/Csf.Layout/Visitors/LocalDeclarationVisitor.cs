@@ -53,7 +53,7 @@ internal static class LocalDeclarationVisitor
         return new DocText(declarationText);
     }
 
-    private static DocConcat? TryBuildSingleInitializerDoc(
+    private static Doc? TryBuildSingleInitializerDoc(
         LocalDeclarationStatementSyntax local)
     {
         if (local
@@ -78,29 +78,60 @@ internal static class LocalDeclarationVisitor
         // The `=` clause goes with the name, so a name below a long type takes it one level
         // deeper (spec § 6). A `using var` declares a resource as a `using (...)` header does
         // and takes its shape (spec § 3, exception 5).
-        var doc
-            = HeadDoc(
-                afterName: local
-                    .UsingKeyword
-                    .IsKind(SyntaxKind.UsingKeyword)
-                    ? HeaderDeclarationDoc.ValueAfterName(
-                        variableDeclaratorSyntax.Initializer,
-                        DocEmpty.Instance)
-                    : EqualsClauseDoc.BuildClause(
-                        variableDeclaratorSyntax.Initializer,
-                        "=",
-                        DocEmpty.Instance),
-                declarator: variableDeclaratorSyntax,
-                headerText: HeaderText(
-                    variableDeclaratorSyntax,
-                    local),
-                local: local);
+        var initializer
+            = variableDeclaratorSyntax.Initializer;
 
-        return new DocConcat(
-            [
-                doc,
-                new DocText(";"),
-            ]);
+        var clause
+            = EqualsClauseDoc.BuildClause(
+                initializer,
+                "=",
+                DocEmpty.Instance);
+
+        Doc WithAfterName(
+            Doc afterName)
+            => new DocConcat(
+                [
+                    HeadDoc(
+                        afterName: afterName,
+                        declarator: variableDeclaratorSyntax,
+                        headerText: HeaderText(
+                            variableDeclaratorSyntax,
+                            local),
+                        local: local),
+                    new DocText(";"),
+                ]);
+
+        if (!local
+            .UsingKeyword
+            .IsKind(SyntaxKind.UsingKeyword)
+            || HeaderDeclarationDoc.JoinedValueAfterName(
+                initializer,
+                DocEmpty.Instance) is not { } joined)
+        {
+            return WithAfterName(clause);
+        }
+
+        // A value written whole stays beside `=` while the line fits in 80 columns. Past it,
+        // the name stays beside its type while that fits, and the value splits at `=` as any
+        // other value does; a type and name too long together put the name below (§ 6), and
+        // there the value stays beside it while that line fits.
+        return AtomJoin.BesideOperatorWhileItFits(
+            WithAfterName(joined),
+            asAnyOther: new DocFirstFit(
+                Preferred: WithAfterName(clause),
+                Fallback: WithAfterName(
+                    AtomJoin.WhileItFits(
+                        joined,
+                        asAnyOther: clause)),
+                Head: HeadDoc(
+                    afterName: DocEmpty.Instance,
+                    declarator: variableDeclaratorSyntax,
+                    headerText: HeaderText(
+                        variableDeclaratorSyntax,
+                        local),
+                    local: local)),
+            operatorToken: initializer.EqualsToken,
+            value: initializer.Value);
     }
 
     /// <summary>

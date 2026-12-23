@@ -31,9 +31,16 @@
             Use(index);
         }
 
+        for (var x
+                 = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX;
+             x < n;
+             x++)
+        {
+        }
+
         for (
-            var x = identifierThatTakesTheHuggedClauseToColumnEightyOneExactlyX;
-            x < n;
+            var x = 0;
+            identifierThatTakesTheHuggedConditionToColumnEightyOneExactlyXYZABC;
             x++)
         {
         }
