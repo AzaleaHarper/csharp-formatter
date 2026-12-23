@@ -282,7 +282,8 @@ public sealed class DocRenderer
                 Walk(
                     ChosenBranch(
                         docIfBreak,
-                        isFlat),
+                        isFlat,
+                        renderState.GroupsBroken),
                     isFlat,
                     renderState);
 
@@ -680,12 +681,25 @@ public sealed class DocRenderer
         bool parentIsFlat,
         RenderState renderState)
     {
+        if (docGroup.Id is { } id)
+        {
+            renderState
+                .GroupsBroken
+                .Remove(id);
+        }
+
         var isFlat
             = !docGroup.ShouldBreak
             && (parentIsFlat
                 || FitsFlat(
                     docGroup.Inner,
                     renderState));
+
+        if (docGroup.Id is { } named)
+        {
+            renderState.GroupsBroken[named]
+                = !isFlat;
+        }
 
         Walk(
             doc: docGroup.Inner,
@@ -810,11 +824,10 @@ public sealed class DocRenderer
             }
             case DocIfBreak docIfBreak:
             {
+                // Read flat, the group it follows with it.
                 return MeasureFlat(
                     ref budget,
-                    ChosenBranch(
-                        docIfBreak,
-                        true));
+                    docIfBreak.WhenFlat);
             }
             case DocBreakBeforeTail docBreakBeforeTail:
             {
@@ -994,7 +1007,8 @@ public sealed class DocRenderer
             ref budget,
             doc,
             isFlat: isFlat,
-            ref pendingSpaces) switch
+            ref pendingSpaces,
+            renderState.GroupsBroken) switch
         {
             RestMeasure.LineEnds => true,
             RestMeasure.Overflows => false,
@@ -1033,7 +1047,8 @@ public sealed class DocRenderer
                     ref budget,
                     restFrame.Items[index],
                     restFrame.IsFlat,
-                    ref pendingSpaces))
+                    ref pendingSpaces,
+                    renderState.GroupsBroken))
                 {
                     case RestMeasure.LineEnds:
                     {
@@ -1069,7 +1084,8 @@ public sealed class DocRenderer
         ref int budget,
         Doc doc,
         bool isFlat,
-        ref int pendingSpaces)
+        ref int pendingSpaces,
+        IReadOnlyDictionary<DocGroupId, bool> groupsBroken)
     {
         switch (doc)
         {
@@ -1156,7 +1172,8 @@ public sealed class DocRenderer
                             ref budget,
                             item,
                             isFlat,
-                            ref pendingSpaces);
+                            ref pendingSpaces,
+                            groupsBroken);
 
                     if (measure != RestMeasure.Continues)
                     {
@@ -1172,7 +1189,8 @@ public sealed class DocRenderer
                     ref budget,
                     docIndent.Inner,
                     isFlat,
-                    ref pendingSpaces);
+                    ref pendingSpaces,
+                    groupsBroken);
             }
             case DocAlign docAlign:
             {
@@ -1180,7 +1198,8 @@ public sealed class DocRenderer
                     ref budget,
                     docAlign.Inner,
                     isFlat,
-                    ref pendingSpaces);
+                    ref pendingSpaces,
+                    groupsBroken);
             }
             case DocFirstFit docFirstFit:
             {
@@ -1189,7 +1208,8 @@ public sealed class DocRenderer
                     ref budget,
                     docFirstFit.Preferred,
                     isFlat,
-                    ref pendingSpaces);
+                    ref pendingSpaces,
+                    groupsBroken);
             }
             case DocOutdent docOutdent:
             {
@@ -1197,7 +1217,8 @@ public sealed class DocRenderer
                     ref budget,
                     docOutdent.Inner,
                     isFlat,
-                    ref pendingSpaces);
+                    ref pendingSpaces,
+                    groupsBroken);
             }
             case DocIfBreak docIfBreak:
             {
@@ -1205,9 +1226,11 @@ public sealed class DocRenderer
                     ref budget,
                     ChosenBranch(
                         docIfBreak,
-                        isFlat),
+                        isFlat,
+                        groupsBroken),
                     isFlat,
-                    ref pendingSpaces);
+                    ref pendingSpaces,
+                    groupsBroken);
             }
             case DocBreakBeforeTail docBreakBeforeTail:
             {
@@ -1218,7 +1241,8 @@ public sealed class DocRenderer
                         ref budget,
                         docBreakBeforeTail.Head,
                         isFlat,
-                        ref pendingSpaces);
+                        ref pendingSpaces,
+                        groupsBroken);
 
                 if (headMeasure != RestMeasure.Continues)
                 {
@@ -1237,7 +1261,8 @@ public sealed class DocRenderer
                     ref budget,
                     docBreakBeforeTail.Tail,
                     isFlat,
-                    ref pendingSpaces);
+                    ref pendingSpaces,
+                    groupsBroken);
             }
             case DocGroup docGroup:
             {
@@ -1245,7 +1270,8 @@ public sealed class DocRenderer
                     ref budget,
                     docGroup.Inner,
                     isFlat && !docGroup.ShouldBreak,
-                    ref pendingSpaces);
+                    ref pendingSpaces,
+                    groupsBroken);
             }
             default:
             {
@@ -1272,12 +1298,21 @@ public sealed class DocRenderer
             : newline;
     }
 
+    // A doc that follows a group takes that group's branch, flat until the group is walked.
     private static Doc ChosenBranch(
         DocIfBreak docIfBreak,
-        bool isFlat)
-        => isFlat
-        ? docIfBreak.WhenFlat
-        : docIfBreak.WhenBroken;
+        bool isFlat,
+        IReadOnlyDictionary<DocGroupId, bool> groupsBroken)
+    {
+        var broke
+            = docIfBreak.Follows is { } follows
+            ? groupsBroken.GetValueOrDefault(follows)
+            : !isFlat;
+
+        return broke
+            ? docIfBreak.WhenBroken
+            : docIfBreak.WhenFlat;
+    }
 
     private static InvalidOperationException UnknownDoc(
         Doc doc)

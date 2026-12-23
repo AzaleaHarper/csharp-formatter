@@ -1731,7 +1731,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ElementAccessExpressionSyntax elementAccess when _candidateNames.HasIndexerCandidate:
+            case ElementAccessExpressionSyntax elementAccess
+                when _candidateNames.HasIndexerCandidate:
             {
                 InspectIndexerReference(
                     elementAccess,
@@ -1739,7 +1740,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ElementBindingExpressionSyntax elementBinding when _candidateNames.HasIndexerCandidate:
+            case ElementBindingExpressionSyntax elementBinding
+                when _candidateNames.HasIndexerCandidate:
             {
                 // `g?[1, "x"]`: the element access of a conditional-access chain.
                 InspectIndexerReference(
@@ -1748,7 +1750,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ImplicitElementAccessSyntax implicitElementAccess when _candidateNames.HasIndexerCandidate:
+            case ImplicitElementAccessSyntax implicitElementAccess
+                when _candidateNames.HasIndexerCandidate:
             {
                 // `new T { [1, "x"] = 5 }`: an indexer assignment in an object initializer.
                 InspectIndexerReference(
@@ -1799,7 +1802,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InitializerExpressionSyntax initializer when _candidateNames.HasAddCandidate:
+            case InitializerExpressionSyntax initializer
+                when _candidateNames.HasAddCandidate:
             {
                 InspectCollectionInitializerElements(
                     initializer,

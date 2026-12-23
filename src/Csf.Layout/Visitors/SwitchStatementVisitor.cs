@@ -149,8 +149,10 @@ internal static class SwitchStatementVisitor
                 [
                     @case,
                     pattern,
-                    WhenClauseDoc.OnThePatternLine(whenClause),
-                    colon,
+                    WhenClauseDoc.OnThePatternLineWhileItFits(
+                        whenClause,
+                        belowIt: colon,
+                        besideIt: colon),
                 ]);
         }
 

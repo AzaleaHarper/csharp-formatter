@@ -24,6 +24,14 @@ internal sealed class RenderState
 
     public int CurrentIndentLevel { get; set; }
 
+    /// <summary>
+    /// Whether each named <see cref="Csf.Domain.DocGroup"/> walked so far broke, for a
+    /// <see cref="Csf.Domain.DocIfBreak"/> that follows it. A group's entry goes before its
+    /// fit test, so a trial walked and rolled back leaves no stale choice behind.
+    /// </summary>
+    public Dictionary<Csf.Domain.DocGroupId, bool> GroupsBroken { get; }
+        = new();
+
     public StringBuilder Output { get; }
         = new();
 

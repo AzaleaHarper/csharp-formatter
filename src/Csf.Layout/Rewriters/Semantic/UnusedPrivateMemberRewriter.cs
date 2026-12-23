@@ -793,9 +793,8 @@ internal sealed class UnusedPrivateMemberRewriter
 
                     break;
                 }
-                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes
-                    .Count
-                    > 0:
+                case SyntaxKind.EndRegionDirectiveTrivia
+                    when openRegionIndexes.Count > 0:
                 {
                     // The open region is always the newest relocatable entry (regions nest and
                     // nothing else is appended while one is open), so earlier indexes stay valid.
