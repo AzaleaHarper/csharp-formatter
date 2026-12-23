@@ -180,18 +180,23 @@ internal static class ArgumentListVisitor
             return new DocText("()");
         }
 
-        // A single atom argument stays inline (spec § 3, exception 2); one with parts (an
+        // A single atom argument stays inline while its line fits in 80 columns (spec § 3,
+        // exception 2), past it breaking as any other argument does; one with parts (an
         // initializer, a collection) breaks as a call's would.
         if (argumentList
             .Arguments
             .Count
-            == 1
-            && Atoms.IsAtom(
+            != 1
+            || !Atoms.IsAtom(
                 argumentList
                     .Arguments[0]
                     .Expression))
         {
-            return new DocConcat(
+            return BuildChoppedAttributeArguments(argumentList);
+        }
+
+        DocConcat inline
+            = new(
                 [
                     new DocText(
                         $"({NormalizedText.SafeFlatText(
@@ -202,9 +207,17 @@ internal static class ArgumentListVisitor
                             .GetLastToken()),
                     new DocText(")"),
                 ]);
-        }
 
-        return BuildChopped(
+        return AtomJoin.WidthJudges(argumentList)
+            ? AtomJoin.WhileItFits(
+                inline,
+                asAnyOther: BuildChoppedAttributeArguments(argumentList))
+            : inline;
+    }
+
+    private static DocConcat BuildChoppedAttributeArguments(
+        AttributeArgumentListSyntax argumentList)
+        => BuildChopped(
             argumentDocs: RenderArguments(
                 argumentList.Arguments,
                 argumentList.OpenParenToken,
@@ -215,7 +228,6 @@ internal static class ArgumentListVisitor
                 items: argumentList.Arguments,
                 open: argumentList.OpenParenToken),
             linePrefix: "");
-    }
 
     private static Doc RenderAttributeArgument(
         AttributeArgumentSyntax argument)

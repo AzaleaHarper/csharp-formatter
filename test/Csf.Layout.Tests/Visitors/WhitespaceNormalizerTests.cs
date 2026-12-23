@@ -98,7 +98,8 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("var nested = new delegate*<int, int>*[2];")]
     [InlineData("var cast = (delegate*<int, int>*)null;")]
     [InlineData("var size = sizeof(delegate*<int, int>);")]
-    [InlineData("var inner = new delegate*<delegate*<int, int>, delegate*<int, int>>[2];")]
+    [InlineData(
+        "var inner = new delegate*<delegate*<int, int>, delegate*<int, int>>[2];")]
     public void Keeps_A_Function_Pointer_Type_Glued_To_What_Follows_It(
         string statement)
         => Assert.Equal(
@@ -173,13 +174,16 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("var a = n++ is 1;")]
     [InlineData("var a = Make() with { X = 1 };")]
     [InlineData("var a = s! with { X = 1 };")]
-    [InlineData("var a = o switch { { } when F() => 1, (1, 2) when F() => 2, _ => 3 };")]
+    [InlineData(
+        "var a = o switch { { } when F() => 1, (1, 2) when F() => 2, _ => 3 };")]
     [InlineData("var (a, b) = T();")]
     [InlineData("var a = o is var (b, c);")]
     [InlineData("return [1, 2];")]
     [InlineData("var q = from v in xs where F(v) select F(v);")]
-    [InlineData("var q = from v in xs orderby F(v) ascending, F(v) descending select v;")]
-    [InlineData("var q = from v in xs join w in xs on F(v) equals F(w) into g select g;")]
+    [InlineData(
+        "var q = from v in xs orderby F(v) ascending, F(v) descending select v;")]
+    [InlineData(
+        "var q = from v in xs join w in xs on F(v) equals F(w) into g select g;")]
     public void Keeps_A_Word_Apart_From_The_Token_Before_It(
         string statement)
         => Assert.Equal(

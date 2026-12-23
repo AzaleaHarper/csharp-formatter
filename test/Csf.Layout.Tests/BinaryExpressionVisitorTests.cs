@@ -83,7 +83,8 @@ public class BinaryExpressionVisitorTests
     [InlineData("name ?? \"none\"")]
     [InlineData("x & Mask")]
     [InlineData("o.Ok || c")]
-    [InlineData("firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsLongNameXY")]
+    [InlineData(
+        "firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsLongNameXY")]
     public void A_Pair_Stays_Whole_Whatever_The_Operator_While_It_Fits(
         string expression)
     {
@@ -104,8 +105,10 @@ public class BinaryExpressionVisitorTests
     }
 
     [Theory]
-    [InlineData("someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty")]
-    [InlineData("someLongValueFromTheRequestBody as SomeVeryLongTypeNameThatGoesPastEighty")]
+    [InlineData(
+        "someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty")]
+    [InlineData(
+        "someLongValueFromTheRequestBody as SomeVeryLongTypeNameThatGoesPastEighty")]
     public void A_Type_Test_On_An_Atom_Stays_Whole(
         string expression)
     {

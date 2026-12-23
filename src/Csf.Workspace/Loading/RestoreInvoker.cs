@@ -70,7 +70,8 @@ public static partial class RestoreInvoker
             .Where(
                 line => line.Length > 0);
 
-    [GeneratedRegex(@"^(?:.*?: )?(?<error>error [A-Z]+\d+:.*?)(?: \[[^\]]*\])?$")]
+    [GeneratedRegex(
+        @"^(?:.*?: )?(?<error>error [A-Z]+\d+:.*?)(?: \[[^\]]*\])?$")]
     private static partial Regex ErrorLine();
 
     /// <summary>

@@ -13,9 +13,12 @@ public class DisabledTextTests
 {
     [Theory]
     [InlineData("#if NEVER\n\n    void A() { }\n\n#endif\n")]
-    [InlineData("#if NEVER\n    void A() { }\n\n\n\n    void B() { }\n#endif\n")]
-    [InlineData("#if NEVER\n    void A() { }   \n    const string S = @\"x  \ny\";\n#endif\n")]
-    [InlineData("#if NEVER\n    void A() { }\n#else\n    void A()\n    {\n    }\n\n#endif\n")]
+    [InlineData(
+        "#if NEVER\n    void A() { }\n\n\n\n    void B() { }\n#endif\n")]
+    [InlineData(
+        "#if NEVER\n    void A() { }   \n    const string S = @\"x  \ny\";\n#endif\n")]
+    [InlineData(
+        "#if NEVER\n    void A() { }\n#else\n    void A()\n    {\n    }\n\n#endif\n")]
     [InlineData("#if NEVER\n\n\n#endif\n")]
     public void Disabled_Text_Is_Kept_Byte_For_Byte(
         string region)
