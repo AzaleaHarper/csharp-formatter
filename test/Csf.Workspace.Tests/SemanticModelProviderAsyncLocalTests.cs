@@ -44,7 +44,8 @@ public class SemanticModelProviderAsyncLocalTests
                     32)
                     .Select(
                         _ => Task.Run(
-                            () => SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles)));
+                            () => SemanticModelProvider
+                                .CurrentWorkspaceDeadCandidateFiles)));
 
         Assert.All(
             observed,
@@ -173,7 +174,8 @@ public class SemanticModelProviderAsyncLocalTests
                     await bHasSet.WaitAsync();
 
                     readByA
-                        = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
+                        = SemanticModelProvider
+                            .CurrentWorkspaceDeadCandidateFiles?.Single()
                         ?? string.Empty;
                 });
 
@@ -190,7 +192,8 @@ public class SemanticModelProviderAsyncLocalTests
                     bHasSet.Release();
 
                     readByB
-                        = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
+                        = SemanticModelProvider
+                            .CurrentWorkspaceDeadCandidateFiles?.Single()
                         ?? string.Empty;
                 });
 

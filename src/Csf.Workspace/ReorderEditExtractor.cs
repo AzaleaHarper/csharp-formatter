@@ -62,7 +62,8 @@ internal static class ReorderEditExtractor
                         disagreeing)));
         }
         catch (AggregateException aggregateException)
-        when (aggregateException.InnerException is ReorderConflictException reorderConflict)
+        when (aggregateException
+            .InnerException is ReorderConflictException reorderConflict)
         {
             // Callers catch the conflict itself, not the wrapper Parallel.ForEach adds.
             throw reorderConflict;

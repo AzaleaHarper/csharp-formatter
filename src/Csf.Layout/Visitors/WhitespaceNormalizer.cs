@@ -186,7 +186,8 @@ internal static class WhitespaceNormalizer
         && right.Kind() switch
         {
             SyntaxKind.CloseParenToken or SyntaxKind.CommaToken => true,
-            SyntaxKind.OpenBracketToken => right.Parent is ArrayRankSpecifierSyntax,
+            SyntaxKind.OpenBracketToken => right
+                .Parent is ArrayRankSpecifierSyntax,
             _ => false,
         }
         && IsSpacing(left.TrailingTrivia);
@@ -206,7 +207,8 @@ internal static class WhitespaceNormalizer
             SyntaxKind.CloseParenToken
                 or SyntaxKind.CommaToken
                 or SyntaxKind.GreaterThanToken => true,
-            SyntaxKind.OpenBracketToken => right.Parent is ArrayRankSpecifierSyntax,
+            SyntaxKind.OpenBracketToken => right
+                .Parent is ArrayRankSpecifierSyntax,
             SyntaxKind.AsteriskToken => right.Parent is PointerTypeSyntax,
             _ => false,
         }

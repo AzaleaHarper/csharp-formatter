@@ -12,14 +12,16 @@ public static class Registrations
             .AddScoped<IAccessGroupAssociationService, AccessGroupAssociationService>()
             .AddScoped<IShort, Short>();
 
-        services.AddScoped<IAccessGroupAssociationService, AccessGroupAssociationServiceImpl>();
+        services
+            .AddScoped<IAccessGroupAssociationService, AccessGroupAssociationServiceImpl>();
 
         var map
             = Create<Dictionary<string, int>, SomeLongResultTypeName, AnotherLongTypeName>(
                 value);
 
         var cache
-            = this.Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRow>();
+            = this
+                .Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRow>();
 
         services.AddOptions<SomeLongOptionsTypeName, AnotherOptionsTypeName>(
             options => options.Enabled = true);

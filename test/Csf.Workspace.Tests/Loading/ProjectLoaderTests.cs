@@ -138,7 +138,8 @@ public sealed class ProjectLoaderTests
 
             Assert.Equal(
                 Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp13,
-                ((Microsoft.CodeAnalysis.CSharp.CSharpParseOptions)syntaxTree.Options).LanguageVersion);
+                ((Microsoft.CodeAnalysis.CSharp.CSharpParseOptions)syntaxTree
+                    .Options).LanguageVersion);
 
             var read
                 = syntaxTree

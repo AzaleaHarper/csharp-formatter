@@ -506,7 +506,8 @@ public sealed class ConcatToInterpolationRewriter
         if (!node
             .Expression
             .IsKind(SyntaxKind.AddExpression)
-            || visited.Expression is not InterpolatedStringExpressionSyntax interpolated)
+            || visited
+                .Expression is not InterpolatedStringExpressionSyntax interpolated)
         {
             return visited;
         }

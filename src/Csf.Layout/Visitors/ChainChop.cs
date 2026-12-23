@@ -9,9 +9,10 @@ namespace Csf.Layout.Visitors;
 /// Lays out a member-access chain (spec § 4): a link whose receiver is a value starts a
 /// line of its own, one level in from the receiver; a link whose receiver is a type or a
 /// namespace stays on its receiver's line, as <see cref="ReceiverClassifier"/> decides. A
-/// single link that makes an atom with its receiver (<c>o.Id</c>, <c>o.Reset()</c>, spec
-/// § 3) never leaves it, nor does a single call on an atom (<c>_orders.Add(order)</c>); a
-/// single member link on a receiver with parts leaves it only when the receiver breaks
+/// single link that makes an atom with its receiver (<c>o.Id</c>, <c>o.Reset()</c>,
+/// <c>Defaults.Scheme</c>, spec § 3) leaves it only past 80 columns, and a single call on an
+/// atom or a type (<c>_orders.Add(order)</c>) only where <c>receiver.Name(</c> passes them;
+/// a single member link on a receiver with parts leaves it only when the receiver breaks
 /// (<c>Make(</c> / <c>    1,</c> / <c>    2)</c> / <c>    .Id</c>).
 /// </summary>
 /// <remarks>
@@ -60,21 +61,34 @@ internal static class ChainChop
             return null;
         }
 
-        // A single call on an atom keeps its link on the receiver's line, as a call on a type
-        // does, while `receiver.Name(` fits in 80 columns; a call with no arguments, while
-        // its whole line fits or the link on a line of its own would not help.
-        return chainLayout.KeepsLinkWhenItFits
-            ? new DocFirstFit(
-                Fallback: BuildChain(
-                    chainLayout,
-                    linksChop: true),
+        var chopped
+            = BuildChain(
+                chainLayout,
+                linksChop: true);
+
+        return chainLayout.Escape switch
+        {
+            // A single call on an atom or a type keeps its link on the receiver's line while
+            // `receiver.Name(` fits in 80 columns; a call with no arguments that makes no atom
+            // with it (`typeof(Order).GetName()`), while its whole line fits or the link on a
+            // line of its own would not help.
+            LinkEscape.WhileTheHeadFits => new DocFirstFit(
+                Fallback: chopped,
                 Head: HeadOf(chainLayout),
                 Preferred: BuildChain(
                     chainLayout,
-                    linksChop: false))
-            : BuildChain(
-                chainLayout,
-                linksChop: true);
+                    linksChop: false)),
+            // A single link that makes an atom with its receiver (`o.Id`, `Defaults.Scheme`,
+            // `o.Reset()`) stays on the receiver's line while that line fits in 80 columns,
+            // what follows included; past it the link takes a line of its own as a chain's
+            // does, however long that line still is (spec § 3).
+            LinkEscape.WhileTheLineFits => AtomJoin.WhileItFits(
+                joined: BuildChain(
+                    chainLayout,
+                    linksChop: false),
+                asAnyOther: chopped),
+            _ => chopped,
+        };
     }
 
     private static ChainLayout? TryFlattenChain(
@@ -95,11 +109,32 @@ internal static class ChainChop
 
             expressionSyntax
                 = inner;
+
+            // A dotted name of a type or a namespace (`System.Console`) is one name, the
+            // receiver of the link after it (spec § 4).
+            if (inner is MemberAccessExpressionSyntax
+                && !ReceiverClassifier.ReceiverChops(inner))
+            {
+                break;
+            }
         }
 
-        if (segments.Count == 0
-            || segments.Count == 1
-                && Atoms.IsAtom(root))
+        if (segments.Count == 0)
+        {
+            return null;
+        }
+
+        var isAnAtomLink
+            = segments.Count == 1
+            && Atoms.IsAtom(root);
+
+        // An atom link the width cannot judge (a comment in it, a token spanning lines) stays
+        // whole, as does a dotted name of a type or a namespace (`System.Console`), which is
+        // one name (spec § 4).
+        if (isAnAtomLink
+            && (segments[0].LeadingComment is not DocEmpty
+                || !AtomJoin.WidthJudges(root)
+                || !ReceiverClassifier.ReceiverChops(root)))
         {
             return null;
         }
@@ -112,7 +147,20 @@ internal static class ChainChop
                 TrailingComment = DocEmpty.Instance,
             };
 
-        if (!AnySegmentChops(segments))
+        // A single call on a type (`Helper.Create(a, b)`) keeps its link on the type's line as
+        // a call on an atom does, while `Helper.Create(` fits in 80 columns (spec § 4).
+        var isACallOnAType
+            = segments.Count == 1
+            && !segments[0].Chops
+            && segments[0].ArgumentList is
+            {
+                Arguments.Count: > 0,
+            }
+            && segments[0].LeadingComment is DocEmpty;
+
+        if (!isAnAtomLink
+            && !isACallOnAType
+            && !AnySegmentChops(segments))
         {
             return null;
         }
@@ -125,7 +173,8 @@ internal static class ChainChop
         // A single member link on a receiver with parts (`Make(1).Id`, `(a + b).Id`) is no
         // atom, yet it leaves the receiver only when the receiver itself breaks: a link on a
         // one-line receiver has no line of its own to start (spec § 4).
-        if (segments.Count == 1
+        if (!isAnAtomLink
+            && segments.Count == 1
             && segments[0].ArgumentList is null
             && !DocShape.IsMultiLine(receiver))
         {
@@ -139,9 +188,14 @@ internal static class ChainChop
         // more links breaks from its first value receiver on (spec § 4). A comment before
         // the dot needs the link's own line.
         return new ChainLayout(
-            KeepsLinkWhenItFits: segments.Count == 1
-                && KeepsASingleCallOnItsLine(expressionSyntax)
-                && segments[0].LeadingComment is DocEmpty,
+            Escape: isAnAtomLink
+                ? LinkEscape.WhileTheLineFits
+                : isACallOnAType
+                    || segments.Count == 1
+                        && KeepsASingleCallOnItsLine(expressionSyntax)
+                        && segments[0].LeadingComment is DocEmpty
+                    ? LinkEscape.WhileTheHeadFits
+                    : LinkEscape.None,
             Receiver: receiver,
             Segments: segments);
     }
@@ -249,32 +303,24 @@ internal static class ChainChop
         MemberAccessExpressionSyntax memberAccess,
         ExpressionSyntax receiver)
     {
-        var chops
-            = ReceiverClassifier.ReceiverChops(receiver);
-
-        var postfixes
-            = PostfixesOf(
-                chops,
-                core,
-                expression);
-
         return new(
             ArgumentList: argumentList,
-            Chops: chops,
-            // The indexes as an unbroken link writes them, for a chopping link that a
-            // single call on an atom keeps on its receiver's line.
-            InlinePostfixes: chops
-                ? PostfixesOf(
-                    afterChoppedLink: false,
-                    core,
-                    expression)
-                : postfixes,
+            Chops: ReceiverClassifier.ReceiverChops(receiver),
+            // The indexes as an unbroken link writes them, and as one on a line of its own
+            // writes them: a link an escape keeps on its receiver's line takes the first.
+            InlinePostfixes: PostfixesOf(
+                afterChoppedLink: false,
+                core,
+                expression),
             LeadingComment: CommentVisitor.BuildLeading(
                 memberAccess.OperatorToken),
             // A link's type arguments stay on its line, however long.
             NameText: SimpleNameRendering.TextWithoutTrivia(memberAccess.Name),
             OperatorText: DotText(memberAccess.OperatorToken),
-            Postfixes: postfixes,
+            Postfixes: PostfixesOf(
+                afterChoppedLink: true,
+                core,
+                expression),
             TrailingComment: CommentVisitor.BuildTrailing(
                 expression.GetLastToken()));
     }
@@ -363,10 +409,14 @@ internal static class ChainChop
                 chainLayout.Receiver,
             };
 
+        // A link kept on its receiver's line while it fits takes its own line in the broken
+        // form, below a type too.
         foreach (var segment in chainLayout.Segments)
         {
             docList.Add(
-                linksChop && segment.Chops
+                linksChop
+                    && (segment.Chops
+                        || chainLayout.Escape is not LinkEscape.None)
                     ? BuildChoppingSegment(segment)
                     : BuildInlineSegment(segment));
         }
@@ -446,7 +496,7 @@ internal static class ChainChop
         => new($"{prefix}{chainSegment.OperatorText}{chainSegment.NameText}");
 
     private readonly record struct ChainLayout(
-        bool KeepsLinkWhenItFits,
+        LinkEscape Escape,
         Doc Receiver,
         IReadOnlyList<ChainSegment> Segments);
 
@@ -459,4 +509,13 @@ internal static class ChainChop
         string OperatorText,
         Doc Postfixes,
         Doc TrailingComment);
+
+    // How a single link leaves its receiver's line: by the width of `receiver.Name(`, by the
+    // width of the whole line, or, for a chain that chops, by its shape alone.
+    private enum LinkEscape
+    {
+        None,
+        WhileTheHeadFits,
+        WhileTheLineFits,
+    }
 }

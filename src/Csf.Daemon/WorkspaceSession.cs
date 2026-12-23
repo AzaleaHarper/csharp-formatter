@@ -580,7 +580,8 @@ public sealed class WorkspaceSession
         Dictionary<string, string> environment
             = new(StringComparer.Ordinal);
 
-        foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+        foreach (System.Collections.DictionaryEntry entry in Environment
+            .GetEnvironmentVariables())
         {
             if (entry.Key is string name
                 && !VolatileEnvironmentNames.Contains(name))

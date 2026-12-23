@@ -574,7 +574,8 @@ public static class MSBuildEvaluator
     // the user has no extensions there.
     private static bool UserExtensionsArePresent()
     {
-        foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+        foreach (System.Collections.DictionaryEntry entry in Environment
+            .GetEnvironmentVariables())
         {
             if (entry.Key is string name
                 && string.Equals(

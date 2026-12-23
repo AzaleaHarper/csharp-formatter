@@ -24,8 +24,8 @@ internal static class LoopStatementVisitor
         {
             DoStatementSyntax @do => BuildDo(@do),
             ForEachStatementSyntax @foreach => BuildForEach(@foreach),
-            ForEachVariableStatementSyntax @foreach => ForEachVariableStatementVisitor.Build(
-                @foreach),
+            ForEachVariableStatementSyntax @foreach => ForEachVariableStatementVisitor
+                .Build(@foreach),
             ForStatementSyntax @for => BuildFor(@for),
             WhileStatementSyntax @while => BuildWhile(@while),
             _ => throw new ArgumentException(
@@ -291,7 +291,8 @@ internal static class LoopStatementVisitor
                     items
                         .GetWithSeparators()
                         .Select(
-                            nodeOrToken => nodeOrToken.AsNode() is ExpressionSyntax item
+                            nodeOrToken => nodeOrToken
+                                .AsNode() is ExpressionSyntax item
                                 ? SyntaxFactory.Argument(
                                     item == last
                                         ? item.WithoutTrailingTrivia()

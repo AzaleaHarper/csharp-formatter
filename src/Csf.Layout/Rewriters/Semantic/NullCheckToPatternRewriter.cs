@@ -272,7 +272,8 @@ public sealed class NullCheckToPatternRewriter
         && type
             .DeclaringSyntaxReferences
             .Any(
-                reference => reference.GetSyntax() is TypeDeclarationSyntax declaration
+                reference => reference
+                    .GetSyntax() is TypeDeclarationSyntax declaration
                     && declaration
                         .Modifiers
                         .Any(SyntaxKind.PartialKeyword));

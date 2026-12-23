@@ -23,7 +23,8 @@ public sealed class HardBookLookupDelegateStrategyRegistration
         var configured
             = ConfigureTheOptionsForTheRegistration<MvcDataAnnotationsLocalizationOptionsConfiguration>();
 
-        services.AddSingleton<IHardBookStatePostProcessor, HardBookStatePostProcessorWithALongName>();
+        services
+            .AddSingleton<IHardBookStatePostProcessor, HardBookStatePostProcessorWithALongName>();
     }
 }
 

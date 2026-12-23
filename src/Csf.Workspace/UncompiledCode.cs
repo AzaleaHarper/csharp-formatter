@@ -39,7 +39,8 @@ internal static class UncompiledCode
             {
                 if (usingDirective.Alias is not { } alias
                     || ConstructedName(
-                        usingDirective.NamespaceOrType) is not { } constructedName)
+                        usingDirective
+                            .NamespaceOrType) is not { } constructedName)
                 {
                     continue;
                 }

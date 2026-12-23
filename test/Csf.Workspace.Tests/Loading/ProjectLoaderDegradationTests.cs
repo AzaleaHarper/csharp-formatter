@@ -904,7 +904,8 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
     public void A_Sound_Projects_File_Binds_Against_Its_Project_Model_Despite_A_Failed_Peer()
     {
         using var degradationFixture
-            = ProjectLoaderDegradationTests.DegradationFixture.WithOneSoundOneBroken();
+            = ProjectLoaderDegradationTests.DegradationFixture
+                .WithOneSoundOneBroken();
 
         var loadResult
             = ProjectLoader.Load(

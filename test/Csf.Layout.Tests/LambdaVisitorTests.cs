@@ -357,8 +357,8 @@ public class LambdaVisitorTests
     public void Implicit_Parameters_Chop_And_A_Pair_Body_Stays_Whole()
     {
         var parenthesizedLambdaExpressionSyntax
-            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
-                """(x, y) => x + y""");
+            = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory
+                .ParseExpression("""(x, y) => x + y""");
 
         Assert.Equal(
             "(x,\n y) => x + y",

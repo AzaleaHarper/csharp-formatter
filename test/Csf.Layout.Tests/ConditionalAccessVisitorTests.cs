@@ -105,8 +105,8 @@ public class ConditionalAccessVisitorTests
             expected,
             _renderer.Render(
                 ConditionalAccessVisitor.Build(
-                    (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                        expression))));
+                    (ConditionalAccessExpressionSyntax)SyntaxFactory
+                        .ParseExpression(expression))));
     }
 
     [Fact]

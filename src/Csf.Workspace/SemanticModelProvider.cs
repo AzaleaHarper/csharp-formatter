@@ -285,7 +285,8 @@ public static class SemanticModelProvider
 
         return projectCompilations is not null
             && projectCompilations.Any(
-                projectCompilation => projectCompilation.ReferencesAreApproximate);
+                projectCompilation => projectCompilation
+                    .ReferencesAreApproximate);
     }
 
     private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(

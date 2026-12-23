@@ -180,7 +180,8 @@ internal sealed record RenderedSince(
                             .Output
                             .Length
                             - start.OutputLength),
-                VerbatimNewlines: renderState.VerbatimNewlines[start.VerbatimNewlineCount..]);
+                VerbatimNewlines: renderState
+                    .VerbatimNewlines[start.VerbatimNewlineCount..]);
 
         start.RollBack(renderState);
 

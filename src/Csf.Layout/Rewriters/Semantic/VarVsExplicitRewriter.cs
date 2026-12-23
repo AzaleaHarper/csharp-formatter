@@ -57,7 +57,8 @@ public sealed class VarVsExplicitRewriter
     private static bool IsConvertibleLocalDeclaration(
         VariableDeclarationSyntax variableDeclaration)
     {
-        if (variableDeclaration.Parent is not LocalDeclarationStatementSyntax localDeclaration)
+        if (variableDeclaration
+            .Parent is not LocalDeclarationStatementSyntax localDeclaration)
         {
             return false;
         }

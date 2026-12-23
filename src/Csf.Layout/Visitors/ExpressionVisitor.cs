@@ -58,60 +58,61 @@ internal static class ExpressionVisitor
         ExpressionSyntax expression)
         => expression switch
         {
-            AnonymousMethodExpressionSyntax anonymousMethod => AnonymousMethodVisitor.Build(
-                anonymousMethod),
-            AnonymousObjectCreationExpressionSyntax anonymousObject => AnonymousObjectVisitor.Build(
-                anonymousObject),
-            ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor.Build(
-                arrayCreation),
+            AnonymousMethodExpressionSyntax anonymousMethod => AnonymousMethodVisitor
+                .Build(anonymousMethod),
+            AnonymousObjectCreationExpressionSyntax anonymousObject => AnonymousObjectVisitor
+                .Build(anonymousObject),
+            ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor
+                .Build(arrayCreation),
             AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(
                 assignment),
             AwaitExpressionSyntax @await => AwaitVisitor.Build(@await),
             BaseExpressionSyntax @base => BaseExpressionVisitor.Build(@base),
-            BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor.Build(
-                creation),
+            BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor
+                .Build(creation),
             BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(
                 binary,
                 continuationIndent),
             CastExpressionSyntax cast => CastVisitor.Build(cast),
             CheckedExpressionSyntax @checked => CheckedExpressionVisitor.Build(
                 @checked),
-            CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(
-                collection),
-            ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(
-                conditionalAccess),
+            CollectionExpressionSyntax collection => CollectionExpressionVisitor
+                .Build(collection),
+            ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor
+                .Build(conditionalAccess),
             ConditionalExpressionSyntax ternary => TernaryVisitor.Build(
                 continuationIndent,
                 ternary),
-            DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor.Build(
-                declaration),
-            ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(
-                elementAccess),
-            ImplicitElementAccessSyntax implicitElementAccess => ElementAccessVisitor.BuildBrackets(
-                implicitElementAccess.ArgumentList),
+            DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor
+                .Build(declaration),
+            ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor
+                .Build(elementAccess),
+            ImplicitElementAccessSyntax implicitElementAccess => ElementAccessVisitor
+                .BuildBrackets(implicitElementAccess.ArgumentList),
             IdentifierNameSyntax identifier => IdentifierVisitor.Build(
                 identifier),
-            ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor.Build(
-                implicitArrayCreation),
-            ImplicitStackAllocArrayCreationExpressionSyntax implicitStackAlloc => ArrayCreationVisitor.Build(
-                implicitStackAlloc),
+            ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor
+                .Build(implicitArrayCreation),
+            ImplicitStackAllocArrayCreationExpressionSyntax implicitStackAlloc => ArrayCreationVisitor
+                .Build(implicitStackAlloc),
             InitializerExpressionSyntax initializer => InitializerVisitor.Build(
                 initializer),
-            InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor.Build(
-                interpolatedString),
+            InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor
+                .Build(interpolatedString),
             InvocationExpressionSyntax invocation => InvocationVisitor.Build(
                 invocation),
-            IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor.Build(
-                continuationIndent,
-                isPattern),
+            IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor
+                .Build(
+                    continuationIndent,
+                    isPattern),
             LambdaExpressionSyntax lambda => LambdaVisitor.Build(lambda),
             LiteralExpressionSyntax literal => LiteralVisitor.Build(literal),
-            MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor.Build(
-                memberAccess),
-            ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(
-                parenthesized),
-            PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor.Build(
-                postfix),
+            MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor
+                .Build(memberAccess),
+            ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor
+                .Build(parenthesized),
+            PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor
+                .Build(postfix),
             PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(
                 prefix),
             QueryExpressionSyntax query => QueryExpressionVisitor.Build(query),
@@ -123,8 +124,8 @@ internal static class ExpressionVisitor
                     new DocText("ref "),
                     Build(@ref.Expression),
                 ]),
-            StackAllocArrayCreationExpressionSyntax stackAlloc => ArrayCreationVisitor.Build(
-                stackAlloc),
+            StackAllocArrayCreationExpressionSyntax stackAlloc => ArrayCreationVisitor
+                .Build(stackAlloc),
             SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(
                 @switch),
             ThisExpressionSyntax @this => ThisExpressionVisitor.Build(@this),

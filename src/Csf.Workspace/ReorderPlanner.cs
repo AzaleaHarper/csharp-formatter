@@ -507,9 +507,10 @@ internal sealed class ReorderPlanner
         if (DiagMatches(methodSymbol))
         {
             Diag(
-                $"collect ADD {methodSymbol.Name} root={iMethodSymbol.Name} perm=[{string.Join(
-                    ',',
-                    permutation)}]");
+                $"collect ADD {methodSymbol.Name} root={iMethodSymbol.Name} perm=[{string
+                    .Join(
+                        ',',
+                        permutation)}]");
         }
 
         _candidates[methodSymbol.OriginalDefinition]
@@ -612,8 +613,10 @@ internal sealed class ReorderPlanner
         SyntaxNode declaration)
         => declaration switch
         {
-            BaseMethodDeclarationSyntax baseMethodDeclaration => baseMethodDeclaration.AttributeLists,
-            LocalFunctionStatementSyntax localFunctionStatement => localFunctionStatement.AttributeLists,
+            BaseMethodDeclarationSyntax baseMethodDeclaration => baseMethodDeclaration
+                .AttributeLists,
+            LocalFunctionStatementSyntax localFunctionStatement => localFunctionStatement
+                .AttributeLists,
             _ => default,
         };
 
@@ -1543,7 +1546,8 @@ internal sealed class ReorderPlanner
 
         if (container is INamespaceSymbol namespaceSymbol)
         {
-            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
+            foreach (var nestedNamespace in namespaceSymbol
+                .GetNamespaceMembers())
             {
                 foreach (var nestedType in InSourceNamedTypesUnder(
                     nestedNamespace))
@@ -2570,17 +2574,20 @@ internal sealed class ReorderPlanner
         var origin
             = OutermostCallbackOrigin(callSite);
 
-        if (origin.FirstAncestorOrSelf<StatementSyntax>() is { } enclosingStatement)
+        if (origin
+            .FirstAncestorOrSelf<StatementSyntax>() is { } enclosingStatement)
         {
             return enclosingStatement;
         }
 
-        if (origin.FirstAncestorOrSelf<ArrowExpressionClauseSyntax>() is { } arrowExpressionClause)
+        if (origin
+            .FirstAncestorOrSelf<ArrowExpressionClauseSyntax>() is { } arrowExpressionClause)
         {
             return arrowExpressionClause;
         }
 
-        if (origin.FirstAncestorOrSelf<EqualsValueClauseSyntax>() is { } equalsValueClause)
+        if (origin
+            .FirstAncestorOrSelf<EqualsValueClauseSyntax>() is { } equalsValueClause)
         {
             return equalsValueClause;
         }
@@ -2612,7 +2619,8 @@ internal sealed class ReorderPlanner
     private static bool IsPositionalAccessorInvocation(
         InvocationExpressionSyntax invocation)
     {
-        if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+        if (invocation
+            .Expression is not MemberAccessExpressionSyntax memberAccess)
         {
             return false;
         }
@@ -3143,10 +3151,14 @@ internal sealed class ReorderPlanner
             : cref) switch
         {
             TypeCrefSyntax => false,
-            NameMemberCrefSyntax nameMemberCref => nameMemberCref.Parameters is not null,
-            IndexerMemberCrefSyntax indexerMemberCref => indexerMemberCref.Parameters is not null,
-            OperatorMemberCrefSyntax operatorMemberCref => operatorMemberCref.Parameters is not null,
-            ConversionOperatorMemberCrefSyntax conversionOperatorMemberCref => conversionOperatorMemberCref.Parameters is not null,
+            NameMemberCrefSyntax nameMemberCref => nameMemberCref
+                .Parameters is not null,
+            IndexerMemberCrefSyntax indexerMemberCref => indexerMemberCref
+                .Parameters is not null,
+            OperatorMemberCrefSyntax operatorMemberCref => operatorMemberCref
+                .Parameters is not null,
+            ConversionOperatorMemberCrefSyntax conversionOperatorMemberCref => conversionOperatorMemberCref
+                .Parameters is not null,
             _ => true,
         };
 

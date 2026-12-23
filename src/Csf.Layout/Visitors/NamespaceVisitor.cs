@@ -186,8 +186,8 @@ internal static class NamespaceVisitor
         MemberDeclarationSyntax member)
         => member switch
         {
-            DelegateDeclarationSyntax @delegate => DelegateVisitor.BuildAsMember(
-                @delegate),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor
+                .BuildAsMember(@delegate),
             EnumDeclarationSyntax @enum => EnumVisitor.BuildAsMember(@enum),
             NamespaceDeclarationSyntax nested => BuildBlockScopedAsMember(
                 nested),

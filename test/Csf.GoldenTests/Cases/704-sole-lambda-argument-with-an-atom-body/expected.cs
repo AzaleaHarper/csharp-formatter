@@ -31,7 +31,8 @@ public class Visitors
             x => x.NameThatRunsToTheWidthWithItsSemicolonXXXXXXXXXXXXXXXXX);
 
         services.AddSingleton<IVeryLongServiceInterfaceName>(
-            serviceProvider => serviceProvider.GetRequiredService<VeryLongImplementationName>());
+            serviceProvider => serviceProvider
+                .GetRequiredService<VeryLongImplementationName>());
 
         Lazy<Clock> lazy
             = new(() => Clock.Default);

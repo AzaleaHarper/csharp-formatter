@@ -170,8 +170,8 @@ public sealed class PerLinkChainChopTests
             new DocRenderer()
                 .Render(
                     Csf.Layout.Visitors.InvocationVisitor.Build(
-                        (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
-                            source)))
+                        (InvocationExpressionSyntax)SyntaxFactory
+                            .ParseExpression(source)))
                 == expected,
             because);
 

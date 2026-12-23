@@ -127,7 +127,7 @@ public class ArgumentListVisitorTests
         "(\n    x => x.Name /* why */)")]
     [InlineData(
         "(someParameterName => someParameterName.AnExtremelyLongPropertyNameRunningPastTheWidth)",
-        "(\n    someParameterName => someParameterName.AnExtremelyLongPropertyNameRunningPastTheWidth)")]
+        "(\n    someParameterName => someParameterName\n        .AnExtremelyLongPropertyNameRunningPastTheWidth)")]
     public void A_Sole_Lambda_Argument_Chops_Unless_Its_Atom_Body_Fits_Beside_The_Paren(
         string source,
         string expected)

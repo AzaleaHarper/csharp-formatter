@@ -190,7 +190,8 @@ public sealed class SemanticRewriterPipeline
                             semanticModel),
                         projectHasApproximateTfmReferences),
                     Id: "redundant_null_forgiving",
-                    PrefilterKind: SyntaxKind.SuppressNullableWarningExpression),
+                    PrefilterKind: SyntaxKind
+                        .SuppressNullableWarningExpression),
                 new RuleFactory(
                     Create: semanticModel => new StripRedundantParensRewriter(
                         semanticModel),
