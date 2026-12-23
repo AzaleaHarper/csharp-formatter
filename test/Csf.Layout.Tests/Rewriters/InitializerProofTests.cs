@@ -216,7 +216,8 @@ public sealed class InitializerProofTests
                 .Compilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                    diagnostic => diagnostic.Severity
+                        == DiagnosticSeverity.Error)
                 .Select(diagnostic => diagnostic.Id)
                 .ToArray());
 

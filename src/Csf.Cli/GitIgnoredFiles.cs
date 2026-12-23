@@ -282,7 +282,8 @@ internal static class GitIgnoredFiles
         => text
             .Split(
                 '\n',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                StringSplitOptions.RemoveEmptyEntries
+                    | StringSplitOptions.TrimEntries)
             .FirstOrDefault();
 
     // A repository nested below the walked directory whose folder the repository around it

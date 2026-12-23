@@ -383,7 +383,8 @@ public sealed class RedundantNullForgivingRewriter
         FileBaseline fileBaseline
             = new(
                 HasErrors: diagnostics.Any(
-                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
+                    diagnostic => diagnostic.Severity
+                        == DiagnosticSeverity.Error),
                 NullableWarnings: diagnostics
                     .Where(IsNullableWarning)
                     .Select(NullableWarningFingerprint)

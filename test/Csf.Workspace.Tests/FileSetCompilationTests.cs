@@ -131,7 +131,8 @@ public sealed class FileSetCompilationTests
             semanticModel
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+                    diagnostic => diagnostic.Severity
+                        == DiagnosticSeverity.Error));
     }
 
     [Fact]

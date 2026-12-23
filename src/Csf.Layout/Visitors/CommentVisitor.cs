@@ -1013,7 +1013,8 @@ internal static class CommentVisitor
         => parent switch
         {
             BinaryExpressionSyntax => true,
-            ArgumentSyntax argument => argument.Parent is ArgumentListSyntax or TupleExpressionSyntax,
+            ArgumentSyntax argument => argument.Parent is ArgumentListSyntax
+                or TupleExpressionSyntax,
             AttributeArgumentSyntax
                 or InitializerExpressionSyntax
                 or CollectionElementSyntax

@@ -33,7 +33,8 @@ internal static class UncompiledCode
             foreach (var usingDirective in tree
                 .GetRoot()
                 .DescendantNodes(
-                    node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+                    node => node is CompilationUnitSyntax
+                        or BaseNamespaceDeclarationSyntax)
                 .OfType<UsingDirectiveSyntax>())
             {
                 if (usingDirective.Alias is not { } alias

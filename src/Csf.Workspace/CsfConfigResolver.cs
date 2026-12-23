@@ -138,7 +138,8 @@ public sealed class CsfConfigResolver
     // none/silent do for the named style keys.
     private static bool SeveritySuppresses(
         ReportDiagnostic reportDiagnostic)
-        => reportDiagnostic is ReportDiagnostic.Suppress or ReportDiagnostic.Hidden;
+        => reportDiagnostic is ReportDiagnostic.Suppress
+        or ReportDiagnostic.Hidden;
 
     // The standard style keys and the severity suppressions disable; csf_rule_<id> then
     // overrides either way, so an explicit `csf_rule_x = true` re-enables a rule whatever

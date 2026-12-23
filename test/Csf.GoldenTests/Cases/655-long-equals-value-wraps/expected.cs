@@ -27,5 +27,6 @@ public class Policy
 
     public void Require(
         WateringTechniqueKind wateringMethods
-            = WateringTechniqueKind.Sprinkle | WateringTechniqueKind.DripEmitters) { }
+            = WateringTechniqueKind.Sprinkle
+            | WateringTechniqueKind.DripEmitters) { }
 }

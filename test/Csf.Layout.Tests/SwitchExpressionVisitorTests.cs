@@ -163,15 +163,15 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Pair_Result_Stays_Whole_However_Long()
+    public void A_Pair_Result_Past_80_Columns_Breaks_As_A_Return_Value_Does()
     {
-        // The result starts after the arrow as a `return` value does; a pair is whole at
-        // any width (spec § 3).
+        // The result starts after the arrow as a `return` value does; a pair whole past 80
+        // columns breaks before its operator, as a chain with parts does (spec § 3).
         Assert.Equal(
             "x switch\n{\n"
                 + "    SomeLongPatternValue => "
-                + "AnotherQuiteLongResultValue"
-                + " + \" with text that runs the line long\"\n}",
+                + "AnotherQuiteLongResultValue\n"
+                + "        + \" with text that runs the line long\"\n}",
             Render(
                 "x switch { SomeLongPatternValue => "
                     + "AnotherQuiteLongResultValue + \" "

@@ -210,7 +210,8 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .Compilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+                    diagnostic => diagnostic.Severity
+                        == DiagnosticSeverity.Error));
     }
 
     // Three (project, TFM) compilations wired the way ProjectLoader wires an in-set project
@@ -334,7 +335,8 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .Compilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+                    diagnostic => diagnostic.Severity
+                        == DiagnosticSeverity.Error));
     }
 
     // Two (project, TFM) compilations both parsing Caller.cs + Callee.cs; the second TFM is the

@@ -67,7 +67,8 @@ internal static class Atoms
                 && EveryIndexIsAnAtom(elementAccess.ArgumentList),
             DeclarationExpressionSyntax
             {
-                Designation: SingleVariableDesignationSyntax or DiscardDesignationSyntax,
+                Designation: SingleVariableDesignationSyntax
+                    or DiscardDesignationSyntax,
             } => true,
             PrefixUnaryExpressionSyntax prefix => IsAtom(prefix.Operand),
             PostfixUnaryExpressionSyntax postfix => IsAtom(postfix.Operand),
@@ -83,7 +84,8 @@ internal static class Atoms
             // elements chop, so it is the one type test with parts.
             BinaryExpressionSyntax
             {
-                RawKind: (int)SyntaxKind.AsExpression or (int)SyntaxKind.IsExpression,
+                RawKind: (int)SyntaxKind.AsExpression
+                    or (int)SyntaxKind.IsExpression,
                 Left: var tested,
                 Right: TypeSyntax type,
             } => IsAtom(tested)
@@ -191,7 +193,8 @@ internal static class Atoms
                 or TypePatternSyntax => true,
             VarPatternSyntax
             {
-                Designation: SingleVariableDesignationSyntax or DiscardDesignationSyntax,
+                Designation: SingleVariableDesignationSyntax
+                    or DiscardDesignationSyntax,
             } => true,
             _ => false,
         };

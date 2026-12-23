@@ -50,7 +50,8 @@ internal sealed class ReorderPlanner
         } filter
         ? filter.Split(
             ',',
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            StringSplitOptions.RemoveEmptyEntries
+                | StringSplitOptions.TrimEntries)
         : null;
 
     // Methods the compiler calls by name from syntax that names no method (see
@@ -202,7 +203,8 @@ internal sealed class ReorderPlanner
     }
 
     private IReadOnlyCollection<ISymbol> CollectedCandidates
-        => _collectedCandidates ?? (IReadOnlyCollection<ISymbol>)_candidates.Keys;
+        => _collectedCandidates
+        ?? (IReadOnlyCollection<ISymbol>)_candidates.Keys;
 
     public bool HasCandidates
         => CollectedCandidates.Count > 0;
@@ -215,7 +217,8 @@ internal sealed class ReorderPlanner
                     tree => tree
                         .GetRoot()
                         .DescendantNodes(
-                            node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+                            node => node is CompilationUnitSyntax
+                                or BaseNamespaceDeclarationSyntax)
                         .OfType<UsingDirectiveSyntax>())
                 .Select(
                     usingDirective => usingDirective.Alias
@@ -651,7 +654,8 @@ internal sealed class ReorderPlanner
     // implements, and a family csf cannot see cannot reorder whole.
     private static bool CouldImplementOrOverrideAnExternalMember(
         IMethodSymbol method)
-        => method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation
+        => method.MethodKind is MethodKind.Ordinary
+        or MethodKind.ExplicitInterfaceImplementation
         && !ParameterReorder.InheritanceIsResolved(method.ContainingType);
 
     // A reason that interpolates detail stays behind its own DiagMatches test, so that the
@@ -1194,7 +1198,8 @@ internal sealed class ReorderPlanner
                             pair.Second));
         }
 
-        if (first is IArrayTypeSymbol firstArray && second is IArrayTypeSymbol secondArray)
+        if (first is IArrayTypeSymbol firstArray
+            && second is IArrayTypeSymbol secondArray)
         {
             return firstArray.Rank == secondArray.Rank
                 && TypesIdenticalUnderTypeParameterPositions(
@@ -2171,9 +2176,9 @@ internal sealed class ReorderPlanner
                     // A reduced extension call (`app.UseMiddleware<T>()`) has type parameters of
                     // its own that carry no attributes: the marks are on the method it was
                     // reduced from, whose type parameters match the call's type arguments.
-                    IMethodSymbol method => (
-                        (method.ReducedFrom ?? method).TypeParameters,
-                        method.TypeArguments),
+                    IMethodSymbol method => ((method.ReducedFrom
+                                                 ?? method).TypeParameters,
+                                             method.TypeArguments),
                     INamedTypeSymbol type => (type.TypeParameters,
                                               type.TypeArguments),
                     _ => ([],
@@ -2806,8 +2811,10 @@ internal sealed class ReorderPlanner
                     IMethodSymbol method => ParameterReorder.FamilyRootOf(
                         method),
                     IPropertySymbol indexer
-                        when (indexer.PartialDefinitionPart ?? indexer) is var canonical
-                            && (canonical.GetMethod ?? canonical.SetMethod) is { } accessor
+                        when (indexer.PartialDefinitionPart
+                            ?? indexer) is var canonical
+                            && (canonical.GetMethod
+                                ?? canonical.SetMethod) is { } accessor
                         => ParameterReorder.FamilyRootOf(accessor),
                     _ => null,
                 };
@@ -3114,7 +3121,8 @@ internal sealed class ReorderPlanner
                 .Select(OwningIndexerOrSelf),
             IPropertySymbol indexer
                 when (indexer.PartialDefinitionPart ?? indexer) is var canonical
-                    && (canonical.GetMethod ?? canonical.SetMethod) is { } accessor
+                    && (canonical.GetMethod
+                        ?? canonical.SetMethod) is { } accessor
                 => ParameterReorder.LinkedFamilyRootsOf(accessor)
                     .Select(OwningIndexerOrSelf),
             _ => [],

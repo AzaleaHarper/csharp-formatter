@@ -123,7 +123,8 @@ public sealed class UnixSocketDaemonListener
         {
             socket.Dispose();
 
-            if (socketException.SocketErrorCode == SocketError.AddressAlreadyInUse)
+            if (socketException.SocketErrorCode
+                == SocketError.AddressAlreadyInUse)
             {
                 throw new DaemonEndpointInUseException(
                     _socketPath,

@@ -70,7 +70,8 @@ public sealed class CaseBodyBraceRewriter
                         .Type is
                     {
                         IsRefLikeType: false,
-                        TypeKind: not (TypeKind.Error or TypeKind.TypeParameter),
+                        TypeKind: not (TypeKind.Error
+                            or TypeKind.TypeParameter),
                     })
                 .ToList();
 
@@ -498,7 +499,8 @@ public sealed class CaseBodyBraceRewriter
         names.AddRange(
             expression
                 .DescendantNodesAndSelf(
-                    node => node is not (AnonymousFunctionExpressionSyntax or SwitchExpressionArmSyntax))
+                    node => node is not (AnonymousFunctionExpressionSyntax
+                        or SwitchExpressionArmSyntax))
                 .OfType<SingleVariableDesignationSyntax>()
                 .Select(
                     designation => designation
@@ -550,7 +552,8 @@ public sealed class CaseBodyBraceRewriter
         && !variable
             .DescendantNodes()
             .Any(
-                node => node is StackAllocArrayCreationExpressionSyntax or ImplicitStackAllocArrayCreationExpressionSyntax);
+                node => node is StackAllocArrayCreationExpressionSyntax
+                    or ImplicitStackAllocArrayCreationExpressionSyntax);
 
     private static IEnumerable<StatementSyntax> Hoist(
         List<LocalDeclarationStatementSyntax> hoistable,

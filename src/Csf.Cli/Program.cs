@@ -326,8 +326,10 @@ internal static class Program
         // client is told nothing was written, and formats in its own process instead.
         using var clientProcessState
             = ClientProcessState.Apply(
-                daemonRequest.EnvironmentVariables ?? new Dictionary<string, string>(),
-                daemonRequest.WorkingDirectory ?? Directory.GetCurrentDirectory());
+                daemonRequest.EnvironmentVariables
+                    ?? new Dictionary<string, string>(),
+                daemonRequest.WorkingDirectory
+                    ?? Directory.GetCurrentDirectory());
 
         started();
 

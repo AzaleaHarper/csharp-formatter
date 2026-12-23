@@ -53,6 +53,15 @@ public class BinaryExpressionVisitorTests
     }
 
     [Fact]
+    public void A_Pair_Past_80_Columns_Breaks_As_Any_Chain_Does()
+        // One column past 80 the pair breaks before its operator, the second operand one
+        // level in, as a chain with parts does (spec § 3).
+        => Assert.Equal(
+            "firstQuantityValueFromTheOrder\n    * secondQuantityValueFromTheOrderAndItsLongNameXYZ",
+            Render(
+                "firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsLongNameXYZ"));
+
+    [Fact]
     public void A_Pair_Preserves_Verbatim_Interpolated_String_With_Leading_Escaped_Quote()
     {
         // NormalizeWhitespace() injects a space inside a verbatim interpolated string whose first
@@ -74,11 +83,12 @@ public class BinaryExpressionVisitorTests
     [InlineData("name ?? \"none\"")]
     [InlineData("x & Mask")]
     [InlineData("o.Ok || c")]
-    [InlineData("firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsMuchLongerName")]
-    public void A_Pair_Stays_Whole_Whatever_The_Operator_And_The_Width(
+    [InlineData("firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsLongNameXY")]
+    public void A_Pair_Stays_Whole_Whatever_The_Operator_While_It_Fits(
         string expression)
     {
-        // Two atoms joined by one operator are a pair (spec § 3); the width plays no part.
+        // Two atoms joined by one operator are a pair (spec § 3), whole on a line of up to 80
+        // columns.
         Assert.Equal(
             expression,
             Render(expression));

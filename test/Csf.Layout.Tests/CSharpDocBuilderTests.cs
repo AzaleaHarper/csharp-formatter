@@ -207,7 +207,8 @@ public class CSharpDocBuilderTests
                 .Compilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+                    diagnostic => diagnostic.Severity
+                        == DiagnosticSeverity.Error));
     }
 
     [Fact]

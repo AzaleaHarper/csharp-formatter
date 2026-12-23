@@ -65,7 +65,8 @@ public sealed class RunScopeEnvironmentTests
             {
                 WorkspacePhaseTimers.Add(
                     WorkspacePhase.MsBuildEval,
-                    System.Diagnostics.Stopwatch.GetTimestamp() - System.Diagnostics.Stopwatch.Frequency);
+                    System.Diagnostics.Stopwatch.GetTimestamp()
+                        - System.Diagnostics.Stopwatch.Frequency);
 
                 Assert.Contains(
                     "msbuildEval=1.0",

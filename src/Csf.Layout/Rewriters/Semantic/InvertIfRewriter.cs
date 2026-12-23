@@ -88,7 +88,8 @@ public sealed class InvertIfRewriter
 
     private static bool IsMethodOrLocalFunctionBody(
         BlockSyntax block)
-        => block.Parent is MethodDeclarationSyntax or LocalFunctionStatementSyntax;
+        => block.Parent is MethodDeclarationSyntax
+        or LocalFunctionStatementSyntax;
 
     private static IfStatementSyntax? TrailingIf(
         BlockSyntax block)
@@ -227,7 +228,8 @@ public sealed class InvertIfRewriter
         // The original condition node is reused rather than normalized: NormalizeWhitespace
         // mis-spaces relational patterns (`is >` becomes `is>`).
         var expressionSyntax
-            = conditionIsBooleanNot && trailingIf.Condition is PrefixUnaryExpressionSyntax logicalNot
+            = conditionIsBooleanNot
+            && trailingIf.Condition is PrefixUnaryExpressionSyntax logicalNot
             ? WithoutNot(logicalNot)
             : Negate(trailingIf.Condition);
 

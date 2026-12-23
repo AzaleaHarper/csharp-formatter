@@ -34,7 +34,8 @@ internal static class InitializerVisitor
         {
             return BuildEmpty(
                 initializer,
-                followsAHeader: !isAnElement && initializer.Parent is not EqualsValueClauseSyntax);
+                followsAHeader: !isAnElement
+                    && initializer.Parent is not EqualsValueClauseSyntax);
         }
 
         var block

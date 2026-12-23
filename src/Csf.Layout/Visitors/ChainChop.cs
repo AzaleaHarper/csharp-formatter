@@ -38,7 +38,8 @@ internal static class ChainChop
     /// </summary>
     internal static bool KeepsASingleCallOnItsLine(
         ExpressionSyntax receiver)
-        => receiver is not (InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax)
+        => receiver is not (InvocationExpressionSyntax
+        or BaseObjectCreationExpressionSyntax)
         && Atoms.IsAtom(receiver);
 
     /// <summary>
