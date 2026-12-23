@@ -102,6 +102,7 @@ internal static class Executed
                 emitResult
                     .Diagnostics
                     .Where(
-                        diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))}");
+                        diagnostic => diagnostic.Severity
+                            == DiagnosticSeverity.Error))}");
     }
 }

@@ -123,7 +123,8 @@ public sealed class RedundantBaseQualifierRewriter
         var enclosingSymbol
             = _model.GetEnclosingSymbol(call.SpanStart);
 
-        return enclosingSymbol as INamedTypeSymbol ?? enclosingSymbol?.ContainingType;
+        return enclosingSymbol as INamedTypeSymbol
+            ?? enclosingSymbol?.ContainingType;
     }
 
     // A call speculates the whole invocation with `base.` stripped: a bare method group is not

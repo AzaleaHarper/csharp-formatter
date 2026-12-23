@@ -331,7 +331,8 @@ public sealed class AlphabetizeCallSiteRewriterTests
         // C# evaluates arguments in the order written, named or not: sorted, the first
         // Next() would go to `a` and the second to `b`.
         var source
-            = Reader + """ class C { static string Describe(int a, int b) => ""; string F(Reader reader) => Describe(b: reader.Next(), a: reader.Next()); }""";
+            = Reader
+            + """ class C { static string Describe(int a, int b) => ""; string F(Reader reader) => Describe(b: reader.Next(), a: reader.Next()); }""";
 
         AssertContainsIgnoringWhitespace(
             "Describe(b: reader.Next(), a: reader.Next())",
@@ -484,7 +485,8 @@ public sealed class AlphabetizeCallSiteRewriterTests
     {
         // A constant runs no code and reads no state, so it runs in any order.
         var source
-            = Reader + """ class C { static string Describe(int a, int b) => ""; string F(Reader reader) => Describe(b: reader.Next(), a: 1); }""";
+            = Reader
+            + """ class C { static string Describe(int a, int b) => ""; string F(Reader reader) => Describe(b: reader.Next(), a: 1); }""";
 
         AssertContainsIgnoringWhitespace(
             "Describe(a: 1, b: reader.Next())",

@@ -123,7 +123,8 @@ public sealed class TargetTypedNewRewriter
             = declarator
                 .Ancestors()
                 .FirstOrDefault(
-                    ancestor => ancestor is MemberDeclarationSyntax and not GlobalStatementSyntax
+                    ancestor => ancestor is MemberDeclarationSyntax
+                        and not GlobalStatementSyntax
                         || ancestor is CompilationUnitSyntax)
             ?? declarator
                 .SyntaxTree
@@ -192,7 +193,8 @@ public sealed class TargetTypedNewRewriter
                 }
                 case PostfixUnaryExpressionSyntax postfix:
                 {
-                    return postfix.Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression;
+                    return postfix.Kind() is SyntaxKind.PostIncrementExpression
+                        or SyntaxKind.PostDecrementExpression;
                 }
                 case RefExpressionSyntax:
                 {

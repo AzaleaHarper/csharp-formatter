@@ -158,7 +158,8 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers()
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method => method.MethodKind == MethodKind.ExplicitInterfaceImplementation);
+                    method => method.MethodKind
+                        == MethodKind.ExplicitInterfaceImplementation);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(
@@ -442,7 +443,8 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers()
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method => method.MethodKind == MethodKind.UserDefinedOperator);
+                    method => method.MethodKind
+                        == MethodKind.UserDefinedOperator);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(

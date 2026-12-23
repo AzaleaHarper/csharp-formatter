@@ -329,6 +329,7 @@ internal static class BlockVisitor
     private static bool IsMultiLineLocalDeclaration(
         StatementSyntax statement,
         Doc statementDoc)
-        => statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax
+        => statement is LocalDeclarationStatementSyntax
+        or LocalFunctionStatementSyntax
         && DocShape.IsMultiLine(statementDoc);
 }

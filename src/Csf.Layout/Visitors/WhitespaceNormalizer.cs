@@ -151,7 +151,8 @@ internal static class WhitespaceNormalizer
 
     private static bool IsListBracket(
         SyntaxToken openBracket)
-        => openBracket.Parent is CollectionExpressionSyntax || openBracket.Parent is ListPatternSyntax;
+        => openBracket.Parent is CollectionExpressionSyntax
+        || openBracket.Parent is ListPatternSyntax;
 
     // Roslyn spaces every comma, even before an omitted array size or type argument, which
     // reads as `int[, ]` and `Dictionary<, >`.
@@ -159,7 +160,8 @@ internal static class WhitespaceNormalizer
         SyntaxToken left,
         SyntaxToken right)
         => left.IsKind(SyntaxKind.CommaToken)
-        && right.Kind() is SyntaxKind.OmittedArraySizeExpressionToken or SyntaxKind.OmittedTypeArgumentToken
+        && right.Kind() is SyntaxKind.OmittedArraySizeExpressionToken
+            or SyntaxKind.OmittedTypeArgumentToken
         && IsSpacing(left.TrailingTrivia);
 
     // Roslyn spaces a trailing comma from the `]` that closes a collection expression or a
@@ -520,7 +522,8 @@ internal static class WhitespaceNormalizer
     private static bool IsBareSpacing(
         SyntaxTriviaList trivia)
         => trivia.All(
-            static item => item.Kind() is SyntaxKind.EndOfLineTrivia or SyntaxKind.WhitespaceTrivia);
+            static item => item.Kind() is SyntaxKind.EndOfLineTrivia
+                or SyntaxKind.WhitespaceTrivia);
 
     // Whether Roslyn breaks the line between the token before a lambda's attribute lists and
     // the one after them when the lists are not there. Unknown counts as no: the break was the

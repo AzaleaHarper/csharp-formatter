@@ -563,7 +563,8 @@ internal static class ConditionalAccessVisitor
                 }
                 default:
                 {
-                    return expression is MemberBindingExpressionSyntax or ElementBindingExpressionSyntax;
+                    return expression is MemberBindingExpressionSyntax
+                        or ElementBindingExpressionSyntax;
                 }
             }
         }

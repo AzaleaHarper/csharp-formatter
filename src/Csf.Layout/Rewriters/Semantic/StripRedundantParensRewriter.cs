@@ -244,10 +244,14 @@ public sealed class StripRedundantParensRewriter
         ParenthesizedExpressionSyntax parenthesizedExpression)
         => parenthesizedExpression.Parent switch
         {
-            MemberAccessExpressionSyntax memberAccess => memberAccess.Expression == parenthesizedExpression,
-            ElementAccessExpressionSyntax elementAccess => elementAccess.Expression == parenthesizedExpression,
-            InvocationExpressionSyntax invocation => invocation.Expression == parenthesizedExpression,
-            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess.Expression == parenthesizedExpression,
+            MemberAccessExpressionSyntax memberAccess => memberAccess.Expression
+                == parenthesizedExpression,
+            ElementAccessExpressionSyntax elementAccess => elementAccess.Expression
+                == parenthesizedExpression,
+            InvocationExpressionSyntax invocation => invocation.Expression
+                == parenthesizedExpression,
+            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess.Expression
+                == parenthesizedExpression,
             PostfixUnaryExpressionSyntax => true,
             _ => false,
         };

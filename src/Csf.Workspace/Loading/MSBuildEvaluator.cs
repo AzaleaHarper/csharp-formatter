@@ -388,7 +388,8 @@ public static class MSBuildEvaluator
                 EvaluationTimeout);
         }
         catch (Exception exception)
-        when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
+        when (exception is System.ComponentModel.Win32Exception
+            or InvalidOperationException)
         {
             // `dotnet` is neither on PATH nor in any dotnet root, or the process could not be
             // started.
@@ -1279,7 +1280,8 @@ public static class MSBuildEvaluator
         => value
             .Split(
                 ';',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                StringSplitOptions.RemoveEmptyEntries
+                    | StringSplitOptions.TrimEntries)
             .ToList();
 
     // One project of the batch: the frameworks its `<TargetFrameworks>` declares (null for a
@@ -1398,7 +1400,8 @@ public static class MSBuildEvaluator
                                     PrivateAssets: parts[2].Length == 0
                                         ? null
                                         : parts[2],
-                                    ReferenceOutputAssembly: parts[3].Length == 0
+                                    ReferenceOutputAssembly: parts[3].Length
+                                        == 0
                                         ? null
                                         : parts[3]));
 

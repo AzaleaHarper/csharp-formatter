@@ -153,7 +153,8 @@ internal static class ArgumentEvaluationOrder
                     .GetSymbolInfo(expression)
                     .Symbol is IMethodSymbol
                 {
-                    MethodKind: MethodKind.UserDefinedOperator or MethodKind.Conversion,
+                    MethodKind: MethodKind.UserDefinedOperator
+                        or MethodKind.Conversion,
                 },
             _ => false,
         };

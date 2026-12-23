@@ -76,11 +76,90 @@ internal static class BinaryExpressionVisitor
         }
 
         return Pairs.IsPair(binary)
-            ? BuildPair(binary)
+            ? PairWhileItFits(
+                binary,
+                continuationIndent)
             : BuildBroken(
                 binary,
                 continuationIndent);
     }
+
+    private static bool IsTypeTest(
+        BinaryExpressionSyntax binary)
+        => binary.IsKind(SyntaxKind.IsExpression)
+        || binary.IsKind(SyntaxKind.AsExpression);
+
+    // The left operand breaks as it would anywhere and ` is T` follows on its last line
+    // (spec § 3: a type test is a postfix on its operand). A comment or directive the laid
+    // out form has no place for keeps the text (exception 7).
+    private static Doc BuildTypeTest(
+        BinaryExpressionSyntax binary,
+        int continuationIndent)
+        => CanRebuild.FromParts(binary)
+        ? new DocConcat(
+            [
+                ExpressionVisitor.Build(
+                    binary.Left,
+                    continuationIndent),
+                new DocText(
+                    $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}"),
+            ])
+        : new DocText(
+            NormalizedText.FlatText(binary));
+
+    // A pair of atoms stays on one line while that line, what follows it included, fits in
+    // 80 columns; past it the chain breaks as any other does (spec § 3). A pair whose operand
+    // opens a block, or that holds a comment or a token spanning lines, keeps its one line:
+    // the width cannot judge it.
+    private static Doc PairWhileItFits(
+        BinaryExpressionSyntax binary,
+        int continuationIndent)
+        => Pairs.OpensABlock(binary.Left)
+        || Pairs.OpensABlock(binary.Right)
+        || !AtomJoin.WidthJudges(binary)
+        ? BuildPair(binary)
+        : AtomJoin.WhileItFits(
+            joined: BuildPair(binary),
+            asAnyOther: BuildBroken(
+                binary,
+                continuationIndent));
+
+    // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated string
+    // that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`), so a pair holding
+    // one is built operand by operand, as is a pair whose operand opens a block (the text
+    // would hold the block on the line); every other pair is its normalized text, which
+    // keeps a ternary or a lambda inside an atom (an interpolation hole) on the line.
+    private static Doc BuildPair(
+        BinaryExpressionSyntax binary)
+        => ContainsCorruptingVerbatimInterpolatedString(binary)
+        || Pairs.OpensABlock(binary.Left)
+        || Pairs.OpensABlock(binary.Right)
+        ? new DocConcat(
+            [
+                ExpressionVisitor.Build(binary.Left),
+                new DocText($" {binary.OperatorToken.Text} "),
+                BuildRightPairOperand(binary.Right),
+            ])
+        : new DocText(
+            NormalizedText.FlatText(binary));
+
+    private static bool ContainsCorruptingVerbatimInterpolatedString(
+        BinaryExpressionSyntax binary)
+        => binary
+            .DescendantNodesAndSelf()
+            .OfType<InterpolatedStringExpressionSyntax>()
+            .Any(NormalizedText.IsCorruptingVerbatimInterpolatedString);
+
+    // A collection expression after the operator opens `[` below the pair's line, as it
+    // does after `=` (spec § 3); a block with a header (`new Order`) opens from its own doc.
+    private static Doc BuildRightPairOperand(
+        ExpressionSyntax right)
+        => right is CollectionExpressionSyntax
+        {
+            Elements.Count: > 0,
+        } collection
+        ? CollectionExpressionVisitor.BuildBlock(collection)
+        : ExpressionVisitor.Build(right);
 
     // The first operand stays on the line the chain starts on; every later operator starts a
     // line at the continuation indent.
@@ -201,66 +280,6 @@ internal static class BinaryExpressionVisitor
     private static void AppendTerminatorBreak(
         List<Doc> docList)
         => docList.Add(DocLine.Hard);
-
-    private static bool IsTypeTest(
-        BinaryExpressionSyntax binary)
-        => binary.IsKind(SyntaxKind.IsExpression)
-        || binary.IsKind(SyntaxKind.AsExpression);
-
-    // The left operand breaks as it would anywhere and ` is T` follows on its last line
-    // (spec § 3: a type test is a postfix on its operand). A comment or directive the laid
-    // out form has no place for keeps the text (exception 7).
-    private static Doc BuildTypeTest(
-        BinaryExpressionSyntax binary,
-        int continuationIndent)
-        => CanRebuild.FromParts(binary)
-        ? new DocConcat(
-            [
-                ExpressionVisitor.Build(
-                    binary.Left,
-                    continuationIndent),
-                new DocText(
-                    $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}"),
-            ])
-        : new DocText(
-            NormalizedText.FlatText(binary));
-
-    // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated string
-    // that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`), so a pair holding
-    // one is built operand by operand, as is a pair whose operand opens a block (the text
-    // would hold the block on the line); every other pair is its normalized text, which
-    // keeps a ternary or a lambda inside an atom (an interpolation hole) on the line.
-    private static Doc BuildPair(
-        BinaryExpressionSyntax binary)
-        => ContainsCorruptingVerbatimInterpolatedString(binary)
-        || Pairs.OpensABlock(binary.Left)
-        || Pairs.OpensABlock(binary.Right)
-        ? new DocConcat(
-            [
-                ExpressionVisitor.Build(binary.Left),
-                new DocText($" {binary.OperatorToken.Text} "),
-                BuildRightPairOperand(binary.Right),
-            ])
-        : new DocText(
-            NormalizedText.FlatText(binary));
-
-    private static bool ContainsCorruptingVerbatimInterpolatedString(
-        BinaryExpressionSyntax binary)
-        => binary
-            .DescendantNodesAndSelf()
-            .OfType<InterpolatedStringExpressionSyntax>()
-            .Any(NormalizedText.IsCorruptingVerbatimInterpolatedString);
-
-    // A collection expression after the operator opens `[` below the pair's line, as it
-    // does after `=` (spec § 3); a block with a header (`new Order`) opens from its own doc.
-    private static Doc BuildRightPairOperand(
-        ExpressionSyntax right)
-        => right is CollectionExpressionSyntax
-        {
-            Elements.Count: > 0,
-        } collection
-        ? CollectionExpressionVisitor.BuildBlock(collection)
-        : ExpressionVisitor.Build(right);
 
     /// <summary>
     /// True when a comment sits before an operator of the chain, on the operator token or

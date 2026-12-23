@@ -216,7 +216,8 @@ public static partial class RoundTripCheck
     // What csf must preserve: everything but the whitespace and line breaks it lays out.
     private static bool IsSignificant(
         SyntaxTrivia trivia)
-        => trivia.Kind() is not (SyntaxKind.WhitespaceTrivia or SyntaxKind.EndOfLineTrivia);
+        => trivia.Kind() is not (SyntaxKind.WhitespaceTrivia
+        or SyntaxKind.EndOfLineTrivia);
 
     // So a re-indented continuation line or a stripped trailing space (spec § 1) passes.
     private static string CollapseWhitespace(

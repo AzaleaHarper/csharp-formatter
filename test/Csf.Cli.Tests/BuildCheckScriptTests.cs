@@ -563,7 +563,8 @@ public sealed class BuildCheckScriptTests
         startInfo.Environment["UseSharedCompilation"]
             = "false";
 
-        foreach (var (key, value) in environment ?? new Dictionary<string, string>())
+        foreach (var (key, value) in environment
+            ?? new Dictionary<string, string>())
         {
             startInfo.Environment[key]
                 = value;

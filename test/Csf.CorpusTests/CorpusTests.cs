@@ -119,7 +119,8 @@ public class CorpusTests
 
         Assert.True(
             passRate >= MinimumPassRate,
-            $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
+            $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; "
+                + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
 
         // Zero tolerance: any Errored file is a regression. Fix the formatter, or amend this
         // test deliberately; never let it drift silently.
@@ -135,7 +136,8 @@ public class CorpusTests
                 .Elapsed
                 .TotalSeconds
                 < budgetSeconds,
-            $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget for " + $"{files.Count} files is {budgetSeconds:F0} s");
+            $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget for "
+                + $"{files.Count} files is {budgetSeconds:F0} s");
     }
 
     private static IReadOnlyList<string> DiscoverFiles(

@@ -76,7 +76,8 @@ public static class ImplicitUsings
         foreach (var directive in syntaxTree
             .GetRoot()
             .DescendantNodes(
-                static node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+                static node => node is CompilationUnitSyntax
+                    or BaseNamespaceDeclarationSyntax)
             .OfType<UsingDirectiveSyntax>())
         {
             if (directive.Alias is not null

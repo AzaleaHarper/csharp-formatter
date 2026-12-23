@@ -514,7 +514,8 @@ public sealed class MSBuildEvaluatorTests
             .DefineConstants
             .Split(
                 ';',
-                System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries);
+                System.StringSplitOptions.RemoveEmptyEntries
+                    | System.StringSplitOptions.TrimEntries);
 
     // A multi-TFM project still needs one call per framework after the first: the first call
     // evaluates the outer build, whose items and symbols are not any framework's.

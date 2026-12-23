@@ -872,7 +872,8 @@ public sealed partial record ProjectFile(
     {
         return value.Split(
             ';',
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            StringSplitOptions.RemoveEmptyEntries
+                | StringSplitOptions.TrimEntries);
     }
 
     // A `$(Name)` reference where a literal was expected: not a value to read.

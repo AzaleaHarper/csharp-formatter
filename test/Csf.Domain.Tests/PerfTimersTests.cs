@@ -75,7 +75,8 @@ public sealed class PerfTimersTests
     }
 
     private static long OneSecondAgo()
-        => System.Diagnostics.Stopwatch.GetTimestamp() - System.Diagnostics.Stopwatch.Frequency;
+        => System.Diagnostics.Stopwatch.GetTimestamp()
+        - System.Diagnostics.Stopwatch.Frequency;
 
     private static string Reported()
     {

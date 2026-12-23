@@ -248,7 +248,8 @@ internal static class UnusedMemberSafety
             return false;
         }
 
-        if (methodSymbol.MethodKind is MethodKind.UserDefinedOperator or MethodKind.Conversion)
+        if (methodSymbol.MethodKind is MethodKind.UserDefinedOperator
+            or MethodKind.Conversion)
         {
             return false;
         }
@@ -279,7 +280,8 @@ internal static class UnusedMemberSafety
     // (CS0535).
     private static bool IsExplicitInterfaceImplementation(
         IMethodSymbol methodSymbol)
-        => methodSymbol.MethodKind == MethodKind.ExplicitInterfaceImplementation;
+        => methodSymbol.MethodKind
+        == MethodKind.ExplicitInterfaceImplementation;
 
     /// <summary>
     /// Returns true only for an expression provably free of side effects, so that a dead

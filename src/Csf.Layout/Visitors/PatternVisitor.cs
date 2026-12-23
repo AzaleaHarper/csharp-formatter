@@ -50,23 +50,40 @@ internal static class PatternVisitor
             _ => BuildInline(pattern),
         };
 
-    // Two atom patterns joined by one combinator are a pair and stay whole (spec § 3).
-    private static DocConcat BuildBinary(
+    // Two atom patterns joined by one combinator are a pair and stay whole while the line
+    // fits in 80 columns, what follows included; past it, and with a comment or a token
+    // spanning lines kept where it was, they break as any other combinator does (spec § 3).
+    private static Doc BuildBinary(
         BinaryPatternSyntax binary,
         int continuationIndent)
-        => Pairs.IsPair(binary)
-        ? new DocConcat(
-            [
-                Build(binary.Left),
-                new DocText(
-                    $" {binary
-                        .OperatorToken
-                        .Text} "),
-                Build(binary.Right),
-            ])
-        : BuildBrokenBinary(
-            binary,
-            continuationIndent);
+    {
+        var broken
+            = BuildBrokenBinary(
+                binary,
+                continuationIndent);
+
+        if (!Pairs.IsPair(binary))
+        {
+            return broken;
+        }
+
+        DocConcat joined
+            = new(
+                [
+                    Build(binary.Left),
+                    new DocText(
+                        $" {binary
+                            .OperatorToken
+                            .Text} "),
+                    Build(binary.Right),
+                ]);
+
+        return AtomJoin.WidthJudges(binary)
+            ? AtomJoin.WhileItFits(
+                joined,
+                asAnyOther: broken)
+            : joined;
+    }
 
     private static DocConcat BuildBrokenBinary(
         BinaryPatternSyntax binary,

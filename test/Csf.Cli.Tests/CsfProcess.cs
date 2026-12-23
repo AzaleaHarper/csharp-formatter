@@ -139,7 +139,8 @@ internal static class CsfProcess
             .Environment
             .Remove("CSF_NO_DAEMON");
 
-        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        foreach (var (name, value) in environment
+            ?? new Dictionary<string, string>())
         {
             startInfo.Environment[name]
                 = value;

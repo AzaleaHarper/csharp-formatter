@@ -1138,7 +1138,8 @@ internal static class PtyTuiTestHelpers
         if (!File.Exists(ScriptBinaryPath))
         {
             throw new InvalidOperationException(
-                $"The PtyTests need script(1) at {ScriptBinaryPath} (package util-linux or bsdutils). " + """Install it, or exclude the PtyTests explicitly with --filter "FullyQualifiedName!~PtyTests".""");
+                $"The PtyTests need script(1) at {ScriptBinaryPath} (package util-linux or bsdutils). "
+                    + """Install it, or exclude the PtyTests explicitly with --filter "FullyQualifiedName!~PtyTests".""");
         }
 
         return true;
@@ -1401,13 +1402,15 @@ internal static class PtyTuiTestHelpers
                 tuiProcess.WaitForExit(1000);
 
                 throw new InvalidOperationException(
-                    $"TUI exited (code {(tuiProcess.HasExited ? tuiProcess.ExitCode : -1)}) before '{expectedSubstring}' appeared. " + $"Captured: {stdoutBuffer}");
+                    $"TUI exited (code {(tuiProcess.HasExited ? tuiProcess.ExitCode : -1)}) before '{expectedSubstring}' appeared. "
+                        + $"Captured: {stdoutBuffer}");
             }
 
             if (DateTime.UtcNow >= deadline)
             {
                 throw new InvalidOperationException(
-                    $"Did not observe '{expectedSubstring}' in TUI output within {effectiveDeadlineMs}ms. " + $"Captured: {stdoutBuffer}");
+                    $"Did not observe '{expectedSubstring}' in TUI output within {effectiveDeadlineMs}ms. "
+                        + $"Captured: {stdoutBuffer}");
             }
 
             await Task.Delay(

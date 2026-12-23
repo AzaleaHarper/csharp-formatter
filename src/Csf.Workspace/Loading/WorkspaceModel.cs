@@ -97,7 +97,8 @@ public sealed record WorkspaceModel(
                             .ProjectFilePath,
                         owner.ProjectFilePath,
                         StringComparison.Ordinal)
-                        && projectCompilation.TargetFramework == targetFramework))
+                        && projectCompilation.TargetFramework
+                            == targetFramework))
                 {
                     return null;
                 }

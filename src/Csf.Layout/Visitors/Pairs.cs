@@ -64,7 +64,8 @@ internal static class Pairs
             {
                 Elements.Count: > 0,
             } => true,
-            AnonymousObjectCreationExpressionSyntax or SwitchExpressionSyntax => true,
+            AnonymousObjectCreationExpressionSyntax
+                or SwitchExpressionSyntax => true,
             ArrayCreationExpressionSyntax
             {
                 Initializer.Expressions.Count: > 0,

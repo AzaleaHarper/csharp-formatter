@@ -149,7 +149,8 @@ public sealed class MemberReorderRewriter
                 or SyntaxKind.SimpleLambdaExpression
                 or SyntaxKind.ParenthesizedLambdaExpression
                 or SyntaxKind.AnonymousMethodExpression => true,
-            SyntaxKind.NullLiteralExpression => type is NullableTypeSyntax or ArrayTypeSyntax
+            SyntaxKind.NullLiteralExpression => type is NullableTypeSyntax
+                or ArrayTypeSyntax
                 || IsBuiltIn(type),
             _ => IsBuiltIn(type),
         };
@@ -258,8 +259,8 @@ public sealed class MemberReorderRewriter
             = attributeLists
                 .SelectMany(list => list.Attributes)
                 .Where(
-                    attribute => LastName(
-                        attribute.Name) is "StructLayout" or "StructLayoutAttribute")
+                    attribute => LastName(attribute.Name) is "StructLayout"
+                        or "StructLayoutAttribute")
                 .Select(
                     attribute => attribute.ArgumentList
                         ?.Arguments
@@ -583,7 +584,8 @@ public sealed class MemberReorderRewriter
         && (property.AccessorList
             ?.Accessors
             .All(
-                accessor => accessor.Body is null && accessor.ExpressionBody is null)
+                accessor => accessor.Body is null
+                    && accessor.ExpressionBody is null)
             == true
             || property
                 .DescendantNodes()
@@ -723,13 +725,16 @@ public sealed class MemberReorderRewriter
                 => MemberGroup.StaticFields,
             FieldDeclarationSyntax => MemberGroup.InstanceFields,
             ConstructorDeclarationSyntax => MemberGroup.Constructors,
-            PropertyDeclarationSyntax or IndexerDeclarationSyntax => MemberGroup.Properties,
-            EventDeclarationSyntax or EventFieldDeclarationSyntax => MemberGroup.Events,
+            PropertyDeclarationSyntax
+                or IndexerDeclarationSyntax => MemberGroup.Properties,
+            EventDeclarationSyntax
+                or EventFieldDeclarationSyntax => MemberGroup.Events,
             MethodDeclarationSyntax
                 or DestructorDeclarationSyntax
                 or OperatorDeclarationSyntax
                 or ConversionOperatorDeclarationSyntax => MemberGroup.Methods,
-            BaseTypeDeclarationSyntax or DelegateDeclarationSyntax => MemberGroup.NestedTypes,
+            BaseTypeDeclarationSyntax
+                or DelegateDeclarationSyntax => MemberGroup.NestedTypes,
             _ => MemberGroup.Other,
         };
 

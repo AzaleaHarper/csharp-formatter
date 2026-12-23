@@ -5,18 +5,21 @@ public class Checks
     public bool Matches(
         Item item)
     {
-        if (item.ValidationErrorCode == ValidationErrorCodes.CardNumberIsNotValidForThisAccount
+        if (item.ValidationErrorCode
+            == ValidationErrorCodes.CardNumberIsNotValidForThisAccount
             && item.IsActive)
         {
             return true;
         }
 
         Use(
-            firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsMuchLongerName,
+            firstQuantityValueFromTheOrder
+                * secondQuantityValueFromTheOrderAndItsMuchLongerName,
             1);
 
         Use(
-            firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndIts,
+            firstQuantityValueFromTheOrder
+                * secondQuantityValueFromTheOrderAndIts,
             2);
 
         Assert.Single(
@@ -30,6 +33,7 @@ public class Checks
         Print(
             $"total: {firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsMuchLongerName}");
 
-        return item.ValidationErrorCode != ValidationErrorCodes.CardNumberIsNotValidForThisAccount;
+        return item.ValidationErrorCode
+            != ValidationErrorCodes.CardNumberIsNotValidForThisAccount;
     }
 }
