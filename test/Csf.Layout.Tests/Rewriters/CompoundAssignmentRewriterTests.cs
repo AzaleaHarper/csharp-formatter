@@ -244,9 +244,12 @@ public sealed class CompoundAssignmentRewriterTests
     }
 
     [Theory]
-    [InlineData("sealed class Tally { public int Value; public static Tally operator +(Tally left, int right) => new Tally { Value = left.Value + right }; public void operator +=(int right) => Value = Value + right; }")]
-    [InlineData("class Counter { public int Value; public void operator +=(int right) => Value = Value + right; } sealed class Tally : Counter { public static Tally operator +(Tally left, int right) => new Tally { Value = left.Value + right }; }")]
-    [InlineData("sealed class Tally { public int Value; } static class TallyOperators { extension(Tally tally) { public static Tally operator +(Tally left, int right) => new Tally { Value = left.Value + right }; public void operator +=(int right) => tally.Value = tally.Value + right; } }")]
+    [InlineData(
+        "sealed class Tally { public int Value; public static Tally operator +(Tally left, int right) => new Tally { Value = left.Value + right }; public void operator +=(int right) => Value = Value + right; }")]
+    [InlineData(
+        "class Counter { public int Value; public void operator +=(int right) => Value = Value + right; } sealed class Tally : Counter { public static Tally operator +(Tally left, int right) => new Tally { Value = left.Value + right }; }")]
+    [InlineData(
+        "sealed class Tally { public int Value; } static class TallyOperators { extension(Tally tally) { public static Tally operator +(Tally left, int right) => new Tally { Value = left.Value + right }; public void operator +=(int right) => tally.Value = tally.Value + right; } }")]
     public void Keeps_An_Assignment_A_User_Defined_Compound_Operator_Would_Take(
         string declarations)
     {

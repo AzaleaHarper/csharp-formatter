@@ -25,8 +25,10 @@ public sealed class WorkspaceRenderModelTests
     // declared after a public method that does not use it: the newspaper reorder (spec § 7)
     // after the syntactic pipeline moves it and returns a new root too.
     [Theory]
-    [InlineData("    public string M()\n    {\n        return factory.Create(1).ToString();\n    }\n")]
-    [InlineData("    public int A()\n    {\n        return Helper();\n    }\n\n    public string B()\n    {\n        return factory.Create(1).ToString();\n    }\n\n    private int Helper()\n    {\n        return 1;\n    }\n")]
+    [InlineData(
+        "    public string M()\n    {\n        return factory.Create(1).ToString();\n    }\n")]
+    [InlineData(
+        "    public int A()\n    {\n        return Helper();\n    }\n\n    public string B()\n    {\n        return factory.Create(1).ToString();\n    }\n\n    private int Helper()\n    {\n        return 1;\n    }\n")]
     public async Task The_Render_Binds_In_The_Projects_Compilation(
         string members)
     {

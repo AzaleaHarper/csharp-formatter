@@ -301,11 +301,16 @@ public sealed class MemberReorderRewriterTests
     [InlineData("record struct S { public int Z; public int A; }")]
     [InlineData("struct S { public int Z { get; set; } public int A; }")]
     [InlineData("struct S { public event System.Action Z; public int A; }")]
-    [InlineData("[StructLayout(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
-    [InlineData("[StructLayout(LayoutKind.Sequential, Pack = 1)] struct S { public int Z; public int A; }")]
-    [InlineData("[System.Runtime.InteropServices. StructLayout(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
-    [InlineData("[global::System.Runtime.InteropServices.StructLayoutAttribute(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
-    [InlineData("struct S { public int B; public string A => field ??= \"a\"; public int C; }")]
+    [InlineData(
+        "[StructLayout(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
+    [InlineData(
+        "[StructLayout(LayoutKind.Sequential, Pack = 1)] struct S { public int Z; public int A; }")]
+    [InlineData(
+        "[System.Runtime.InteropServices. StructLayout(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
+    [InlineData(
+        "[global::System.Runtime.InteropServices.StructLayoutAttribute(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
+    [InlineData(
+        "struct S { public int B; public string A => field ??= \"a\"; public int C; }")]
     public void Leaves_A_Sequential_Type_As_Written_When_Its_Fields_Would_Move(
         string source)
     {

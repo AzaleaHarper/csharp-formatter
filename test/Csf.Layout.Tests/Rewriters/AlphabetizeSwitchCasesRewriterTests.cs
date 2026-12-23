@@ -110,8 +110,10 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
     }
 
     [Theory]
-    [InlineData("""class C { int F(Shape s) => s switch { Square => 1, Polygon => 2, Circle => 3 }; }""")]
-    [InlineData("""class C { int F(Pet p) => p switch { Zebra => 1, Animal => 2 }; }""")]
+    [InlineData(
+        """class C { int F(Shape s) => s switch { Square => 1, Polygon => 2, Circle => 3 }; }""")]
+    [InlineData(
+        """class C { int F(Pet p) => p switch { Zebra => 1, Animal => 2 }; }""")]
     public void Leaves_Bare_Name_Arms_In_Source_Order(
         string source)
         => Assert.Equal(

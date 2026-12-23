@@ -97,7 +97,8 @@ public class TypeArgumentListDocTests
 
     [Theory]
     [InlineData("Dictionary<,>")]
-    [InlineData("""Resolve<IAccessGroupAssociationRepository, /* row */ AccessGroupAssociationRowName>""")]
+    [InlineData(
+        """Resolve<IAccessGroupAssociationRepository, /* row */ AccessGroupAssociationRowName>""")]
     public void An_Omitted_Argument_Or_A_Comment_Keeps_The_List_As_Written(
         string name)
     {

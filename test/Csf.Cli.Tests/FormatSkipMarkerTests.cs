@@ -138,7 +138,8 @@ public sealed class FormatSkipMarkerTests
     [Theory]
     [InlineData("// @csformat-skip\nclass C{}")]
     [InlineData("// @csformat-skip: vendored\nclass C{}")]
-    [InlineData("// Copyright header\n\n//   @csformat-skip (generated)\nusing System;\nclass C{}")]
+    [InlineData(
+        "// Copyright header\n\n//   @csformat-skip (generated)\nusing System;\nclass C{}")]
     [InlineData("#if !NEVER\n// @csformat-skip\n#endif\nclass C{}")]
     [InlineData("// @csformat-skip\n#if FEATURE_X\nclass C{}\n#endif")]
     public void The_Marker_Before_The_First_Token_Switches_The_File_Off(
