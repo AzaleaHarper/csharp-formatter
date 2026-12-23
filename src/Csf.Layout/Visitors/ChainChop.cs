@@ -306,10 +306,15 @@ internal static class ChainChop
         return new(
             ArgumentList: argumentList,
             Chops: ReceiverClassifier.ReceiverChops(receiver),
-            // The indexes as an unbroken link writes them, and as one on a line of its own
-            // writes them: a link an escape keeps on its receiver's line takes the first.
+            // The indexes as an unbroken link writes them, as one an escape keeps on its
+            // receiver's line writes them (whole, the link moving first), and as one on a
+            // line of its own writes them.
             InlinePostfixes: PostfixesOf(
-                afterChoppedLink: false,
+                ElementAccessVisitor.BuildBrackets,
+                core,
+                expression),
+            JoinedPostfixes: PostfixesOf(
+                ElementAccessVisitor.BuildBracketsWhole,
                 core,
                 expression),
             LeadingComment: CommentVisitor.BuildLeading(
@@ -318,7 +323,7 @@ internal static class ChainChop
             NameText: SimpleNameRendering.TextWithoutTrivia(memberAccess.Name),
             OperatorText: DotText(memberAccess.OperatorToken),
             Postfixes: PostfixesOf(
-                afterChoppedLink: true,
+                ElementAccessVisitor.BuildBracketsAfterChoppedLink,
                 core,
                 expression),
             TrailingComment: CommentVisitor.BuildTrailing(
@@ -328,7 +333,7 @@ internal static class ChainChop
     // The indexes and `!` between `core` and the segment's end, innermost first. The cast
     // throws rather than loops should CoreOf and this walk ever disagree.
     private static Doc PostfixesOf(
-        bool afterChoppedLink,
+        Func<BracketedArgumentListSyntax, Doc> brackets,
         ExpressionSyntax core,
         ExpressionSyntax expression)
     {
@@ -345,11 +350,7 @@ internal static class ChainChop
             if (expression is ElementAccessExpressionSyntax elementAccess)
             {
                 docList.Add(
-                    afterChoppedLink
-                        ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(
-                            elementAccess.ArgumentList)
-                        : ElementAccessVisitor.BuildBrackets(
-                            elementAccess.ArgumentList));
+                    brackets(elementAccess.ArgumentList));
 
                 expression
                     = elementAccess.Expression;
@@ -410,7 +411,7 @@ internal static class ChainChop
             };
 
         // A link kept on its receiver's line while it fits takes its own line in the broken
-        // form, below a type too.
+        // form, below a type too; until then its indexes stay whole, so it moves first.
         foreach (var segment in chainLayout.Segments)
         {
             docList.Add(
@@ -418,7 +419,11 @@ internal static class ChainChop
                     && (segment.Chops
                         || chainLayout.Escape is not LinkEscape.None)
                     ? BuildChoppingSegment(segment)
-                    : BuildInlineSegment(segment));
+                    : BuildInlineSegment(
+                        segment,
+                        linksChop || chainLayout.Escape is LinkEscape.None
+                            ? segment.InlinePostfixes
+                            : segment.JoinedPostfixes));
         }
 
         return new DocConcat(docList);
@@ -443,7 +448,8 @@ internal static class ChainChop
             ]);
 
     private static DocConcat BuildInlineSegment(
-        ChainSegment chainSegment)
+        ChainSegment chainSegment,
+        Doc postfixes)
         // The segment did not break, so its argument list chops at the ordinary indent.
         => new DocConcat(
             [
@@ -454,7 +460,7 @@ internal static class ChainChop
                 LinkArguments(
                     "",
                     chainSegment),
-                chainSegment.InlinePostfixes,
+                postfixes,
                 chainSegment.TrailingComment,
             ]);
 
@@ -504,6 +510,7 @@ internal static class ChainChop
         ArgumentListSyntax? ArgumentList,
         bool Chops,
         Doc InlinePostfixes,
+        Doc JoinedPostfixes,
         Doc LeadingComment,
         string NameText,
         string OperatorText,

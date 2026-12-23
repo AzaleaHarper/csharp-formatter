@@ -6,22 +6,26 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds the Doc IR for an element access <c>receiver[args]</c>: the receiver and its
 /// brackets are one unit (spec § 3); atom indexes stay one text with no inner spaces
-/// (spec § 9), and a list with an index that has parts chops as an argument list does.
+/// (spec § 9) while the line fits in 80 columns, and a list with an index that has parts,
+/// or atom indexes past 80 columns, chops as an argument list does.
 /// </summary>
 internal static class ElementAccessVisitor
 {
+    // The indexes of a link are the link's (`o.Items[0]`), as in the middle of a chain: past
+    // 80 columns the link takes a line of its own, its indexes with it, before they break.
     public static Doc Build(
         ElementAccessExpressionSyntax elementAccess)
-        => new DocConcat(
+        => ChainChop.TryBuild(elementAccess)
+        ?? new DocConcat(
             [
                 ExpressionVisitor.Build(elementAccess.Expression),
                 BuildBrackets(elementAccess.ArgumentList),
             ]);
 
     /// <summary>
-    /// The bracketed index list: one text when every index is an atom, else laid out as
-    /// an argument list is, <c>[</c> ending the line, one index per line one level in and
-    /// <c>]</c> hugging the last (spec § 3, exception 3).
+    /// The bracketed index list: one text when every index is an atom, while its line fits
+    /// in 80 columns, else laid out as an argument list is, <c>[</c> ending the line, one
+    /// index per line one level in and <c>]</c> hugging the last (spec § 3, exception 3).
     /// </summary>
     public static Doc BuildBrackets(
         BracketedArgumentListSyntax argumentList)
@@ -30,6 +34,14 @@ internal static class ElementAccessVisitor
         {
             return new DocText(
                 NormalizedText.SafeFlatText(argumentList));
+        }
+
+        if (Atoms.EveryIndexIsAnAtom(argumentList))
+        {
+            return AtomJoin.WhileItFits(
+                new DocText(
+                    NormalizedText.SafeFlatText(argumentList)),
+                asAnyOther: BuildChopped(argumentList));
         }
 
         if (SoleTupleKey(argumentList) is { } tuple)
@@ -42,7 +54,12 @@ internal static class ElementAccessVisitor
                 ]);
         }
 
-        return ArgumentListVisitor.BuildChopped(
+        return BuildChopped(argumentList);
+    }
+
+    private static DocConcat BuildChopped(
+        BracketedArgumentListSyntax argumentList)
+        => ArgumentListVisitor.BuildChopped(
             argumentDocs: ArgumentListVisitor.RenderArguments(
                 argumentList.Arguments,
                 argumentList.OpenBracketToken,
@@ -53,7 +70,6 @@ internal static class ElementAccessVisitor
                 items: argumentList.Arguments,
                 open: argumentList.OpenBracketToken),
             linePrefix: "");
-    }
 
     // A lone tuple key opens on the bracket's line, `[(`, and its items chop one level in
     // with `)]` hugging the last (spec § 3, exception 3): the tuple is the key, so a line
@@ -86,10 +102,24 @@ internal static class ElementAccessVisitor
             BuildBrackets(argumentList));
 
     // A comment inside the brackets has no place in the built form, so the text keeps it
-    // (spec § 3); a hole below C# 11 must stay on one physical line (CS8967).
+    // (spec § 3), as do atom indexes the width cannot judge (a token spanning lines); a
+    // hole below C# 11 must stay on one physical line (CS8967).
     private static bool StaysText(
         BracketedArgumentListSyntax argumentList)
+        => SemanticContext.InFlatInterpolationHole
+        || !CommentVisitor.HasNothingButWhitespaceInside(argumentList)
+        || Atoms.EveryIndexIsAnAtom(argumentList)
+            && !AtomJoin.WidthJudges(argumentList);
+
+    /// <summary>
+    /// <see cref="BuildBrackets"/> for the brackets of a link an escape keeps on its
+    /// receiver's line: atom indexes stay one text there, so past 80 columns the link takes a
+    /// line of its own before its brackets break (spec § 3).
+    /// </summary>
+    public static Doc BuildBracketsWhole(
+        BracketedArgumentListSyntax argumentList)
         => Atoms.EveryIndexIsAnAtom(argumentList)
-        || SemanticContext.InFlatInterpolationHole
-        || !CommentVisitor.HasNothingButWhitespaceInside(argumentList);
+        ? new DocText(
+            NormalizedText.SafeFlatText(argumentList))
+        : BuildBrackets(argumentList);
 }

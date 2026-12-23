@@ -885,7 +885,8 @@ public static class ProjectLoader
 
             foreach (var componentIndex in currentComponents)
             {
-                foreach (var dependentComponentIndex in componentDependents[componentIndex])
+                foreach (var dependentComponentIndex in componentDependents[
+                    componentIndex])
                 {
                     if (--componentIndegree[dependentComponentIndex] == 0)
                     {
