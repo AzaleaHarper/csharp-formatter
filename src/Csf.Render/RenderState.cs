@@ -5,6 +5,13 @@ namespace Csf.Render;
 /// <summary>Mutable walking state used by <see cref="DocRenderer"/> while rendering.</summary>
 internal sealed class RenderState
 {
+    private static readonly Dictionary<Csf.Domain.DocGroupId, bool>
+        NoGroupsBroken
+            = new();
+
+    // Made by the first named group walked: most docs name none.
+    private Dictionary<Csf.Domain.DocGroupId, bool>? _groupsBroken;
+
     /// <summary>
     /// Inside a <see cref="Csf.Domain.DocFirstFit"/>'s trial: the <see cref="Output"/>
     /// positions where a <c>//</c> comment starts, in order, so the trial measures each line's
@@ -27,10 +34,11 @@ internal sealed class RenderState
     /// <summary>
     /// Whether each named <see cref="Csf.Domain.DocGroup"/> walked so far broke, for a
     /// <see cref="Csf.Domain.DocIfBreak"/> that follows it. A group's entry goes before its
-    /// fit test, so a trial walked and rolled back leaves no stale choice behind.
+    /// fit test (<see cref="ForgetChoiceOf"/>), so a trial walked and rolled back leaves no
+    /// stale choice behind.
     /// </summary>
-    public Dictionary<Csf.Domain.DocGroupId, bool> GroupsBroken { get; }
-        = new();
+    public IReadOnlyDictionary<Csf.Domain.DocGroupId, bool> GroupsBroken
+        => _groupsBroken ?? NoGroupsBroken;
 
     public StringBuilder Output { get; }
         = new();
@@ -59,6 +67,15 @@ internal sealed class RenderState
     /// </summary>
     public List<int> VerbatimNewlines { get; }
         = new();
+
+    public void ForgetChoiceOf(
+        Csf.Domain.DocGroupId group)
+        => _groupsBroken?.Remove(group);
+
+    public void RecordChoiceOf(
+        bool broke,
+        Csf.Domain.DocGroupId group)
+        => (_groupsBroken ??= new())[group] = broke;
 }
 
 /// <summary>
