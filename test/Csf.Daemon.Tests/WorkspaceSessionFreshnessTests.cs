@@ -9,8 +9,9 @@ namespace Csf.Daemon.Tests;
 /// What a <see cref="WorkspaceSession"/> compares on each use, through <see cref="WorkspaceSession.Use"/>
 /// with a loader of the tests' own over a project folder on disk: an edited source is parsed
 /// again into the model without a load; a source added or removed, a project input changed or
-/// appearing (in the folder, above it, in a sub-folder) or a changed project set load the
-/// workspace again; and nothing changed gives the model as it is.
+/// appearing (in the folder, above it, in a sub-folder), a changed project set or a change in
+/// which projects' consumers csf can see load the workspace again; and nothing changed gives
+/// the model as it is.
 /// </summary>
 public sealed class WorkspaceSessionFreshnessTests
     : IDisposable
@@ -133,6 +134,43 @@ public sealed class WorkspaceSessionFreshnessTests
 
         Assert.Equal(
             "the project set changed",
+            warmWorkspace.Reason);
+    }
+
+    [Fact]
+    public void A_Changed_Set_Of_Projects_With_Unseen_Consumers_Loads_Again()
+    {
+        // A repository made or removed since the load (`git init`) changes which projects
+        // csf saw every consumer of, and so which signatures the reorder may touch.
+        Use();
+
+        var warmWorkspace
+            = _session.Use(
+                [
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs"),
+                ],
+                FakeLoad,
+                new SolutionScope(
+                    [
+                        _projectPath,
+                    ],
+                    SolutionPath: null)
+                {
+                    WithConsumersUnseen
+                        = new HashSet<string>(StringComparer.Ordinal)
+                        {
+                            _projectPath,
+                        },
+                });
+
+        Assert.Equal(
+            WorkspaceUse.Loaded,
+            warmWorkspace.Use);
+
+        Assert.Equal(
+            "the projects whose consumers csf can see changed",
             warmWorkspace.Reason);
     }
 

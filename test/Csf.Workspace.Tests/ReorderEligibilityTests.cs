@@ -64,6 +64,43 @@ public sealed class ReorderEligibilityTests
     }
 
     [Fact]
+    public void A_Project_With_Unseen_Consumers_Spreads_To_What_It_Depends_On()
+    {
+        // App -> Outside -> Core, Tools -> Core. Outside's consumers csf never saw can
+        // reference Core too, so both keep their signatures; App and Tools do not.
+        var outcomes
+            = new[]
+            {
+                Outcome(
+                    "Core",
+                    ProjectSoundness.Sound),
+                Outcome(
+                    "Outside",
+                    ProjectSoundness.Sound,
+                    "Core") with
+                {
+                    ConsumersSeen = false,
+                },
+                Outcome(
+                    "App",
+                    ProjectSoundness.Sound,
+                    "Outside"),
+                Outcome(
+                    "Tools",
+                    ProjectSoundness.Sound,
+                    "Core"),
+            };
+
+        Assert.Equal(
+            [
+                "Core",
+                "Outside",
+            ],
+            ReorderEligibility.ProjectPathsWithUnseenCallers(outcomes)
+                .Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void All_Sound_Marks_Every_Project_Safe()
     {
         var outcomes

@@ -12,6 +12,16 @@ public sealed record SolutionScope(
     /// </summary>
     public IReadOnlyList<string> AddedByRepositoryScan { get; init; }
         = [];
+
+    /// <summary>
+    /// The projects of <see cref="ProjectPaths"/> whose consumers the repository scan did not
+    /// cover: those outside every folder it scanned (another repository, or none while the
+    /// formatted files have one), or, when there was none to scan, those in a repository.
+    /// A project could call into one of them from where csf never looked, so the reorder
+    /// leaves the signatures they declare, and the families they implement, as they are.
+    /// </summary>
+    public IReadOnlySet<string> WithConsumersUnseen { get; init; }
+        = new HashSet<string>(StringComparer.Ordinal);
 }
 
 /// <summary>
@@ -322,16 +332,32 @@ public static class SolutionLocator
         if (scope
             .ProjectPaths
             .Count
-            == 0
-            || RepositoryRoots(
-                directories,
-                folders,
-                scope.SolutionPath) is not
-            {
-                Count: > 0,
-            } roots)
+            == 0)
         {
             return scope;
+        }
+
+        // With no repository and no solution, the reference graph is all csf can know of: a
+        // project it leads to that sits in a repository has consumers there csf never saw.
+        if (RepositoryRoots(
+            directories,
+            folders,
+            scope.SolutionPath) is not
+        {
+            Count: > 0,
+        } roots)
+        {
+            return scope with
+            {
+                WithConsumersUnseen
+                    = scope
+                        .ProjectPaths
+                        .Where(
+                            project => DirectoryWalk.Ancestors(
+                                Path.GetDirectoryName(project)!)
+                                .Any(folders.HoldsGit))
+                        .ToHashSet(StringComparer.Ordinal),
+            };
         }
 
         var referencesByProject
@@ -359,18 +385,26 @@ public static class SolutionLocator
                     StringComparer.Ordinal)
                 .ToList();
 
-        return added.Count == 0
-            ? scope
-            : scope with
-            {
-                AddedByRepositoryScan = added,
-                ProjectPaths
-                    =
-                    [
-                        ..scope.ProjectPaths,
-                        ..added,
-                    ],
-            };
+        List<string> projectPaths
+            =
+            [
+                ..scope.ProjectPaths,
+                ..added,
+            ];
+
+        return scope with
+        {
+            AddedByRepositoryScan = added,
+            ProjectPaths = projectPaths,
+            WithConsumersUnseen
+                = projectPaths
+                    .Where(
+                        project => !roots.Any(
+                            root => IsUnder(
+                                root,
+                                project)))
+                    .ToHashSet(StringComparer.Ordinal),
+        };
     }
 
     // The folder holding .git above each formatted file (a work tree or a submodule may hold
@@ -568,6 +602,14 @@ public static class SolutionLocator
 
         return list;
     }
+
+    private static bool IsUnder(
+        string folder,
+        string path)
+        => path.StartsWith(
+            Path.TrimEndingDirectorySeparator(folder)
+                + Path.DirectorySeparatorChar,
+            StringComparison.Ordinal);
 
     private static string? FirstCsprojIn(
         string directory)

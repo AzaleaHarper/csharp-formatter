@@ -8,4 +8,13 @@
 public sealed record ProjectLoadOutcome(
     ProjectFile Project,
     ProjectSoundness Soundness,
-    string? Detail);
+    string? Detail)
+{
+    /// <summary>
+    /// Whether csf saw every project that could call into this one: false for one the
+    /// repository scan did not cover (<see cref="SolutionScope.WithConsumersUnseen"/>), whose
+    /// signatures, and the families they take part in, the reorder leaves as they are.
+    /// </summary>
+    public bool ConsumersSeen { get; init; }
+        = true;
+}

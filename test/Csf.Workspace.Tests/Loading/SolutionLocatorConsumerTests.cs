@@ -51,6 +51,8 @@ public sealed class SolutionLocatorConsumerTests
                 app,
             ],
             scope.AddedByRepositoryScan);
+
+        Assert.Empty(scope.WithConsumersUnseen);
     }
 
     [Fact]
@@ -132,6 +134,34 @@ public sealed class SolutionLocatorConsumerTests
     }
 
     [Fact]
+    public void A_Project_Outside_The_Repository_Has_Its_Consumers_Unseen()
+    {
+        Directory.CreateDirectory(
+            Path.Combine(
+                _root,
+                "repo/.git"));
+
+        var lib
+            = Project("lib/Lib.csproj");
+
+        Project(
+            "repo/app/App.csproj",
+            "../../lib/Lib.csproj");
+
+        var scope
+            = SolutionLocator.Locate(
+                [
+                    Source("repo/app/Use.cs"),
+                ]);
+
+        Assert.Equal(
+            [
+                lib,
+            ],
+            scope.WithConsumersUnseen);
+    }
+
+    [Fact]
     public void A_Project_With_No_Path_To_The_Scope_Stays_Out()
     {
         Directory.CreateDirectory(
@@ -207,6 +237,53 @@ public sealed class SolutionLocatorConsumerTests
                 .Order(StringComparer.Ordinal));
     }
 
+    private void Solution(
+        string relativePath,
+        params string[] projects)
+        => File.WriteAllText(
+            Path.Combine(
+                _root,
+                relativePath),
+            $"""
+                <Solution>
+                {string.Concat(
+                projects.Select(
+                    project => $"""  <Project Path="{project}" />{"\n"}"""))}</Solution>
+                """);
+
+    public void Dispose()
+        => Directory.Delete(
+            _root,
+            recursive: true);
+
+    [Fact]
+    public void With_No_Repository_A_Project_In_One_Has_Its_Consumers_Unseen()
+    {
+        Directory.CreateDirectory(
+            Path.Combine(
+                _root,
+                "shared/.git"));
+
+        var lib
+            = Project("shared/lib/Lib.csproj");
+
+        Project(
+            "scratch/App.csproj",
+            "../shared/lib/Lib.csproj");
+
+        var scope
+            = SolutionLocator.Locate(
+                [
+                    Source("scratch/Use.cs"),
+                ]);
+
+        Assert.Equal(
+            [
+                lib,
+            ],
+            scope.WithConsumersUnseen);
+    }
+
     private string Project(
         string relativePath,
         params string[] references)
@@ -233,20 +310,6 @@ public sealed class SolutionLocatorConsumerTests
         return path;
     }
 
-    private void Solution(
-        string relativePath,
-        params string[] projects)
-        => File.WriteAllText(
-            Path.Combine(
-                _root,
-                relativePath),
-            $"""
-                <Solution>
-                {string.Concat(
-                projects.Select(
-                    project => $"""  <Project Path="{project}" />{"\n"}"""))}</Solution>
-                """);
-
     private string Source(
         string relativePath)
     {
@@ -261,9 +324,4 @@ public sealed class SolutionLocatorConsumerTests
 
         return path;
     }
-
-    public void Dispose()
-        => Directory.Delete(
-            _root,
-            recursive: true);
 }
