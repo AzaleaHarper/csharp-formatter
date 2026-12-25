@@ -108,6 +108,7 @@ public sealed class CallerDiffTests
                 = await Program.CallerDiffAsync(
                     diffBudget,
                     path,
+                    path,
                     Rewritten);
         }
 

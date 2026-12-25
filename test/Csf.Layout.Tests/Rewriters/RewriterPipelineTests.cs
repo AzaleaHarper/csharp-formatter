@@ -127,7 +127,7 @@ public sealed class RewriterPipelineTests
                 .GetRoot();
 
         var exception
-            = Assert.Throws<InvalidOperationException>(
+            = Assert.Throws<CommentCheckException>(
                 () => new RewriterPipeline(
                     [
                         new CommentDroppingRewriter(),
@@ -137,6 +137,19 @@ public sealed class RewriterPipelineTests
         Assert.Contains(
             "CommentDroppingRewriter would drop 1 ('// keep me')",
             exception.Message);
+
+        // The exception carries what a message about the file needs: who, how many, which.
+        Assert.Equal(
+            ("CommentDroppingRewriter",
+             1,
+             0,
+             "// keep me"),
+            (exception.Culprit,
+             exception.DroppedCount,
+             exception.RepeatedCount,
+             exception
+                 .Trivia
+                 .ToString()));
     }
 
     [Fact]

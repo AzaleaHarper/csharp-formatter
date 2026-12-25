@@ -32,9 +32,11 @@ internal static class Program
     // What `--check --diff` prints for a caller outside the files given: the lines between the
     // file as it is and the text the reorder would write. The caller was not formatted, so
     // its text is read here; a file that cannot be read any more gets a warning and no diff.
+    // `shownPath` is the path as the run's lines name it.
     internal static async Task<string> CallerDiffAsync(
         DiffBudget diffBudget,
         string path,
+        string shownPath,
         string text)
     {
         string onDisk;
@@ -51,7 +53,7 @@ internal static class Program
         {
             await Console.Error
                 .WriteLineAsync(
-                    $"warning: {path}: no diff, the file could not be read: {exception.Message}");
+                    $"warning: {shownPath}: no diff, the file could not be read: {exception.Message}");
 
             return "";
         }
@@ -669,6 +671,12 @@ internal static class Program
             ? System.Diagnostics.Stopwatch.StartNew()
             : null;
 
+        // Every line the run prints names a file the way the path that chose it was typed.
+        var shownPaths
+            = ShownPaths.For(
+                commandLineOptions.Paths,
+                Directory.GetCurrentDirectory());
+
         var prePassResult
             = await PrePassAsync(
                 commandLineOptions.UseWorkspace,
@@ -677,6 +685,10 @@ internal static class Program
                 parameterReorder,
                 source,
                 workspaceLoader);
+
+        ReportInactiveCodeWarnings(
+            prePassResult.InactiveCodeWarnings,
+            shownPaths);
 
         // Published here, after the await, not by the pre-pass: a write to the AsyncLocal
         // inside an awaited callee does not reach the awaiter, and the format loop's tasks
@@ -774,6 +786,7 @@ internal static class Program
                             commandLineOptions.CheckOnly,
                             diffBudget,
                             formatResult,
+                            shownPaths,
                             source);
 
                         break;
@@ -782,7 +795,9 @@ internal static class Program
                     {
                         Interlocked.Increment(ref erroredCount);
 
-                        await ReportErroredAsync(formatResult);
+                        await ReportErroredAsync(
+                            formatResult,
+                            shownPaths);
 
                         break;
                     }
@@ -798,7 +813,9 @@ internal static class Program
                 }
 
                 // Warnings are said for every file that did not error, reformatted or not.
-                await ReportWarningsAsync(formatResult);
+                await ReportWarningsAsync(
+                    formatResult,
+                    shownPaths);
             });
 
         if (perFileStopwatch is not null)
@@ -823,11 +840,23 @@ internal static class Program
             = await ApplyOutOfScopeRewritesAsync(
                 commandLineOptions.CheckOnly,
                 diffBudget,
-                prePassResult.OutOfScope);
+                prePassResult.OutOfScope,
+                shownPaths);
 
         if (diffBudget?.ClosingNotice() is { } closingNotice)
         {
             Console.WriteLine(closingNotice);
+        }
+
+        // The run's last line counts what it did. A run over standard input is a filter:
+        // its standard output is the text, and it has one file.
+        if (source is null
+            && RunSummary.Line(
+                changedCount + outOfScopeCount,
+                commandLineOptions.CheckOnly,
+                erroredCount) is { } summary)
+        {
+            Console.WriteLine(summary);
         }
 
         if (erroredCount > 0)
@@ -874,10 +903,25 @@ internal static class Program
             workspaceLoader);
     }
 
+    // The calls in inactive #if code the parameter reorder could not rewrite, which the
+    // pre-pass found: said once a run, before any file's line.
+    private static void ReportInactiveCodeWarnings(
+        IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings,
+        ShownPaths shownPaths)
+    {
+        foreach (var warning in inactiveCodeWarnings ?? [])
+        {
+            Console.Error
+                .WriteLine(
+                    $"warning: {shownPaths.Of(warning.Path)}:{warning.Line}: {warning.Message}");
+        }
+    }
+
     private static async Task ReportChangedAsync(
         bool checkOnly,
         DiffBudget? diffBudget,
         FormatResult result,
+        ShownPaths shownPaths,
         string? source)
     {
         if (source is not null)
@@ -902,7 +946,8 @@ internal static class Program
 
         if (diffBudget is null)
         {
-            Console.WriteLine($"{FormatActionVerb(checkOnly)}: {result.Path}");
+            Console.WriteLine(
+                $"{FormatActionVerb(checkOnly)}: {shownPaths.Of(result.Path)}");
 
             return;
         }
@@ -911,7 +956,7 @@ internal static class Program
         // lines of two of them must not mix.
         Console.Out
             .Write(
-                $"{FormatActionVerb(checkOnly)}: {result.Path}{Environment.NewLine}{DiffOf(
+                $"{FormatActionVerb(checkOnly)}: {shownPaths.Of(result.Path)}{Environment.NewLine}{DiffOf(
                     diffBudget,
                     result)}");
     }
@@ -935,10 +980,27 @@ internal static class Program
         ? "would format"
         : "formatted";
 
+    // `error: <path>:<line>:<column>: <what>`, with the line and the column when the error has
+    // a place in the file; the path stands once.
     private static Task ReportErroredAsync(
-        FormatResult result)
-        => Console.Error
-            .WriteLineAsync($"error: {result.Path}: {result.ErrorMessage}");
+        FormatResult result,
+        ShownPaths shownPaths)
+    {
+        var place
+            = (result.ErrorLine,
+               result.ErrorColumn) switch
+            {
+                ({ } line,
+                 { } column) => $":{line}:{column}",
+                ({ } line,
+                 null) => $":{line}",
+                _ => "",
+            };
+
+        return Console.Error
+            .WriteLineAsync(
+                $"error: {shownPaths.Of(result.Path)}{place}: {result.ErrorMessage}");
+    }
 
     // An editor takes stdout as the buffer whatever csf found, so an unchanged input goes
     // back too; a file left alone (a skip marker, generated code) has no formatted text, and
@@ -960,12 +1022,14 @@ internal static class Program
 
     // Warnings go to stderr, like errors, so stdout stays the formatter's output alone.
     private static async Task ReportWarningsAsync(
-        FormatResult result)
+        FormatResult result,
+        ShownPaths shownPaths)
     {
         foreach (string warning in result.Warnings)
         {
             await Console.Error
-                .WriteLineAsync($"warning: {result.Path}: {warning}");
+                .WriteLineAsync(
+                    $"warning: {shownPaths.Of(result.Path)}: {warning}");
         }
     }
 
@@ -974,7 +1038,8 @@ internal static class Program
     private static async Task<int> ApplyOutOfScopeRewritesAsync(
         bool checkOnly,
         DiffBudget? diffBudget,
-        IReadOnlyDictionary<string, string> outOfScope)
+        IReadOnlyDictionary<string, string> outOfScope,
+        ShownPaths shownPaths)
     {
         foreach (var (path, text) in outOfScope)
         {
@@ -982,6 +1047,7 @@ internal static class Program
                 checkOnly,
                 diffBudget,
                 path,
+                shownPaths.Of(path),
                 text);
         }
 
@@ -992,12 +1058,13 @@ internal static class Program
         bool checkOnly,
         DiffBudget? diffBudget,
         string path,
+        string shownPath,
         string text)
     {
         if (checkOnly)
         {
             await Console.Error
-                .WriteLineAsync($"would rewrite caller: {path}");
+                .WriteLineAsync($"would rewrite caller: {shownPath}");
 
             if (diffBudget is not null)
             {
@@ -1006,6 +1073,7 @@ internal static class Program
                         await CallerDiffAsync(
                             diffBudget,
                             path,
+                            shownPath,
                             text));
             }
 
@@ -1019,7 +1087,7 @@ internal static class Program
             path,
             utf8Bom: false);
 
-        Console.WriteLine($"rewrote caller: {path}");
+        Console.WriteLine($"rewrote caller: {shownPath}");
     }
 
     private static bool CheckModeFoundChanges(

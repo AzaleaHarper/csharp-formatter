@@ -70,8 +70,6 @@ internal static class ParameterReorderPrePass
         var inactiveCodeWarnings
             = analysis?.Warnings ?? [];
 
-        SayInactiveCodeWarnings(inactiveCodeWarnings);
-
         var phaseTimings
             = PhaseTimingsRequested();
 
@@ -152,17 +150,6 @@ internal static class ParameterReorderPrePass
             KeptForOutsideCallers
                 = analysis?.KeptForOutsideCallers ?? 0,
         };
-    }
-
-    private static void SayInactiveCodeWarnings(
-        IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings)
-    {
-        foreach (var warning in inactiveCodeWarnings ?? [])
-        {
-            Console.Error
-                .WriteLine(
-                    $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
-        }
     }
 
     private static async Task<Dictionary<string, string>> ReadOriginalsAsync(
@@ -605,8 +592,8 @@ internal static class ParameterReorderPrePass
     /// the workspace is not fully sound.
     /// </param>
     /// <param name="InactiveCodeWarnings">
-    /// The calls in inactive <c>#if</c> code the reorder could not rewrite, kept with the
-    /// result so a run that reuses it says them too.
+    /// The calls in inactive <c>#if</c> code the reorder could not rewrite, for the run to
+    /// say: kept with the result, so a run that reuses it says them too.
     /// </param>
     /// <param name="Analyses">
     /// The warm session's cache the workspace came from, whose <see cref="WorkspaceAnalysisCache.CleanFiles"/>

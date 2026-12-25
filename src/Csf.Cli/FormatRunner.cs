@@ -1,6 +1,7 @@
 ﻿using Csf.Domain;
 using Csf.Io;
 using Csf.Layout;
+using Csf.Layout.Rewriters;
 using Csf.Layout.Rewriters.Semantic;
 using Csf.Render;
 using Csf.Workspace;
@@ -25,11 +26,15 @@ public enum FormatStatus
 /// (<c>captureText</c> in <see cref="FormatRunner.FormatAsync"/>): a run over standard
 /// input writes it to standard output in place of the file. <see cref="OriginalText"/> comes
 /// with it for a file that would change: the text as it was read, which
-/// <c>--check --diff</c> prints the difference from.
+/// <c>--check --diff</c> prints the difference from. <see cref="ErrorLine"/> and
+/// <see cref="ErrorColumn"/>, counted from one, say where in the file an error is, for the
+/// errors that have a place: a syntax error, a comment csf cannot keep.
 /// </summary>
 public sealed record FormatResult(
     string Path,
     FormatStatus Status,
+    int? ErrorColumn = null,
+    int? ErrorLine = null,
     string? ErrorMessage = null,
     string? FormattedText = null,
     string? OriginalText = null,
@@ -46,6 +51,10 @@ public sealed record FormatResult(
 /// </summary>
 public sealed class FormatRunner
 {
+    // What a refusal ends with when csf wrote nothing.
+    private const string LeftAsItIs
+        = "; file left as it is";
+
     // Rounds of branch passes (spec § 14) before csf gives up on a file's #if branches
     // settling and keeps the default configuration's output.
     private const int MaxBranchRounds
@@ -101,6 +110,10 @@ public sealed class FormatRunner
         SourceFile? alreadyRead = null,
         CancellationToken cancellationToken = default)
     {
+        // The file's text once it is read, for an error that names a line of it.
+        string? fileText
+            = null;
+
         try
         {
             var sourceFile
@@ -116,6 +129,9 @@ public sealed class FormatRunner
 
             var originalText
                 = sourceFile.Text;
+
+            fileText
+                = originalText;
 
             var inputText
                 = presuppliedSource ?? originalText;
@@ -312,10 +328,7 @@ public sealed class FormatRunner
             // The round-trip check runs per pass, inside the loop: a pass whose output does not
             // round-trip stops it, since a later pass over that output could round-trip and
             // hide the failure.
-            var roundTripFailed
-                = false;
-
-            string? reason
+            RoundTripFailure? failure
                 = null;
 
             var formatted
@@ -347,14 +360,11 @@ public sealed class FormatRunner
                 reachedFixedPoint
                     = defaultConfiguration.ReachedFixedPoint;
 
-                roundTripFailed
-                    = defaultConfiguration.RoundTripFailed;
-
-                reason
-                    = defaultConfiguration.Reason;
+                failure
+                    = defaultConfiguration.Failure;
             }
 
-            if (!roundTripFailed && reachedFixedPoint)
+            if (failure is null && reachedFixedPoint)
             {
                 (formatted,
                  warnings)
@@ -365,15 +375,12 @@ public sealed class FormatRunner
                         inputs: inputs);
             }
 
-            if (roundTripFailed)
+            if (failure is not null)
             {
                 MaybeDumpRoundTripFailureArtifacts(
                     formatted,
                     path,
                     compilationUnitSyntax);
-
-                var failure
-                    = $"round-trip check failed: {reason}";
 
                 // The pre-pass text is safe where the per-file pipeline's is not: the pre-pass
                 // parses and round-trip-checks its own output, and declarations and call sites
@@ -382,34 +389,46 @@ public sealed class FormatRunner
                 // the reorder but not the reformat, and a run that only warned here would exit
                 // 0 and hide the failure from CI and hooks.
                 if (presuppliedSource is not null
-                    && presuppliedSource != originalText)
+                    && presuppliedSource != originalText
+                    && !checkOnly
+                    && !captureText)
                 {
-                    if (checkOnly || captureText)
-                    {
-                        return new FormatResult(
-                            path,
-                            FormatStatus.Errored,
-                            failure);
-                    }
+                    var written
+                        = FinalizeWhitespace(
+                            pipelineText,
+                            whitespace);
 
                     await WriteFinalizedAsync(
-                        FinalizeWhitespace(
-                            pipelineText,
-                            whitespace),
+                        written,
                         path,
                         whitespace,
                         cancellationToken);
 
+                    // The line named is the comment's in the file as it now is.
+                    var (writtenLine,
+                         writtenSentence)
+                        = Refusal.For(
+                            failure,
+                            written);
+
                     return new FormatResult(
                         path,
                         FormatStatus.Errored,
-                        $"{failure}; wrote the reorder output only, the file could not be formatted");
+                        ErrorLine: writtenLine,
+                        ErrorMessage: $"{writtenSentence}; wrote the reorder output only, the file could not be formatted");
                 }
+
+                var (line,
+                     sentence)
+                    = Refusal.For(
+                        failure,
+                        originalText);
 
                 return new FormatResult(
                     path,
                     FormatStatus.Errored,
-                    failure);
+                    ErrorLine: line,
+                    ErrorMessage: $"{sentence}{LeftAsItIs}");
             }
 
             // A file that never settled within the cap keeps its last output; the warning makes
@@ -420,7 +439,7 @@ public sealed class FormatRunner
                     =
                     [
                         ..warnings,
-                        $"{path}: formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format",
+                        $"formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format",
                     ];
             }
 
@@ -447,14 +466,31 @@ public sealed class FormatRunner
             return new FormatResult(
                 path,
                 FormatStatus.Errored,
-                $"unsupported syntax: {ex.Message}");
+                ErrorMessage: $"unsupported syntax: {ex.Message}");
+        }
+        catch (CommentCheckException ex)
+        when (fileText is not null)
+        {
+            // A rewriter would drop or copy a comment: said like the round-trip check's
+            // refusal, with the comment's line in the file.
+            var (line,
+                 sentence)
+                = Refusal.For(
+                    ex,
+                    fileText);
+
+            return new FormatResult(
+                path,
+                FormatStatus.Errored,
+                ErrorLine: line,
+                ErrorMessage: $"{sentence}{LeftAsItIs}");
         }
         catch (Exception ex)
         {
             return new FormatResult(
                 path,
                 FormatStatus.Errored,
-                ex.Message);
+                ErrorMessage: ex.Message);
         }
     }
 
@@ -488,10 +524,18 @@ public sealed class FormatRunner
                 ]);
         }
 
+        var position
+            = parseErrors[0]
+                .Location
+                .GetLineSpan()
+                .StartLinePosition;
+
         return new FormatResult(
             path,
             FormatStatus.Errored,
-            $"parse error: {parseErrors[0]}");
+            ErrorColumn: position.Character + 1,
+            ErrorLine: position.Line + 1,
+            ErrorMessage: $"parse error: {parseErrors[0].Id}: {parseErrors[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture)}");
     }
 
     /// <summary>
@@ -804,8 +848,8 @@ public sealed class FormatRunner
                 if (branchPass.RoundTripFailed || !branchPass.ReachedFixedPoint)
                 {
                     skipped.Add(
-                        branchPass.RoundTripFailed
-                            ? $"left the #if branches on under {shown} as written: round-trip check failed ({branchPass.Reason})"
+                        branchPass.Failure is { } branchFailure
+                            ? $"left the #if branches on under {shown} as written: round-trip check failed ({branchFailure.Reason})"
                             : $"left the #if branches on under {shown} as written: formatting them did not reach a fixed point");
 
                     continue;
@@ -870,11 +914,10 @@ public sealed class FormatRunner
 
         FixedPoint lastPass
             = new(
+                Failure: null,
                 Formatted: startText,
                 ReachedFixedPoint: false,
-                Reason: null,
                 RewrittenRoot: null!,
-                RoundTripFailed: false,
                 Warnings: []);
 
         for (var pass = 1;
@@ -916,9 +959,8 @@ public sealed class FormatRunner
             var tsRoundTrip
                 = PerfTimers.Now();
 
-            var roundTripSafe
-                = RoundTripCheck.IsSafe(
-                    out var passReason,
+            var passFailure
+                = RoundTripCheck.Failure(
                     passFormatted,
                     passRewrittenRoot.SyntaxTree,
                     parseOptions);
@@ -927,14 +969,13 @@ public sealed class FormatRunner
                 PerfPhase.RoundTrip,
                 tsRoundTrip);
 
-            if (!roundTripSafe)
+            if (passFailure is not null)
             {
                 return new FixedPoint(
+                    Failure: passFailure,
                     Formatted: passFormatted,
                     ReachedFixedPoint: false,
-                    Reason: passReason,
                     RewrittenRoot: passRewrittenRoot,
-                    RoundTripFailed: true,
                     Warnings: passWarnings);
             }
 
@@ -960,11 +1001,10 @@ public sealed class FormatRunner
 
             lastPass
                 = new FixedPoint(
+                    Failure: null,
                     Formatted: passFormatted,
                     ReachedFixedPoint: reached,
-                    Reason: null,
                     RewrittenRoot: passRewrittenRoot,
-                    RoundTripFailed: false,
                     Warnings: passWarnings);
 
             if (reached)
@@ -1350,12 +1390,16 @@ public sealed class FormatRunner
     /// and why.
     /// </summary>
     private readonly record struct FixedPoint(
+        RoundTripFailure? Failure,
         string Formatted,
-        string? Reason,
         bool ReachedFixedPoint,
         CompilationUnitSyntax RewrittenRoot,
-        bool RoundTripFailed,
-        IReadOnlyList<string> Warnings);
+        IReadOnlyList<string> Warnings)
+    {
+        // The pass's output did not round-trip, and the loop stopped at it.
+        public bool RoundTripFailed
+            => Failure is not null;
+    }
 
     /// <summary>
     /// The version-gated syntax upgrades the file's project's effective C# version allows

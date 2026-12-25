@@ -47,7 +47,7 @@ public sealed class DaemonSpawnTests
             run.ExitCode);
 
         Assert.Equal(
-            $"formatted: <copy>/A.cs{Environment.NewLine}",
+            $"formatted: A.cs{Environment.NewLine}1 changed{Environment.NewLine}",
             run.StandardOutput);
 
         // The daemon served the run: csf did not fall back to formatting in its own process.

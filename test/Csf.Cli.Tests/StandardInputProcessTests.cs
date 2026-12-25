@@ -55,7 +55,7 @@ public sealed class StandardInputProcessTests
             run.StandardOutput);
 
         Assert.Contains(
-            "error: <copy>/C.cs: parse error",
+            "error: C.cs:1:7: parse error: CS1001: Identifier expected",
             run.StandardError,
             StringComparison.Ordinal);
     }

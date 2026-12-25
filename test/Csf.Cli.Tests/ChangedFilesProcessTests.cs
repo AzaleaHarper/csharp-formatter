@@ -92,8 +92,9 @@ public sealed class ChangedFilesProcessTests
             run.ExitCode == 1,
             run.ToString());
 
+        // The staged file is named from the folder csf runs in, and the run ends on its count.
         Assert.Equal(
-            "would format: <copy>/B.cs\n",
+            "would format: B.cs\n1 would change\n",
             run.StandardOutput);
     }
 
