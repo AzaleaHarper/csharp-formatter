@@ -35,7 +35,7 @@ internal static class UncommonStatementVisitor
                     @checked
                         .Keyword
                         .ValueText),
-                BlockVisitor.Build(@checked.Block),
+                BlockVisitor.BuildAfterHeader(@checked.Block),
             ]);
 
     private static DocText BuildGoto(

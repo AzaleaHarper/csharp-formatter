@@ -114,7 +114,7 @@ internal static class LambdaVisitor
                     header,
                     DocEmpty.Instance),
                 new DocText(" =>"),
-                BlockVisitor.Build(block),
+                BlockVisitor.BuildAfterHeader(block),
             ]);
 
     private static Doc BuildExpressionBodied(

@@ -77,10 +77,15 @@ internal static class IfStatementVisitor
     {
         if (@else.Statement is IfStatementSyntax nestedIf)
         {
+            // A `//` comment after `else` ends that line, so the `if` starts the next one.
             return new DocConcat(
                 [
                     DocLine.Hard,
-                    new DocText("else "),
+                    new DocText("else"),
+                    EmbeddedStatementDoc.HeaderComment(nestedIf),
+                    CommentVisitor.EndsWithLineComment(@else.ElseKeyword)
+                        ? DocLine.Hard
+                        : DocText.Space,
                     Build(nestedIf),
                 ]);
         }

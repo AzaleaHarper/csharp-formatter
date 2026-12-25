@@ -23,6 +23,11 @@ internal static class SwitchStatementVisitor
                 ConditionDoc.Build(
                     @switch.OpenParenToken,
                     @switch.Expression),
+                // The comment at the end of the `switch (...)` line stays there (spec § 5).
+                CommentVisitor.BuildSameLineTrailing(@switch.CloseParenToken),
+                DocLine.Hard,
+                // A comment on a line of its own above the `{` stays above it.
+                CommentVisitor.BuildLeading(@switch.OpenBraceToken),
                 BuildBody(@switch.Sections),
             ]);
 
@@ -40,7 +45,6 @@ internal static class SwitchStatementVisitor
     private static DocConcat BuildEmptyBody()
         => new DocConcat(
             [
-                DocLine.Hard,
                 new DocText("{"),
                 DocLine.Hard,
                 new DocText("}"),
@@ -50,7 +54,6 @@ internal static class SwitchStatementVisitor
         SyntaxList<SwitchSectionSyntax> sections)
         => new DocConcat(
             [
-                DocLine.Hard,
                 new DocText("{"),
                 new DocIndent(
                     1,
