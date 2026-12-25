@@ -1,0 +1,33 @@
+name: Comment Sweep
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every night at 02:30 UTC. The pull-request checks judge a fixed sample of the
+    # placements (CommentSweepTests); this run judges every one of them.
+    - cron: '30 2 * * *'
+
+jobs:
+  sweep:
+    name: Comment-placement sweep (every gap of every golden input)
+    runs-on: ubuntu-latest
+    # Not a merge gate: it runs on main after the fact. A failure means the list of known
+    # refusals (test/Csf.GoldenTests/comment-sweep-known-refusals.txt) and csf disagree
+    # on a placement the sample does not hold.
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the golden tests
+        run: dotnet build test/Csf.GoldenTests --configuration Release --nologo
+
+      # Eight threads: half the runner's machine, which other work shares. Server GC: the
+      # workstation collector holds a parallel loop to about four cores.
+      - name: Sweep every placement
+        env:
+          CSF_COMMENT_SWEEP: full
+          DOTNET_PROCESSOR_COUNT: 8
+          DOTNET_gcServer: 1
+        run: >-
+          dotnet test test/Csf.GoldenTests --no-build --configuration Release
+          --filter "FullyQualifiedName~CommentSweepTests"
+          --logger "console;verbosity=detailed"

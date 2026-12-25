@@ -563,6 +563,31 @@ test/
 1. Create `test/Csf.GoldenTests/Cases/NNN-name/input.cs` and `expected.cs` (input is what you have, expected is what you want).
 2. Run `dotnet test test/Csf.GoldenTests`.
 3. If it fails, the formatter has a bug — fix the code, not the expected.
+4. List the new case's comment placements csf refuses (see the next section):
+   `CSF_COMMENT_SWEEP=full CSF_COMMENT_SWEEP_CASES=NNN-name CSF_COMMENT_SWEEP_UPDATE=grow dotnet test test/Csf.GoldenTests --filter FullyQualifiedName~CommentSweepTests`,
+   then build and test again.
+
+## The comment sweep
+
+csf never loses a comment: where its layout would, the round-trip check refuses the file.
+`CommentSweepTests` (in `test/Csf.GoldenTests`) holds csf to that for every place a comment
+can stand. It writes one comment into every gap between two tokens of every golden input,
+once as `/* c */` and once as `// c` with the rest of the line moved down, and requires
+that csf formats the text, keeps the comment exactly once, and leaves its own output alone
+on a second pass.
+
+- The placements csf refuses today are listed in
+  `test/Csf.GoldenTests/comment-sweep-known-refusals.txt`. The list may only shrink: a
+  refusal that is not on it fails the test, and so does an entry that formats now.
+- A plain `dotnet test` judges a fixed sample of the placements (one in twenty at the end
+  of a line, one in two hundred in the middle of one). The scheduled workflow
+  `.gitea/workflows/comment-sweep.yml` judges every placement each night; locally that is
+  `CSF_COMMENT_SWEEP=full DOTNET_gcServer=1 dotnet test test/Csf.GoldenTests --filter FullyQualifiedName~CommentSweepTests`.
+- After a fix that makes csf format more placements, take them off the list with
+  `CSF_COMMENT_SWEEP=full CSF_COMMENT_SWEEP_UPDATE=shrink` on that command; the run
+  rewrites the list and fails, so build and run again without it.
+- `CSF_COMMENT_SWEEP_REPORT=<file>` writes every judged placement, the tokens around it
+  and its outcome to a tab-separated file: the place to look for what csf still refuses.
 
 ## Spec
 
