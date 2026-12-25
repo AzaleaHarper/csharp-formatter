@@ -28,36 +28,26 @@ internal static class SwitchStatementVisitor
                 DocLine.Hard,
                 // A comment on a line of its own above the `{` stays above it.
                 CommentVisitor.BuildLeading(@switch.OpenBraceToken),
-                BuildBody(@switch.Sections),
+                BuildBody(@switch),
             ]);
 
     private static DocConcat BuildBody(
-        SyntaxList<SwitchSectionSyntax> sections)
-    {
-        if (sections.Count == 0)
-        {
-            return BuildEmptyBody();
-        }
-
-        return BuildPopulatedBody(sections);
-    }
-
-    private static DocConcat BuildEmptyBody()
+        SwitchStatementSyntax @switch)
         => new DocConcat(
             [
                 new DocText("{"),
-                DocLine.Hard,
-                new DocText("}"),
-            ]);
-
-    private static DocConcat BuildPopulatedBody(
-        SyntaxList<SwitchSectionSyntax> sections)
-        => new DocConcat(
-            [
-                new DocText("{"),
+                // The comment at the end of the `{` line stays there (spec § 5).
+                CommentVisitor.BuildSameLineTrailing(@switch.OpenBraceToken),
                 new DocIndent(
                     1,
-                    BuildSectionList(sections)),
+                    new DocConcat(
+                        [
+                            BuildSectionList(@switch.Sections),
+                            // A comment on a line of its own below the last section stays
+                            // there, at the labels' indent.
+                            CommentVisitor.BuildLeadingAsPreceding(
+                                @switch.CloseBraceToken),
+                        ])),
                 DocLine.Hard,
                 new DocText("}"),
             ]);
@@ -96,6 +86,10 @@ internal static class SwitchStatementVisitor
 
             docList.Add(
                 LabelDoc(label));
+
+            // The comment at the end of the label's line stays there (spec § 5).
+            docList.Add(
+                CommentVisitor.BuildSameLineTrailing(label.ColonToken));
         }
 
         docList.Add(
@@ -174,7 +168,15 @@ internal static class SwitchStatementVisitor
     {
         if (IsBracedBody(section))
         {
-            return BlockVisitor.Build((BlockSyntax)section.Statements[0]);
+            var block
+                = (BlockSyntax)section.Statements[0];
+
+            // The comment at the end of the section's `}` line stays there.
+            return new DocConcat(
+                [
+                    BlockVisitor.Build(block),
+                    CommentVisitor.BuildSameLineTrailing(block.CloseBraceToken),
+                ]);
         }
 
         // A section CaseBodyBraceRewriter left bare: its switch shares a name across sections.

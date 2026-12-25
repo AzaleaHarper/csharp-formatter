@@ -762,6 +762,7 @@ public class Chains
 - csf writes a `for` header one clause per line, lined up under `for (`, `for (;;)` apart (§ 3); a `using (...)` or `fixed (...)` header's declaration keeps a value written whole beside `=` while the line fits in 80 columns and splits any other at `=` (§ 3, exception 5), and a header of several declarators hugs the parenthesis as a `for` header's clauses do.
 - csf wraps each switch section's statements in braces and indents `case` one level from `switch`, the body one more. Where the braces would hide a name the sections share (a local, a `const`, a local function, a label or a pattern variable declared in one section and used in another or in a `case ... when`), csf declares the local above the switch when that cannot change its meaning (one variable, a type it can prove is not a ref struct, no `const`, `scoped`, array initializer or `stackalloc`, the name used nowhere else in the block), and otherwise leaves the switch as written.
 - A comment at the end of a statement header's line stays at the end of that line, and the `{` follows on its own line as it does without the comment: after the `)` of an `if`, `else if`, `for`, `foreach`, `while`, `lock`, `using`, `fixed`, `switch` or `catch` header or of a `when` filter, and after `else`, `do`, `try`, `finally`, `checked`, `unchecked` and `unsafe`. The same holds after the `=>` of a lambda whose body is a block and after an accessor's keyword (`get`, `set`, `init`, `add`, `remove`). Where the `{` was written on the header's line, a comment before it stays on the header's line and a comment after it stays after the `{`. A comment on a line of its own between the header and the `{` stays there, above the `{`; so does one between the two headers of a `using (...) using (...)` chain and one above a `when` filter. After `else // note` the `if` of an `else if` starts the next line.
+- A comment at the end of a `case` or `default` label's line stays at the end of that line, above the section's `{`. A comment at the end of the switch's own `{` line or of a section's `}` line stays there, and a comment on a line of its own below the last section stays there, at the labels' indent.
 
 ```csharp before id=5-1
 public class Counter : Base
@@ -957,6 +958,66 @@ public class Shelf
         {
             count
                 = 0;
+        }
+
+        return count;
+    }
+}
+```
+
+```csharp before id=5-4
+public class Shelf
+{
+    public int Sort(int count)
+    {
+        switch (count)
+        { // the rows of the shelf
+            case 0: // nothing to sort
+                Reset();
+                break;
+            case 1: // a single book
+            case 2: // a pair
+                Swap(count);
+                break;
+            default: /* three or more */
+                Swap(0);
+                break;
+            // a shelf never holds less than nothing
+        }
+
+        return count;
+    }
+}
+```
+
+```csharp after id=5-4
+public class Shelf
+{
+    public int Sort(
+        int count)
+    {
+        switch (count)
+        { // the rows of the shelf
+            case 0: // nothing to sort
+            {
+                Reset();
+
+                break;
+            }
+            case 1: // a single book
+            case 2: // a pair
+            {
+                Swap(count);
+
+                break;
+            }
+            default: /* three or more */
+            {
+                Swap(0);
+
+                break;
+            }
+            // a shelf never holds less than nothing
         }
 
         return count;
