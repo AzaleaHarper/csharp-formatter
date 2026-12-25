@@ -79,7 +79,14 @@ reordered() {
   ! grep -qF 'Sub(int minuend, int a)' "$work/calc.cs"
 }
 formatted() { csf --check "$1" > "$work/check.log" 2>&1; }
-log_names() { grep -qF "$1" "$work/commit.log"; }
+# log_names <text>: the hook's output holds the text. When it does not, the output is shown under the text looked for,
+# so a failed check says what was there instead.
+log_names() {
+  grep -qF "$1" "$work/commit.log" && return 0
+  echo "    looked for: $1"
+  sed 's/^/    | /' "$work/commit.log"
+  return 1
+}
 would_format() {  # csf --check exits 1 exactly when it would change the file
   local check_rc=0
   csf --check "$1" > "$work/check.log" 2>&1 || check_rc=$?
