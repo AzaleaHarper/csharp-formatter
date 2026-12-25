@@ -1,11 +1,5 @@
 ﻿namespace Csf.Domain;
 
-public enum IndentStyle
-{
-    Space,
-    Tab,
-}
-
 public enum LineEnding
 {
     Crlf,
@@ -32,18 +26,12 @@ public enum ParameterReorderMode
 
 /// <summary>Resolved whitespace settings for one file; <see cref="Default"/> is csf's own style.</summary>
 public sealed record WhitespaceOptions(
-    int IndentSize,
-    IndentStyle IndentStyle,
-    bool InsertFinalNewline,
     LineEnding LineEnding,
     bool TrimTrailingWhitespace,
     bool Utf8Bom)
 {
     public static WhitespaceOptions Default { get; }
         = new(
-            IndentSize: 4,
-            IndentStyle: IndentStyle.Space,
-            InsertFinalNewline: true,
             LineEnding: LineEnding.Lf,
             TrimTrailingWhitespace: true,
             Utf8Bom: false);

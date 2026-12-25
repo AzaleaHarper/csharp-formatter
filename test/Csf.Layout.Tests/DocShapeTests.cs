@@ -146,6 +146,19 @@ public class DocShapeTests
     }
 
     [Fact]
+    public void A_Tab_At_The_Start_Of_A_Line_Is_One_Level()
+        => Assert.Equal(
+            1,
+            DocShape.LastLineIndent(
+                new DocConcat(
+                    [
+                        new DocText("a"),
+                        new DocLine(LineMode.Hard),
+                        new DocText("\t"),
+                        new DocText("?.b"),
+                    ])));
+
+    [Fact]
     public void The_Last_Break_Decides()
     {
         // An indented block followed by a break back at the base ends at the base;

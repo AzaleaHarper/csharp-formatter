@@ -8,7 +8,7 @@ Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats ea
 
 - csf writes `.cs` and `.csx` files as UTF-8 with a byte-order mark.
 - csf keeps a file's own line endings: an all-LF file stays LF, an all-CRLF file stays CRLF. A file that mixes the two is left unchanged, with a warning. `end_of_line` in `.editorconfig` decides only for a file with no line break yet.
-- csf ends a file with exactly one newline.
+- csf ends a file with exactly one newline; `insert_final_newline` in `.editorconfig` does not change that.
 - csf strips trailing whitespace from every line, blank lines included.
 - csf collapses a run of blank lines to one.
 
@@ -39,7 +39,7 @@ public class Note
 
 ## 2. Indentation and line width
 
-- csf indents with 4 spaces per level and writes no tabs.
+- csf indents with 4 spaces per level and writes no tabs; `indent_size` and `indent_style` in `.editorconfig` do not change that.
 - csf lays code out to fit 80 columns only where § 6 says so: a declaration's name below a type too long for its line, a type too long by itself broken inside its `<...>`, a parameter's attributes above it; where a list hugged to its parentheses would pass 80 columns (below); where a call's lone atom, or lone lambda with an atom body, would pass 80 columns beside its `(` (§ 3, exception 9); where a dictionary entry of two atoms would pass 80 columns on one line (§ 3, exception 10); where an accessor's one-line form would pass 80 columns (§ 3, exception 11); where a single call on an atom would pass 80 columns with its link on the receiver's line (§ 4); where an atom or a pair kept beside an `=` (an initializer, anonymous object or enum member, a parameter default, a `for`, `using (...)` or `fixed (...)` header, a `using var`) would pass 80 columns (§ 3, exception 5); and where a pair would pass 80 columns on its line (§ 3). Every other break is decided by the shape of the code (§ 3) and made at any width.
 - csf aligns nothing in columns: a continuation line is indented one level from the line its construct starts on, never under an opening token or an `=`. The one exception is a list hugged to its parentheses, a lambda's parameters, a tuple's items, a positional pattern's subpatterns, a `for` header's clauses and the declarators of a `using (...)` or `fixed (...)` header: the first item stays beside `(` and each later one lines up with it, one column inside the `(` (`(x,` / ` y) => x + y`; `= (1,` / `   2);`), and what breaks inside an item is indented from that column (§ 3, § 10). Where lining up under a `(` far to the right would run a line past 80 columns, and the list fits with `(` ending its line and its items one level in, it takes that form instead (`Use(` / `    handler: (` / `        first,` / `        second) => ...`); so it does where the hugged form fits only by breaking an atom inside it, whose atoms that form keeps whole (`IMethodSymbol m => (` / `    (m.ReducedFrom ?? m).TypeParameters,` / `    m.TypeArguments),`): atoms break last, so it keeps hugging only where the list moved in would break one too, or run past 80 columns where the hugged form does not. A `//` comment counts for nothing, as in every width test.
 
@@ -69,6 +69,22 @@ public class Grid
     {
         return _rows * _width;
     }
+}
+```
+
+An `.editorconfig` that sets `indent_size = 2` and `indent_style = tab` gets the same four spaces:
+
+```csharp before id=2-2 indent_size=2 indent_style=tab
+public class Lamp
+{
+  public bool IsOn;
+}
+```
+
+```csharp after id=2-2
+public class Lamp
+{
+    public bool IsOn;
 }
 ```
 

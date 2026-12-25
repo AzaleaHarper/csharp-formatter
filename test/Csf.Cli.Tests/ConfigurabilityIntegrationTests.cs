@@ -43,9 +43,12 @@ public sealed class ConfigurabilityIntegrationTests
         + "csf_rule_unused_using = false\n"
         + "csf_rule_var_vs_explicit = false\n";
 
+    private const string FooSource
+        = "using System.Text;\n\nnamespace Demo;\n\npublic class Foo\n{\n    public int Value { get; set; }\n}\n";
+
     // A single-member class with a nested statement inside a method body, so there is a
-    // line indented two levels (the statement). One member means member-reorder is a
-    // no-op, keeping the only observable change the indent width threaded from the config.
+    // line indented two levels (the statement); with one member the member reorder has
+    // nothing to move.
     private const string IndentFixtureSource
         = "namespace Demo;\n\npublic class Baz\n{\n    public int Twice(int n)\n    {\n        return n * 2;\n    }\n}\n";
 
@@ -95,6 +98,104 @@ public sealed class ConfigurabilityIntegrationTests
 
         Directory.CreateDirectory(_tempDir);
     }
+
+    [Theory]
+    [InlineData("indent_size = 2")]
+    [InlineData("indent_style = tab")]
+    [InlineData("insert_final_newline = false")]
+    [InlineData(
+        "indent_size = 2\nindent_style = tab\ninsert_final_newline = false")]
+    public async Task A_Layout_Key_Csf_Does_Not_Follow_Changes_Nothing(
+        string keys)
+    {
+        // The layout is fixed: four spaces a level, no tabs and exactly one newline at the
+        // end, whatever these keys say.
+        var bazPath
+            = WriteIndentFixture();
+
+        await FormatIndentFixtureWithResolverForAsync(bazPath);
+
+        var withoutTheKeys
+            = await File.ReadAllBytesAsync(bazPath);
+
+        WriteEditorConfig($"root = true\n[*.cs]\n{keys}\n");
+
+        WriteIndentFixture();
+
+        await FormatIndentFixtureWithResolverForAsync(bazPath);
+
+        Assert.Equal(
+            withoutTheKeys,
+            await File.ReadAllBytesAsync(bazPath));
+
+        var text
+            = await File.ReadAllTextAsync(bazPath);
+
+        Assert.Equal(
+            4,
+            OneIndentLevelWidth(text));
+
+        Assert.DoesNotContain(
+            "\t",
+            text);
+
+        Assert.EndsWith(
+            "}\n",
+            text);
+    }
+
+    private string WriteIndentFixture()
+    {
+        var bazPath
+            = Path.Combine(
+                _tempDir,
+                "Baz.cs");
+
+        File.WriteAllText(
+            bazPath,
+            IndentFixtureSource);
+
+        return bazPath;
+    }
+
+    private static async Task FormatIndentFixtureWithResolverForAsync(
+        string bazPath)
+    {
+        var csfConfigResolver
+            = CsfConfigResolver.ForScope(
+                [
+                    bazPath,
+                ]);
+
+        // useWorkspace: false: the layout needs no semantic model, as in a --no-workspace run.
+        FormatRunner formatRunner
+            = new(resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner.FormatAsync(
+                checkOnly: false,
+                path: bazPath,
+                useWorkspace: false);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            formatResult.Status);
+    }
+
+    // The fixture's least-indented non-blank line sits exactly one level in, so the smallest
+    // leading-space count is the width of one level, however deep the statements nest.
+    private static int OneIndentLevelWidth(
+        string formatted)
+        => formatted
+            .Split('\n')
+            .Select(
+                line => line.Length
+                    - line
+                        .TrimStart(' ')
+                        .Length)
+            .Where(
+                leadingSpaces => leadingSpaces > 0)
+            .Min();
 
     [Fact]
     public async Task All_Semantic_Rules_Disabled_Still_Formats_Syntactically()
@@ -485,42 +586,6 @@ public sealed class ConfigurabilityIntegrationTests
     }
 
     [Fact]
-    public async Task Indent_Size_Two_Produces_Two_Space_Indentation()
-    {
-        WriteEditorConfig("root = true\n[*.cs]\nindent_size = 2\n");
-
-        var bazPath
-            = WriteIndentFixture();
-
-        await FormatIndentFixtureWithResolverForAsync(bazPath);
-
-        // One indent level is 2 spaces (the configured width), not csf's default 4.
-        Assert.Equal(
-            2,
-            OneIndentLevelWidth(
-                await File.ReadAllTextAsync(bazPath)));
-    }
-
-    [Fact]
-    public async Task Insert_Final_Newline_False_Strips_Trailing_Newline()
-    {
-        WriteEditorConfig(
-            "root = true\n[*.cs]\ninsert_final_newline = false\n");
-
-        var path
-            = WriteWhitespaceFixture();
-
-        await FormatWhitespaceFixtureAsync(path);
-
-        var text
-            = await File.ReadAllTextAsync(path);
-
-        Assert.False(
-            text.EndsWith('\n'),
-            "insert_final_newline = false must strip the trailing newline");
-    }
-
-    [Fact]
     public async Task Mixed_Line_Endings_Leave_The_File_Unchanged()
     {
         var path
@@ -568,8 +633,10 @@ public sealed class ConfigurabilityIntegrationTests
     [Fact]
     public async Task Nested_Editorconfig_Overrides_Parent_End_To_End()
     {
-        // The nearest .editorconfig wins: the sub-directory's indent_size = 2 over the root's 4.
-        WriteEditorConfig("root = true\n[*.cs]\nindent_size = 4\n");
+        // The nearest .editorconfig wins: the sub-directory switches off the rule the root
+        // leaves on, so the unused using stays.
+        WriteEditorConfig(
+            "root = true\n[*.cs]\ncsf_rule_unused_using = true\n");
 
         var subDir
             = Directory.CreateDirectory(
@@ -582,7 +649,7 @@ public sealed class ConfigurabilityIntegrationTests
             Path.Combine(
                 subDir,
                 ".editorconfig"),
-            "[*.cs]\nindent_size = 2\n");
+            "[*.cs]\ncsf_rule_unused_using = false\n");
 
         var subFooPath
             = Path.Combine(
@@ -591,14 +658,13 @@ public sealed class ConfigurabilityIntegrationTests
 
         File.WriteAllText(
             subFooPath,
-            IndentFixtureSource);
+            FooSource);
 
-        await FormatIndentFixtureWithResolverForAsync(subFooPath);
+        await FormatWithResolverForAsync(subFooPath);
 
-        Assert.Equal(
-            2,
-            OneIndentLevelWidth(
-                await File.ReadAllTextAsync(subFooPath)));
+        Assert.Contains(
+            UnusedUsingLine,
+            await File.ReadAllTextAsync(subFooPath));
     }
 
     [Fact]
@@ -851,80 +917,10 @@ public sealed class ConfigurabilityIntegrationTests
 
         File.WriteAllText(
             fooPath,
-            "using System.Text;\n\nnamespace Demo;\n\npublic class Foo\n{\n    public int Value { get; set; }\n}\n");
+            FooSource);
 
         return fooPath;
     }
-
-    [Fact]
-    public async Task Without_The_Editorconfig_Indentation_Is_Four_Spaces()
-    {
-        // No .editorconfig: the default indent is four spaces, so indent_size = 2 above is what
-        // produced two.
-        var bazPath
-            = WriteIndentFixture();
-
-        await FormatIndentFixtureWithResolverForAsync(bazPath);
-
-        Assert.Equal(
-            4,
-            OneIndentLevelWidth(
-                await File.ReadAllTextAsync(bazPath)));
-    }
-
-    private string WriteIndentFixture()
-    {
-        var bazPath
-            = Path.Combine(
-                _tempDir,
-                "Baz.cs");
-
-        File.WriteAllText(
-            bazPath,
-            IndentFixtureSource);
-
-        return bazPath;
-    }
-
-    private static async Task FormatIndentFixtureWithResolverForAsync(
-        string bazPath)
-    {
-        var csfConfigResolver
-            = CsfConfigResolver.ForScope(
-                [
-                    bazPath,
-                ]);
-
-        // useWorkspace: false — indent threading needs no semantic model, mirroring how a
-        // --no-workspace run resolves each file's whitespace and builds its DocRenderer.
-        FormatRunner formatRunner
-            = new(resolver: csfConfigResolver);
-
-        var formatResult
-            = await formatRunner.FormatAsync(
-                checkOnly: false,
-                path: bazPath,
-                useWorkspace: false);
-
-        Assert.NotEqual(
-            FormatStatus.Errored,
-            formatResult.Status);
-    }
-
-    // The fixture's least-indented non-blank line sits exactly one level in, so the smallest
-    // leading-space count is the configured indent width, however deep the statements nest.
-    private static int OneIndentLevelWidth(
-        string formatted)
-        => formatted
-            .Split('\n')
-            .Select(
-                line => line.Length
-                    - line
-                        .TrimStart(' ')
-                        .Length)
-            .Where(
-                leadingSpaces => leadingSpaces > 0)
-            .Min();
 
     [Fact]
     public async Task Without_The_Key_The_This_Qualifier_Is_Stripped()

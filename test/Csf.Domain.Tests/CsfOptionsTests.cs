@@ -50,18 +50,8 @@ public sealed class CsfOptionsTests
             = WhitespaceOptions.Default;
 
         Assert.Equal(
-            4,
-            whitespaceOptions.IndentSize);
-
-        Assert.Equal(
-            IndentStyle.Space,
-            whitespaceOptions.IndentStyle);
-
-        Assert.Equal(
             LineEnding.Lf,
             whitespaceOptions.LineEnding);
-
-        Assert.True(whitespaceOptions.InsertFinalNewline);
 
         Assert.True(whitespaceOptions.TrimTrailingWhitespace);
 

@@ -16,23 +16,9 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class SemanticContext
 {
-    private const string DefaultIndentUnit
-        = "    ";
-
-    /// <summary>The space columns a tab indent counts for when a line's indent is read back.</summary>
-    private const int TabWidth
-        = 4;
-
     // Inverted (the AsyncLocal default, false, means allowed) because an unentered scope must
     // leave newlines in interpolations allowed.
     private static readonly AsyncLocal<bool> ForbidNewlinesInInterpolationsSlot
-        = new();
-
-    private static readonly AsyncLocal<string?> IndentUnitSlot
-        = new();
-
-    // Boxed once per scope so the width is set with the unit and read without recomputing it.
-    private static readonly AsyncLocal<int?> IndentUnitWidthSlot
         = new();
 
     private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot
@@ -58,22 +44,6 @@ internal static class SemanticContext
         => InFlatInterpolationHoleSlot.Value;
 
     /// <summary>
-    /// Gets one indentation level as text, from the file's <c>indent_style</c> and
-    /// <c>indent_size</c>: a tab, or that many spaces; four spaces when no scope set it.
-    /// </summary>
-    public static string IndentUnit
-        => IndentUnitSlot.Value ?? DefaultIndentUnit;
-
-    /// <summary>
-    /// Gets the number of space columns one <see cref="IndentUnit"/> covers:
-    /// <see cref="TabWidth"/> for a tab, else the unit's length. Computed once per
-    /// <see cref="Scope"/>, so a probe that reads it per line
-    /// (<see cref="DocShape.LastLineIndent"/>) does no string compare.
-    /// </summary>
-    public static int IndentUnitWidth
-        => IndentUnitWidthSlot.Value ?? DefaultIndentUnit.Length;
-
-    /// <summary>
     /// Gets whether the tree being rendered may carry a newline inside an interpolation hole
     /// (C# 11); below C# 11 <see cref="InterpolatedStringVisitor"/> keeps each hole on one line
     /// to avoid CS8967. True when no scope is entered.
@@ -94,11 +64,9 @@ internal static class SemanticContext
     /// </summary>
     public static Scope Enter(
         SemanticModel? model,
-        string? indentUnit = null,
         bool newlinesInInterpolationsAllowed = true,
         bool separateImportDirectiveGroups = false)
         => new(
-            indentUnit,
             model,
             newlinesInInterpolationsAllowed,
             separateImportDirectiveGroups);
@@ -109,12 +77,6 @@ internal static class SemanticContext
     /// </summary>
     public static FlatHoleScope EnterFlatInterpolationHole()
         => new();
-
-    private static int WidthOf(
-        string indentUnit)
-        => indentUnit == "\t"
-        ? TabWidth
-        : indentUnit.Length;
 
     internal readonly struct FlatHoleScope
         : IDisposable
@@ -143,30 +105,11 @@ internal static class SemanticContext
 
         private readonly SemanticModel? _previousModel;
 
-        private readonly string? _previousIndentUnit;
-
-        private readonly int? _previousIndentUnitWidth;
-
         public Scope(
-            string? indentUnit,
             SemanticModel? model,
             bool newlinesInInterpolationsAllowed,
             bool separateImportDirectiveGroups)
         {
-            _previousIndentUnit
-                = IndentUnitSlot.Value;
-
-            _previousIndentUnitWidth
-                = IndentUnitWidthSlot.Value;
-
-            IndentUnitSlot.Value
-                = indentUnit;
-
-            IndentUnitWidthSlot.Value
-                = indentUnit is null
-                ? null
-                : WidthOf(indentUnit);
-
             _isPreviousForbidNewlines
                 = ForbidNewlinesInInterpolationsSlot.Value;
 
@@ -188,12 +131,6 @@ internal static class SemanticContext
 
         public void Dispose()
         {
-            IndentUnitSlot.Value
-                = _previousIndentUnit;
-
-            IndentUnitWidthSlot.Value
-                = _previousIndentUnitWidth;
-
             ForbidNewlinesInInterpolationsSlot.Value
                 = _isPreviousForbidNewlines;
 

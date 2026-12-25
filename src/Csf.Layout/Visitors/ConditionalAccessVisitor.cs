@@ -22,10 +22,10 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ConditionalAccessVisitor
 {
-    // The link indent is literal text in the file's indent unit, as ChainChop's dot indent
-    // is, so a chopped chain never re-indents with context.
-    private static string LinkIndentText
-        => SemanticContext.IndentUnit;
+    // The link indent is literal text, as ChainChop's dot indent is, so a chopped chain
+    // never re-indents with context.
+    private const string LinkIndentText
+        = ChainChop.ChainDotIndentText;
 
     public static Doc Build(
         ConditionalAccessExpressionSyntax conditionalAccess)

@@ -224,16 +224,6 @@ public sealed class CsfConfigResolver
         ImmutableDictionary<string, string> options)
         => WhitespaceOptions.Default with
         {
-            IndentSize
-                = ResolvedIndentSize(options),
-            IndentStyle
-                = ResolvedIndentStyle(options),
-            InsertFinalNewline
-                = ResolvedBool(
-                    WhitespaceOptions.Default
-                        .InsertFinalNewline,
-                    "insert_final_newline",
-                    options),
             LineEnding
                 = ResolvedLineEnding(options),
             TrimTrailingWhitespace
@@ -246,46 +236,34 @@ public sealed class CsfConfigResolver
                 = ResolvedUtf8Bom(options),
         };
 
-    private static int ResolvedIndentSize(
-        ImmutableDictionary<string, string> options)
-        => options.TryGetValue(
-            "indent_size",
-            out var value)
-        && int.TryParse(
-            value,
-            out var indentSize)
-        && indentSize > 0
-        ? indentSize
-        : WhitespaceOptions.Default
-            .IndentSize;
-
-    private static IndentStyle ResolvedIndentStyle(
+    private static LineEnding ResolvedLineEnding(
         ImmutableDictionary<string, string> options)
     {
         if (!options.TryGetValue(
-            "indent_style",
+            "end_of_line",
             out var value))
         {
             return WhitespaceOptions.Default
-                .IndentStyle;
+                .LineEnding;
         }
 
         if (value.Equals(
-            "space",
+            "lf",
             StringComparison.OrdinalIgnoreCase))
         {
-            return IndentStyle.Space;
+            return LineEnding.Lf;
         }
 
         if (value.Equals(
-            "tab",
+            "crlf",
             StringComparison.OrdinalIgnoreCase))
         {
-            return IndentStyle.Tab;
+            return LineEnding.Crlf;
         }
 
+        // `cr` and anything malformed keep csf's default.
         return WhitespaceOptions.Default
-            .IndentStyle;
+            .LineEnding;
     }
 
     private static bool ResolvedBool(
@@ -323,36 +301,6 @@ public sealed class CsfConfigResolver
         }
 
         return null;
-    }
-
-    private static LineEnding ResolvedLineEnding(
-        ImmutableDictionary<string, string> options)
-    {
-        if (!options.TryGetValue(
-            "end_of_line",
-            out var value))
-        {
-            return WhitespaceOptions.Default
-                .LineEnding;
-        }
-
-        if (value.Equals(
-            "lf",
-            StringComparison.OrdinalIgnoreCase))
-        {
-            return LineEnding.Lf;
-        }
-
-        if (value.Equals(
-            "crlf",
-            StringComparison.OrdinalIgnoreCase))
-        {
-            return LineEnding.Crlf;
-        }
-
-        // `cr` and anything malformed keep csf's default.
-        return WhitespaceOptions.Default
-            .LineEnding;
     }
 
     private static bool ResolvedUtf8Bom(

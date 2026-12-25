@@ -12,11 +12,11 @@ public sealed class CsfConfigResolverTests
 
         tempTree.Write(
             ".editorconfig",
-            "root = true\n[*.cs]\nindent_size = 4\n");
+            "root = true\n[*.cs]\nend_of_line = lf\n");
 
         tempTree.Write(
             "sub/.editorconfig",
-            "[*.cs]\nindent_size = 2\n");
+            "[*.cs]\nend_of_line = crlf\n");
 
         var file
             = tempTree.Write(
@@ -24,14 +24,14 @@ public sealed class CsfConfigResolverTests
                 "class C { }");
 
         Assert.Equal(
-            2,
+            LineEnding.Crlf,
             CsfConfigResolver.ForScope(
                 [
                     file,
                 ])
                 .For(file)
                 .Whitespace
-                .IndentSize);
+                .LineEnding);
     }
 
     [Fact]
@@ -423,7 +423,7 @@ public sealed class CsfConfigResolverTests
 
         tempTree.Write(
             ".editorconfig",
-            "root = true\n[*.cs]\nindent_size = 8\n");
+            "root = true\n[*.cs]\nend_of_line = crlf\n");
 
         tempTree.Write(
             "sub/.editorconfig",
@@ -446,10 +446,10 @@ public sealed class CsfConfigResolverTests
             csfOptions.DisabledRuleIds); // from the nested config
 
         Assert.Equal(
-            8,
+            LineEnding.Crlf,
             csfOptions
                 .Whitespace
-                .IndentSize); // inherited from the parent (ascent continued past root=false)
+                .LineEnding); // inherited from the parent (ascent continued past root=false)
     }
 
     [Theory]
@@ -464,11 +464,11 @@ public sealed class CsfConfigResolverTests
 
         tempTree.Write(
             ".editorconfig",
-            "root = true\n[*.cs]\nindent_size = 8\n");
+            "root = true\n[*.cs]\nend_of_line = crlf\n");
 
         tempTree.Write(
             "sub/.editorconfig",
-            "[*.cs]\nindent_size = 2\n");
+            "[*.cs]\ncsf_rule_unused_using = false\n");
 
         var scopeFiles
             = scopeOrder.Split(',');
@@ -484,28 +484,41 @@ public sealed class CsfConfigResolverTests
         var resolver
             = CsfConfigResolver.ForScope(paths);
 
-        int IndentOf(
+        CsfOptions OptionsOf(
             string relative)
-            => resolver
-                .For(
-                    paths[
-                        Array.IndexOf(
-                            scopeFiles,
-                            relative)])
+            => resolver.For(
+                paths[
+                    Array.IndexOf(
+                        scopeFiles,
+                        relative)]);
+
+        // A file under sub sees both configs: the root's line ending and sub's rule switch.
+        foreach (var underSub in new[]
+            {
+                "sub/A.cs",
+                "sub/deep/C.cs",
+            })
+        {
+            Assert.Equal(
+                LineEnding.Crlf,
+                OptionsOf(underSub)
+                    .Whitespace
+                    .LineEnding);
+
+            Assert.Contains(
+                "unused_using",
+                OptionsOf(underSub).DisabledRuleIds);
+        }
+
+        Assert.Equal(
+            LineEnding.Crlf,
+            OptionsOf("other/B.cs")
                 .Whitespace
-                .IndentSize;
+                .LineEnding);
 
-        Assert.Equal(
-            2,
-            IndentOf("sub/A.cs"));
-
-        Assert.Equal(
-            2,
-            IndentOf("sub/deep/C.cs"));
-
-        Assert.Equal(
-            8,
-            IndentOf("other/B.cs"));
+        Assert.DoesNotContain(
+            "unused_using",
+            OptionsOf("other/B.cs").DisabledRuleIds);
     }
 
     [Fact]
@@ -587,13 +600,40 @@ public sealed class CsfConfigResolverTests
     }
 
     [Fact]
+    public void The_End_Of_Line_Key_Is_Mapped()
+    {
+        using TempTree tempTree = new();
+
+        tempTree.Write(
+            ".editorconfig",
+            "root = true\n[*.cs]\nend_of_line = crlf\n");
+
+        var file
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
+
+        var whitespaceOptions
+            = CsfConfigResolver.ForScope(
+                [
+                    file,
+                ])
+                .For(file)
+                .Whitespace;
+
+        Assert.Equal(
+            LineEnding.Crlf,
+            whitespaceOptions.LineEnding);
+    }
+
+    [Fact]
     public void Unknown_Csf_Key_Is_Ignored_And_Bad_Value_Falls_Back()
     {
         using TempTree tempTree = new();
 
         tempTree.Write(
             ".editorconfig",
-            "root = true\n[*.cs]\ncsf_rule_does_not_exist = false\nindent_size = banana\n");
+            "root = true\n[*.cs]\ncsf_rule_does_not_exist = false\nend_of_line = banana\n");
 
         var file
             = tempTree.Write(
@@ -608,10 +648,10 @@ public sealed class CsfConfigResolverTests
                 .For(file);
 
         Assert.Equal(
-            4,
+            LineEnding.Lf,
             csfOptions
                 .Whitespace
-                .IndentSize); // malformed value => default
+                .LineEnding); // malformed value => default
 
         Assert.Contains(
             "does_not_exist",
@@ -700,41 +740,6 @@ public sealed class CsfConfigResolverTests
 
         Assert.True(
             csfOptions.RuleEnabled("unused_private_member"));
-    }
-
-    [Fact]
-    public void Whitespace_Keys_Are_Mapped()
-    {
-        using TempTree tempTree = new();
-
-        tempTree.Write(
-            ".editorconfig",
-            "root = true\n[*.cs]\nindent_size = 2\nend_of_line = crlf\nindent_style = tab\n");
-
-        var file
-            = tempTree.Write(
-                "Foo.cs",
-                "class C { }");
-
-        var whitespaceOptions
-            = CsfConfigResolver.ForScope(
-                [
-                    file,
-                ])
-                .For(file)
-                .Whitespace;
-
-        Assert.Equal(
-            2,
-            whitespaceOptions.IndentSize);
-
-        Assert.Equal(
-            LineEnding.Crlf,
-            whitespaceOptions.LineEnding);
-
-        Assert.Equal(
-            IndentStyle.Tab,
-            whitespaceOptions.IndentStyle);
     }
 
     /// <summary>

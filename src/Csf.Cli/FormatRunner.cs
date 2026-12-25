@@ -1108,23 +1108,14 @@ public sealed class FormatRunner
                     .NewlinesInInterpolations,
                 separateImportDirectiveGroups: inputs
                     .CsfOptions
-                    .SeparateImportDirectiveGroups,
-                indentUnit: IndentUnitOf(inputs.CsfOptions));
+                    .SeparateImportDirectiveGroups);
 
         PerfTimers.Add(
             PerfPhase.Build,
             tsBuild);
 
         DocRenderer passDocRenderer
-            = new(
-                indentStyle: inputs
-                    .CsfOptions
-                    .Whitespace
-                    .IndentStyle,
-                indentWidth: inputs
-                    .CsfOptions
-                    .Whitespace
-                    .IndentSize);
+            = new();
 
         // Roslyn's NormalizeWhitespace, which visitors splice in, breaks lines with \r\n
         // whatever the OS, while the renderer writes \n; normalized here so the text compared
@@ -1168,21 +1159,6 @@ public sealed class FormatRunner
 
         return SemanticModelProvider.ForSingleTree(rewrittenRoot.SyntaxTree);
     }
-
-    // One indentation level as text for the layout's literal chain-link prefixes: the
-    // file's indent_style and indent_size, as the renderer's.
-    private static string IndentUnitOf(
-        CsfOptions csfOptions)
-        => csfOptions
-            .Whitespace
-            .IndentStyle
-        == IndentStyle.Tab
-        ? "\t"
-        : new string(
-            ' ',
-            csfOptions
-                .Whitespace
-                .IndentSize);
 
     // As SourceFileWriter normalizes on write, so the text compared is the text written.
     private static string NormalizeNewlines(
@@ -1244,33 +1220,20 @@ public sealed class FormatRunner
     }
 
     /// <summary>
-    /// Applies a file's resolved <see cref="WhitespaceOptions"/> to the LF renderer output;
-    /// the default (LF, a final newline) returns the input as it is.
+    /// Gives the LF renderer output the file's line ending; LF returns the input as it is.
     /// </summary>
     /// <remarks>
-    /// The trailing newline is settled on the LF text before the CRLF expansion, so a
-    /// <c>\r</c> is never handled twice; the renderer ends the file with exactly one <c>\n</c>.
+    /// The renderer ends the file with exactly one <c>\n</c>, so a CRLF file ends with exactly
+    /// one <c>\r\n</c>.
     /// </remarks>
     private static string FinalizeWhitespace(
         string lfText,
         WhitespaceOptions whitespace)
-    {
-        if (UsesDefaultSerialization(whitespace))
-        {
-            return lfText;
-        }
-
-        var withFinalNewline
-            = whitespace.InsertFinalNewline
-            ? lfText
-            : lfText.TrimEnd('\n');
-
-        return whitespace.LineEnding == LineEnding.Crlf
-            ? withFinalNewline.Replace(
-                "\n",
-                "\r\n")
-            : withFinalNewline;
-    }
+        => whitespace.LineEnding == LineEnding.Crlf
+        ? lfText.Replace(
+            "\n",
+            "\r\n")
+        : lfText;
 
     /// <summary>
     /// Reports <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
@@ -1365,12 +1328,11 @@ public sealed class FormatRunner
             cancellationToken);
     }
 
-    // LF, a final newline and the canonical encoding take WriteAsync; any override takes
-    // WriteFinalizedAsync, which writes the text as it is.
+    // LF and the canonical encoding take WriteAsync; any override takes WriteFinalizedAsync,
+    // which writes the text as it is.
     private static bool UsesDefaultSerialization(
         WhitespaceOptions whitespace)
-        => whitespace.InsertFinalNewline
-        && whitespace.LineEnding == LineEnding.Lf
+        => whitespace.LineEnding == LineEnding.Lf
         && !whitespace.Utf8Bom;
 
     /// <summary>

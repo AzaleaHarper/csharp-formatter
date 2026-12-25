@@ -12,9 +12,7 @@ namespace Csf.Render.Tests;
 public sealed class DocRendererAtomJoinTests
 {
     private readonly DocRenderer _renderer
-        = new(
-            indentWidth: 4,
-            maxLineLength: 80);
+        = new(maxLineLength: 80);
 
     [Fact]
     public void A_Fallback_Past_The_Width_Does_Not_Win_By_Keeping_Its_Atoms()

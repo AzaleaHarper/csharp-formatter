@@ -1,5 +1,4 @@
-﻿using Csf.Domain;
-using Csf.Layout.Visitors;
+﻿using Csf.Layout.Visitors;
 using Csf.Render;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -11,28 +10,6 @@ public class ConditionalAccessVisitorTests
 {
     private readonly DocRenderer _renderer
         = new();
-
-    [Fact]
-    public void A_Chopped_Link_Is_Indented_In_The_Files_Unit()
-    {
-        // Under tabs a link's indent is the unit SemanticContext carries for the file, never a
-        // tab plus four spaces.
-        using var scope
-            = SemanticContext.Enter(
-                indentUnit: "\t",
-                model: null);
-
-        var conditionalAccessExpressionSyntax
-            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
-                """c?.Inner?.Value""");
-
-        Assert.Equal(
-            "c\n\t?.Inner\n\t?.Value",
-            new DocRenderer(indentStyle: IndentStyle.Tab)
-                .Render(
-                    ConditionalAccessVisitor.Build(
-                        conditionalAccessExpressionSyntax)));
-    }
 
     [Fact]
     public void A_Chopped_Links_Call_Arguments_Chop_As_A_Dot_Chains_Do()

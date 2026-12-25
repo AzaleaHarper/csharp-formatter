@@ -26,10 +26,10 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ChainChop
 {
-    // The dot indent is literal text in the file's indent unit, not a DocIndent, so that
-    // DocShape.LastLineIndent reads it as one level at the start of a line.
-    private static string ChainDotIndentText
-        => SemanticContext.IndentUnit;
+    // The dot indent is literal text, the four spaces of one level (spec § 2), not a
+    // DocIndent, so that DocShape.LastLineIndent reads it as one level at the start of a line.
+    internal const string ChainDotIndentText
+        = "    ";
 
     /// <summary>
     /// Whether a single call on <paramref name="receiver"/> stays on the receiver's line: an
@@ -489,8 +489,8 @@ internal static class ChainChop
                     "",
                     chainSegment),
                 LinkArguments(
-                    "",
-                    chainSegment),
+                    chainSegment,
+                    ""),
                 postfixes,
                 chainSegment.TrailingComment,
             ]);
@@ -507,15 +507,15 @@ internal static class ChainChop
                     ChainDotIndentText,
                     chainSegment),
                 LinkArguments(
-                    ChainDotIndentText,
-                    chainSegment),
+                    chainSegment,
+                    ChainDotIndentText),
                 chainSegment.Postfixes,
                 chainSegment.TrailingComment,
             ]);
 
     private static Doc LinkArguments(
-        string prefix,
-        ChainSegment chainSegment)
+        ChainSegment chainSegment,
+        string prefix)
         => chainSegment.ArgumentList is null
         ? DocEmpty.Instance
         : ArgumentListVisitor.Build(

@@ -63,6 +63,11 @@ public sealed class DaemonParityTests
     private const string Misindented
         = "namespace N;\n\npublic class B\n{\n        public int F() => 1;\n}\n";
 
+    // Modifiers out of order, which the modifier_order rule turns round unless a config
+    // switches it off: what an .editorconfig says shows in the output.
+    private const string MisindentedWithModifiersOutOfOrder
+        = "namespace N;\n\npublic class B\n{\n        static public int F() => 1;\n}\n";
+
     private const string OrderedCalc
         = "namespace P;\npublic static class Calc\n{\n    public static int Sub(int a, int b) => a - b;\n}\n";
 
@@ -544,9 +549,11 @@ public sealed class DaemonParityTests
             new Dictionary<string, string>
             {
                 ["App.csproj"] = Project,
-                [".editorconfig"] = "root = true\n\n[*.cs]\nindent_size = 4\n",
-                ["sub/.editorconfig"] = "[*.cs]\nindent_size = 2\n",
-                ["sub/B.cs"] = Misindented,
+                [".editorconfig"]
+                    = "root = true\n\n[*.cs]\ncsf_rule_modifier_order = true\n",
+                ["sub/.editorconfig"]
+                    = "[*.cs]\ncsf_rule_modifier_order = false\n",
+                ["sub/B.cs"] = MisindentedWithModifiersOutOfOrder,
             },
             [
                 "sub/B.cs",
@@ -561,21 +568,23 @@ public sealed class DaemonParityTests
             new Dictionary<string, string>
             {
                 ["App.csproj"] = Project,
-                [".editorconfig"] = "root = true\n\n[*.cs]\nindent_size = 4\n",
-                ["sub/.editorconfig"] = "[*.cs]\nindent_size = 2\n",
-                ["sub/B.cs"] = Misindented,
+                [".editorconfig"]
+                    = "root = true\n\n[*.cs]\ncsf_rule_modifier_order = true\n",
+                ["sub/.editorconfig"]
+                    = "[*.cs]\ncsf_rule_modifier_order = false\n",
+                ["sub/B.cs"] = MisindentedWithModifiersOutOfOrder,
             },
             folder =>
             {
                 Write(
                     folder,
                     "sub/.editorconfig",
-                    "[*.cs]\nindent_size = 4\n");
+                    "[*.cs]\ncsf_rule_modifier_order = true\n");
 
                 Write(
                     folder,
                     "sub/B.cs",
-                    Misindented);
+                    MisindentedWithModifiersOutOfOrder);
             },
             [
                 "sub/B.cs",
@@ -618,19 +627,19 @@ public sealed class DaemonParityTests
             new Dictionary<string, string>
             {
                 ["App.csproj"] = Project,
-                ["B.cs"] = Misindented,
+                ["B.cs"] = MisindentedWithModifiersOutOfOrder,
             },
             folder =>
             {
                 Write(
                     Path.GetDirectoryName(folder)!,
                     ".editorconfig",
-                    "[*.cs]\nindent_size = 2\n");
+                    "[*.cs]\ncsf_rule_modifier_order = false\n");
 
                 Write(
                     folder,
                     "B.cs",
-                    Misindented);
+                    MisindentedWithModifiersOutOfOrder);
             },
             [
                 "B.cs",
@@ -642,20 +651,21 @@ public sealed class DaemonParityTests
             new Dictionary<string, string>
             {
                 ["App.csproj"] = Project,
-                [".editorconfig"] = "root = true\n\n[*.cs]\nindent_size = 4\n",
-                ["B.cs"] = Misindented,
+                [".editorconfig"]
+                    = "root = true\n\n[*.cs]\ncsf_rule_modifier_order = true\n",
+                ["B.cs"] = MisindentedWithModifiersOutOfOrder,
             },
             folder =>
             {
                 Write(
                     folder,
                     ".editorconfig",
-                    "root = true\n\n[*.cs]\nindent_size = 2\n");
+                    "root = true\n\n[*.cs]\ncsf_rule_modifier_order = false\n");
 
                 Write(
                     folder,
                     "B.cs",
-                    Misindented);
+                    MisindentedWithModifiersOutOfOrder);
             },
             [
                 "B.cs",

@@ -1,6 +1,6 @@
-# csf — opinionated C# / Razor formatter
+# csf — opinionated C# formatter
 
-`csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
+`csf` is a high-performance, near-zero-config formatter for C# source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
 
 > **Status:** csf formats `.cs` files end to end: every rule in
 > the spec, the semantic rewrites, whole-solution member and parameter
@@ -260,7 +260,10 @@ a minute); `--session-idle 0` keeps them until the server stops.
 ## Rules and configuration
 
 `csf` is opinionated: its layout is not configurable and needs no
-`.editorconfig`. Its rewrites — the rules that change code rather than its
+`.editorconfig`. The layout keys an `.editorconfig` often carries change
+nothing: whatever `indent_size`, `indent_style` and `insert_final_newline` say,
+`csf` indents with four spaces, writes no tabs and ends a file with exactly one
+newline. Its rewrites — the rules that change code rather than its
 layout — are on by default, and each can be switched off per repository or per
 directory ([below](#choosing-rewrites-per-repository)). One of them,
 `unused_private_member`, **removes** code, so it is described in full first.
