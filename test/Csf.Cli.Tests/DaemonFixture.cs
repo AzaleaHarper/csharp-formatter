@@ -95,8 +95,7 @@ public sealed class DaemonFixture
     private async Task WaitForSocketAsync()
     {
         var deadline
-            = DateTime.UtcNow
-                .AddSeconds(10);
+            = DateTime.UtcNow + RealDaemonWait.Ceiling;
 
         while (DateTime.UtcNow < deadline)
         {
@@ -124,7 +123,7 @@ public sealed class DaemonFixture
         }
 
         throw new InvalidOperationException(
-            $"Daemon socket did not appear at {SocketPath} within 10s.");
+            $"Daemon socket did not appear at {SocketPath} within {RealDaemonWait.Ceiling.TotalSeconds:F0}s.");
     }
 
     /// <summary>

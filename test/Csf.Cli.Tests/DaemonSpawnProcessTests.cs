@@ -88,7 +88,7 @@ public sealed class DaemonSpawnProcessTests
         Assert.Empty(
             await DaemonProcesses.WaitUntilGoneAsync(
                 RuntimeDirectory,
-                TimeSpan.FromSeconds(10)));
+                RealDaemonWait.Ceiling));
 
         Assert.False(
             File.Exists(socketPath));
@@ -179,7 +179,7 @@ public sealed class DaemonSpawnProcessTests
         var left
             = await DaemonProcesses.WaitUntilGoneAsync(
                 RuntimeDirectory,
-                TimeSpan.FromSeconds(10));
+                RealDaemonWait.Ceiling);
 
         Assert.True(
             left.Count == 0,
