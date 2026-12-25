@@ -286,7 +286,10 @@ public sealed class CsfConfigResolverTests
 
         Assert.False(csfOptions.ReorderMembers);
 
-        Assert.True(csfOptions.ReorderParameters); // unset => default
+        // Unset: the default.
+        Assert.Equal(
+            ParameterReorderMode.All,
+            csfOptions.ReorderParameters);
     }
 
     [Fact]
@@ -361,6 +364,54 @@ public sealed class CsfConfigResolverTests
                     file,
                 ])
                 .For(file));
+    }
+
+    [Theory]
+    [InlineData(
+        "true",
+        ParameterReorderMode.All)]
+    [InlineData(
+        "false",
+        ParameterReorderMode.Off)]
+    [InlineData(
+        "FALSE",
+        ParameterReorderMode.Off)]
+    [InlineData(
+        "internal",
+        ParameterReorderMode.Internal)]
+    [InlineData(
+        "Internal",
+        ParameterReorderMode.Internal)]
+    [InlineData(
+        "public",
+        ParameterReorderMode.All)]
+    [InlineData(
+        "",
+        ParameterReorderMode.All)]
+    public void Reorder_Parameters_Reads_Internal_Beside_The_Two_Booleans(
+        string value,
+        ParameterReorderMode expected)
+    {
+        using TempTree tempTree = new();
+
+        // A value that is none of the three keeps the default, as a malformed boolean does.
+        tempTree.Write(
+            ".editorconfig",
+            $"root = true\n[*.cs]\ncsf_reorder_parameters = {value}\n");
+
+        var file
+            = tempTree.Write(
+                "Foo.cs",
+                "class C { }");
+
+        Assert.Equal(
+            expected,
+            CsfConfigResolver.ForScope(
+                [
+                    file,
+                ])
+                .For(file)
+                .ReorderParameters);
     }
 
     [Fact]

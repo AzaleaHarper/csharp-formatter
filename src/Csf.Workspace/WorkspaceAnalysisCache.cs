@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using Csf.Domain;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -11,8 +12,9 @@ namespace Csf.Workspace;
 /// its own process has none.
 /// <list type="bullet">
 ///   <item>The workspace-wide analysis (<see cref="WorkspaceReorderAnalysis"/>) per
-///   <see cref="WorkspaceModel"/> instance and reorder switch. A load or a refresh makes a
-///   new model instance, so the entry dies with the old one.</item>
+///   <see cref="WorkspaceModel"/> instance and reorder setting (off, internal signatures
+///   only, all). A load or a refresh makes a new model instance, so the entry dies with the
+///   old one.</item>
 ///   <item>The per-compilation plans (<see cref="Plans"/>), per <see cref="CSharpCompilation"/>
 ///   instance. A refresh rebuilds only the reverse cone of the changed files, so every other
 ///   compilation's plan is reused.</item>
@@ -43,31 +45,23 @@ public sealed class WorkspaceAnalysisCache
         = new();
 
     public void KeepReorderAnalysis(
+        WorkspaceReorderAnalysis analysis,
         WorkspaceModel model,
-        bool parameterReorderEnabled,
-        WorkspaceReorderAnalysis analysis)
+        ParameterReorderMode parameterReorder)
     {
         var entry
             = _byModel.GetOrCreateValue(model);
 
         lock (entry)
         {
-            if (parameterReorderEnabled)
-            {
-                entry.WithReorder
-                    = analysis;
-            }
-            else
-            {
-                entry.WithoutReorder
-                    = analysis;
-            }
+            entry.ByParameterReorder[parameterReorder]
+                = analysis;
         }
     }
 
     public WorkspaceReorderAnalysis? ReorderAnalysisOf(
         WorkspaceModel model,
-        bool parameterReorderEnabled)
+        ParameterReorderMode parameterReorder)
     {
         if (!_byModel.TryGetValue(
             model,
@@ -78,17 +72,17 @@ public sealed class WorkspaceAnalysisCache
 
         lock (entry)
         {
-            return parameterReorderEnabled
-                ? entry.WithReorder
-                : entry.WithoutReorder;
+            return entry
+                .ByParameterReorder
+                .GetValueOrDefault(parameterReorder);
         }
     }
 
     private sealed class ModelEntry
     {
-        public WorkspaceReorderAnalysis? WithReorder { get; set; }
-
-        public WorkspaceReorderAnalysis? WithoutReorder { get; set; }
+        public Dictionary<ParameterReorderMode, WorkspaceReorderAnalysis>
+            ByParameterReorder { get; }
+                = new();
     }
 }
 
@@ -107,7 +101,14 @@ public sealed record WorkspaceReorderAnalysis(
     string? DisabledReason,
     WorkspaceModel Model,
     IReadOnlyDictionary<string, string> Rewrites,
-    IReadOnlyList<InactiveCodeWarning> Warnings);
+    IReadOnlyList<InactiveCodeWarning> Warnings)
+{
+    /// <summary>
+    /// How many signatures <c>csf_reorder_parameters = internal</c> kept as written
+    /// (<see cref="OutsideCallerHold.KeptFamilyKeys"/>); zero under the other values.
+    /// </summary>
+    public int KeptForOutsideCallers { get; init; }
+}
 
 /// <summary>
 /// The per-compilation half of a whole-set plan, per <see cref="CSharpCompilation"/> instance:

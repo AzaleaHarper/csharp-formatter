@@ -1294,7 +1294,7 @@ public sealed class InactiveCodeReorderTests
         string first,
         string second)
         => WholeSetParameterReorder.Run(
-            [
+            files: [
                 new WholeSetParameterReorder.FileText(
                     "first.cs",
                     first),
@@ -1302,7 +1302,7 @@ public sealed class InactiveCodeReorderTests
                     "second.cs",
                     second),
             ],
-            warnings)
+            warnings: warnings)
             .Select(file => file.Source)
             .ToArray();
 

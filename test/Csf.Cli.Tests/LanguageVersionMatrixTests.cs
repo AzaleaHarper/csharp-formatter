@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Csf.Domain;
 using Csf.Workspace;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -380,7 +381,7 @@ public sealed class LanguageVersionMatrixTests
                     sourcePath,
                 ],
                 memberReorderEnabled: true,
-                parameterReorderEnabled: true);
+                parameterReorder: ParameterReorderMode.All);
 
         Assert.NotNull(prePassResult.WorkspaceModel);
 

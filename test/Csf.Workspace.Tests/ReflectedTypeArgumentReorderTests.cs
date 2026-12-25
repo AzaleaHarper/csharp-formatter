@@ -418,7 +418,7 @@ public sealed class ReflectedTypeArgumentReorderTests
         string second,
         ICollection<InactiveCodeWarning>? warnings)
         => WholeSetParameterReorder.Run(
-            [
+            files: [
                 new WholeSetParameterReorder.FileText(
                     "first.cs",
                     first),
@@ -426,7 +426,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                     "second.cs",
                     second),
             ],
-            warnings)
+            warnings: warnings)
             .Select(file => file.Source)
             .ToArray();
 

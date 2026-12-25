@@ -326,6 +326,7 @@ decides which of them it wants:
 # keep members in the order they were written
 csf_reorder_members = false
 # keep parameters, and the arguments of every call to them, in the order written
+# (or `internal`: keep only the signatures other repositories can call)
 csf_reorder_parameters = false
 # switch off one rewrite by its id
 csf_rule_invert_if = false
@@ -335,6 +336,19 @@ csf_rule_invert_if = false
   any file in scope turns one off, `csf` skips it everywhere in that run
   (reordering parameters rewrites the call sites in other files too). Put them in
   the root `.editorconfig`.
+- `csf_reorder_parameters = internal` is for a library: a repository whose
+  callers are in repositories `csf` does not see, because it ships as a package.
+  `csf` rewrites the calls in every project it loads, and a caller elsewhere
+  would go on passing its arguments in the old order, which still compiles, with
+  the values swapped, where two parameters share a type. With `internal`, every
+  signature that code outside the repository can call keeps its parameter order:
+  a public or protected member of a public type, and with it the whole family it
+  overrides or implements. Every other signature is sorted as before, with its
+  calls, and `csf` says once per run how many signatures the value kept.
+  `InternalsVisibleTo` is not read, so an internal signature is sorted. The value
+  is the run's, like `false`: of the values the run's files resolve to, the one
+  that keeps most decides, `false` before `internal` before `true`. The default
+  stays `true`, which sorts public signatures too.
 - `csf_rule_<id> = false` turns one rewrite off for the files its section
   matches; `true` turns it back on, for a subdirectory say. It wins over the
   standard keys below when both are set.

@@ -22,10 +22,13 @@ public static class WholeSetParameterReorder
 
     /// <summary>
     /// Every file's text after the reorder of the files alone, bound against the BCL. A file
-    /// that fails to parse is returned unchanged for the per-file pipeline to report.
+    /// that fails to parse is returned unchanged for the per-file pipeline to report. With an
+    /// <paramref name="outsideCallerHold"/>, a signature that code outside the files' assembly
+    /// can call keeps its order.
     /// </summary>
     public static IReadOnlyList<FileText> Run(
         IReadOnlyList<FileText> files,
+        OutsideCallerHold? outsideCallerHold = null,
         ICollection<InactiveCodeWarning>? warnings = null)
     {
         ArgumentNullException.ThrowIfNull(files);
@@ -73,6 +76,7 @@ public static class WholeSetParameterReorder
             = WholeSetReorderPlanBuilder.BuildFromSingleCompilation(
                 cSharpCompilation,
                 inactiveCode,
+                outsideCallerHold,
                 unboundReferences);
 
         while (!wholeSetReorderPlan.IsEmpty)
@@ -178,7 +182,8 @@ public static class WholeSetParameterReorder
     /// included. The plan is made per (project, TFM) and intersected, so the output compiles
     /// under every project and target framework. A warm session's
     /// <paramref name="analysisCache"/> supplies the plan of every compilation instance it
-    /// has seen.
+    /// has seen. With an <paramref name="outsideCallerHold"/> (<c>csf_reorder_parameters =
+    /// internal</c>), a signature that code outside the repository can call keeps its order.
     /// </summary>
     /// <exception cref="ReorderConflictException">
     /// Two parses' edits of one file could not be composed; the caller disables the reorder
@@ -187,6 +192,7 @@ public static class WholeSetParameterReorder
     public static IReadOnlyDictionary<string, string> Run(
         WorkspaceModel workspaceModel,
         WorkspaceAnalysisCache? analysisCache = null,
+        OutsideCallerHold? outsideCallerHold = null,
         ICollection<InactiveCodeWarning>? warnings = null)
     {
         ArgumentNullException.ThrowIfNull(workspaceModel);
@@ -211,7 +217,8 @@ public static class WholeSetParameterReorder
                 workspaceModel.Outcomes,
                 inactiveCode,
                 unboundReferences,
-                analysisCache?.Plans);
+                analysisCache?.Plans,
+                outsideCallerHold);
 
         if (wholeSetReorderPlan.IsEmpty)
         {

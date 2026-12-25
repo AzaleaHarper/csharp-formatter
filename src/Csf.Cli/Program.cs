@@ -2,6 +2,7 @@
 using System.Text;
 using Csf.Daemon;
 using Csf.Daemon.Transport;
+using Csf.Domain;
 using Csf.Workspace;
 
 namespace Csf.Cli;
@@ -589,12 +590,19 @@ internal static class Program
                         Path.GetFullPath(file))
                     .ReorderMembers);
 
-        var parameterReorderEnabled
-            = files.All(
-                file => csfConfigResolver
-                    .For(
-                        Path.GetFullPath(file))
-                    .ReorderParameters);
+        // Of the parameter reorder, the value that holds back most decides for the run: one
+        // file that says `false` switches it off, else one that says `internal` keeps every
+        // signature code outside the repository can call (a signature and its callers are
+        // in different files, so no file can decide for itself).
+        var parameterReorder
+            = files
+                .Select(
+                    file => csfConfigResolver
+                        .For(
+                            Path.GetFullPath(file))
+                        .ReorderParameters)
+                .DefaultIfEmpty(ParameterReorderMode.All)
+                .Min();
 
         FormatRunner formatRunner
             = new(
@@ -623,7 +631,7 @@ internal static class Program
                 commandLineOptions.UseWorkspace,
                 files,
                 memberReorderEnabled,
-                parameterReorderEnabled,
+                parameterReorder,
                 source,
                 workspaceLoader);
 
@@ -652,6 +660,13 @@ internal static class Program
         {
             await Console.Error
                 .WriteLineAsync($"csf: {prePassResult.ReorderDisabledReason}");
+        }
+
+        if (prePassResult.KeptForOutsideCallers > 0)
+        {
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf: csf_reorder_parameters = internal kept the parameter order of {prePassResult.KeptForOutsideCallers} signature(s) that code outside this repository can call");
         }
 
         var reorderedSources
@@ -781,7 +796,7 @@ internal static class Program
         bool useWorkspace,
         List<string> files,
         bool memberReorderEnabled,
-        bool parameterReorderEnabled,
+        ParameterReorderMode parameterReorder,
         string? source,
         IWorkspaceLoader? workspaceLoader)
     {
@@ -802,7 +817,7 @@ internal static class Program
         return await ParameterReorderPrePass.RunAsync(
             files,
             memberReorderEnabled,
-            parameterReorderEnabled,
+            parameterReorder,
             workspaceLoader);
     }
 

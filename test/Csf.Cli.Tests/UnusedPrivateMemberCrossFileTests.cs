@@ -1,4 +1,5 @@
-﻿using Csf.Workspace;
+﻿using Csf.Domain;
+using Csf.Workspace;
 using Csf.Workspace.Loading;
 using Xunit;
 
@@ -547,7 +548,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 handWrittenPath,
             ],
             memberReorderEnabled: true,
-            parameterReorderEnabled: true);
+            parameterReorder: ParameterReorderMode.All);
 
     // A FormatRunner whose resolver enables unused_private_member for this scope (the .editorconfig
     // written by WriteRestoredProject sets csf_rule_unused_private_member = true).

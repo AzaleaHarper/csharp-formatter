@@ -21,7 +21,9 @@ public sealed class CsfOptionsTests
 
         Assert.True(csfOptions.ReorderMembers);
 
-        Assert.True(csfOptions.ReorderParameters);
+        Assert.Equal(
+            ParameterReorderMode.All,
+            csfOptions.ReorderParameters);
 
         Assert.True(
             csfOptions.RuleEnabled("null_forgiving"));

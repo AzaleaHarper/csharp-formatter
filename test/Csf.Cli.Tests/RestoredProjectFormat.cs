@@ -1,4 +1,5 @@
-﻿using Csf.Workspace;
+﻿using Csf.Domain;
+using Csf.Workspace;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -106,7 +107,7 @@ internal static class RestoredProjectFormat
                         path,
                     ],
                     memberReorderEnabled: true,
-                    parameterReorderEnabled: true);
+                    parameterReorder: ParameterReorderMode.All);
 
             SemanticModelProvider.SetActiveWorkspace(
                 isFullySound: prePassResult.WorkspaceModel?.IsFullySound

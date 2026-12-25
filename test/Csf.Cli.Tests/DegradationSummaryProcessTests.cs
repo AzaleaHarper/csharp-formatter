@@ -6,7 +6,8 @@ namespace Csf.Cli.Tests;
 /// A project that does not load soundly is reported, with its reason, whether or not the
 /// parameter reorder is on: a repository with <c>csf_reorder_parameters = false</c> must still
 /// learn that a project failed to load and that <c>unused_private_member</c> was therefore off
-/// for the run, or <c>--check</c> passes for the wrong reason.
+/// for the run, or <c>--check</c> passes for the wrong reason. Under <c>internal</c> the
+/// reorder runs, so the line reads as it does under <c>true</c>.
 /// </summary>
 public sealed class DegradationSummaryProcessTests
     : IDisposable
@@ -32,7 +33,7 @@ public sealed class DegradationSummaryProcessTests
     public async Task A_Project_That_Does_Not_Load_Is_Reported_With_Parameter_Reorder_Off()
     {
         var path
-            = WriteDegradedProject(reorderParameters: false);
+            = WriteDegradedProject(reorderParameters: "false");
 
         var run
             = await CheckAsync(path);
@@ -42,11 +43,14 @@ public sealed class DegradationSummaryProcessTests
             run.StandardError);
     }
 
-    [Fact]
-    public async Task A_Project_That_Does_Not_Load_Is_Reported_With_Parameter_Reorder_On()
+    [Theory]
+    [InlineData("true")]
+    [InlineData("internal")]
+    public async Task A_Project_That_Does_Not_Load_Is_Reported_With_Parameter_Reorder_On(
+        string reorderParameters)
     {
         var path
-            = WriteDegradedProject(reorderParameters: true);
+            = WriteDegradedProject(reorderParameters);
 
         var run
             = await CheckAsync(path);
@@ -58,9 +62,9 @@ public sealed class DegradationSummaryProcessTests
 
     // A restored project (fresh obj/project.assets.json, a .git marker for the repository
     // root) whose ProjectReference names a project that does not exist: the loader Degrades
-    // it. The .editorconfig turns the parameter reorder on or off for the run.
+    // it. The .editorconfig sets the parameter reorder for the run.
     private string WriteDegradedProject(
-        bool reorderParameters)
+        string reorderParameters)
     {
         Directory.CreateDirectory(Work);
 
@@ -91,7 +95,7 @@ public sealed class DegradationSummaryProcessTests
             Path.Combine(
                 Work,
                 ".editorconfig"),
-            $"root = true\n[*.cs]\ncsf_reorder_parameters = {(reorderParameters ? "true" : "false")}\n");
+            $"root = true\n[*.cs]\ncsf_reorder_parameters = {reorderParameters}\n");
 
         var assetsPath
             = Path.Combine(

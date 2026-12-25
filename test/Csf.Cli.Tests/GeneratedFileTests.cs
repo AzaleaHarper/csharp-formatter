@@ -1,4 +1,5 @@
-﻿using Csf.Workspace;
+﻿using Csf.Domain;
+using Csf.Workspace;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -204,7 +205,7 @@ public sealed class GeneratedFileTests
         return await ParameterReorderPrePass.RunAsync(
             files,
             memberReorderEnabled: false,
-            parameterReorderEnabled: true);
+            parameterReorder: ParameterReorderMode.All);
     }
 
     private sealed class TempDirectory
