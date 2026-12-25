@@ -109,12 +109,14 @@ internal static class DocShape
             doc: doc,
             indent: 0);
 
-        // A chopped chain link's indent is text in the file's unit: a tab, or the unit's
-        // width in spaces, is one level.
+        // A chopped chain link's indent is literal text: as many spaces as
+        // ChainChop.ChainDotIndentText has are one level, and a tab is one level.
         return lastLineProbe.LineIndent is { } lineIndent
             ? lineIndent
                 + lastLineProbe.LeadingTabs
-                + lastLineProbe.LeadingSpaces / SemanticContext.IndentUnitWidth
+                + lastLineProbe.LeadingSpaces
+                    / ChainChop.ChainDotIndentText
+                        .Length
             : null;
     }
 

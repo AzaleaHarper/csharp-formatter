@@ -12,9 +12,7 @@ namespace Csf.Render.Tests;
 public class DocRendererAlignTests
 {
     private readonly DocRenderer _renderer
-        = new(
-            indentWidth: 4,
-            maxLineLength: 80);
+        = new(maxLineLength: 80);
 
     [Fact]
     public void A_First_Fit_Counts_What_Follows_On_Its_Last_Line()
@@ -299,6 +297,17 @@ public class DocRendererAlignTests
                     ])));
     }
 
+    private static DocAlign Aligned(
+        string first,
+        string second)
+        => new(
+            new DocConcat(
+                [
+                    new DocText(first),
+                    DocLine.Hard,
+                    new DocText(second),
+                ]));
+
     [Fact]
     public void A_Tail_Below_Its_Head_Inside_An_Align_Is_Indented_From_The_Aligned_Column()
     {
@@ -348,43 +357,4 @@ public class DocRendererAlignTests
                                 ])),
                     ])));
     }
-
-    [Fact]
-    public void With_Tabs_The_Level_Is_Tabs_And_The_Alignment_Spaces()
-    {
-        DocRenderer tabRenderer
-            = new(
-                indentStyle: IndentStyle.Tab,
-                indentWidth: 4,
-                maxLineLength: 80);
-
-        Assert.Equal(
-            "x\n\t= (a,\n\t   b)",
-            tabRenderer.Render(
-                new DocConcat(
-                    [
-                        new DocText("x"),
-                        new DocIndent(
-                            1,
-                            new DocConcat(
-                                [
-                                    DocLine.Hard,
-                                    new DocText("= ("),
-                                    Aligned(
-                                        "a,",
-                                        "b)"),
-                                ])),
-                    ])));
-    }
-
-    private static DocAlign Aligned(
-        string first,
-        string second)
-        => new(
-            new DocConcat(
-                [
-                    new DocText(first),
-                    DocLine.Hard,
-                    new DocText(second),
-                ]));
 }

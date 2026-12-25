@@ -12,9 +12,7 @@ namespace Csf.Render.Tests;
 public sealed class DocRendererFollowsTests
 {
     private readonly DocRenderer _renderer
-        = new(
-            indentWidth: 4,
-            maxLineLength: 80);
+        = new(maxLineLength: 80);
 
     [Fact]
     public void A_Choice_From_A_Trial_Rolled_Back_Does_Not_Carry_Over()

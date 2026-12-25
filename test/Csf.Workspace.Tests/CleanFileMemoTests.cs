@@ -351,7 +351,7 @@ public sealed class CleanFileMemoTests
         Assert.NotEqual(
             fingerprint,
             CleanFileMemo.SettingsFingerprintOf(
-                Options(indentSize: 2),
+                Options(lineEnding: LineEnding.Crlf),
                 memberReorderEnabled: true));
 
         Assert.NotEqual(
@@ -377,7 +377,7 @@ public sealed class CleanFileMemoTests
                 {
                     SettingsFingerprint
                         = CleanFileMemo.SettingsFingerprintOf(
-                            Options(indentSize: 2),
+                            Options(lineEnding: LineEnding.Crlf),
                             memberReorderEnabled: true),
                 },
                 out _));
@@ -435,7 +435,7 @@ public sealed class CleanFileMemoTests
 
     private static CsfOptions Options(
         string? disabledRule = null,
-        int indentSize = 4,
+        LineEnding lineEnding = LineEnding.Lf,
         (string Key, string Value)? rawKey = null)
     {
         HashSet<string> disabledRuleIds
@@ -462,7 +462,7 @@ public sealed class CleanFileMemoTests
             Whitespace
                 = WhitespaceOptions.Default with
                 {
-                    IndentSize = indentSize,
+                    LineEnding = lineEnding,
                 },
         };
     }

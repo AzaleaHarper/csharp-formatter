@@ -6,9 +6,7 @@ namespace Csf.Render.Tests;
 public class DocRendererTests
 {
     private readonly DocRenderer _renderer
-        = new(
-            indentWidth: 4,
-            maxLineLength: 80);
+        = new(maxLineLength: 80);
 
     [Fact]
     public void A_Break_Before_Tail_Breaks_The_Head_Too_When_It_Is_Too_Long_Alone_And_Puts_The_Tail_Below_Its_Items()

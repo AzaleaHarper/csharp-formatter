@@ -99,10 +99,10 @@ public static class SourceFileWriter
 
     /// <summary>
     /// Writes <paramref name="finalizedText"/> as it is, with no newline normalization and
-    /// no final newline added, so the <c>end_of_line</c> and <c>insert_final_newline</c> the
-    /// caller resolved reach the disk. <paramref name="utf8Bom"/> forces a UTF-8 byte-order
-    /// mark (<c>charset = utf-8-bom</c>); otherwise the extension's canonical encoding is
-    /// kept, so a <c>.cs</c> file routed here by a whitespace key keeps its mark.
+    /// no final newline added, so the <c>end_of_line</c> the caller resolved reaches the
+    /// disk. <paramref name="utf8Bom"/> forces a UTF-8 byte-order mark
+    /// (<c>charset = utf-8-bom</c>); otherwise the extension's canonical encoding is kept,
+    /// so a <c>.cs</c> file routed here by a whitespace key keeps its mark.
     /// </summary>
     public static async Task WriteFinalizedAsync(
         string finalizedText,

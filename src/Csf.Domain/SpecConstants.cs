@@ -5,7 +5,7 @@
 /// </summary>
 public static class SpecConstants
 {
-    /// <summary>Indent width for .cs and .csx files (in spaces); <c>indent_size</c> overrides it. Spec § 2.</summary>
+    /// <summary>Indent width for .cs and .csx files (in spaces); no <c>.editorconfig</c> key changes it. Spec § 2.</summary>
     public const int IndentWidthCSharp
         = 4;
 

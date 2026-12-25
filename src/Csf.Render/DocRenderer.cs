@@ -31,23 +31,11 @@ public sealed class DocRenderer
     // string allocation. Grown by Array.Resize during Render; never used concurrently.
     private string[] _indentCache;
 
-    private readonly IndentStyle _indentStyle;
-
-    private readonly int _indentWidth;
-
     private readonly int _maxLineLength;
 
     public DocRenderer(
-        IndentStyle indentStyle = IndentStyle.Space,
-        int indentWidth = SpecConstants.IndentWidthCSharp,
         int maxLineLength = SpecConstants.MaxLineLength)
     {
-        _indentStyle
-            = indentStyle;
-
-        _indentWidth
-            = indentWidth;
-
         _maxLineLength
             = maxLineLength;
 
@@ -108,15 +96,11 @@ public sealed class DocRenderer
         }
     }
 
-    private string BuildIndentString(
+    private static string BuildIndentString(
         int level)
-        => _indentStyle == IndentStyle.Tab
-        ? new string(
-            '\t',
-            level)
-        : new string(
+        => new(
             ' ',
-            level * _indentWidth);
+            level * SpecConstants.IndentWidthCSharp);
 
     public string Render(
         Doc doc)
@@ -1725,7 +1709,7 @@ public sealed class DocRenderer
         return stringBuilder.ToString();
     }
 
-    private string[] BuildInitialIndentCache()
+    private static string[] BuildInitialIndentCache()
     {
         var indentCache
             = new string[InitialIndentCacheCount];

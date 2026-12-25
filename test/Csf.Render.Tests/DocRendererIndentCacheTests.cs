@@ -1,5 +1,4 @@
-﻿using Csf.Domain;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Render.Tests;
 
@@ -125,39 +124,6 @@ public class DocRendererIndentCacheTests
     }
 
     [Fact]
-    public void IndentStringFor_Returns_Correct_Content_For_Non_Default_Width()
-    {
-        // Content-correctness when the cache does fire on a non-default width.
-        DocRenderer docRenderer
-            = new(indentWidth: 2);
-
-        var indent
-            = docRenderer.IndentStringFor(4);
-
-        Assert.Equal(
-            new string(
-                ' ',
-                8),
-            indent);
-    }
-
-    [Fact]
-    public void IndentStringFor_Returns_Correct_Content_For_Tab()
-    {
-        DocRenderer docRenderer
-            = new(indentStyle: IndentStyle.Tab);
-
-        var indent
-            = docRenderer.IndentStringFor(5);
-
-        Assert.Equal(
-            new string(
-                '\t',
-                5),
-            indent);
-    }
-
-    [Fact]
     public void IndentStringFor_Returns_Same_Instance_At_Level_Zero()
     {
         // Level 0 → empty string. Both calls return the same instance (in .NET,
@@ -202,56 +168,6 @@ public class DocRendererIndentCacheTests
             new string(
                 ' ',
                 12),
-            first);
-    }
-
-    [Fact]
-    public void IndentStringFor_Returns_Same_Instance_For_Repeated_Calls_At_Non_Default_Width()
-    {
-        // A repo configured with indent_size = 2 (via .editorconfig) ALSO gets a cached
-        // indent, not just the default width.
-        DocRenderer docRenderer
-            = new(indentWidth: 2);
-
-        var first
-            = docRenderer.IndentStringFor(3);
-
-        var second
-            = docRenderer.IndentStringFor(3);
-
-        Assert.Same(
-            first,
-            second);
-
-        Assert.Equal(
-            new string(
-                ' ',
-                6),
-            first);
-    }
-
-    [Fact]
-    public void IndentStringFor_Returns_Same_Instance_For_Repeated_Tab_Calls()
-    {
-        // Tab indent: indentWidth is irrelevant (one tab per level). Cache hits on
-        // (Tab, level) regardless of the width passed.
-        DocRenderer docRenderer
-            = new(indentStyle: IndentStyle.Tab);
-
-        var first
-            = docRenderer.IndentStringFor(5);
-
-        var second
-            = docRenderer.IndentStringFor(5);
-
-        Assert.Same(
-            first,
-            second);
-
-        Assert.Equal(
-            new string(
-                '\t',
-                5),
             first);
     }
 }
