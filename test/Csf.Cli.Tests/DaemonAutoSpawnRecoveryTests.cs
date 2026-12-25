@@ -36,12 +36,12 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             $"clean spawn {cleanSpawn.ConnectTime}, spawn over a stale socket {staleSpawn.ConnectTime}");
 
         // A client that took the stale file for a listening daemon would fail its ping and recover
-        // only once the whole endpoint wait had run: that costs at least the wait on top of a spawn,
-        // which a slow machine alone does not.
+        // only once the whole endpoint wait had run: that costs at least the wait these spawns are
+        // given on top of a spawn, which a slow machine alone does not.
         Assert.True(
             staleSpawn.ConnectTime
                 < cleanSpawn.ConnectTime
-                    + DaemonAutoSpawn.DefaultEndpointWaitTimeout / 2,
+                    + RealDaemonWait.Ceiling / 2,
             $"connecting over the stale socket took {staleSpawn.ConnectTime}; a clean spawn took {cleanSpawn.ConnectTime}");
 
         // setsid: the daemon leads a session of its own, so the terminal's Ctrl-C and
@@ -96,10 +96,9 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                 = Stopwatch.StartNew();
 
             var daemonClient
-                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
-                    csfExecutablePath: CsfBinaryPath.Resolve(),
-                    idleTimeout: TimeSpan.FromSeconds(60),
-                    socketPath: socketPath);
+                = await ConnectOrSpawnAsync(
+                    socketPath,
+                    xdgRuntimeDir);
 
             var pingResponse
                 = await daemonClient.SendAsync(
@@ -205,9 +204,15 @@ public sealed class DaemonAutoSpawnRecoveryTests(
         while (!File.Exists(socketPath))
         {
             if (daemonProcess.HasExited
-                || stopwatch.Elapsed
-                    > TimeSpan.FromSeconds(10))
+                || stopwatch.Elapsed > RealDaemonWait.Ceiling)
             {
+                // A daemon that still runs keeps its error stream open, and the read below would
+                // wait for it for ever: it is ended first.
+                if (!daemonProcess.HasExited)
+                {
+                    daemonProcess.Kill(entireProcessTree: true);
+                }
+
                 throw new InvalidOperationException(
                     "the daemon to be killed did not bind its socket: "
                         + await daemonProcess
@@ -226,6 +231,34 @@ public sealed class DaemonAutoSpawnRecoveryTests(
         Assert.True(
             File.Exists(socketPath),
             "the killed daemon left no socket file");
+    }
+
+    // The spawn csf does for a client, with the wait of a test. What csf says of a daemon that
+    // did not answer cannot tell whether there was one; this adds it, so that a failure tells a
+    // daemon that was slow from one that did not start.
+    private static async Task<DaemonClient> ConnectOrSpawnAsync(
+        string socketPath,
+        string xdgRuntimeDir)
+    {
+        try
+        {
+            return await DaemonAutoSpawn.TryConnectOrSpawnAsync(
+                csfExecutablePath: CsfBinaryPath.Resolve(),
+                idleTimeout: TimeSpan.FromSeconds(60),
+                socketPath: socketPath,
+                socketWaitTimeout: RealDaemonWait.Ceiling);
+        }
+        catch (InvalidOperationException invalidOperationException)
+        {
+            var spawnedPid
+                = FindDaemonPid(xdgRuntimeDir);
+
+            throw new InvalidOperationException(
+                spawnedPid > 0
+                    ? $"{invalidOperationException.Message} The spawned daemon runs as process {spawnedPid} and had not answered."
+                    : $"{invalidOperationException.Message} No csf daemon runs for this runtime directory: it did not start, or it ended.",
+                invalidOperationException);
+        }
     }
 
     // The csf daemon whose environment names this runtime directory.

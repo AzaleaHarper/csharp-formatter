@@ -100,7 +100,7 @@ public sealed class DaemonStatusProcessTests
         Assert.Empty(
             await DaemonProcesses.WaitUntilGoneAsync(
                 RuntimeDirectory,
-                TimeSpan.FromSeconds(10)));
+                RealDaemonWait.Ceiling));
     }
 
     public void Dispose()
