@@ -195,6 +195,12 @@ public sealed class DaemonRunTests
             TaskCompletionSource beganInTime
                 = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+            TaskCompletionSource lastedLongEnough
+                = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            TaskCompletionSource mayEnd
+                = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
             var sinceTheStart
                 = Stopwatch.StartNew();
 
@@ -216,41 +222,73 @@ public sealed class DaemonRunTests
                             await Task.Delay(
                                 idleTimeout * 2.5,
                                 CancellationToken.None);
+
+                            lastedLongEnough.SetResult();
+
+                            await mayEnd.Task;
                         }
 
                         return 0;
                     },
                     idleTimeout: idleTimeout);
 
-            var outcome
-                = (await daemon
+            var run
+                = daemon
                     .Client
                     .RunAsync(
                         RunRequest(),
                         TextWriter.Null,
-                        TextWriter.Null))
-                    .Outcome;
+                        TextWriter.Null);
 
-            if (beganInTime
-                .Task
-                .IsCompleted)
+            try
             {
-                Assert.Equal(
-                    DaemonRunOutcome.Completed,
-                    outcome);
+                if (await Task.WhenAny(
+                    run,
+                    lastedLongEnough.Task)
+                    != run)
+                {
+                    // The run has lasted two and a half idle timeouts and stays in progress
+                    // until it is let go below: what the daemon has decided by now, it decided
+                    // during the run, however long this test took to get here. Once the run is
+                    // over the daemon is idle again, and may rightly have stopped by the time a
+                    // slow machine looks.
+                    var stopReason
+                        = daemon.StopReason;
 
-                // Set the moment the daemon decides to stop, so a stop during the run shows
-                // here however long the daemon then takes to end.
-                Assert.Null(daemon.StopReason);
+                    var stopped
+                        = daemon
+                            .Server
+                            .IsCompleted;
 
-                Assert.False(
-                    daemon
-                        .Server
-                        .IsCompleted,
-                    "the daemon went idle during a run");
+                    mayEnd.SetResult();
 
-                return;
+                    Assert.Null(stopReason);
+
+                    Assert.False(
+                        stopped,
+                        "the daemon went idle during a run");
+
+                    Assert.Equal(
+                        DaemonRunOutcome.Completed,
+                        (await run).Outcome);
+
+                    return;
+                }
             }
+            finally
+            {
+                // A run left held open would hold the daemon's shutdown with it.
+                mayEnd.TrySetResult();
+            }
+
+            var outcome
+                = (await run).Outcome;
+
+            Assert.False(
+                beganInTime
+                    .Task
+                    .IsCompleted,
+                $"a run that began in time ended early, as {outcome}");
 
             Assert.True(
                 idleTimeout < LongestIdleTimeout,
