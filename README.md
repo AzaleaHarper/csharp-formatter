@@ -135,9 +135,11 @@ The contract:
   the file need not exist on disk, and if it does, its content is not read: the
   input stands for it. A path no project compiles formats against the BCL and
   the SDK's implicit usings, as `--no-workspace` would.
-- The input is UTF-8 (a byte order mark is dropped); the output is text, so the
-  file's `charset` applies when the file is written, not here. Line endings
-  follow the input, as they do for a file.
+- The input is UTF-8 (a byte order mark is dropped), and so is the output on a
+  pipe or in a file, without a byte order mark, whatever the console's code
+  page or the locale says; a terminal gets its own encoding. The file's
+  `charset` applies when the file is written, not here. Line endings follow the
+  input, as they do for a file.
 - Exit 0: stdout holds the formatted text, the input unchanged when it was
   already formatted. Exit 2: the input could not be formatted (a syntax error,
   a failed safety check); stdout is empty and stderr says why, so the editor

@@ -58,6 +58,92 @@ internal static class CsfProcess
                 .StandardError
                 .ReadToEndAsync();
 
+        await WaitForExitAsync(
+            arguments,
+            folder,
+            process,
+            standardOutput,
+            standardError);
+
+        return new CsfRun(
+            process.ExitCode,
+            (await standardError)
+                .Replace(
+                    folder,
+                    "<copy>"),
+            (await standardOutput)
+                .Replace(
+                    folder,
+                    "<copy>"));
+    }
+
+    /// <summary>
+    /// As <see cref="RunAsync"/>, in bytes: <paramref name="standardInput"/> goes to csf's
+    /// stdin as it is and stdout comes back undecoded, so a test sees the encoding csf chose.
+    /// </summary>
+    public static async Task<CsfByteRun> RunBytesAsync(
+        string folder,
+        IReadOnlyList<string> arguments,
+        string runtimeDirectory,
+        byte[] standardInput,
+        IReadOnlyDictionary<string, string>? environment = null)
+    {
+        var startInfo
+            = StartInfo(
+                folder,
+                arguments,
+                runtimeDirectory,
+                environment);
+
+        startInfo.RedirectStandardInput
+            = true;
+
+        using var process
+            = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("csf did not start");
+
+        await process
+            .StandardInput
+            .BaseStream
+            .WriteAsync(standardInput);
+
+        process
+            .StandardInput
+            .Close();
+
+        using MemoryStream standardOutput = new();
+
+        var standardOutputRead
+            = process
+                .StandardOutput
+                .BaseStream
+                .CopyToAsync(standardOutput);
+
+        var standardError
+            = process
+                .StandardError
+                .ReadToEndAsync();
+
+        await WaitForExitAsync(
+            arguments,
+            folder,
+            process,
+            standardOutputRead,
+            standardError);
+
+        return new CsfByteRun(
+            process.ExitCode,
+            await standardError,
+            standardOutput.ToArray());
+    }
+
+    // A run that outlives the timeout is killed and throws, rather than hanging the test.
+    private static async Task WaitForExitAsync(
+        IReadOnlyList<string> arguments,
+        string folder,
+        Process process,
+        params Task[] output)
+    {
         using CancellationTokenSource timeout
             = new(
                 TimeSpan.FromMinutes(2));
@@ -66,9 +152,7 @@ internal static class CsfProcess
         {
             await process.WaitForExitAsync(timeout.Token);
 
-            await Task.WhenAll(
-                standardOutput,
-                standardError)
+            await Task.WhenAll(output)
                 .WaitAsync(timeout.Token);
         }
         catch (OperationCanceledException)
@@ -81,17 +165,6 @@ internal static class CsfProcess
             throw new TimeoutException(
                 $"csf {string.Join(' ', arguments)} did not finish, or its output did not end, in {folder}");
         }
-
-        return new CsfRun(
-            process.ExitCode,
-            (await standardError)
-                .Replace(
-                    folder,
-                    "<copy>"),
-            (await standardOutput)
-                .Replace(
-                    folder,
-                    "<copy>"));
     }
 
     /// <summary>
@@ -148,6 +221,18 @@ internal static class CsfProcess
 
         return startInfo;
     }
+}
+
+/// <summary>
+/// What a csf process left, its stdout as the bytes it wrote.
+/// </summary>
+internal sealed record CsfByteRun(
+    int ExitCode,
+    string StandardError,
+    byte[] StandardOutput)
+{
+    public override string ToString()
+        => $"exit {ExitCode}\n--- stdout, in hex\n{Convert.ToHexString(StandardOutput)}\n--- stderr\n{StandardError}";
 }
 
 /// <summary>
