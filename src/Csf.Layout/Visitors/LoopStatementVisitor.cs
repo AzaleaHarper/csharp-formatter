@@ -39,6 +39,11 @@ internal static class LoopStatementVisitor
             [
                 new DocText("do"),
                 BuildBracedBody(@do.Statement),
+                // The comment at the end of the body's `}` line stays there (spec § 5).
+                CommentVisitor.BuildSameLineTrailing(
+                    @do
+                        .Statement
+                        .GetLastToken()),
                 DocLine.Hard,
                 new DocText("while "),
                 ConditionDoc.Build(

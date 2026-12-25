@@ -24,6 +24,7 @@ internal static class TryStatementVisitor
             {
                 new DocText("try"),
                 BlockVisitor.BuildAfterHeader(@try.Block),
+                CommentAfterInnerBrace(@try.Block),
             };
 
         AppendCatches(
@@ -65,6 +66,9 @@ internal static class TryStatementVisitor
 
         docList.Add(
             BlockVisitor.BuildAfterHeader(@catch.Block));
+
+        docList.Add(
+            CommentAfterInnerBrace(@catch.Block));
 
         return new DocConcat(docList);
     }
@@ -130,6 +134,18 @@ internal static class TryStatementVisitor
                         filter.FilterExpression),
                 ]));
     }
+
+    // The comment at the end of a `}` line that a `catch` or a `finally` follows stays there
+    // (spec § 5). The statement's last `}` leaves its comment to the caller, as every
+    // statement does.
+    private static Doc CommentAfterInnerBrace(
+        BlockSyntax block)
+        => block
+            .CloseBraceToken
+            .GetNextToken()
+            .Parent is CatchClauseSyntax or FinallyClauseSyntax
+        ? CommentVisitor.BuildSameLineTrailing(block.CloseBraceToken)
+        : DocEmpty.Instance;
 
     private static void AppendFinally(
         List<Doc> docList,

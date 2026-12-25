@@ -11,637 +11,639 @@
 # A line: the case, the comment (block = /* c */, line = // c with the rest of the
 # line moved down), and the gaps: the index, in Roslyn's token list of input.cs,
 # of the token the comment follows.
-000-empty-class block 0-1 3-7
-000-empty-class line 0-1 3-7
-010-attributes-single block 0-1 3-7
-010-attributes-single line 0-1 3-7
-011-attributes-multiple block 0-1 3 10-14
-011-attributes-multiple line 0-1 3 10-14
-012-attributes-with-args block 0-1 5-6 9-10 14-18
-012-attributes-with-args line 0-1 5-6 9-10 14-18
-020-method-empty block 0-7 11
-020-method-empty line 0-7 11
-021-method-one-param block 0-6 13
-021-method-one-param line 0-6 13
-022-method-many-params-chop block 0-6 19
-022-method-many-params-chop line 0-6 19
-023-method-cancellation-token-last block 0-6 16
-023-method-cancellation-token-last line 0-6 16
-024-method-static-async block 0-9 13
-024-method-static-async line 0-9 13
-025-method-block-body block 0-7 14
-025-method-block-body line 0-7 14
-030-property-auto block 0-6 8 10 13
-030-property-auto line 0-6 8 10 13
-031-property-init-only block 0-6 8 10 13
-031-property-init-only line 0-6 8 10 13
-032-property-getter-setter block 0-6 19
-032-property-getter-setter line 0-6 19
-033-property-expression-bodied-wrap block 0-5 12
-033-property-expression-bodied-wrap line 0-5 12
-034-property-block-body block 0-6 12
-034-property-block-body line 0-6 12
-040-field-private block 0-3 8
-040-field-private line 0-3 8
-041-field-multiple-declarations block 0-3 16
-041-field-multiple-declarations line 0-3 16
-042-const-public block 0-4 15
-042-const-public line 0-4 15
-043-readonly-static-init block 0-5 16
-043-readonly-static-init line 0-5 16
-044-event-field block 0-3 16
-044-event-field line 0-3 16
-045-field-multi-variable-split block 0-3 18
-045-field-multi-variable-split line 0-3 18
-050-constructor-base-init block 0-3 5-7 12-13 16 19
-050-constructor-base-init line 0-3 5-7 12-13 16 19
-051-destructor block 0-6 10
-051-destructor line 0-6 10
-052-event-with-accessors block 0-5 8-9 18
-052-event-with-accessors line 0-5 8-9 18
-053-indexer block 0-6 14
-053-indexer line 0-6 14
-054-operator-binary block 0-8 18
-054-operator-binary line 0-8 18
-060-class-with-members block 0-3 8-9 16-19 23-25 27 30
-060-class-with-members line 0-3 8-9 16-19 23-25 27 30
-061-record-positional block 0-2 10
-061-record-positional line 0-2 9-10
-062-record-with-body block 0-2 7-10 12 15
-062-record-with-body line 0-2 7-10 12 15
-063-struct-with-fields block 0-3 12
-063-struct-with-fields line 0-3 12
-064-interface-with-methods block 0-6 9-11 14
-064-interface-with-methods line 0-7 9-12 14
-065-enum-multi-member block 0-3 10
-065-enum-multi-member line 0-3 10
-066-nested-types block 0-9
-066-nested-types line 0-9
+000-empty-class block 0-1 3-4
+000-empty-class line 0-1 3-4
+010-attributes-single block 0-1 3-4
+010-attributes-single line 0-1 3-4
+011-attributes-multiple block 0-1 3 10-11
+011-attributes-multiple line 0-1 3 10-11
+012-attributes-with-args block 0-1 5-6 9-10 14-15
+012-attributes-with-args line 0-1 5-6 9-10 14-15
+020-method-empty block 0-1 4-7
+020-method-empty line 0-1 4-7
+021-method-one-param block 0-1 4-6
+021-method-one-param line 0-1 4-6
+022-method-many-params-chop block 0-1 4-6
+022-method-many-params-chop line 0-1 4-6
+023-method-cancellation-token-last block 0-1 4-6
+023-method-cancellation-token-last line 0-1 4-6
+024-method-static-async block 0-1 4-9
+024-method-static-async line 0-1 4-9
+025-method-block-body block 0-1 4-7
+025-method-block-body line 0-1 4-7
+030-property-auto block 0-1 4-6 8 10
+030-property-auto line 0-1 4-6 8 10
+031-property-init-only block 0-1 4-6 8 10
+031-property-init-only line 0-1 4-6 8 10
+032-property-getter-setter block 0-1 4-6
+032-property-getter-setter line 0-1 4-6
+033-property-expression-bodied-wrap block 0-1 4-5
+033-property-expression-bodied-wrap line 0-1 4-5
+034-property-block-body block 0-1 4-6
+034-property-block-body line 0-1 4-6
+040-field-private block 0-1
+040-field-private line 0-1
+041-field-multiple-declarations block 0-1
+041-field-multiple-declarations line 0-1
+042-const-public block 0-1 4
+042-const-public line 0-1 4
+043-readonly-static-init block 0-1 4-5
+043-readonly-static-init line 0-1 4-5
+044-event-field block 0-1
+044-event-field line 0-1
+045-field-multi-variable-split block 0-1
+045-field-multi-variable-split line 0-1
+050-constructor-base-init block 0-3 6-7 12-13 16
+050-constructor-base-init line 0-3 6-7 12-13 16
+051-destructor block 0-1 4-6
+051-destructor line 0-1 4-6
+052-event-with-accessors block 0-1 4-5 8-9
+052-event-with-accessors line 0-1 4-5 8-9
+053-indexer block 0-1 4-6
+053-indexer line 0-1 4-6
+054-operator-binary block 0-1 4-8
+054-operator-binary line 0-1 4-8
+060-class-with-members block 0-1 8-9 16-19 23-25 27
+060-class-with-members line 0-1 8-9 16-19 23-25 27
+061-record-positional block 0-2
+061-record-positional line 0-2 9
+062-record-with-body block 0-2 8-10 12
+062-record-with-body line 0-2 8-10 12
+063-struct-with-fields block 0-1
+063-struct-with-fields line 0-1
+064-interface-with-methods block 0-1 4-6 9-11
+064-interface-with-methods line 0-1 4-7 9-12
+065-enum-multi-member block 0-1
+065-enum-multi-member line 0-1
+066-nested-types block 0-1 4-5
+066-nested-types line 0-1 4-5
 067-delegate-declaration block 0-3 6
 067-delegate-declaration line 0-3 6 13
-070-method-single-stmt block 0-7 11 15
-070-method-single-stmt line 0-7 11 15
-071-local-var block 0-7 14 18
-071-local-var line 0-7 14 18
-072-local-explicit-type block 0-7 16
-072-local-explicit-type line 0-7 16
-073-return-value block 0-7 14
-073-return-value line 0-7 14
-074-multiple-stmts-with-return block 0-7 11 15 21
-074-multiple-stmts-with-return line 0-7 11 15 21
-075-throw-stmt block 0-7 11 14-15 19
-075-throw-stmt line 0-7 11 14-15 19
-076-nested-block block 0-7 18
-076-nested-block line 0-7 18
-077-local-multi-variable-split block 0-7 20
-077-local-multi-variable-split line 0-7 20
-080-if-simple block 0-7 10 16 21
-080-if-simple line 0-7 10 16 21
-081-if-compound-and block 0-7 10 19
-081-if-compound-and line 0-7 10 13 19
-082-if-compound-or-three block 0-7 10 13 15 21
-082-if-compound-or-three line 0-7 10 13 15 21
-083-if-else block 0-7 10 16 23 28
-083-if-else line 0-7 10 16 23 28
-084-if-else-if-chain block 0-7 10 16 21 27 34 39
-084-if-else-if-chain line 0-7 10 16 21 27 34 39
-086-if-blank-line-before block 0-7 15 23 28
-086-if-blank-line-before line 0-7 15 18 23 28
-090-while-simple block 0-7 10 16 21
-090-while-simple line 0-7 10 16 21
-091-while-compound block 0-7 10 19
-091-while-compound line 0-7 10 13 19
-092-for-simple block 0-7 10 26 31
-092-for-simple line 0-7 10 18 26 31
-093-foreach-simple block 0-7 10-14 25
-093-foreach-simple line 0-7 10-14 25
-094-do-while block 0-7 13 16-17 20 23
-094-do-while line 0-7 13 16-17 20 23
-094-foreach-interpolated-collection block 7-11 15-16 28-32 46 52-53 57-58 72
-094-foreach-interpolated-collection line 7-11 15-16 28-32 46 52-53 57-58 72
-095-switch-with-braced-cases block 0-7 15 25 36 44
-095-switch-with-braced-cases line 0-7 15 25 36 44
-096-switch-default block 0-7 15 25 35 43
-096-switch-default line 0-7 15 25 35 43
-100-try-catch block 0-7 13 16-17 32
-100-try-catch line 0-7 13 16-17 32
-101-try-finally block 0-7 13 16 20 25
-101-try-finally line 0-7 13 16 20 25
-102-try-multi-catch block 0-7 13 16-17 30-31 44 48 53
-102-try-multi-catch line 0-7 13 16-17 30-31 44 48 53
-103-catch-when-filter block 0-7 13 16-17 24 28-29 34 39
-103-catch-when-filter line 0-7 13 16-17 24 28-29 34 39
-104-using-block block 0-7 10-11 16 27
-104-using-block line 0-7 10-11 16 27
-105-lock-statement block 0-7 13-14 17 23 28
-105-lock-statement line 0-7 13-14 17 23 28
-106-unsafe-block block 0-8 14 19
-106-unsafe-block line 0-8 14 19
-107-fixed-statement block 0-8 11-12 17 23-24 43
-107-fixed-statement line 0-8 11-12 17 23-24 43
-120-ternary-return block 0-6 25
-120-ternary-return line 0-6 17 25
-121-binary-fits block 0-6 21
-121-binary-fits line 0-6 17 21
-122-binary-chops block 0-6 20 22 26
-122-binary-chops line 0-6 20 22 26
-123-unary-prefix block 0-6 17
-123-unary-prefix line 0-6 17
-124-cast block 0-6 19
-124-cast line 0-6 19
-130-invocation-empty block 0-7 11 15
-130-invocation-empty line 0-7 11 15
-131-invocation-one-arg block 0-7 16
-131-invocation-one-arg line 0-7 16
-132-invocation-many-args block 0-7 12 20
-132-invocation-many-args line 0-7 12 20
-133-method-chain-2-calls block 0-7 15-16 19-20 24
-133-method-chain-2-calls line 0-7 15-16 19-20 24
-133b-method-chain-arg-indent block 0-7 11 16-17 20 25 30-31 35
-133b-method-chain-arg-indent line 0-7 11 16-17 20 25 30-31 35
-134-lambda-expression block 0-7 12 22
-134-lambda-expression line 0-7 12 22
-135-lambda-block block 0-7 12 31
-135-lambda-block line 0-7 12 14 31
-136-object-creation block 0-7 13-14 26
-136-object-creation line 0-7 13-14 26
-137-collection-initializer block 0-7 13 23 33
-137-collection-initializer line 0-7 13 23 33
-138-collection-expression block 0-7 25
-138-collection-expression line 0-7 25
-139-implicit-new block 0-7 13 21
-139-implicit-new line 0-7 13 21
-140-switch-expr block 0-6 14 16 20 24 26-27 30-31 36
-140-switch-expr line 0-6 14 16 20 24 26-27 30-31 36
-141-pattern-recursive block 0-6 12 15 17-18 21-23 28 33-36 40
-141-pattern-recursive line 0-6 12 15 17-18 21-22 28 33-36 40
-142-pattern-not-null block 0-6 12 15-16 27-29 36
-142-pattern-not-null line 0-6 12 15-16 27-29 36
-143-pattern-and-or block 0-6 12 15 17-18 24 29-32 36
-143-pattern-and-or line 0-6 12 15 17-18 24 29-32 36
-144-tuple-literal block 0-7 20
-144-tuple-literal line 0-7 20
-145-tuple-deconstruct block 0-7 10-14 18 22 27-29 40
-145-tuple-deconstruct line 0-7 10-14 18 22 27-29 40
-146-relational-pattern block 0-6 12 15 21 26-29 33
-146-relational-pattern line 0-6 12 15 21 26-29 33
-147-list-pattern block 0-6 15 18-24 29 34-37 41
-147-list-pattern line 0-6 15 18-24 29 34-37 41
-148-await block 0-5 12-14 19 23-24 31-33 37
-148-await line 0-5 12-14 19 23-24 31-33 37
-149-range-tight block 0-6 27
-149-range-tight line 0-6 27
-150-interpolation block 0-6 21
-150-interpolation line 0-6 21
-151-raw-string block 0-7 14
-151-raw-string line 0-7 14
-152-checked block 0-6 24
-152-checked line 0-6 19 24
-153-base-list-chops block 0-4 9 15-19 23
-153-base-list-chops line 0-4 9 15-19 23
-154-base-list-single block 0-3 5-9 13
-154-base-list-single line 0-3 5-9 13
-155-generic-with-constraints block 0-3 8-10 12 31-35 42
-155-generic-with-constraints line 0-3 8-10 12 31-35 42
-156-multidim-array-canonical block 0-6 8 10-11 13 15 18-20 22 24 26-27 29 31 34
-156-multidim-array-canonical line 0-6 8 10-11 13 15 18-20 22 24 26-27 29 31 34
-157-file-top-comment block 3-7
-157-file-top-comment line 3-7
-158-xml-doc-on-type block 0-4
-158-xml-doc-on-type line 0-4
-159-xml-doc-on-method block 0-7 11
-159-xml-doc-on-method line 0-7 11
-160-inline-body-comment block 0-7 16
-160-inline-body-comment line 0-7 16
-161-trailing-comment block 0-7 16
-161-trailing-comment line 0-7 16
-162-block-comment block 0-7 11
-162-block-comment line 0-7 11
-163-block-namespace block 0-10 14-15
-163-block-namespace line 0-10 14-15
-164-nullable-directive block 0-4
-164-nullable-directive line 0-4
-166-if-debug block 0-7 11
-166-if-debug line 0-7 11
-167-pragma-warning block 0-7 11
-167-pragma-warning line 0-7 11
-168-namespace-body-usings block 0 3-4 15-20 22 24 27-28
-168-namespace-body-usings line 0 3-4 15-20 22 24 27-28
-169-case-body-braces block 0-5 11 52-53 60-61 68
-169-case-body-braces line 0-5 11 52-53 60-61 68
-170-case-body-cross-section-scope block 0-6 12 20-22 45
-170-case-body-cross-section-scope line 0-6 12 20-22 45
-171-top-level-statements block 6-8 14 17-21 28 35-41 45
-171-top-level-statements line 6-8 14 17-21 28 35-41 45
-172-uncommon-statements block 3-8 26-28 46-48 54 71 82 91-94 102-103 106-107 119
-172-uncommon-statements line 3-8 21 26-28 41 46-48 54 71 82 91-94 102-103 106-107 110 119
-173-array-creation-initializer block 0-7 10-11 16-18 28
-173-array-creation-initializer line 0-7 10-11 16-18 28
-174-with-expression-initializer block 0-6 16 28
-174-with-expression-initializer line 0-6 16 28
-175-empty-object-initializer block 0-7 13-14 21-22 26
-175-empty-object-initializer line 0-7 13-14 21-22 26
-176-initializer-leading-comment block 0-7 11-12 25
-176-initializer-leading-comment line 0-7 11-12 25
-177-argument-leading-comment block 0-7 18
-177-argument-leading-comment line 0-7 18
-178-collection-element-comments block 0-5 14 20
-178-collection-element-comments line 0-5 14 20
-179-empty-type-body-comments block 0-4 6-7
-179-empty-type-body-comments line 0-4 6-7
-180-comment-above-else block 0-7 10 16 23 28
-180-comment-above-else line 0-7 10 16 23 28
-181-chain-inter-segment-comment block 0-6 18 29-30 36
-181-chain-inter-segment-comment line 0-6 18 29-30 36
-182-comment-between-attr-and-type block 0-2 6-10
-182-comment-between-attr-and-type line 0-2 6-10
-183-switch-expression-close-brace-comment block 0-6 14 16 20 27
-183-switch-expression-close-brace-comment line 0-6 14 16 20 27
-184-switch-expression-arm-leading-comment block 0-6 14 16 20 24 31
-184-switch-expression-arm-leading-comment line 0-6 14 16 20 24 31
-185-switch-expression-arm-trailing-comment block 0-8 15 17 19 21 23 25 31
-185-switch-expression-arm-trailing-comment line 0-8 15 17 19 21 23 25 31
-186-attribute-line-trailing-comment block 0-5 7-10 14-15 17-19 23-25 29-31 38
-186-attribute-line-trailing-comment line 0-5 7-10 14-15 17-19 21 23-25 27 29-31 38
-187-raw-string-interpolation-braces block 0-6 26
-187-raw-string-interpolation-braces line 0-6 26
-188-switch-section-local-var block 0-6 12 37
-188-switch-section-local-var line 0-6 12 24 37
-191-redundant-cast block 0-6 13-15 19-21 34
-191-redundant-cast line 0-6 13-15 19-21 34
-192-redundant-empty-statement block 0-7 11 16 20-23 27 32
-192-redundant-empty-statement line 0-7 11 16 20-23 27 32
-193-redundant-base-qualifier block 0-7 14-18 25-29 31-36 43 47-50 54-55 67
-193-redundant-base-qualifier line 0-7 14-18 25-29 31-36 43 47-50 54-55 57 59 63 67
-194-compound-assignment block 0-3 8-10 36-39 42-49 71
-194-compound-assignment line 0-3 8-10 36-39 42-49 61 67 71
-195-target-typed-new block 7-10 18-23 26-29 38-43 52 56-57 61
-195-target-typed-new line 7-10 18-23 26-29 38-43 52 56-57 61
-196-target-typed-default block 7-10 15-17 20-23 29-31 40-45 65
-196-target-typed-default line 7-10 15-17 20-23 29-31 40-45 65
-197-redundant-else block 0-6 18 30-32 38 44 53 58-60 66 72 75-76 81 85-87 96 101 119-121 127 139-142 146-149 153-156 160
-197-redundant-else line 0-6 18 30-32 38 44 53 58-60 66 72 75-76 81 85-87 96 101 119-121 127 139-142 146-149 153-156 160
-198-unused-using block 28-34 45 54-55 58
-198-unused-using line 28-34 45 50 54-55 58
-199-redundant-null-forgiving block 0-7 16 20-22 35
-199-redundant-null-forgiving line 0-7 16 20-22 35
-200-kitchen-sink block 22-24 27-28 32 35 37 44 51-54 59-61 63 80-81 88-89 97 100 105 110-111 129-130 135-136 141 144-146 148 150 159-162 166-167 171-172 186 191 198-200 204 225-227 251 299-300 303-304 312 314 319 323 333 335-336 340-344 352 372 389 392-393 400 408-409 413-415 430-432 434 439 446-447 449 457-460 469 477 484-488 495 499-501 503-504 511-513 517-518 527-530 538-546 548 550 553-554
-200-kitchen-sink line 22-24 27-28 32 35 37 44 51-54 59-61 63 80-81 88-89 97 100 105 110-111 129-130 135-136 141 144-146 148 150 159-162 166-167 171-172 186 189 191 193 198-200 204 207 219 225-227 251 260 292 299-300 303-304 312 314 319 323 333 335-336 340-344 352 360 372 375 389 392-393 400 408-409 413-415 430-432 446-447 449 451 457-460 469 477 484-488 495 499-501 503-504 511-513 517-518 525 527-530 537-546 548 550 553-554
-202-verbatim-interp-escaped-quote-inline-concat block 0-6 19 31 36-39 47
-202-verbatim-interp-escaped-quote-inline-concat line 0-6 19 31 36-39 47
-203-comment-before-equals-initializer block 0-7 22 28
-203-comment-before-equals-initializer line 0-7 22 28
-204-directive-in-parameter-list block 0-3 8-12 16
-204-directive-in-parameter-list line 0-3 8-12 16
-206-comment-before-collection-initializer block 0-1 3-9 11-13 34
-206-comment-before-collection-initializer line 0-1 3-9 11-13 34
-207-normal-interp-concat-no-hole-chop block 0-6 89-92 99
-207-normal-interp-concat-no-hole-chop line 0-6 26 30 35 42 60 70-71 75 89-92 99
-208-verbatim-interp-escaped-quote-property-initializer block 0-6 8 10 14-16 18 20 24-26 28 30 50
-208-verbatim-interp-escaped-quote-property-initializer line 0-6 8 10 14-16 18 20 24-26 28 30 50
-209-verbatim-interp-escaped-quote-expression-body block 0-5 26
-209-verbatim-interp-escaped-quote-expression-body line 0-5 26
-210-verbatim-interp-escaped-quote-foreach-collection block 0-7 10-14 38 45
-210-verbatim-interp-escaped-quote-foreach-collection line 0-7 10-14 38 45
-211-verbatim-interp-escaped-quote-multi-declarator-field block 0-3 23-24 29-30 35
-211-verbatim-interp-escaped-quote-multi-declarator-field line 0-3 23-24 29-30 35
-212-usings-conditional-directive-not-reordered block 20-24
-212-usings-conditional-directive-not-reordered line 20-24
-214-switch-statement-case-leading-comment block 0-6 12 17 19 38-40 47
-214-switch-statement-case-leading-comment line 0-6 12 17 19 38-40 47
-215-switch-expression-conversion-case-comment block 0-6 12-17 19-21 24-30 33
-215-switch-expression-conversion-case-comment line 0-6 12-17 19-21 24-30 33
-216-idempotent-switch-case-else block 0-6 12 20 23 48-50 57
-216-idempotent-switch-case-else line 0-6 12 20 23 48-50 57
-217-pragma-on-empty-type-open-brace block 0-9
-217-pragma-on-empty-type-open-brace line 0-9
-218-line-comment-on-binary-chain-operand block 0-7 12 14 18
-218-line-comment-on-binary-chain-operand line 0-7 12 14 18
-219-line-comment-on-final-binary-operand block 0-7 12 14 18
-219-line-comment-on-final-binary-operand line 0-7 12 14-15 18
-220-line-comment-on-single-operator-binary block 0-7 12 16
-220-line-comment-on-single-operator-binary line 0-7 12 16
-300-rewriters-kitchen-sink block 21-30 34 37-39 44-46 48 50 53-55 57 59 62 75-76
-300-rewriters-kitchen-sink line 21-30 34 37-39 44-46 48 50 53-55 57 59 62 75-76
-400-semantic-kitchen-sink block 19-25 31-52 55-57 59 61 70-72 87-89 96-97 101-103 110-111 115-117 129-132 136-137 141-143 150-151 155-157 163 182-185 200-211 232 236-237 247-251 254-255 261-264 271-274 280 285-286 291 300 304-307 316-319 323 327-330 336 341-342 347 353
-400-semantic-kitchen-sink line 19-25 31-52 55-57 59 61 70-72 83 87-89 96-97 101-103 110-111 115-117 129-132 136-137 141-143 150-151 155-157 163 182-185 200-211 232 236-237 247-251 253-255 257 261-264 271-274 280 285-286 291 300 304-307 316-319 323 327-330 336 341-342 347 353
-500-full-language-kitchen-sink block 40 45-46 52-53 55-58 70-74 78-80 82-83 85-88 94-98 101-104 109 118-123 129-131 134-144 153-154 172-175 182-185 190-193 204-206 210 212 215-217 219-224 226 229-232 234 236 239-241 243 245 248 289-291 293-294 304 313-314 321-323 333-335 353-355 363-364 369-372 379-380 388-389 392 401-403 411-415 424-425 436-440 450-454 460-461 466 468-470 478-480 487-490 494 501-504 508-510 520-522 536 538 542-545 554-555 559-560 569 580-583 587-588 592-594 602-603 607-609 617-618 622-624 636-638 648-651 655-657 663 684-686 692-713 716-718 724-733 736 740-741 751-755 758-759 765-768 782 796 816 826-828 833 842 851-852 856-859 863 882-883 886-887 890-891 899-900 903-904 909-912 918 921-922 925-926 932 935-936 939 944 949 954-955 959-960 964-967 973 977-978 984-985 990-991 995-998 1004-1005 1012-1013 1019 1023 1035 1039 1044-1045 1050-1052 1061-1062 1067-1069 1077-1078 1091 1102 1114-1117 1120-1123 1133-1138 1150-1154 1159-1165 1171-1173 1181 1183 1189-1191 1199 1202-1203 1210 1214 1216-1219 1223 1225-1226 1228-1230 1240 1244 1248 1255-1257 1263 1266-1268 1277 1280-1281 1283-1284 1286 1294 1297 1301 1303-1305 1313 1315-1318 1320-1321 1323 1325 1336-1337 1341-1343 1371-1372 1376-1378 1393-1396 1399 1420-1421 1426-1428 1435-1439 1454 1470-1471 1476 1479-1482 1492 1507-1508 1525-1526 1531 1538 1546-1547 1558-1561 1564-1565 1569-1571 1581 1592-1595 1604-1605 1608-1609 1620-1621 1640-1643 1670-1672 1678 1686-1687 1699-1702 1714-1722 1727-1731 1735-1737 1743-1744
-500-full-language-kitchen-sink line 40 45-46 52-53 55-58 70-74 78-80 82-83 85-88 92 94-99 101-104 109 116 118-123 127 129-132 134-144 153-154 172-175 179 182-185 189-193 204-206 210 212 215-217 219-224 226 229-232 234 236 239-241 243 245 248 289-291 293-294 300 304 313-314 318 321-323 330 333-335 348 353-355 363-364 369-372 379-380 388-389 392 397 401-403 411-415 424-425 430 436-440 450-454 460-461 466 468-470 478-480 487-490 494 501-504 508-510 520-522 536 538 542-545 554-555 559-560 569 580-583 587-588 592-594 602-603 607-609 617-618 622-624 636-638 648-651 655-657 663 684-686 692-713 716-718 724-733 736 740-741 751-755 757-759 761 765-768 782 793 796 813 816 826-828 833 838 842 847 851-852 856-859 863 882-883 886-887 890-891 899-900 903-904 909-912 918 921-922 925-926 932 935-936 939 944 949 954-955 959-960 964-967 973 977-978 984-985 990-991 995-998 1004-1005 1012-1013 1019 1023 1035 1039 1044-1045 1050-1052 1061-1062 1067-1069 1077-1078 1091 1102 1114-1117 1120-1123 1133-1138 1150-1154 1159-1165 1171-1173 1181 1183 1189-1191 1199 1202-1203 1205 1210 1214 1216-1217 1219 1223 1225-1226 1229-1230 1240 1244 1248 1255-1257 1263 1266-1268 1277 1280-1281 1283-1284 1294 1297 1301 1303-1304 1313 1315-1318 1320-1321 1323 1325 1336-1337 1341-1343 1360 1371-1372 1376-1378 1385 1393-1396 1399 1407 1420-1421 1426-1428 1435-1439 1454 1457 1470-1471 1474 1476 1479-1482 1492 1507-1508 1525-1526 1531 1538 1546-1547 1558-1561 1564-1565 1569-1571 1581 1592-1595 1604-1605 1608-1609 1612 1620-1621 1629 1640-1643 1670-1672 1678 1681 1686-1687 1699-1702 1714-1722 1727-1731 1735-1737 1743-1744
-600-kitchen-sink-cardinality block 40 45-46 52-53 55-58 70-74 78-83 86-89 95-96 98-99 101-104 109 118-129 132-138 144-145 150 156-161 170-171 189-192 199-202 207-210 221-223 227 229 232-237 245-247 249-254 256 258 261 268 303-305 307 309 312-314 316 318 321-322 329-331 333-334 344 353-355 365-367 385-387 395-396 401-404 411-412 420-421 424 433-435 443-447 456-457 468-472 482-486 492-493 498 500-502 510 517-520 525-529 533-535 545-547 561 563 567-569 586-588 609-610 614-615 627 640-643 652-654 657 667-669 672 686-688 693 712-714 718-720 725 736-739 743 762-763 766-767 770-771 779-780 783-784 789-792 798 801-802 805-806 812 815-816 819 824-825 831 834-835 838 843 848 853-854 862-863 866-867 880-887 891-893 915 917 919 921 923 925 927 929 931 933 935 937 939 944 946 950-953 967 981 1001 1018 1041 1051-1053 1058 1067 1076-1077 1081-1084 1090-1091 1098-1099 1105 1109 1117 1121 1154-1155 1160-1162 1167-1168 1173-1175 1187-1188 1201 1212 1226-1229 1231-1234 1238-1241 1247 1251-1252 1258-1259 1264-1265 1269-1272 1275-1278 1288-1293 1305-1309 1314-1320 1326-1328 1334 1346 1364-1367 1370 1391-1392 1397-1399 1406-1410 1425 1441-1442 1447 1450-1452 1458-1479 1482-1484 1492 1494 1500-1502 1510 1513-1514 1521 1525 1527-1530 1534 1536-1537 1539-1541 1551 1555 1559 1566-1569 1572-1573 1577-1579 1596 1611-1612 1629-1630 1635 1642 1650-1651 1661 1671 1675-1677 1680 1684 1692-1695 1705-1708 1714-1717 1722-1723 1726-1727 1738-1739 1752-1753 1759-1762 1789-1791 1830-1833 1837-1839 1845 1848-1850 1859 1862-1863 1865-1866 1868 1876 1879 1883 1885-1887 1895 1897-1900 1902-1903 1905 1907 1918-1919 1923-1925 1940-1943 1953-1955 1963-1964 1968-1970 1978-1979 1983-1985 1997-2000 2004-2005 2009-2011 2021-2024 2028 2032-2033 2043-2047 2050-2051 2057-2059 2065 2086-2089 2101-2103 2105-2108 2113-2115 2128 2130 2134 2136 2141-2150 2155-2163 2168-2172 2176-2178 2184-2185
-600-kitchen-sink-cardinality line 40 45-46 52-53 55-58 70-74 78-84 86-89 93 95-96 98-99 101-104 109 116 118-130 132-138 142 144-145 150 154 156-161 170-171 189-192 196 199-202 206-210 221-223 227 229 232-237 244-247 249-254 256 258 261 268 303-305 307 309 312-314 316 318 321-322 326 329-331 333-334 340 344 353-355 362 365-367 380 385-387 395-396 401-404 411-412 420-421 424 429 433-435 443-447 456-457 462 468-472 482-486 492-493 498 500-502 510 517-520 525-529 533-535 545-547 561 563 567-569 582 586-588 603 609-610 614-615 627 636 640-643 652-654 657 667-669 672 686-688 693 712-714 718-720 725 736-739 743 762-763 766-767 770-771 779-780 783-784 789-792 798 801-802 805-806 812 815-816 819 824-825 831 834-835 838 843 848 853-854 862-863 866-867 880-887 891-893 908 915 917 919 921 923 925 927 929 931 933 935 937 939 944 946 950-953 967 978 981 998 1001 1015 1018 1026 1033 1041 1051-1053 1058 1063 1067 1072 1076-1077 1081-1084 1090-1091 1098-1099 1105 1109 1117 1121 1154-1155 1160-1162 1167-1168 1173-1175 1187-1188 1201 1212 1226-1229 1231-1234 1238-1241 1247 1251-1252 1258-1259 1264-1265 1269-1272 1275-1278 1288-1293 1305-1309 1314-1320 1326-1328 1334 1337 1346 1349 1364-1367 1370 1378 1391-1392 1397-1399 1406-1410 1425 1428 1441-1442 1445 1447 1450-1452 1458-1479 1482-1484 1492 1494 1500-1502 1510 1513-1514 1516 1521 1525 1527-1528 1530 1534 1536-1537 1540-1541 1551 1555 1559 1566-1569 1572-1573 1577-1579 1596 1611-1612 1629-1630 1635 1642 1650-1651 1661 1671 1675-1677 1680 1684 1692-1695 1705-1708 1714-1717 1722-1723 1726-1727 1730 1738-1739 1747 1752-1753 1759-1762 1789-1791 1808 1830-1833 1837-1839 1845 1848-1850 1859 1862-1863 1865-1866 1876 1879 1883 1885-1886 1895 1897-1900 1902-1903 1905 1907 1918-1919 1923-1925 1932 1940-1943 1953-1955 1963-1964 1968-1970 1978-1979 1983-1985 1997-2000 2004-2005 2009-2011 2021-2024 2028 2032-2033 2043-2047 2049-2051 2053 2057-2059 2065 2086-2089 2101-2103 2105-2108 2113-2115 2128 2130 2134 2136 2141-2150 2155-2163 2168-2172 2176-2178 2184-2185
-601-invocation-inline-comment-labels block 0-1 18-24 28-29 34 57 59 67
-601-invocation-inline-comment-labels line 0-1 18-24 28-29 67
-602-lambda-argument-width block 0-7 15 22 29-32 40 47 54-58 67 74 85-88 94 101 108-116 121 126 133 142 150 156 166
-602-lambda-argument-width line 0-7 15 22 29-32 40 47 54-58 67 74 85-88 94 101 108-116 121 126 133 140 142 146 150 154 156 160 166
-603-lambda-binary-comment-guard block 0-7 12 19 28 30 35 42 54
-603-lambda-binary-comment-guard line 0-7 12 19 28 30 35 42 46 54
-604-chop-through-parens-negation block 0-1 3-6 15-17 36-38 47 65
-604-chop-through-parens-negation line 0-1 3-6 15-17 29 36-38 47 52 65
-605-ternary-condition-chop block 0-1 3-6 11 13-14 36
-605-ternary-condition-chop line 0-1 3-6 11 13-14 23 26 36
-606-complex-argument-chop block 0-1 3-10 12 14 18 23 26-27 37-40 42 44 48 57 61-64 66 68 70-72 76-77 80-81 89-92 100 105 108-109 120
-606-complex-argument-chop line 0-1 3-10 12 14 18 23 26-27 37-40 42 44 48 57 61-64 66 68 70-72 76-77 80-81 89-92 100 105 108-109 120
-607-when-clause-chop block 0-1 3-9 20 22-23 37-38 45 65
-607-when-clause-chop line 0-1 3-9 20 22-23 27 30 37-38 45 65
-608-foreach-header-chop block 0-1 3-9 15-19 24 33 39 56-60 73
-608-foreach-header-chop line 0-1 3-9 15-19 24 33 39 56-60 73
-609-condition-operand-chop block 0-1 3-9 21 26 35-36 54
-609-condition-operand-chop line 0-1 3-9 21 26 35-36 54
-610-anonymous-member-chop block 0-1 3-9 16-19 29-31 35 45
-610-anonymous-member-chop line 0-1 3-9 16-19 23 25 29-31 35 45
-611-atoms-and-single-accessor block 0-1 3-5 9-10 14-15 19-25 60-61 72
-611-atoms-and-single-accessor line 0-1 3-5 9-10 14-15 19-25 60-61 72
-612-static-heads-and-initializer-atoms block 0-1 3-9 20 29 36-37 59-60 82 86
-612-static-heads-and-initializer-atoms line 0-1 3-9 20 29 36-37 59-60 72 82 86
-613-comments-in-parameter-and-base-lists block 0-1 3-22 30-32 41-46 48 51-55 58 61 91-94 98-100 110-112 117 138-140 143-144 152-154 162-165 168-169 175-180
-613-comments-in-parameter-and-base-lists line 0-1 3-22 30-32 38 41-46 48 51-54 57 91-94 98-100 107 110-112 117 138-140 143-144 152-154 162-165 168-169 175-180 187
-614-comments-in-split-declarations-and-attributes block 0-1 3-7 10 22 25 29-30 34-36 38 40 43-46 69 71 73 75 77 81
-614-comments-in-split-declarations-and-attributes line 0-1 3-7 10 22 25 29-30 32 34-36 38 40 43-46 69 71 73 75 77 81
-615-keyword-spacing-after-brackets block 0-1 3-5 13-18 30-33 40 42-43 46-48 57 60-63 67 69-70 72-73 75 78-80 98 106-107 111-113 129-133 141-142 148-149 165-166 172 185 187 189-190 197 204-206 208-210 219-220 222-224 229-230 232-233 244 247
-615-keyword-spacing-after-brackets line 0-1 3-5 12-18 30-33 39-40 42-43 46-48 57 60-63 67 69-70 72-73 78-80 98 106-107 111-113 129-133 141-142 148-149 156 165-166 172 175 185 187 189-190 192 197 204-206 208-210 219-220 222-224 229-230 232-233 243-244 247
-616-switch-arm-binary-result block 0-1 3-9 37 39 44 46 49 52 54 56 59 66 71-72 75 81 87-89 96 99 103-104 107-108 111-112 115 120-121 126 128 134 142 148
-616-switch-arm-binary-result line 0-1 3-9 37 39 42 44 46 49 52 54 56 59 64 66 71-72 75 78 81 87-89 96 99 103-104 107-108 111-112 115 120-121 125-126 128 134 139 142 148
-617-multiline-normalized-text-indent block 0-1 3-9 11-12 23-25 37-39 45-47 62 68-69 84-87 89-90 92-94 114-121 123 125 128-130 132 134 136 140-141
-617-multiline-normalized-text-indent line 0-1 3-9 11-12 23-25 37-39 62 68-69 84-87 89-90 114-121 123 125 128-130 132 134 136 140-141
-618-reorder-carries-comments block 0-1 3-9 13 16 19 29 31 33 35 45-48 55 59 66
-618-reorder-carries-comments line 0-1 3-9 12 18 29 31 33 35 45-48 54 58 66
-619-comments-around-operators-and-calls block 5-6 8-14 26 32 38-40 51 54 58 62-64 75 79 86-88 100 104 113-115 131 134 140 146 149-150 153 158 164-166 177 179 183-185 202 210-212 229-238 246-249 262-265 274 277-280 293
-619-comments-around-operators-and-calls line 5-6 8-14 26 32 34 38-40 51 54 58 62-64 75 79 86-88 100 104 107-108 113-115 129 131 134 140 146 149-150 153 158 164-166 177 179 183-185 202 210-212 229-238 246-249 259 262-265 274 277-280 290 293
-620-comments-inside-accessor-lists-and-before-braces block 3-4 6-9 20-22 35-37 43-44 54-56 58 60 63-65 67 69 72-74 81-89 93 97-100 104
-620-comments-inside-accessor-lists-and-before-braces line 3-4 6-9 20-22 35-37 43-44 54-56 58 60 63-65 67 69 72-74 81-89 93 97-100 104
-620-verbatim-identifiers block 0-1 3-6 12-15 22-26 31-32 45-47 59-61 63 65 68-70 72 74 77-79 101-102 105-106 112-113 118-119 127 129-131 135 138-140 145-147 157
-620-verbatim-identifiers line 0-1 3-6 10 12-15 22-26 31-32 45-47 59-61 63 65 68-70 72 74 77-79 94 101-102 105-106 112-113 118-119 127 129-130 135 138-140 145-147 157
-621-collection-expression-arguments block 15-16 18-22 31 41 45 49 59-61 80 82-83 88 97 103 121 130 137 157 177 182 189-191 201-202 214-217 230-233 248-250 262 267 271 275 282-285 291 299 301 305 312-315 319 323 332-335 343 351 355-357 367-369 374 383 391 398-400 403 406 415
-621-collection-expression-arguments line 15-16 18-22 31 41 45 49 59-61 80 82-83 88 97 103 121 130 137 157 177 182 189-191 201-202 214-217 230-233 245 248-250 262 267 271 275 282-285 291 299 301 305 312-315 319 323 332-335 343 351 355-357 367-369 374 383 391 398-400 403 406 415
-621-nested-block-namespaces block 0-2 6 9-10 16-22 24 26 28-29 32-40 42 44 47-54 57-59
-621-nested-block-namespaces line 0-2 6 9-10 16-22 24 26 28-29 32-40 42 44 47-54 57-59
-622-extension-blocks block 15-16 18-26 37 45-48 56 61-64 70 73-74 81 84-86 100 109-110 115 117 133-134 136-137 150 154 164-165 171-173 175 183 194-195 199-202 207-210 221 225 233-234 249-252 259-260 264-266
-622-extension-blocks line 15-16 18-26 34 37 45-48 56 61-64 70 73-74 81 84-86 100 103 109-110 115 133-134 136-137 150 154 164-165 171-173 194-195 199-202 207-210 221 225 233-234 249-252 259-260 264-266
-623-labeled-break-continue block 10-11 13-19 36-38 55 75 90 109 114-116 130-136 145-147 157 170 182-183 188 190 194 199-201 212-214 223 238 265-267 273 282-283 288-289 294-297 305-306 309-310 323
-623-labeled-break-continue line 10-11 13-19 36-38 46 55 63 75 84 90 99 109 114-116 130-136 145-147 150 157 160 170 173 182-183 186 188 190 194 199-201 212-214 223 231 238 241 265-267 273 276 282-283 286 288-289 294-297 305-306 309-310 313 323
-624-union-declarations block 10-11 13-15 20-23 28-31 37-39 45-47 49-51 54 64-67 74 82-83 96-98 105-109 114 143-147 153-160 166-169 175-177 184-185 196-198 212-213 218-219 226 245-246 252-254 261 264 271 279
-624-union-declarations line 10-11 13-15 19-23 27-31 36-39 44-47 49-51 54 64-67 74 82-83 87 96-98 102 105-109 114 143-147 153-160 165-169 175-177 181 184-185 196-198 212-213 218-219 226 240 245-246 252-254 261 264 271 279
-625-union-block-namespaces block 0 3-7 12-15 20-23 29-31 38-45 48-51 57-60 66-67
-625-union-block-namespaces line 0 3-7 11-15 19-23 29-31 35 38-45 48-51 56-60 65-67
-626-union-top-level block 10 17-18 24-26 33
-626-union-top-level line 10 17-18 24-26 30 33
-627-closed-hierarchies block 3-4 6-15 20 22-27 29-33 38 40-50 52-58 60-71 78 80 85 97 104-107 114 118 124 129-132 144 181-184 190 200 207 209 213 222 224 228 239
-627-closed-hierarchies line 3-4 6-15 20-33 38-50 52-58 60-71 78 80 85 97 104-107 114 118 124 129-132 144 181-184 190 200 207 209 213 222 224 228 239
-628-comments-and-directives-at-braces-arrows-and-attributes block 10-14 17-19 21-25 32 40-41 49-51 55-56 63-65 71 76 78 84-86 92 98-100 111 136-137 146-149 159 162-163 174 180 186-188 194-197 200 202-203 205-206 219 232-234 245 247 258-260 266 274 279-282 299-302 307-308 310-311 313-314 316 318 320 327-329
-628-comments-and-directives-at-braces-arrows-and-attributes line 10-14 17-19 21-25 32 40-41 49-51 55-56 63-65 71 76 78 84-86 92 98-100 111 119 136-137 146-149 159 162-163 174 177 180 186-188 194-197 200 202-203 205-206 219 232-234 245 247 258-260 266 274 279-282 294 299-302 307-308 310-311 313-314 316 318 320 327-329
-629-literal-content-survives-the-text-passes block 0-1 3-7 14 21 28
-629-literal-content-survives-the-text-passes line 0-1 3-7 14 21 28
-630-disabled-code-is-formatted block 0-1 3-7 14-17 21
-630-disabled-code-is-formatted line 0-1 3-7 14-17 21
-631-pattern-continuation-one-level block 0-1 3-9 11 13 16-18 20 22 25-27 29 31 34-41 48-52 55-57 65-67 71-73 90-92 108 110-111 120 123-125 135 138 140-142 152 155 157-158 171 173-175 179 193-195 197-198 210-212 220-222 234 237-242 256 258-260 275 291-293 301 306-308 318 325-327 339-341 350-354 356 360 364 367-369 381-383 385 391-393 400
-631-pattern-continuation-one-level line 0-1 3-9 11 13 16-18 20 22 25-27 29 31 34-41 48-52 55-57 65-67 71-73 90-92 108 110-111 120 123-125 135 138 140-142 152 155 157-158 171 173-175 179 193-195 197-198 210-212 220-222 234 237-242 256 258-260 275 291-293 301 306-308 318 325-327 339-341 350-354 356 360 364 367-369 381-383 385 391-393 400
-632-top-level-declarations-without-namespace block 0-3 9-12 16-23 26-29 34-38 40-43 45 47 50-53 60-64 69-78
-632-top-level-declarations-without-namespace line 0-3 7 9-12 16-24 26-29 33-38 40-43 45 47 50-53 57 60-64 69-78
-633-one-member-enum block 0-1 3-6 8-12 16-17 20 22-25 27-35 37-38
-633-one-member-enum line 0-1 3-6 8-12 16-17 20 22-35 37-38
-634-file-starting-with-a-directive block 0-1 3-7
-634-file-starting-with-a-directive line 0-1 3-7
-635-switch-arms-wrap-to-80 block 0-1 3-6 10-14 18-22 32-39 46 48 52 54-55 58 71-72 85 91-93 112 124 140 156 172 188-189 191 202 206 210-212 218 221 243
-635-switch-arms-wrap-to-80 line 0-1 3-6 10-14 18-22 32-39 46 48 52 54-55 58 71-72 74 80 82 85 91-93 112 124 140 156 172 188-189 191 193 202 206 210-212 218 221 243
-636-lambda-arguments-wrap-to-80 block 0-1 3-11 23 29 40-43 51 66-68 93 106 125
-636-lambda-arguments-wrap-to-80 line 0-1 3-11 23 29 40-43 51 58 66-68 83 87 93 106 125
-637-interpolation-holes-stay-on-one-line block 0-1 3-9 35-36 63 72 77 81 86 90 112-114 120 127-128 163 180-181 184-185 192-195 202
-637-interpolation-holes-stay-on-one-line line 0-1 3-9 35-36 40 63 71 80 89-90 111 119 126 150-151 161-162 167-168 180-181 184-185 192-195 202
-638-binary-operator-wraps-to-80 block 0-1 3-9 15 24 54 65 104
-638-binary-operator-wraps-to-80 line 0-1 3-9 15 20 24 37 46 54 63 65 69 79 88 98 104
-639-type-arguments-wrap-to-80 block 0-1 3-11 24-25 33-34 45 79 89 127
-639-type-arguments-wrap-to-80 line 0-1 3-11 24-25 33-34 45 79 89 127
-640-declaration-type-lists-wrap-to-80 block 0-1 3-6 11-13 29 32-36 40-45 52 57-58 63 67-71 87 110 122 126-129 134-136 142-146 153-158 163 168-171 176 181-185 190-192
-640-declaration-type-lists-wrap-to-80 line 0-1 3-6 11-13 29 32-36 40-45 52 57-58 63 67-71 87 110 122 126-129 134-136 142-146 153-158 163 167-171 176 181-185 190-192
-641-arm-result-judged-by-its-first-line block 0-1 3-8 10-11 22 25 27-28 45 47-48 64 71
-641-arm-result-judged-by-its-first-line line 0-1 3-8 10-11 22 25 27-28 45 47-48 64 71
-642-constraint-type-lists-wrap-to-80 block 0-1 3-6 15 66-70 73 97
-642-constraint-type-lists-wrap-to-80 line 0-1 3-6 15 66-70 73 95 97
-643-statement-headers-keep-every-part block 0-1 3-11 17-18 39-41 47-48 63-64 82 100-102 108-109 111 124-127 133-134 156
-643-statement-headers-keep-every-part line 0-1 3-11 17-18 39-41 47-48 63-64 82 100-102 108-109 111 124-127 133-134 156
-644-flat-islands-wrap-to-80 block 0-1 3-9 25-26 34-37 57-60 62 64 79-82 84 86 93 97-99 102 117 127-128 132-133 142 162 176 196 199 218 223 238-242 261-262 268-269 286-287 309-310 331 358-359 364 386 391 393-394 411 413-414 428 431-432 448 453-454 473 475-477 501-504 513 520 533
-644-flat-islands-wrap-to-80 line 0-1 3-9 25-26 34-37 57-60 62 64 79-82 84 86 93 97-99 102 117 127-128 132-133 142 162 176 196 199 218 238-242 261-262 268-269 286-287 309-310 331 358-359 364 386 391 393-394 411 413-414 428 431-432 448 453-454 473 475-477 501-504 513 520 533
-645-type-tests-and-atom-members-wrap-to-80 block 0-1 3-10 22-23 42-45 49-52 79 126
-645-type-tests-and-atom-members-wrap-to-80 line 0-1 3-10 22-23 42-45 49-52 64 76 79 97 122 126
-646-field-and-property-names-below-long-types block 0-1 3-4 8-9 15-19 21-23 25 33 39-40 43 51 53 61 69 71 82 87 100-101 103 114 133-134 138-139 148 152-153 155 157 160 164 169 173-174 191 193-194 196 199-201 203 206-207 214-215 225 231 235-236 239 252-253 277-281 285-289 302-304 309 319
-646-field-and-property-names-below-long-types line 0-1 3-4 8-9 13 15-19 21-23 25 33 39-40 43 51 53 61 69 71 82 87 100-101 133-134 138-139 148 152-153 155 157 160 164 169 173-174 191 193-194 196 199-201 203 206-207 214-215 225 231 235-236 239 252-253 277-281 285-289 302-304 319
-647-one-item-type-lists-stay-on-their-line block 0-1 3-7 12-16 19 37-38 44-45 61-62 72 83 87-91 94-95 97-102 107-108 110-111
-647-one-item-type-lists-stay-on-their-line line 0-1 3-7 12-16 19 37-38 44-45 61-62 72 83 87-91 94-95 97-102 107-108 110-111
-648-namespace-name-broken-in-source-joins-its-line block 0 15-25 30-31
-648-namespace-name-broken-in-source-joins-its-line line 0 15-25 30-31
-649-block-namespace-name-broken-in-source-joins-its-line block 0 5-14 19-27
-649-block-namespace-name-broken-in-source-joins-its-line line 0 5-14 19-27
-651-merged-string-only-where-it-fits block 0 3 5-11 17-20 23-25 32-35 39-41 51
-651-merged-string-only-where-it-fits line 0 3 5-11 17-20 23-25 32-35 39-41 48 51
-652-split-string-pieces-recut-at-their-indent block 0 3 5-11 17 38-41 48
-652-split-string-pieces-recut-at-their-indent line 0 3 5-11 17 25 33 38-41 48
-653-merged-hole-on-one-line block 0 3 5-9 14-15 18-19 22-23 26-27 30-31 34-35 38-39 42-49 51 53 57
-653-merged-hole-on-one-line line 0 3 5-9 14-15 18-19 22-23 26-27 30-31 34-35 38-39 42-49 51 53 57
-654-long-string-raw-only-for-escapes block 0 3 5-9 16 23 30
-654-long-string-raw-only-for-escapes line 0 3 5-9 16 23 30
-655-long-equals-value-wraps block 0 3 5 8 10-13 50-57 68-70 74 81 85
-655-long-equals-value-wraps line 0 3 5 8 10-13 50-57 68-70 81 85
-656-names-below-types-take-their-equals-deeper block 0 3 5-11 16-17 19 21 23 29-30 41 45-47 49 51 55-57 66-68 104 115 127 146 155
-656-names-below-types-take-their-equals-deeper line 0 3 5-11 16-17 19 21 23 29-30 41 45-47 49 51 55-57 66-68 104 115 127 146 155
-657-when-clause-on-its-own-line block 0-1 3-11 26 30-31 40-41 48 57-58 64 73-74 78 81 91-92 96 99 104 115-116 119 130-131 135 138 150-151 154-155 158-159 162 171-172 175 186 192-195 207 214 217-218 222 235 238-239 243 246 260 263-264 268 271 276 303-306 313-316 331 335-336 340 344 346 351 358
-657-when-clause-on-its-own-line line 0-1 3-11 26 30-31 40-41 48 57-58 62 64 73-74 78 81 91-92 96 99 104 108 115-116 119 130-131 135 138 150-151 154-155 158-159 162 171-172 175 186 192-195 207 214 217-218 220 222 235 238-239 243 246 260 263-264 268 271 276 280 303-306 313-316 331 335-336 340 343 351 358
-658-tuple-types-chop block 0-1 3-8 18-19 36 47 49 63-64 67 74-76 78 80 83-85 119 126-127 138-141 152
-658-tuple-types-chop line 0-1 3-8 18-19 36 47 49 63-64 67 74-76 78 80 83-85 119 126-127 138-141 152
-659-lambda-parameters-chop block 0-1 3-11 80 117 132 156 162 205 229 246-249 263 298 304
-659-lambda-parameters-chop line 0-1 3-11 63 80 117 132 156 162 196 204 211 235 240 246-249 278 287 296-297 304
-660-parameter-attributes-own-line block 0-1 3-6 17-20 36-38 66-68 83-85 100-102 110 141-145 158
-660-parameter-attributes-own-line line 0-1 3-6 17-20 36-38 66-68 83-85 100-102 110 141-145 157-158
-661-lambda-header-holds-an-arrow block 0-1 3-11 44 66
-661-lambda-header-holds-an-arrow line 0-1 3-11 44 66
-662-lambda-parameters-with-a-directive block 0-1 3-11 26 58 69 78-79 83
-662-lambda-parameters-with-a-directive line 0-1 3-11 26 58 65 69 78-79 83
-663-inline-lambda-list-comments block 0-1 3-11 23 35 53 83 103 110 121
-663-inline-lambda-list-comments line 0-1 3-11 22 29 44 83 103 109 116 121
-664-newspaper-helpers-follow-their-user block 15-16 18-22 24-25 33-34 43-45 49 53-56 58-60 71-74 79 82 86-89 99-102 121-124 128 131-135 139 142-144 152 159-162 167 172-175 181 187 192-195 202-205 211 214-217 223 226-229 237 241-244 254-257 265-268 273 278-280 297
-664-newspaper-helpers-follow-their-user line 15-16 18-22 24-25 33-34 43-45 49 53-56 58-60 71-74 79 82 86-89 96 99-102 109 121-124 128 131-135 139 142-144 152 159-162 167 172-175 181 187 192-195 202-205 211 214-217 223 226-229 237 241-244 254-257 265-268 273 278-280 297
-665-case-body-shared-class-local-hoists block 0-4 11-18 24 32-37 56-58 79
-665-case-body-shared-class-local-hoists line 0-4 11-18 24 32-37 56-58 79
-666-case-body-shared-span-local-stays-bare block 0-6 18 62
-666-case-body-shared-span-local-stays-bare line 0-6 18 52 62
-667-comments-after-openers block 10-16 18 20 23-25 35-38 183 195 197 206-207 217-218 223-224 237 239 243 252 259-261 271 275 282-283 368 374 380 390-391 394 398-399 403 410
-667-comments-after-openers line 10-16 18 20 23-25 35-38 59 68 77 86 96 103 111 118 126 132 139 150 157 165 172 182-183 185 194-195 197-198 206-207 209 217-218 220 223-224 230 237 239 243 252-253 259-261 271 275-276 282-283 294 303 343 349 356 365 368-369 374-375 380-381 390-392 394 398-399 403-404 410
-668-unused-private-members-removed-in-a-project block 0-1 3-7 18-19 24-26 37 41-44 56-59 69-72 76
-668-unused-private-members-removed-in-a-project line 0-1 3-7 18-19 24-26 37 41-44 52 56-59 69-72 76
-669-stackalloc-and-span block 3-8 20 32 36 45 72-74 82 88 99-103 115 133 137 141 145 151
-669-stackalloc-and-span line 3-8 20 32 36 45 53 68 72-74 79 82 88 99-103 115 133 137 141 145 151
-670-ref-struct-scoped-and-ref-readonly-return block 3-7 19-20 40 43 46 52-54 75-80 85-86 88-89 103 120 138 145-146 149-151 154 157-160 173 188 190 195 201
-670-ref-struct-scoped-and-ref-readonly-return line 3-7 19-20 40 43 46 52-54 69 75-80 85-86 88-89 103 111 120 126 138 145-146 149-151 154 157-160 173 188 190 195 201
-671-required-members-and-file-local-type block 10-16 23-27 31-39 41 43 46-49 51 53 56 58-59 61 63 66-67 69-70 85-87 91-95 98-99 111-113 118-119 121 127
-671-required-members-and-file-local-type line 10-16 23-27 31-39 41 43 46-49 51 53 56 58-59 61 63 66-67 69-70 85-87 91-95 98-99 111-113 118-119 121 127
-672-params-readonly-span block 10-17 33 40 45-48 62-65 80-84 95-99 140 142-145 150
-672-params-readonly-span line 10-17 33 40 45-48 62-65 80-84 95-99 140 142-145 150
-673-u8-literals-and-native-ints block 3-8 12 17-20 43-46 57 61 64 68 71 76-80 102 110 117
-673-u8-literals-and-native-ints line 3-8 12 17-20 39 43-46 57 61 64 68 71 76-80 102 110 117
-674-function-pointers block 3-8 22 37-40 50-53 75-79 103 109-118 126 129 142
-674-function-pointers line 3-8 22 37-40 47 50-53 75-79 103 109-118 126 129 132 142
-675-static-abstract-and-default-interface-members block 3-4 7 15-19 21 24-28 37-39 44-46 49-51 58 73-77 82-85 87 90-91 101-103 106-107 112-116 125-126 137-139 144-147 154
-675-static-abstract-and-default-interface-members line 3-4 7 15-19 21 24-28 35 37-39 44-47 49-51 58 73-77 82-85 87 90-91 101-103 106-107 112-116 125-126 131 137-139 144-147 151 154
-676-partial-property-event-and-method block 3-10 12 14 17-20 22 25 32-34 40-43 49-53 65-68 87-89 96-98 100-101 116-118 137-140 150
-676-partial-property-event-and-method line 3-10 12 14 17-20 22 25 32-34 38 40-43 47 49-53 65-68 87-89 96-98 100-101 116-118 127 137-140 147 150
-677-generic-attributes-and-nameof-in-attribute block 10-11 17-18 22-23 26-27 29-31 40-42 44 46 49-50 54 56 60 69-70 74-79 81 83 86 90-91 98-100 102 104 106 110-114 121 123-124 147 152-153 163-166 170
-677-generic-attributes-and-nameof-in-attribute line 10-11 17-18 22-23 26-27 29-31 40-42 44 46 49-50 54 56 60 69-70 74-79 81 83 86 90-91 98-100 102 104 106 110-114 121 123-124 141 147 152-153 159 163-166 170
-678-var-pattern-and-list-pattern-slice block 3-10 20 23 27 29-30 39 41-43 45-47 67-70 72-73 75-76 92 97-100 106 121 126 128-129 138-139 141-142 144-145 153 157-160 162 172
-678-var-pattern-and-list-pattern-slice line 3-10 20 23 27 29-30 39 41-43 45-47 51 67-70 72-73 75-76 92 97-100 106 109 112 114 121 126 128-129 138-139 141-142 145 153 157-160 162 172
-679-dynamic-extern-volatile-and-sizeof block 10-15 19-20 24-29 32-34 38-41 47-48 53-54 59-64 72 77 82 89-92 116 118 120 122 127 129 133
-679-dynamic-extern-volatile-and-sizeof line 10-15 19-20 24-30 32-34 38-41 45 47-48 53-54 59-64 72 77 82 89-92 102 116 118 120 122 127 129 133
-680-preprocessor-define-undef-warning-and-line block 3-8 16 23 37 43
-680-preprocessor-define-undef-warning-and-line line 3-8 16 23 32 37 43
-681-await-foreach-over-async-enumerable block 22-26 30-31 51 69 76 82-83 87-88 105-110 113 118 129-134 148
-681-await-foreach-over-async-enumerable line 22-26 30-31 51 59 69 76 82-83 87-88 105-110 113 118 129-134 148
-682-static-and-async-lambdas-with-explicit-return-type block 10-18 21 36 86 107 132 137 156 161 167 174 179 184 191 198 200 207
-682-static-and-async-lambdas-with-explicit-return-type line 10-18 21 33 36 54 86 101 107 132 137 156 161 167 174 179 184 191 198 200 207
-683-see-cref-doc-comments block 10-12 15-17 19 27-28 31-33 46-48 59
-683-see-cref-doc-comments line 10-12 15-17 19 27-28 31-33 46-48 59
-684-nested-local-functions block 3-10 19-20 26-27 33-35 72-74 80-81 103 112
-684-nested-local-functions line 3-10 19-20 26-27 33-35 42 47 59 72-74 80-81 88 103 112
-685-generic-variance block 10-11 15-19 25-27 30-32 36-39 45-46 55-57 64-65 69 75-79 86 92-95 101-102 110-111 114-116 124 128-130 133-134 139-141 150-154 163-166 183 187-189 194-198 207-209 218-220 223 237 242 248 258 264
-685-generic-variance line 10-11 15-20 25-28 30-32 36-39 43 45-46 53 55-57 64-65 69 75-79 86 90 92-95 101-102 110-111 114-116 124 128-130 133-134 139-141 150-154 163-166 172 183 187-189 194-198 207-209 218-220 223 237 242 248 258 264
-686-checked-operators block 0-3 8-11 13 16-17 27-31 40-41 52-57 66-67 81-85 91-92 101-106 112-113 125-129 142-147 163-164 169-172 182-183 198-199 204-206 216-217 229-231 234 242-247 256-261 270-274 283-288 297-301 307-312 318
-686-checked-operators line 0-3 8-11 13 16-17 27-31 40-41 46 52-57 66-67 74 81-85 91-92 95 101-106 112-113 118 125-129 142-147 163-164 169-172 182-183 190 198-199 204-206 216-217 222 229-231 234 242-247 254 256-261 268 270-274 281 283-288 295 297-301 305 307-312 316 318
-687-function-pointer-arrays block 0-9 15 27-34 39 55 74 120 124 128 132 136
-687-function-pointer-arrays line 0-9 15 27-34 39 55 74 120 124 128 132 136
-688-field-keyword-in-accessors block 3-4 6-12 14 24 26-29 37 41-43 51 58-59 73-75 89 92-94 96 104 127 129-130 146 156 160-161 182
-688-field-keyword-in-accessors line 3-4 6-12 14 23-24 26-29 37 41-43 51 54 58-59 73-75 80 89 92-94 96 104 116 127 129-130 135 146 156 160-161 182
-689-null-conditional-assignment block 7-8 10-14 16-17 19 21 24 26-27 29 31 34 39-40 42 44 47-48 53-55 57 59 62-71 83 88 97 104 107 111 118 121-122 129 132-133 140 143-144 157 160 163 166 175 180
-689-null-conditional-assignment line 7-8 10-14 16-17 19 21 24 26-27 29 31 34 39-40 42 44 47-48 53-55 57 59 62-71 97 104 107 111 118 121-122 129 132-133 140 143-144 150 157 160 163 166 175 180
-690-user-defined-compound-assignment-operators block 3-4 6-9 18-19 37-41 50 69-72 91-94 113-116 138-141 147 154-155 169-173 183-187 206-215 235-239 257
-690-user-defined-compound-assignment-operators line 3-4 6-9 18-19 37-41 50 55 63 69-72 91-94 113-116 130 134 138-141 147 150 154-155 169-173 183-187 198 202 206-215 235-239 257
-691-lambda-parameter-modifiers-without-types block 3-4 6-9 19-22 29-32 39-42 50-58 97 101 138 148 171 212 216-217 220 233 236 264
-691-lambda-parameter-modifiers-without-types line 3-4 6-9 17 19-22 27 29-32 37 39-42 48 50-58 97 101 126 135 138 141 148 151 171 212 216-217 220 233 236 238 264
-692-nameof-unbound-generic block 10-11 13-18 31-33 46-48 63-65 78-79 83 138-141 148 153 168 180 191
-692-nameof-unbound-generic line 10-11 13-18 31-33 46-48 63-65 78-79 83 138-141 148 153 168 180 191
-693-escape-e-stays-as-written block 0-1 3-8 15 22 29-32 40 49-52 73-76 83-85 88 95 102
-693-escape-e-stays-as-written line 0-1 3-8 15 22 29-32 40 49-52 73-76 83-85 88 95 102
-695-error-directive-in-inactive-branch block 0-1 3-9 19
-695-error-directive-in-inactive-branch line 0-1 3-9 19
-700-one-construct-every-position block 10-14 26-28 30 32 34 43-44 55 72 76-77 112 125 136 149-150 158 160-164 174 185-186 196 218 220 230-231 241 247 252 254-255 270-271 276 291-292 300 318-321 331
-700-one-construct-every-position line 10-14 26-28 30 32 34 43-44 55 72 76-77 112 125 136 149-150 158 160-164 174 185-186 196 218 220 230-231 241 247 252 254-255 270-271 276 291-292 300 318-321 331
-701-ternary-and-coalesce-in-conditions-and-arguments block 0-6 27 39 47 50 52 68 86 88 108 136
-701-ternary-and-coalesce-in-conditions-and-arguments line 0-6 27 30 39 42 47 50 52 61 68 86 88 95 104 108 122 128 136
-702-expression-bodies-as-return-values block 8-13 23-26 31 36-37 44-45 52 61-62 66-67 76-78 86 91-93 105-107 120
-702-expression-bodies-as-return-values line 8-13 23-26 31 36-37 44-45 52 57 61-62 66-67 76-78 86 91-93 105-107 120
-703-lambda-body-on-the-arrow-line block 3-6 18 24 36 40 44 67 90-93 136 140 171-172 176 179 183 205 214 224
-703-lambda-body-on-the-arrow-line line 3-6 18 24 36 40 44 67 75 82 90-93 123 136 140 171-172 176 179 183 187 192 205 214 224
-704-sole-lambda-argument-with-an-atom-body block 5-12 17 26-29 34 41 52 67 76 85-86 99-102 128 138 145 149 160
-704-sole-lambda-argument-with-an-atom-body line 5-12 17 26-29 34 41 52 67 76 85-86 99-102 128 138 145 149 160
-705-switch-arm-results-and-when-clauses block 3-9 26 28 37 45 57 65 69 74 80 82-83 90 98 103 109-111 119 122-123 127 135-136 144-145 154-155 161-162 170-171 180 187
-705-switch-arm-results-and-when-clauses line 3-9 26 28 37 45 57 65 69 74 77 80 82-83 90 98 103 109-111 119 122-123 125 127 129 135-136 138 144-145 154-155 161-162 170-171 175 180 187
-706-case-labels-break-their-patterns block 0-6 15 20-22 26 35-38 44-45 47-48 51-54 60-61 63-68 77 79-80 89 91-92 102-107 121
-706-case-labels-break-their-patterns line 0-6 15 20-22 24 26 28 35-38 44-45 47-48 51-52 54 60-61 63-64 66-68 77 79-80 82 89 91-92 102-107 121
-707-statement-headers-one-level-in block 12-16 20-21 36-40 50-54 57 68-69 75-76 86-87 100-101 111 122 140 155-158 166 176
-707-statement-headers-one-level-in line 12-16 20-21 36-40 50-54 57 62 68-69 75-76 86-87 100-101 111 122 140 155-158 166 176
-708-initializers-inside-conditions-and-links block 5-11 23 26-28 37 40-41 43-44 47-50 52 64 73 82 86-87 91 94 98 110 114-115 125-126 130
-708-initializers-inside-conditions-and-links line 5-11 23 26-28 37 40-41 43-44 47-48 50 52 64 73 82 86-87 91 94 98 110 114-115 125-126 130
-709-tuples-and-patterns-everywhere block 0-4 11-13 22-24 30 33-34 36-37 40-42 47 50-54 63-64 66-67 70-72 86-87 93-94 99 102 113 115 117-118 120-122 126-130 134-136 144 148 155
-709-tuples-and-patterns-everywhere line 0-4 11-13 22-24 30 33-34 36-37 40-41 47 50-54 63-64 66-67 70-71 86-87 93-94 99 102 113 115 117-118 121-122 126-130 134-136 144 148 155
-720-single-member-access-is-an-atom block 12-13 15-18 23-25 34 41-43 54-56 68-70 144 150-151 169 173-174 186 195 204-205 209-211 221 223 229-230 239 250-252 261-265 268 287-289 296-298 304-306 309
-720-single-member-access-is-an-atom line 12-13 15-18 23-25 34 38 41-43 54-56 68-70 144 150-151 169 173-174 186 195 204-205 209-211 221 223 229-230 239 250-252 261-265 268 287-289 296-298 304-306 309
-721-type-qualified-heads-stay-whole block 15-16 18-25 42 54 64 71 80 90-91 94-95 101 104-105 108 113-114 121 132 137 146 153-154 164 188 200
-721-type-qualified-heads-stay-whole line 15-16 18-25 42 54 64 71 80 90-91 94-95 101 104-105 108 113-114 121 132 137 146 153-154 164 188 200
-722-assignment-targets block 0-1 3-6 11 19 25-27 93 108 119-120 129 155-157 165
-722-assignment-targets line 0-1 3-6 11 19 25-27 93 108 116 119-120 129 155-157 165
-723-element-access-one-unit block 7-8 10-14 22 28 39 48-50 69 125 141 194 202 233 236 252-255 263
-723-element-access-one-unit line 7-8 10-14 22 28 39 48-50 125 141 161 194 202 233 236 252-255 263
-730-later-operands-step-once block 0-5 9 11 14-16 35 37 49 59 64 66 75 77 79 81 83 94 96 98 100 107 114 120-121 126 128 144 151 153 161 163 167 179 183 186 190 195 197 199 201 203 205 207 209 213-216 221 223 225 227 229 235-238 245 247 249 251 255-258 268 275 279-281 287 290-291 293-294 297-300 302 309 312 314 319 322-326 335-339 343-345 349 353 357 360 364-367 388-389
-730-later-operands-step-once line 0-5 9 11 14-16 35 37 49 59 64 66 75 77 79 81 83 85 92 94 96 98 100 107 114 120-121 126 128 144 151 153 161 163 167 179 183 186 190 195 197 199 201 203 205 207 209 213-216 221 223 225 227 229 231 235-238 243 245 247 249 251 255-258 268 275 279-281 287 290-291 293-294 297-298 300 302 309 312 314 319 322-326 335-339 343-345 360 364-367 388-389
-731-ternary-branches-step-once block 0-5 9 11 14 20-23 32-34 94 96 100 102 109 111-112 121-122 146 148 156 161 179-180 197 201-204 225 227 231
-731-ternary-branches-step-once line 0-5 9 11 13-14 20-23 32-34 56 62 94 96 100 102 109 111-112 121-122 146 148 156 161 179-180 197 201-204 225 227 231
-740-collection-openers-end-their-line block 10-11 13-16 40-42 44-45 47 49 51 59-61 63-64 66 68 73-75 77 86-88 90-91 122 125 195-196 215-218 223 250 252 258 265 268-272 289-291 302-304 317
-740-collection-openers-end-their-line line 10-11 13-16 40-42 44-45 47 49 51 59-61 63-64 66 68 73-75 77 86-88 90-91 122 125 195-196 215-218 223 250 252 258 265 268-272 289-291 302-304 317
-741-trailing-comma-on-one-element-lists block 7-8 10-13 15-20 32 40-42 47 55-57 62-64 73-74 84-85 88 95 105-106 111 124 126-128 135-136 138-139 142-145 147 158-160 169-173 180 182 189
-741-trailing-comma-on-one-element-lists line 7-8 10-13 15-20 32 40-42 47 55-57 62-64 73-74 84-85 88 95 105-106 111 124 126-127 135-136 138-139 142-143 145 147 158-160 169-173 180 182 189
-742-attribute-initializer-argument-breaks block 3-4 6-8 12-14 18-20 27-29 36-38 44-45 52-53 55-57 65-66 68 72 78-79 81-85 93-94 96-98 105-106 110-115 117-119 127-129 131 133 136-139 145-149 151-154 158-159 166-167 177-179 181 183 186-188 190-191 193 195 198
-742-attribute-initializer-argument-breaks line 3-4 6-8 12-14 18-20 27-29 36-38 44-45 52-53 55-57 65-66 68 72 78-79 81-85 93-94 96-98 105-106 110-115 117-119 127-129 131 133 136-139 145-149 151-154 158-159 166-167 177-179 181 183 186-188 190-191 193 195 198
-743-initializer-members-atom-values-inline block 3-4 6-12 27-28 82-83 109-112 114-116 121 125-130 134-136 140 147 171-174 183 186
-743-initializer-members-atom-values-inline line 3-4 6-12 27-28 82-83 93 109-112 114-116 121 125-130 134-136 138 140 147 171-174 183 186
-744-array-initializer-becomes-collection-expression block 0-1 3-6 43-45 47-48 50 52 94-96 101-103 119 125-127 129-131 155-156 171
-744-array-initializer-becomes-collection-expression line 0-1 3-6 43-45 47-48 50 52 94-96 101-103 119 125-127 129-131 155-156 171
-745-positional-patterns-break block 0-1 3-9 32 35 44 47 54 63 66 74 81 84-85 90 92-94 99 102 110 113 130 141 152 160-161 167-168 173 178 183 187 194-195 205 211 220 228 243-244 251 258-261 268-271 282
-745-positional-patterns-break line 0-1 3-9 32 35 44 47 54 58 63 66 74 81 84-85 90 92-93 99 102 110 113 130 141 152 160-161 167-168 173 178 183 187 194-195 205 211 220 228 243-244 251 258-261 268-271 282
-746-dictionary-elements-no-blank-lines block 7-8 10-14 16 24-26 41 51 57 72 78-79 88-89 94 122-123 128 147-150 159 162
-746-dictionary-elements-no-blank-lines line 7-8 10-14 16 24-26 41 51 57 72 78-79 88-89 94 115 122-123 128 147-150 159 162
-747-array-initializer-kept-below-csharp-12 block 0-1 3-6 43-45 47-48 50 52 60-62 64-66 83
-747-array-initializer-kept-below-csharp-12 line 0-1 3-6 43-45 47-48 50 52 60-62 64-66 83
-750-pairs-stay-whole block 0-6 83-85 92-94 179-181 188-190 203-205 218-220 230-232 242-244 257-259 274-276 286-288 295-297 300-302 332 345 358 373 388 397-399 403 406-408 424-426 498-500 505-507 527 540 553 566 579 592 605 618 623-625 630-632 664 666 672 678 684 690 696 704 710-712 717-718 726-727 734 741-743 758 763-766 772-775 781 783-784 793 795-796 807-809 834 836 845 852 865 876 878 885 894 896 903 913-917 929 939 955 962 977 984 989 995 997 1001 1004-1008 1014 1024 1026 1034 1044 1051 1055 1065 1067 1070 1072 1075-1079 1084-1085 1089 1096 1099 1101 1107
-750-pairs-stay-whole line 0-6 39 45 51 57 63 71 77 83-85 92-94 128 135 142 149 156 165 172 179-181 188-190 200 203-205 215 218-220 227 230-232 239 242-244 254 257-259 271 274-276 283 286-288 295-297 300-302 332 335 341 345 348 354 358 361 369 373 378 384 388 391 397-399 403 406-408 414 420 424-426 459 463 470 474 481 487 494 498-500 505-507 527 534 540 547 553 560 566 573 579 586 592 599 605 612 618 623-625 630-632 664 666 669 672 675 678 681 684 687 690 693 696 701 704 707 710-712 717-718 720 726-727 729 734 741-743 758 763-766 772-775 781 783-784 786 793 795-796 798 807-809 834 836 843 845 852 854 862 865 868 876 878 885 887 894 896 903 913-917 929 939 955 962 977 984 987 989 995 997 1001 1004-1008 1014 1024 1026 1031 1034 1037 1044 1051 1055 1059 1065 1067 1070 1072 1075-1079 1084-1085 1087 1089 1091 1096 1099 1101 1107
-751-type-tests-follow-their-operand block 0-6 33 41-42 63 97-99 154 166 212 227 229 240 253-255 264-267 269-270 272 274 278-280 287-288 312
-751-type-tests-follow-their-operand line 0-6 19 26 33 41-42 51 58 60 63 66 72 79 83 89 97-99 117 129 140 152 154 161 163 166 174 185 197 206 212 221 227 229 237 240 247 253-255 264-267 269-270 272 274 278-280 287-288 306 312
-760-lambda-block-braces-allman block 0-4 8 21-23 31 42 55 78 161 175-176 196 205 223-224 228
-760-lambda-block-braces-allman line 0-4 8 11 21-23 42 44 55 63 70 78 82 87 99 115 125 130 144 161 175-176 180 196 201 205 207 214 223-224 228
-761-lambda-parameter-lists-break block 0-3 5 25-27 105 125 138-139 147 183 202 206 225
-761-lambda-parameter-lists-break line 0-3 5 22 25-27 45 61 105 116 125 134 138-139 147 183 194 202 206 225
-770-for-headers-every-clause block 0-6 24 40 58 76 84 96 115 123 138 161 183 202 212 222 224 235 255 275
-770-for-headers-every-clause line 0-6 24 32 40 50 58 64 68 76 84 88 96 107 115 123 130 138 150 161 175 183 190 202 206 212 220 222 224 235 247 255 263 275
-771-for-empty-header-inline block 0-7 10-13 17 21-24 28-31 34 37 47
-771-for-empty-header-inline line 0-7 10-13 17 21-24 28-31 34 37 47
-772-using-and-fixed-header-declarations block 0-8 23-24 29 34-35 48-49 59-60 67 72-74 80-81 91-92 97 111-112 117-118 163-164 173-174 187-188 200-201 218
-772-using-and-fixed-header-declarations line 0-8 23-24 29 34-35 48-49 59-60 67 72-74 80-81 91-92 97 111-112 117-118 150 163-164 173-174 187-188 200-201 218
-780-query-clauses-one-level-in block 12-16 20-21 65-66 68-69 91 104-105 109-110 116 122 126-127 153 157 161-162 202 209 213-214 238 244 272 276-277 309 313-314 337 341-342 384 388-389 425 429-430 466 470-471 507-508 512-513 525 528-529 533-534 549 552-559 561 563 566-568 570 572 574 578-580 582 584 587-589 591 593 596 600-601 603 605 607 609-610 613-620 622 624 627-629 631 633 635 639-641 643 645 648-650 652 654 657
-780-query-clauses-one-level-in line 12-16 20-21 65-66 68-69 91 101 104-105 109-110 116 122 126-127 153 157 161-162 202 209 213-214 238 242 244 252 272 276-277 301 309 313-314 332 337 341-342 384 388-389 425 429-430 466 470-471 507-508 512-513 525 528-529 533-534 549 552-559 561 563 566-568 570 572 574 578-580 582 584 587-589 591 593 596 600-601 603 605 607 609-610 613-620 622 624 627-629 631 633 635 639-641 643 645 648-650 652 654 657
-790-argument-free-calls-are-atoms block 15-16 18-21 28-32 37-41 43-48 53-56 67-72 80-81 84 98 102 107-109 125 131 138-139 146 154-155 158-159 166 170 181-182 190 208-209 241 245 250 255 261 278 282-283 309 313-315 325 327-328 339 344 350 354-355 366 372-373 377 381-382 385-389 394-398 401-403 406-409 415-417 420-423 430
-790-argument-free-calls-are-atoms line 15-16 18-21 28-32 37-41 43-48 53-56 60 64 67-72 80-81 84 98 102 107-109 125 131 138-139 145-146 154-155 158-159 166 170 181-182 190 208-209 241 245 250 255 261 265 269 278 282-283 309 313-315 325 327-328 339 344 350 354-355 366 372-373 377 381-382 385-389 394-398 401-403 406-409 415-417 420-423 430
-791-single-link-after-a-breaking-receiver block 0-1 3-9 84 86 95-96 114 141-144 156-159 169-173 176-178 181-184 190-192 195-198 211-214 221
-791-single-link-after-a-breaking-receiver line 0-1 3-9 65 73 84 86 95-96 114 141-144 156-159 169-173 176-178 181-184 190-192 195-198 208 211-214 221
-792-block-opening-operands-make-a-pair block 3-4 6-12 27 30-32 41 44-46 58-60 71-73 86 97-102 109 111 122 126 128 132 141-143 148 159-161 167 173-175 184-186 193-195 202-204 212-214 222-225 232
-792-block-opening-operands-make-a-pair line 3-4 6-12 27 30-32 41 44-46 58-60 71-73 86 97-102 109 111 122 126 128 132 141-143 148 159-161 167 173-175 184-186 193-195 202-204 212-214 222-225 232
-793-query-into-continuations-stay-flat block 12-16 20-21 57 61-62 89 102-103 110-117 119 121 124-126 128 130 133
-793-query-into-continuations-stay-flat line 12-16 20-21 43 47 57 61-62 89 102-103 110-117 119 121 124-126 128 130 133
-794-lambda-single-parameter-parentheses block 10-17 207-210 212 222-225 232
-794-lambda-single-parameter-parentheses line 10-17 71 79 207-210 222-225 232
-795-empty-property-pattern-dropped block 0-1 3-5 13-20 26 29 35 44 47 52 64 67 85 88-90 99 102 111 114 124 127 137 142-143 145 152 157 159 169 171 173-174 176 178-180 182 188 192 199
-795-empty-property-pattern-dropped line 0-1 3-5 12-20 26 29 35 44 47 52 56 64 67 85 88-90 99 102 111 114 124 127 130 137 142-143 145 152 157 159 169 171 173-174 176 178-180 188 192 199
-796-empty-property-pattern-kept-below-csharp-9 block 0-6 8 10 13-20 26 29-30 39 42 47 59 64-65 67 77 79 81 85 92
-796-empty-property-pattern-kept-below-csharp-9 line 0-6 8 10 13-20 26 29-30 39 42 47 51 59 64-65 67 77 79 81 85 92
-797-case-label-items-one-level-in block 0-1 3-5 13-20 29 34 39 45 52-53 64-65 70 72-75 81-86 92-98 105-106 108-113 124-127 129-132 138-140 142-145 151 153-154 164-168 177-180 190
-797-case-label-items-one-level-in line 0-1 3-5 12-20 29 34 39 45 52-53 57 64-65 70 72-73 75 81-86 92-98 105-106 108-109 111-113 117 124-127 129-130 132 138-140 142-143 145 151 153-154 164-168 177-180 187 190
-798-collection-after-a-pairs-operator block 0-1 3-9 21 28 33 45 52-56 70 84 93 101-104 111
-798-collection-after-a-pairs-operator line 0-1 3-9 21 28 33 45 52-56 70 84 93 101-104 111
-799-range-indexes-stay-atoms block 0-1 3-9 93-96 104
-799-range-indexes-stay-atoms line 0-1 3-9 93-96 104
-800-lone-file-binds-the-implicit-usings block 0-6 22 42 50 62 80 83 85 89 94
-800-lone-file-binds-the-implicit-usings line 0-6 22 42 50 62 80 83 85 89 94
-801-arm-when-after-a-broken-pattern block 0-8 19 27-28 41-42 52-53 56-57 60-61 68-69 72-73 76-77 86-87 95-96 104 111-114 123 128 135-136 146 149-150 153-154 157-158 175-178 185-186 189
-801-arm-when-after-a-broken-pattern line 0-8 19 27-28 41-42 52-53 56-57 60-61 68-69 72-73 76-77 86-87 89 95-96 104 111-114 123 128 135-136 146 149-150 153-154 157-158 175-178 185-186 189
-802-pair-keeps-a-trailing-comment-beside-it block 0-6 29 46 55 62 64 66 70
-802-pair-keeps-a-trailing-comment-beside-it line 0-6 19-20 26-27 29 32-33 44 46 48-49 55 60 62 64 66 70
-803-tuple-key-opens-on-the-bracket-line block 7-10 14-19 31-33 36-38 75-77 79 128-131 142
-803-tuple-key-opens-on-the-bracket-line line 7-10 14-19 31-33 36-38 75-77 128-131 142
-804-tuple-element-comments block 0-4 9-10 42 80-81 84-85 90
-804-tuple-element-comments line 0-4 9-10 23 32-33 66 80-82 84-85 90
-805-lambda-and-tuple-lists-hug-their-parentheses block 22-28 33 45 73-75 77 96 119 139 167 198-199 202-203 212-216 278 294-296 307 309-310 329 333 345 360 362-363 379 386-387 401 406-407 426-428 437 447 455 465 478 496 514 526 546 551
-805-lambda-and-tuple-lists-hug-their-parentheses line 22-28 45 73-75 96 119 136 139 167 181 198-199 202-203 212-216 278 294-296 307 309-310 329 333 345 360 362-363 379 386-387 397 401 406-407 426-428 437 455 478 496 514 525 545 551
-806-for-headers-and-positional-patterns-hug block 0-6 12 33 49 63 79 95 111-112 117 123 129-131 138 148 165 175 179 185-187 194 205-207 214 225
-806-for-headers-and-positional-patterns-hug line 0-6 12 20 33 41 49 63-64 71 79 85 87 95 103 105 111-112 117 123 129-131 138 148 165 175 179 185-187 194 205-207 214 225
-807-sole-atom-argument-stays-beside-the-paren block 0-3 5-7 12-13 16 19-21 23-24 27 30-32 46 53 68 125 133 140 148-149 151-152 157-158 167-169 225-228 236
-807-sole-atom-argument-stays-beside-the-paren line 0-3 5-7 12-13 16 19-21 23-24 27 30-32 46 53 68 125 133 140 148-149 151-152 157-158 167-169 203 225-228 236
-808-dictionary-entry-of-two-atoms-is-one-row block 0-6 18-19 24 59-60 65 83-84 89 115-116 121 139-140 145 157-158 172 178 194
-808-dictionary-entry-of-two-atoms-is-one-row line 0-6 18-19 24 59-60 65 83-84 89 115-116 121 127 139-140 145 157-158 172 178 194
-809-single-call-on-an-atom-keeps-its-link block 0-3 5-9 23 30 40 49 58 68 95 105 118 131-133 146 156 162 165 170-172 175 184 191 200 218 224-227 241-242 259-260 268 283 302 309 316 322
-809-single-call-on-an-atom-keeps-its-link line 0-3 5-9 23 30 40 49 58 68 76 88 95 105 118 131-133 146 156 162 165 170-172 175 184 191 200 218 224-227 241-242 259-260 268 283 293 302 309 316 322
-810-accessor-atom-body-stays-on-its-line block 0-3 8-10 23-25 34-36 51-53 59 64 71-74 89-91 105-107 114-116 123-125 132-134 141-142 147
-810-accessor-atom-body-stays-on-its-line line 0-3 8-10 23-25 34-36 41 51-53 59 64 71-74 89-91 105-107 114-116 123-125 132-134 141-142 147
-811-pairs-break-past-80 block 0 3 5-12 21-24 33-36 52-55 71-73 81-83 87-89 97-99 103-106 119-122 135-137 144 148 154 159-161 168 172 178 183-185 192 196 202 207-209 216 220 226 231
-811-pairs-break-past-80 line 0 3 5-12 17 21-24 29 33-36 43 52-55 62 71-73 81-83 87-89 97-99 103-106 111 119-122 127 135-137 144 148 151 154 159-161 168 172 175 178 183-185 192 196 199 202 207-209 216 220 223 226 231
-812-single-link-takes-its-own-line-past-80 block 0 3 5-12 28-31 47-49 65-67 83-85 97 106-108 120 129-132 140 153-156 164 177-179 191-193 205-207 221 225-227 241 245-247 267-269 289-291 304 313-315 328 337-340 360-363 383-389 396 403 410 417 424
-812-single-link-takes-its-own-line-past-80 line 0 3 5-12 28-31 47-49 65-67 83-85 97 106-108 120 129-132 140 153-156 164 177-179 191-193 205-207 221 225-227 241 245-247 267-269 289-291 303-304 313-315 327-328 337-340 360-363 383-389 396 403 410 417 424
-813-when-clause-takes-its-own-line-past-80 block 0 3 5-11 13 15 18-20 22 24 27-29 31 33 36-38 40 42 45-54 61 64-65 72 78-81 88 91-92 99 105-108 122-125 135 138-139 148 154-157 167 170-171 180 186-189 199 202-203 219 225-234 245 250 252-253 264 266-267 285
-813-when-clause-takes-its-own-line-past-80 line 0 3 5-11 13 15 18-20 22 24 27-29 31 33 36-38 40 42 45-54 61 64-65 72 78-81 88 91-92 99 105-108 122-125 135 138-139 143 148 154-157 167 170-171 175 180 186-189 199 202-203 219 225-234 245 250 252-253 264 266-267 285
-814-attribute-atom-argument-breaks-past-80 block 19-23 27-31 35 38 40-45 52 59 66 73-80 86-88 90 92 95-97 103-105 107 109 112-114 125-127 129 131 134-136 147-149 151 153 156
-814-attribute-atom-argument-breaks-past-80 line 19-23 27-31 35 38 40-45 52 59 66 73-80 86-88 90 92 95-97 103-105 107 109 112-114 125-127 129 131 134-136 147-149 151 153 156
-815-element-access-breaks-past-80 block 0 3 5-11 13 15 18-20 22-23 25 27 29 34-39 50 61 66-67 70-72 85-87 100-102 117-119 134-136 151
-815-element-access-breaks-past-80 line 0 3 5-11 13 15 18-20 22-23 25 27 29 34-39 50 61 66-67 70-72 85-87 100-102 117-119 134-136 151
-816-link-on-a-type-moves-past-80 block 0 3 5-23 37-40 54-62 73-74 77-78 81-82 89-92 103-104 107-108 111-112 119-121 135 142-143 150-152 166 173-174 181
-816-link-on-a-type-moves-past-80 line 0 3 5-23 37-40 54-62 73-74 77-78 81-82 89-92 103-104 107-108 111-112 119-121 135 142-143 150-152 166 173-174 181
-817-hugged-list-moves-in-before-an-atom-breaks block 0 3 5-11 13 15 18-20 22 24 26 30 32-33 35 37 40-47 54-55 63 66 69-70 75-76 82 85-86 89-90 94 105-106 113-114 122 125 143 154-155 165-166 178 183-184 189-190 199-202 212
-817-hugged-list-moves-in-before-an-atom-breaks line 0 3 5-11 13 15 18-20 22 24 26 30 32-33 35 37 40-47 54-55 63 66 69-70 75-76 82 85-86 89-90 94 105-106 113-114 122 125 132 143 154-155 165-166 178 183-184 189-190 199-202 212
-820-comment-after-statement-header block 15-16 18-22 27-28 35-37 53 57-58 60 62 64-65 68-70 79 89 107 128-132 142 158-159 164 166 175-176 181 188 192 201 220-223 229 232-233 239 242-243 248 255 264 268 273-275 284 295 307 325-326 331 334-335 340 347 353 361-363 369-370 375 378-379 384 391 397 404 407-408 413 426 435 443 465 503-507 511-515 519-520 526-529 536-539 546-550 554-557 564
-820-comment-after-statement-header line 15-16 18-22 27-28 35-37 53 57-58 60 62 64-65 68-70 79 89 92 107 115 128-132 142 145 158-159 162 164 166 175-176 181 188 192 201 220-223 229 232-233 239 242-243 248 255 264 268 273-275 284 295 298 307 310 325-326 331 334-335 340 347 353 361-363 369-370 375 378-379 384 391 397 404 407-408 413 416 426 435 443 455 465 479 484 503-507 511-515 519-520 526-529 536-539 546-550 554-557 564
-821-comment-after-using-directive block 28-29 36-40 48-49 52-55 63 72-73 76-77 84-86 95 98-99 104 108 118 122-125 130 138
-821-comment-after-using-directive line 28-29 36-40 48-49 52-55 63 72-73 76-77 84-86 95 98-99 104 108 118 122-125 130 138
-822-comment-after-case-label block 0-1 3-9 18 27 60 65 67-68 82 84 100 111-114 121-125 129-132 139
-822-comment-after-case-label line 0-1 3-9 18 27 60 65 67-68 72 82 84 100 111-114 121-125 129-132 139
+070-method-single-stmt block 0-1 4-7 11
+070-method-single-stmt line 0-1 4-7 11
+071-local-var block 0-1 4-7 14
+071-local-var line 0-1 4-7 14
+072-local-explicit-type block 0-1 4-7
+072-local-explicit-type line 0-1 4-7
+073-return-value block 0-1 4-7
+073-return-value line 0-1 4-7
+074-multiple-stmts-with-return block 0-1 4-7 11 15
+074-multiple-stmts-with-return line 0-1 4-7 11 15
+075-throw-stmt block 0-1 4-7 11 14-15
+075-throw-stmt line 0-1 4-7 11 14-15
+076-nested-block block 0-1 4-7
+076-nested-block line 0-1 4-7
+077-local-multi-variable-split block 0-1 4-7
+077-local-multi-variable-split line 0-1 4-7
+080-if-simple block 0-1 4-7 10 16
+080-if-simple line 0-1 4-7 10 16
+081-if-compound-and block 0-1 4-7 10
+081-if-compound-and line 0-1 4-7 10 13
+082-if-compound-or-three block 0-1 4-7 10 13 15
+082-if-compound-or-three line 0-1 4-7 10 13 15
+083-if-else block 0-1 4-7 10 16 23
+083-if-else line 0-1 4-7 10 16 23
+084-if-else-if-chain block 0-1 4-7 10 16 21 27 34
+084-if-else-if-chain line 0-1 4-7 10 16 21 27 34
+086-if-blank-line-before block 0-1 4-7 15 23
+086-if-blank-line-before line 0-1 4-7 15 18 23
+090-while-simple block 0-1 4-7 10 16
+090-while-simple line 0-1 4-7 10 16
+091-while-compound block 0-1 4-7 10
+091-while-compound line 0-1 4-7 10 13
+092-for-simple block 0-1 4-7 10 26
+092-for-simple line 0-1 4-7 10 18 26
+093-foreach-simple block 0-1 4-7 10-14
+093-foreach-simple line 0-1 4-7 10-14
+094-do-while block 0-1 4-7 13 17 20
+094-do-while line 0-1 4-7 13 17 20
+094-foreach-interpolated-collection block 7-8 11 15-16 28-32 46 52-53 57-58
+094-foreach-interpolated-collection line 7-8 11 15-16 28-32 46 52-53 57-58
+095-switch-with-braced-cases block 0-1 4-7 15 25 36
+095-switch-with-braced-cases line 0-1 4-7 15 25 36
+096-switch-default block 0-1 4-7 15 25 35
+096-switch-default line 0-1 4-7 15 25 35
+100-try-catch block 0-1 4-7 13 17
+100-try-catch line 0-1 4-7 13 17
+101-try-finally block 0-1 4-7 13 20
+101-try-finally line 0-1 4-7 13 20
+102-try-multi-catch block 0-1 4-7 13 17 31 48
+102-try-multi-catch line 0-1 4-7 13 17 31 48
+103-catch-when-filter block 0-1 4-7 13 17 24 28-29 34
+103-catch-when-filter line 0-1 4-7 13 17 24 28-29 34
+104-using-block block 0-1 4-7 10-11 16
+104-using-block line 0-1 4-7 10-11 16
+105-lock-statement block 0-1 4-7 13-14 17 23
+105-lock-statement line 0-1 4-7 13-14 17 23
+106-unsafe-block block 0-2 5-8 14
+106-unsafe-block line 0-2 5-8 14
+107-fixed-statement block 0-2 5-8 11-12 17 23-24
+107-fixed-statement line 0-2 5-8 11-12 17 23-24
+120-ternary-return block 0-1 4-6
+120-ternary-return line 0-1 4-6 17
+121-binary-fits block 0-1 4-6
+121-binary-fits line 0-1 4-6 17
+122-binary-chops block 0-1 4-6 20 22
+122-binary-chops line 0-1 4-6 20 22
+123-unary-prefix block 0-1 4-6
+123-unary-prefix line 0-1 4-6
+124-cast block 0-1 4-6
+124-cast line 0-1 4-6
+130-invocation-empty block 0-1 4-7 11
+130-invocation-empty line 0-1 4-7 11
+131-invocation-one-arg block 0-1 4-7
+131-invocation-one-arg line 0-1 4-7
+132-invocation-many-args block 0-1 4-7 12
+132-invocation-many-args line 0-1 4-7 12
+133-method-chain-2-calls block 0-1 4-7 15-16 19-20
+133-method-chain-2-calls line 0-1 4-7 15-16 19-20
+133b-method-chain-arg-indent block 0-1 4-7 11 16-17 20 25 30-31
+133b-method-chain-arg-indent line 0-1 4-7 11 16-17 20 25 30-31
+134-lambda-expression block 0-1 4-7 12
+134-lambda-expression line 0-1 4-7 12
+135-lambda-block block 0-1 4-7 12
+135-lambda-block line 0-1 4-7 12 14
+136-object-creation block 0-1 4-7 13-14
+136-object-creation line 0-1 4-7 13-14
+137-collection-initializer block 0-1 4-7 13 23
+137-collection-initializer line 0-1 4-7 13 23
+138-collection-expression block 0-1 4-7
+138-collection-expression line 0-1 4-7
+139-implicit-new block 0-1 4-7 13
+139-implicit-new line 0-1 4-7 13
+140-switch-expr block 0-1 4-6 14 16 20 24 26-27 30-31
+140-switch-expr line 0-1 4-6 14 16 20 24 26-27 30-31
+141-pattern-recursive block 0-1 4-6 12 15 17-18 21-23 28 33-36
+141-pattern-recursive line 0-1 4-6 12 15 17-18 21-22 28 33-36
+142-pattern-not-null block 0-1 4-6 12 15-16 27-29
+142-pattern-not-null line 0-1 4-6 12 15-16 27-29
+143-pattern-and-or block 0-1 4-6 12 15 17-18 24 29-32
+143-pattern-and-or line 0-1 4-6 12 15 17-18 24 29-32
+144-tuple-literal block 0-1 4-7
+144-tuple-literal line 0-1 4-7
+145-tuple-deconstruct block 0-1 4-7 10-14 18 22 27-29
+145-tuple-deconstruct line 0-1 4-7 10-14 18 22 27-29
+146-relational-pattern block 0-1 4-6 12 15 21 26-29
+146-relational-pattern line 0-1 4-6 12 15 21 26-29
+147-list-pattern block 0-1 4-6 15 18-24 29 34-37
+147-list-pattern line 0-1 4-6 15 18-24 29 34-37
+148-await block 0-1 4-5 12-14 19 23-24 31-33
+148-await line 0-1 4-5 12-14 19 23-24 31-33
+149-range-tight block 0-1 4-6
+149-range-tight line 0-1 4-6
+150-interpolation block 0-1 4-6
+150-interpolation line 0-1 4-6
+151-raw-string block 0-1 4-7
+151-raw-string line 0-1 4-7
+152-checked block 0-1 4-6
+152-checked line 0-1 4-6 19
+153-base-list-chops block 0-4 9 16-19
+153-base-list-chops line 0-4 9 16-19
+154-base-list-single block 0-3 6-9
+154-base-list-single line 0-3 6-9
+155-generic-with-constraints block 0-3 8-10 12 32-35
+155-generic-with-constraints line 0-3 8-10 12 32-35
+156-multidim-array-canonical block 0-1 4-6 8 10-11 13 15 18-20 22 24 26-27 29 31
+156-multidim-array-canonical line 0-1 4-6 8 10-11 13 15 18-20 22 24 26-27 29 31
+157-file-top-comment block 3-4
+157-file-top-comment line 3-4
+158-xml-doc-on-type block 0-1
+158-xml-doc-on-type line 0-1
+159-xml-doc-on-method block 0-1 4-7
+159-xml-doc-on-method line 0-1 4-7
+160-inline-body-comment block 0-1 4-7
+160-inline-body-comment line 0-1 4-7
+161-trailing-comment block 0-1 4-7
+161-trailing-comment line 0-1 4-7
+162-block-comment block 0-1 4-7
+162-block-comment line 0-1 4-7
+163-block-namespace block 0-1 3-4 7-10
+163-block-namespace line 0-1 3-4 7-10
+164-nullable-directive block 0-1
+164-nullable-directive line 0-1
+166-if-debug block 0-1 4-7
+166-if-debug line 0-1 4-7
+167-pragma-warning block 0-1 4-7
+167-pragma-warning line 0-1 4-7
+168-namespace-body-usings block 0 3 15 18-20 22 24
+168-namespace-body-usings line 0 3 15 18-20 22 24
+169-case-body-braces block 0 3-5 11 52-53 60-61
+169-case-body-braces line 0 3-5 11 52-53 60-61
+170-case-body-cross-section-scope block 0-1 4-6 12 20-22
+170-case-body-cross-section-scope line 0-1 4-6 12 20-22
+171-top-level-statements block 6-8 14 17-21 28 35 38-41
+171-top-level-statements line 6-8 14 17-21 28 35 38-41
+172-uncommon-statements block 3 6-8 26-28 46-48 54 71 82 91-94 102-103 106-107
+172-uncommon-statements line 3 6-8 21 26-28 41 46-48 54 71 82 91-94 102-103 106-107 110
+173-array-creation-initializer block 0-1 4-7 10-11 16-18
+173-array-creation-initializer line 0-1 4-7 10-11 16-18
+174-with-expression-initializer block 0-1 4-6 16
+174-with-expression-initializer line 0-1 4-6 16
+175-empty-object-initializer block 0-1 4-7 13-14 21-22
+175-empty-object-initializer line 0-1 4-7 13-14 21-22
+176-initializer-leading-comment block 0-1 4-7 11-12
+176-initializer-leading-comment line 0-1 4-7 11-12
+177-argument-leading-comment block 0-1 4-7
+177-argument-leading-comment line 0-1 4-7
+178-collection-element-comments block 0-1 4-5 14
+178-collection-element-comments line 0-1 4-5 14
+179-empty-type-body-comments block 0-4
+179-empty-type-body-comments line 0-4
+180-comment-above-else block 0-1 4-7 10 16 23
+180-comment-above-else line 0-1 4-7 10 16 23
+181-chain-inter-segment-comment block 0-1 4-6 18 29-30
+181-chain-inter-segment-comment line 0-1 4-6 18 29-30
+182-comment-between-attr-and-type block 0-2 6-7
+182-comment-between-attr-and-type line 0-2 6-7
+183-switch-expression-close-brace-comment block 0-1 4-6 14 16 20
+183-switch-expression-close-brace-comment line 0-1 4-6 14 16 20
+184-switch-expression-arm-leading-comment block 0-1 4-6 14 16 20 24
+184-switch-expression-arm-leading-comment line 0-1 4-6 14 16 20 24
+185-switch-expression-arm-trailing-comment block 0-2 5-8 15 17 19 21 23 25
+185-switch-expression-arm-trailing-comment line 0-2 5-8 15 17 19 21 23 25
+186-attribute-line-trailing-comment block 0-1 4-5 7-10 14-15 17-19 23-25 29-31
+186-attribute-line-trailing-comment line 0-1 4-5 7-10 14-15 17-19 21 23-25 27 29-31
+187-raw-string-interpolation-braces block 0-1 4-6
+187-raw-string-interpolation-braces line 0-1 4-6
+188-switch-section-local-var block 0-1 4-6 12
+188-switch-section-local-var line 0-1 4-6 12 24
+191-redundant-cast block 0-1 4-6 13-15 19-21
+191-redundant-cast line 0-1 4-6 13-15 19-21
+192-redundant-empty-statement block 0-1 4-7 11 16 20-23 27
+192-redundant-empty-statement line 0-1 4-7 11 16 20-23 27
+193-redundant-base-qualifier block 0-1 4-7 14-18 26-29 32-36 43 47-50 54-55
+193-redundant-base-qualifier line 0-1 4-7 14-18 26-29 32-36 43 47-50 54-55 57 59 63
+194-compound-assignment block 0-1 8-10 36-39 42-49
+194-compound-assignment line 0-1 8-10 36-39 42-49 61 67
+195-target-typed-new block 7-8 18-23 26-29 38-43 52 56-57
+195-target-typed-new line 7-8 18-23 26-29 38-43 52 56-57
+196-target-typed-default block 7-8 15-17 20-23 29-31 40-45
+196-target-typed-default line 7-8 15-17 20-23 29-31 40-45
+197-redundant-else block 0-1 4-6 18 30-32 38 44 53 58-60 66 72 75-76 81 85-87 96 101 119-121 127 139-142 146-149 153-156
+197-redundant-else line 0-1 4-6 18 30-32 38 44 53 58-60 66 72 75-76 81 85-87 96 101 119-121 127 139-142 146-149 153-156
+198-unused-using block 28-29 32-34 45 54-55
+198-unused-using line 28-29 32-34 45 50 54-55
+199-redundant-null-forgiving block 0-1 4-7 16 20-22
+199-redundant-null-forgiving line 0-1 4-7 16 20-22
+200-kitchen-sink block 22-24 27-28 32 35 37 44 51-54 59-61 63 81 88-89 97 100 105 110-111 129-130 135-136 141 144-146 148 150 159-162 166-167 171-172 186 191 198-200 204 225-227 251 299-300 303-304 312 314 319 323 333 335-336 340-344 352 372 389 393 408-409 413-415 430-432 434 439 446-447 449 457-460 469 477 484-488 495 499-501 512-513 517-518 527-530 539-541 544-546 548 550
+200-kitchen-sink line 22-24 27-28 32 35 37 44 51-54 59-61 63 81 88-89 97 100 105 110-111 129-130 135-136 141 144-146 148 150 159-162 166-167 171-172 186 189 191 193 198-200 204 207 219 225-227 251 260 292 299-300 303-304 312 314 319 323 333 335-336 340-344 352 360 372 375 389 393 408-409 413-415 430-432 446-447 449 451 457-460 469 477 484-488 495 499-501 512-513 517-518 525 527-530 537 539-541 544-546 548 550
+202-verbatim-interp-escaped-quote-inline-concat block 0-1 4-6 19 31 36-39
+202-verbatim-interp-escaped-quote-inline-concat line 0-1 4-6 19 31 36-39
+203-comment-before-equals-initializer block 0-1 4-7 22
+203-comment-before-equals-initializer line 0-1 4-7 22
+204-directive-in-parameter-list block 0-3 9-12
+204-directive-in-parameter-list line 0-3 9-12
+206-comment-before-collection-initializer block 0-1 3-4 7-9 11-13
+206-comment-before-collection-initializer line 0-1 3-4 7-9 11-13
+207-normal-interp-concat-no-hole-chop block 0-1 4-6 89-92
+207-normal-interp-concat-no-hole-chop line 0-1 4-6 26 30 35 42 60 70-71 75 89-92
+208-verbatim-interp-escaped-quote-property-initializer block 0-1 4-6 8 10 14-16 18 20 24-26 28 30
+208-verbatim-interp-escaped-quote-property-initializer line 0-1 4-6 8 10 14-16 18 20 24-26 28 30
+209-verbatim-interp-escaped-quote-expression-body block 0-1 4-5
+209-verbatim-interp-escaped-quote-expression-body line 0-1 4-5
+210-verbatim-interp-escaped-quote-foreach-collection block 0-1 4-7 10-14 38
+210-verbatim-interp-escaped-quote-foreach-collection line 0-1 4-7 10-14 38
+211-verbatim-interp-escaped-quote-multi-declarator-field block 0-1 23-24 29-30
+211-verbatim-interp-escaped-quote-multi-declarator-field line 0-1 23-24 29-30
+212-usings-conditional-directive-not-reordered block 20-21
+212-usings-conditional-directive-not-reordered line 20-21
+214-switch-statement-case-leading-comment block 0-1 4-6 12 17 19 38-40
+214-switch-statement-case-leading-comment line 0-1 4-6 12 17 19 38-40
+215-switch-expression-conversion-case-comment block 0-1 4-6 12-17 19-21 24-30
+215-switch-expression-conversion-case-comment line 0-1 4-6 12-17 19-21 24-30
+216-idempotent-switch-case-else block 0-1 4-6 12 20 23 48-50
+216-idempotent-switch-case-else line 0-1 4-6 12 20 23 48-50
+217-pragma-on-empty-type-open-brace block 0-1 4-5
+217-pragma-on-empty-type-open-brace line 0-1 4-5
+218-line-comment-on-binary-chain-operand block 0-1 4-7 12 14
+218-line-comment-on-binary-chain-operand line 0-1 4-7 12 14
+219-line-comment-on-final-binary-operand block 0-1 4-7 12 14
+219-line-comment-on-final-binary-operand line 0-1 4-7 12 14-15
+220-line-comment-on-single-operator-binary block 0-1 4-7 12
+220-line-comment-on-single-operator-binary line 0-1 4-7 12
+300-rewriters-kitchen-sink block 21 24-25 28-30 34 37-39 44-46 48 50 53-55 57 59 62
+300-rewriters-kitchen-sink line 21 24-25 28-30 34 37-39 44-46 48 50 53-55 57 59 62
+400-semantic-kitchen-sink block 19-20 23-25 31-52 55-57 59 61 70-72 87-89 96-97 101-103 110-111 115-117 129-132 136-137 141-143 150-151 155-157 163 182-185 200-211 232 236-237 247-251 254-255 261-264 271-274 280 285-286 291 300 304-307 316-319 323 327-330 336 341-342 347
+400-semantic-kitchen-sink line 19-20 23-25 31-52 55-57 59 61 70-72 83 87-89 96-97 101-103 110-111 115-117 129-132 136-137 141-143 150-151 155-157 163 182-185 200-211 232 236-237 247-251 253-255 257 261-264 271-274 280 285-286 291 300 304-307 316-319 323 327-330 336 341-342 347
+500-full-language-kitchen-sink block 40 45 52-53 55-56 71-72 79-80 82-83 85-88 94-98 101-104 109 118-119 122-123 129-131 135-136 140-142 153-154 172-175 183-185 191-193 205-206 210 212 216-217 219-224 226 230-232 234 236 239-241 243 245 248 289-291 293-294 304 313-314 321-323 333-335 353-355 363-364 369-372 379-380 388-389 392 401-403 411-415 424-425 436-440 450-454 460-461 466 468-470 478-480 487-490 494 501-504 508-510 520-522 536 538 542-545 554-555 559-560 569 580-583 587-588 592-594 602-603 607-609 617-618 622-624 636-638 648-651 655-657 663 684-686 692-713 716-718 724-733 736 740-741 751-755 758-759 765-768 782 796 816 826-828 833 842 851-852 856-859 863 882-883 886-887 890-891 899-900 903-904 909-912 918 921-922 925-926 932 935-936 939 944 949 954-955 959-960 964-967 973 977-978 984-985 990-991 995-998 1004-1005 1012-1013 1019 1023 1035 1039 1044-1045 1050-1052 1061-1062 1067-1069 1077-1078 1091 1102 1114-1117 1120-1123 1133-1138 1150-1154 1159-1165 1171-1173 1181 1183 1189-1191 1199 1202-1203 1210 1214 1216-1219 1223 1225-1226 1228-1230 1240 1244 1248 1255-1257 1263 1266-1268 1277 1280-1281 1283-1284 1286 1294 1297 1301 1303-1305 1313 1315-1318 1320-1321 1323 1325 1336-1337 1341-1343 1371-1372 1376-1378 1393-1396 1399 1420-1421 1426-1428 1435-1439 1454 1471 1476 1479-1482 1508 1526 1531 1538 1547 1558-1561 1564-1565 1569-1571 1581 1592-1595 1604-1605 1608-1609 1620-1621 1640-1643 1670-1672 1678 1686-1687 1699-1702 1715-1716 1719-1720 1728-1731 1735-1737
+500-full-language-kitchen-sink line 40 45 52-53 55-56 71-72 79-80 82-83 85-88 92 94-99 101-104 109 116 118-119 122-123 127 129-132 135-136 140-142 153-154 172-175 179 183-185 189 191-193 205-206 210 212 216-217 219-224 226 230-232 234 236 239-241 243 245 248 289-291 293-294 300 304 313-314 318 321-323 330 333-335 348 353-355 363-364 369-372 379-380 388-389 392 397 401-403 411-415 424-425 430 436-440 450-454 460-461 466 468-470 478-480 487-490 494 501-504 508-510 520-522 536 538 542-545 554-555 559-560 569 580-583 587-588 592-594 602-603 607-609 617-618 622-624 636-638 648-651 655-657 663 684-686 692-713 716-718 724-733 736 740-741 751-755 757-759 761 765-768 782 793 796 813 816 826-828 833 838 842 847 851-852 856-859 863 882-883 886-887 890-891 899-900 903-904 909-912 918 921-922 925-926 932 935-936 939 944 949 954-955 959-960 964-967 973 977-978 984-985 990-991 995-998 1004-1005 1012-1013 1019 1023 1035 1039 1044-1045 1050-1052 1061-1062 1067-1069 1077-1078 1091 1102 1114-1117 1120-1123 1133-1138 1150-1154 1159-1165 1171-1173 1181 1183 1189-1191 1199 1202-1203 1205 1210 1214 1216-1217 1219 1223 1225-1226 1229-1230 1240 1244 1248 1255-1257 1263 1266-1268 1277 1280-1281 1283-1284 1294 1297 1301 1303-1304 1313 1315-1318 1320-1321 1323 1325 1336-1337 1341-1343 1360 1371-1372 1376-1378 1385 1393-1396 1399 1407 1420-1421 1426-1428 1435-1439 1454 1457 1471 1474 1476 1479-1482 1508 1526 1531 1538 1547 1558-1561 1564-1565 1569-1571 1581 1592-1595 1604-1605 1608-1609 1612 1620-1621 1629 1640-1643 1670-1672 1678 1681 1686-1687 1699-1702 1715-1716 1719-1720 1728-1731 1735-1737
+600-kitchen-sink-cardinality block 40 45 52-53 55-56 71-72 79-83 86-89 95-96 98-99 101-104 109 118-119 123-124 127-129 133-134 137-138 144-145 150 157-159 170-171 189-192 200-202 208-210 222-223 227 229 233-237 246-247 249-254 256 258 268 303-305 307 309 312-314 316 318 321-322 329-331 333-334 344 353-355 365-367 385-387 395-396 401-404 411-412 420-421 424 433-435 443-447 456-457 468-472 482-486 492-493 498 500-502 510 517-518 526-529 533-535 545-547 561 563 567-569 586-588 609-610 614-615 627 640-643 652-654 657 667-669 672 686-688 693 712-714 718-720 725 736-739 743 762-763 766-767 770-771 779-780 783-784 789-792 798 801-802 805-806 812 815-816 819 824-825 831 834-835 838 843 848 853-854 862-863 866-867 880-887 891-893 915 917 919 921 923 925 927 929 931 933 935 937 939 944 946 950-953 967 981 1001 1018 1041 1051-1053 1058 1067 1076-1077 1081-1084 1090-1091 1098-1099 1105 1109 1117 1121 1154-1155 1160-1162 1167-1168 1173-1175 1187-1188 1201 1212 1226-1229 1231-1234 1238-1241 1247 1251-1252 1258-1259 1264-1265 1269-1272 1275-1278 1288-1293 1305-1309 1314-1320 1326-1328 1334 1346 1364-1367 1370 1391-1392 1397-1399 1406-1410 1425 1442 1447 1450-1452 1458-1479 1482-1484 1492 1494 1500-1502 1510 1513-1514 1521 1525 1527-1530 1534 1536-1537 1539-1541 1551 1555 1559 1566-1569 1572-1573 1577-1579 1612 1630 1635 1642 1651 1661 1671 1675-1677 1680 1684 1692-1695 1705-1708 1714-1717 1722-1723 1726-1727 1738-1739 1752-1753 1759-1762 1789-1791 1830-1833 1837-1839 1845 1848-1850 1859 1862-1863 1865-1866 1868 1876 1879 1883 1885-1887 1895 1897-1900 1902-1903 1905 1907 1918-1919 1923-1925 1940-1943 1953-1955 1963-1964 1968-1970 1978-1979 1983-1985 1997-2000 2004-2005 2009-2011 2021-2024 2028 2032-2033 2043-2047 2050-2051 2057-2059 2065 2086-2089 2102-2103 2105-2106 2113-2115 2128 2130 2134 2136 2142-2143 2147-2148 2156-2157 2160-2161 2169-2172 2176-2178
+600-kitchen-sink-cardinality line 40 45 52-53 55-56 71-72 79-84 86-89 93 95-96 98-99 101-104 109 116 118-119 123-124 127-130 133-134 137-138 142 144-145 150 154 157-159 170-171 189-192 196 200-202 206 208-210 222-223 227 229 233-237 244 246-247 249-254 256 258 268 303-305 307 309 312-314 316 318 321-322 326 329-331 333-334 340 344 353-355 362 365-367 380 385-387 395-396 401-404 411-412 420-421 424 429 433-435 443-447 456-457 462 468-472 482-486 492-493 498 500-502 510 517-518 526-529 533-535 545-547 561 563 567-569 582 586-588 603 609-610 614-615 627 636 640-643 652-654 657 667-669 672 686-688 693 712-714 718-720 725 736-739 743 762-763 766-767 770-771 779-780 783-784 789-792 798 801-802 805-806 812 815-816 819 824-825 831 834-835 838 843 848 853-854 862-863 866-867 880-887 891-893 908 915 917 919 921 923 925 927 929 931 933 935 937 939 944 946 950-953 967 978 981 998 1001 1015 1018 1026 1033 1041 1051-1053 1058 1063 1067 1072 1076-1077 1081-1084 1090-1091 1098-1099 1105 1109 1117 1121 1154-1155 1160-1162 1167-1168 1173-1175 1187-1188 1201 1212 1226-1229 1231-1234 1238-1241 1247 1251-1252 1258-1259 1264-1265 1269-1272 1275-1278 1288-1293 1305-1309 1314-1320 1326-1328 1334 1337 1346 1349 1364-1367 1370 1378 1391-1392 1397-1399 1406-1410 1425 1428 1442 1445 1447 1450-1452 1458-1479 1482-1484 1492 1494 1500-1502 1510 1513-1514 1516 1521 1525 1527-1528 1530 1534 1536-1537 1540-1541 1551 1555 1559 1566-1569 1572-1573 1577-1579 1612 1630 1635 1642 1651 1661 1671 1675-1677 1680 1684 1692-1695 1705-1708 1714-1717 1722-1723 1726-1727 1730 1738-1739 1747 1752-1753 1759-1762 1789-1791 1808 1830-1833 1837-1839 1845 1848-1850 1859 1862-1863 1865-1866 1876 1879 1883 1885-1886 1895 1897-1900 1902-1903 1905 1907 1918-1919 1923-1925 1932 1940-1943 1953-1955 1963-1964 1968-1970 1978-1979 1983-1985 1997-2000 2004-2005 2009-2011 2021-2024 2028 2032-2033 2043-2047 2049-2051 2053 2057-2059 2065 2086-2089 2102-2103 2105-2106 2113-2115 2128 2130 2134 2136 2142-2143 2147-2148 2156-2157 2160-2161 2169-2172 2176-2178
+601-invocation-inline-comment-labels block 0-1 18-19 22-24 28-29 34 57 59
+601-invocation-inline-comment-labels line 0-1 18-19 22-24 28-29
+602-lambda-argument-width block 0-1 4-7 15 22 29-32 40 47 54-58 67 74 85-88 94 101 109-110 113-116 121 126 133 142 150 156
+602-lambda-argument-width line 0-1 4-7 15 22 29-32 40 47 54-58 67 74 85-88 94 101 109-110 113-116 121 126 133 140 142 146 150 154 156 160
+603-lambda-binary-comment-guard block 0-1 4-7 12 19 28 30 35 42
+603-lambda-binary-comment-guard line 0-1 4-7 12 19 28 30 35 42 46
+604-chop-through-parens-negation block 0-1 3-4 15-17 36-38 47
+604-chop-through-parens-negation line 0-1 3-4 15-17 29 36-38 47 52
+605-ternary-condition-chop block 0-1 3-4 11 13-14
+605-ternary-condition-chop line 0-1 3-4 11 13-14 23 26
+606-complex-argument-chop block 0-1 3-4 7-10 12 14 18 23 26-27 37-40 42 44 48 57 61-64 66 68 70-72 76-77 80-81 89-92 100 105 108-109
+606-complex-argument-chop line 0-1 3-4 7-10 12 14 18 23 26-27 37-40 42 44 48 57 61-64 66 68 70-72 76-77 80-81 89-92 100 105 108-109
+607-when-clause-chop block 0-1 3-4 7-9 20 22-23 37-38 45
+607-when-clause-chop line 0-1 3-4 7-9 20 22-23 27 30 37-38 45
+608-foreach-header-chop block 0-1 3-4 7-9 15-19 24 33 39 56-60
+608-foreach-header-chop line 0-1 3-4 7-9 15-19 24 33 39 56-60
+609-condition-operand-chop block 0-1 3-4 7-9 21 26 35-36
+609-condition-operand-chop line 0-1 3-4 7-9 21 26 35-36
+610-anonymous-member-chop block 0-1 3-4 7-9 16-19 29-31 35
+610-anonymous-member-chop line 0-1 3-4 7-9 16-19 23 25 29-31 35
+611-atoms-and-single-accessor block 0-1 3-5 9-10 14-15 19-20 23-25 60-61
+611-atoms-and-single-accessor line 0-1 3-5 9-10 14-15 19-20 23-25 60-61
+612-static-heads-and-initializer-atoms block 0-1 3-4 7-9 20 29 36-37 59-60 82
+612-static-heads-and-initializer-atoms line 0-1 3-4 7-9 20 29 36-37 59-60 72 82
+613-comments-in-parameter-and-base-lists block 0-1 3-4 8-9 13-14 18-22 31-32 42-46 48 52-55 58 61 91-94 98-100 110-112 117 138-140 143-144 152-154 163-165 168-169 177-180
+613-comments-in-parameter-and-base-lists line 0-1 3-4 8-9 13-14 18-22 31-32 38 42-46 48 52-54 57 91-94 98-100 107 110-112 117 138-140 143-144 152-154 163-165 168-169 177-180 187
+614-comments-in-split-declarations-and-attributes block 0-1 3-4 7 10 22 25 29-30 34-36 38 40 43-46 69 71 73 75 77
+614-comments-in-split-declarations-and-attributes line 0-1 3-4 7 10 22 25 29-30 32 34-36 38 40 43-46 69 71 73 75 77
+615-keyword-spacing-after-brackets block 0-1 3-5 14-15 18 30-33 40 42-43 46-48 57 60-63 67 69-70 72-73 75 78-80 98 106-107 111-113 129-133 141-142 148-149 166 172 185 187 189-190 197 204-206 208-210 219-220 222-224 229-230 232-233 244
+615-keyword-spacing-after-brackets line 0-1 3-5 12 14-15 18 30-33 39-40 42-43 46-48 57 60-63 67 69-70 72-73 78-80 98 106-107 111-113 129-133 141-142 148-149 156 166 172 175 185 187 189-190 192 197 204-206 208-210 219-220 222-224 229-230 232-233 243-244
+616-switch-arm-binary-result block 0-1 3-4 7-9 37 39 44 46 49 52 54 56 59 66 71-72 75 81 87-89 96 99 103-104 107-108 111-112 115 120-121 126 128 134 142
+616-switch-arm-binary-result line 0-1 3-4 7-9 37 39 42 44 46 49 52 54 56 59 64 66 71-72 75 78 81 87-89 96 99 103-104 107-108 111-112 115 120-121 125-126 128 134 139 142
+617-multiline-normalized-text-indent block 0-1 3-4 7-9 11-12 23-25 37-39 45-47 62 68-69 84-87 89-90 92-94 114-116 119-121 123 125 128-130 132 134 136
+617-multiline-normalized-text-indent line 0-1 3-4 7-9 11-12 23-25 37-39 62 68-69 84-87 89-90 114-116 119-121 123 125 128-130 132 134 136
+618-reorder-carries-comments block 0-1 3-4 7-9 13 16 19 29 31 33 35 45-48 55 59
+618-reorder-carries-comments line 0-1 3-4 7-9 12 18 29 31 33 35 45-48 54 58
+619-comments-around-operators-and-calls block 5-6 8-9 12-14 26 32 38-40 51 54 58 62-64 75 79 86-88 100 104 113-115 131 134 140 146 149-150 153 158 164-166 177 179 183-185 202 210-212 230-232 235-238 246-249 262-265 274 277-280
+619-comments-around-operators-and-calls line 5-6 8-9 12-14 26 32 34 38-40 51 54 58 62-64 75 79 86-88 100 104 107-108 113-115 129 131 134 140 146 149-150 153 158 164-166 177 179 183-185 202 210-212 230-232 235-238 246-249 259 262-265 274 277-280 290
+620-comments-inside-accessor-lists-and-before-braces block 3-4 6-7 20-22 35-37 43-44 54-56 58 60 63-65 67 69 72-74 82-83 86-89 93 97-100
+620-comments-inside-accessor-lists-and-before-braces line 3-4 6-7 20-22 35-37 43-44 54-56 58 60 63-65 67 69 72-74 82-83 86-89 93 97-100
+620-verbatim-identifiers block 0-1 3-6 12-13 23-24 31-32 45-47 59-61 63 65 68-70 72 74 77-79 101-102 105-106 112-113 118-119 127 129-131 135 138-140 145-147
+620-verbatim-identifiers line 0-1 3-6 10 12-13 23-24 31-32 45-47 59-61 63 65 68-70 72 74 77-79 94 101-102 105-106 112-113 118-119 127 129-130 135 138-140 145-147
+621-collection-expression-arguments block 15-16 18-19 22 31 41 45 49 59-61 80 82-83 88 97 103 121 130 137 157 177 182 189-191 201-202 214-217 230-233 248-250 262 267 271 275 282-285 291 299 301 305 312-315 319 323 332-335 343 351 355-357 367-369 374 383 391 398-400 403 406
+621-collection-expression-arguments line 15-16 18-19 22 31 41 45 49 59-61 80 82-83 88 97 103 121 130 137 157 177 182 189-191 201-202 214-217 230-233 245 248-250 262 267 271 275 282-285 291 299 301 305 312-315 319 323 332-335 343 351 355-357 367-369 374 383 391 398-400 403 406
+621-nested-block-namespaces block 0 6 16-17 20-22 24 26 28-29 34-35 38-40 42 44 48 51-52
+621-nested-block-namespaces line 0 6 16-17 20-22 24 26 28-29 34-35 38-40 42 44 48 51-52
+622-extension-blocks block 15-16 18-20 23-26 37 46-48 56 61-64 70 73-74 81 84-86 100 110 115 117 134 136-137 150 154 164-165 171-173 175 183 195 200-202 207-210 221 225 234 250-252 260
+622-extension-blocks line 15-16 18-20 23-26 34 37 46-48 56 61-64 70 73-74 81 84-86 100 103 110 115 134 136-137 150 154 164-165 171-173 195 200-202 207-210 221 225 234 250-252 260
+623-labeled-break-continue block 10-11 13-14 17-19 36-38 55 75 90 109 114-116 130-136 145-147 157 170 183 188 190 194 199-201 212-214 223 238 265-267 273 283 288-289 294-297 305-306 309-310
+623-labeled-break-continue line 10-11 13-14 17-19 36-38 46 55 63 75 84 90 99 109 114-116 130-136 145-147 150 157 160 170 173 183 186 188 190 194 199-201 212-214 223 231 238 241 265-267 273 276 283 286 288-289 294-297 305-306 309-310 313
+624-union-declarations block 10-11 13-15 21-23 29-31 38-39 46-47 49-51 54 65-67 74 82-83 96-98 106-109 114 145-147 155-156 159-160 167-169 176-177 185 196-198 212-213 218-219 226 245-246 252-254 261 264 271
+624-union-declarations line 10-11 13-15 19 21-23 27 29-31 36 38-39 44 46-47 49-51 54 65-67 74 82-83 87 96-98 102 106-109 114 145-147 155-156 159-160 165 167-169 176-177 181 185 196-198 212-213 218-219 226 240 245-246 252-254 261 264 271
+625-union-block-namespaces block 0 5-7 13-15 21-23 30-31 39-40 45 50-51 58-60
+625-union-block-namespaces line 0 5-7 11 13-15 19 21-23 30-31 35 39-40 45 50-51 56 58-60 65
+626-union-top-level block 10 17-18 25-26
+626-union-top-level line 10 17-18 25-26 30
+627-closed-hierarchies block 3-4 6-10 12-15 20 23-27 30-33 38 41-43 46-50 54-58 63-65 68-71 78 80 85 97 104-107 114 118 124 129-132 144 181-184 190 200 207 209 213 222 224 228
+627-closed-hierarchies line 3-4 6-10 12-15 20-21 23-28 30-33 38-39 41-43 46-50 54-58 63-65 68-71 78 80 85 97 104-107 114 118 124 129-132 144 181-184 190 200 207 209 213 222 224 228
+628-comments-and-directives-at-braces-arrows-and-attributes block 10-14 17-19 21-22 25 32 40-41 49-51 55-56 63-65 71 76 78 84-86 92 98-100 111 136-137 146-149 159 162-163 174 180 186-188 194-197 200 202-203 205-206 219 232-234 245 247 258-260 266 274 279-282 299-302 308 310-311 313-314 316 318 320
+628-comments-and-directives-at-braces-arrows-and-attributes line 10-14 17-19 21-22 25 32 40-41 49-51 55-56 63-65 71 76 78 84-86 92 98-100 111 119 136-137 146-149 159 162-163 174 177 180 186-188 194-197 200 202-203 205-206 219 232-234 245 247 258-260 266 274 279-282 294 299-302 308 310-311 313-314 316 318 320
+629-literal-content-survives-the-text-passes block 0-1 3-4 7 14 21
+629-literal-content-survives-the-text-passes line 0-1 3-4 7 14 21
+630-disabled-code-is-formatted block 0-1 3-4 7 14-17
+630-disabled-code-is-formatted line 0-1 3-4 7 14-17
+631-pattern-continuation-one-level block 0-1 3-4 7-9 11 13 16-18 20 22 25-27 29 31 35-36 39-41 48-52 55-57 65-67 71-73 90-92 108 110-111 120 123-125 135 138 140-142 152 155 157-158 171 173-175 179 193-195 197-198 210-212 220-222 234 237-242 256 258-260 275 291-293 301 306-308 318 325-327 339-341 350-354 356 360 364 367-369 381-383 385 391-393
+631-pattern-continuation-one-level line 0-1 3-4 7-9 11 13 16-18 20 22 25-27 29 31 35-36 39-41 48-52 55-57 65-67 71-73 90-92 108 110-111 120 123-125 135 138 140-142 152 155 157-158 171 173-175 179 193-195 197-198 210-212 220-222 234 237-242 256 258-260 275 291-293 301 306-308 318 325-327 339-341 350-354 356 360 364 367-369 381-383 385 391-393
+632-top-level-declarations-without-namespace block 0-3 9-10 17-18 21-23 27-29 35-38 41-43 45 47 50-53 61-62 70 73-74
+632-top-level-declarations-without-namespace line 0-3 7 9-10 17-18 21-24 27-29 33 35-38 41-43 45 47 50-53 57 61-62 70 73-74
+633-one-member-enum block 0-1 3-4 9-10 17 20 22-23 28-29 32-33
+633-one-member-enum line 0-1 3-4 9-10 17 20 22-23 26 28-29 32-33
+634-file-starting-with-a-directive block 0-1 3-4
+634-file-starting-with-a-directive line 0-1 3-4
+635-switch-arms-wrap-to-80 block 0-1 3-4 11-12 19-20 33-34 37-39 46 48 52 54-55 58 71-72 85 91-93 112 124 140 156 172 188-189 191 202 206 210-212 218 221
+635-switch-arms-wrap-to-80 line 0-1 3-4 11-12 19-20 33-34 37-39 46 48 52 54-55 58 71-72 74 80 82 85 91-93 112 124 140 156 172 188-189 191 193 202 206 210-212 218 221
+636-lambda-arguments-wrap-to-80 block 0-1 3-5 8-11 23 29 40-43 51 66-68 93 106
+636-lambda-arguments-wrap-to-80 line 0-1 3-5 8-11 23 29 40-43 51 58 66-68 83 87 93 106
+637-interpolation-holes-stay-on-one-line block 0-1 3-4 7-9 35-36 63 72 77 81 86 90 112-114 120 127-128 163 180-181 184-185 192-195
+637-interpolation-holes-stay-on-one-line line 0-1 3-4 7-9 35-36 40 63 71 80 89-90 111 119 126 150-151 161-162 167-168 180-181 184-185 192-195
+638-binary-operator-wraps-to-80 block 0-1 3-4 7-9 15 24 54 65
+638-binary-operator-wraps-to-80 line 0-1 3-4 7-9 15 20 24 37 46 54 63 65 69 79 88 98
+639-type-arguments-wrap-to-80 block 0-1 3-5 8-11 24-25 33-34 45 79 89
+639-type-arguments-wrap-to-80 line 0-1 3-5 8-11 24-25 33-34 45 79 89
+640-declaration-type-lists-wrap-to-80 block 0-1 3-6 11-13 29 33-36 41-45 52 57-58 63 68-71 87 110 122 127-129 134-136 144-146 156-158 163 169-171 176 183-185
+640-declaration-type-lists-wrap-to-80 line 0-1 3-6 11-13 29 33-36 41-45 52 57-58 63 68-71 87 110 122 127-129 134-136 144-146 156-158 163 167 169-171 176 183-185
+641-arm-result-judged-by-its-first-line block 0-1 3-5 8 10-11 22 25 27-28 45 47-48 64
+641-arm-result-judged-by-its-first-line line 0-1 3-5 8 10-11 22 25 27-28 45 47-48 64
+642-constraint-type-lists-wrap-to-80 block 0-1 3-6 15 67-70 73
+642-constraint-type-lists-wrap-to-80 line 0-1 3-6 15 67-70 73 95
+643-statement-headers-keep-every-part block 0-1 3-5 8-11 17-18 39-41 47-48 63-64 82 100-102 108-109 111 124-127 133-134
+643-statement-headers-keep-every-part line 0-1 3-5 8-11 17-18 39-41 47-48 63-64 82 100-102 108-109 111 124-127 133-134
+644-flat-islands-wrap-to-80 block 0-1 3-5 8-9 25-26 34-37 57-60 62 64 79-82 84 86 93 97-99 102 117 127-128 132-133 142 162 176 196 199 218 223 238-242 261-262 268-269 286-287 309-310 331 359 364 386 391 393-394 411 413-414 428 431-432 448 453-454 473 475-477 501-504 513 520
+644-flat-islands-wrap-to-80 line 0-1 3-5 8-9 25-26 34-37 57-60 62 64 79-82 84 86 93 97-99 102 117 127-128 132-133 142 162 176 196 199 218 238-242 261-262 268-269 286-287 309-310 331 359 364 386 391 393-394 411 413-414 428 431-432 448 453-454 473 475-477 501-504 513 520
+645-type-tests-and-atom-members-wrap-to-80 block 0-1 3-5 8-10 22-23 42-45 49-52 79
+645-type-tests-and-atom-members-wrap-to-80 line 0-1 3-5 8-10 22-23 42-45 49-52 64 76 79 97 122
+646-field-and-property-names-below-long-types block 0-1 3-4 8-9 15-19 22-23 25 33 39-40 43 51 53 61 69 71 82 87 100-101 103 114 133-134 138-139 148 152-153 155 157 160 164 169 173-174 191 193-194 196 199-201 203 206-207 214-215 225 231 235-236 239 252-253 277-281 285-289 302-304 309
+646-field-and-property-names-below-long-types line 0-1 3-4 8-9 13 15-19 22-23 25 33 39-40 43 51 53 61 69 71 82 87 100-101 133-134 138-139 148 152-153 155 157 160 164 169 173-174 191 193-194 196 199-201 203 206-207 214-215 225 231 235-236 239 252-253 277-281 285-289 302-304
+647-one-item-type-lists-stay-on-their-line block 0-1 3-7 13-16 19 37-38 44-45 61-62 72 83 88-91 94-95 99-102 107-108
+647-one-item-type-lists-stay-on-their-line line 0-1 3-7 13-16 19 37-38 44-45 61-62 72 83 88-91 94-95 99-102 107-108
+648-namespace-name-broken-in-source-joins-its-line block 0 15 17-19 22-25
+648-namespace-name-broken-in-source-joins-its-line line 0 15 17-19 22-25
+649-block-namespace-name-broken-in-source-joins-its-line block 0 7-9 14 21-23
+649-block-namespace-name-broken-in-source-joins-its-line line 0 7-9 14 21-23
+651-merged-string-only-where-it-fits block 0 3 5-6 9-11 17-20 23-25 32-35 39-41
+651-merged-string-only-where-it-fits line 0 3 5-6 9-11 17-20 23-25 32-35 39-41 48
+652-split-string-pieces-recut-at-their-indent block 0 3 5-6 9-11 17 38-41
+652-split-string-pieces-recut-at-their-indent line 0 3 5-6 9-11 17 25 33 38-41
+653-merged-hole-on-one-line block 0 3 5-6 9 14-15 18-19 22-23 26-27 30-31 34-35 38-39 43-44 47-49 51 53
+653-merged-hole-on-one-line line 0 3 5-6 9 14-15 18-19 22-23 26-27 30-31 34-35 38-39 43-44 47-49 51 53
+654-long-string-raw-only-for-escapes block 0 3 5-6 9 16 23
+654-long-string-raw-only-for-escapes line 0 3 5-6 9 16 23
+655-long-equals-value-wraps block 0 3 5 8 10-11 51-52 55-57 68-70 74 81
+655-long-equals-value-wraps line 0 3 5 8 10-11 51-52 55-57 68-70 81
+656-names-below-types-take-their-equals-deeper block 0 3 5-7 10-11 16-17 19 21 23 29-30 41 45-47 49 51 55-57 66-68 104 115 127 146
+656-names-below-types-take-their-equals-deeper line 0 3 5-7 10-11 16-17 19 21 23 29-30 41 45-47 49 51 55-57 66-68 104 115 127 146
+657-when-clause-on-its-own-line block 0-1 3-5 8-11 26 30-31 40-41 48 57-58 64 73-74 78 81 91-92 96 99 104 115-116 119 130-131 135 138 150-151 154-155 158-159 162 171-172 175 186 192-195 207 214 217-218 222 235 238-239 243 246 260 263-264 268 271 276 303-306 313-316 331 335-336 340 344 346 351
+657-when-clause-on-its-own-line line 0-1 3-5 8-11 26 30-31 40-41 48 57-58 62 64 73-74 78 81 91-92 96 99 104 108 115-116 119 130-131 135 138 150-151 154-155 158-159 162 171-172 175 186 192-195 207 214 217-218 220 222 235 238-239 243 246 260 263-264 268 271 276 280 303-306 313-316 331 335-336 340 343 351
+658-tuple-types-chop block 0-1 3-8 19 36 47 49 63-64 67 74-76 78 80 83-85 119 126-127 138-141
+658-tuple-types-chop line 0-1 3-8 19 36 47 49 63-64 67 74-76 78 80 83-85 119 126-127 138-141
+659-lambda-parameters-chop block 0-1 3-5 8-11 80 117 132 156 162 205 229 246-249 263 298
+659-lambda-parameters-chop line 0-1 3-5 8-11 63 80 117 132 156 162 196 204 211 235 240 246-249 278 287 296-297
+660-parameter-attributes-own-line block 0-1 3-6 18-20 36-38 66-68 83-85 100-102 110 142-145
+660-parameter-attributes-own-line line 0-1 3-6 18-20 36-38 66-68 83-85 100-102 110 142-145 157
+661-lambda-header-holds-an-arrow block 0-1 3-5 8-11 44
+661-lambda-header-holds-an-arrow line 0-1 3-5 8-11 44
+662-lambda-parameters-with-a-directive block 0-1 3-5 8-11 26 58 69 78-79
+662-lambda-parameters-with-a-directive line 0-1 3-5 8-11 26 58 65 69 78-79
+663-inline-lambda-list-comments block 0-1 3-5 8-11 23 35 53 83 103 110
+663-inline-lambda-list-comments line 0-1 3-5 8-11 22 29 44 83 103 109 116
+664-newspaper-helpers-follow-their-user block 15-16 18-22 25 33-34 43-45 49 53-56 58-60 71-74 79 82 86-89 99-102 121-124 128 131-135 139 142-144 152 159-162 167 172-175 181 187 192-195 202-205 211 214-217 223 226-229 237 241-244 254-257 265-268 273 278-280
+664-newspaper-helpers-follow-their-user line 15-16 18-22 25 33-34 43-45 49 53-56 58-60 71-74 79 82 86-89 96 99-102 109 121-124 128 131-135 139 142-144 152 159-162 167 172-175 181 187 192-195 202-205 211 214-217 223 226-229 237 241-244 254-257 265-268 273 278-280
+665-case-body-shared-class-local-hoists block 0-2 12-13 16-18 24 32-37 56-58
+665-case-body-shared-class-local-hoists line 0-2 12-13 16-18 24 32-37 56-58
+666-case-body-shared-span-local-stays-bare block 0-1 4-6 18
+666-case-body-shared-span-local-stays-bare line 0-1 4-6 18 52
+667-comments-after-openers block 10-11 14-16 18 20 23-25 35-38 183 195 197 206-207 217-218 223-224 237 239 243 252 259-261 271 275 282-283 368 374 380 391 394 399 403
+667-comments-after-openers line 10-11 14-16 18 20 23-25 35-38 59 68 77 86 96 103 111 118 126 132 139 150 157 165 172 182-183 185 194-195 197-198 206-207 209 217-218 220 223-224 230 237 239 243 252-253 259-261 271 275-276 282-283 294 303 343 349 356 365 368-369 374-375 380-381 391-392 394 399 403-404
+668-unused-private-members-removed-in-a-project block 0-1 3-4 7 18-19 24-26 37 41-44 56-59 69-72
+668-unused-private-members-removed-in-a-project line 0-1 3-4 7 18-19 24-26 37 41-44 52 56-59 69-72
+669-stackalloc-and-span block 3 6-8 20 32 36 45 72-74 82 88 99-103 115 133 137 141 145
+669-stackalloc-and-span line 3 6-8 20 32 36 45 53 68 72-74 79 82 88 99-103 115 133 137 141 145
+670-ref-struct-scoped-and-ref-readonly-return block 3-4 7 19-20 40 43 46 52-54 76-77 80 85-86 88-89 103 120 138 145-146 149-151 154 157-160 173 188 190 195
+670-ref-struct-scoped-and-ref-readonly-return line 3-4 7 19-20 40 43 46 52-54 69 76-77 80 85-86 88-89 103 111 120 126 138 145-146 149-151 154 157-160 173 188 190 195
+671-required-members-and-file-local-type block 10-12 15-16 24-25 32-33 36-39 41 43 46-49 51 53 56 58-59 61 63 66-67 69-70 85-87 91-95 98-99 111-113 118-119 121
+671-required-members-and-file-local-type line 10-12 15-16 24-25 32-33 36-39 41 43 46-49 51 53 56 58-59 61 63 66-67 69-70 85-87 91-95 98-99 111-113 118-119 121
+672-params-readonly-span block 10-11 14-17 33 40 45-48 62-65 80-84 95-99 140 142-145
+672-params-readonly-span line 10-11 14-17 33 40 45-48 62-65 80-84 95-99 140 142-145
+673-u8-literals-and-native-ints block 3-4 7-8 12 17-20 43-46 57 61 64 68 71 76-80 102 110
+673-u8-literals-and-native-ints line 3-4 7-8 12 17-20 39 43-46 57 61 64 68 71 76-80 102 110
+674-function-pointers block 3-5 8 22 37-40 50-53 75-79 103 109-118 126 129
+674-function-pointers line 3-5 8 22 37-40 47 50-53 75-79 103 109-118 126 129 132
+675-static-abstract-and-default-interface-members block 3-4 7 16-19 21 24-28 37-39 44-46 49-51 58 74-77 83-85 87 90-91 101-103 106-107 112-116 125-126 137-139 144-147
+675-static-abstract-and-default-interface-members line 3-4 7 16-19 21 24-28 35 37-39 44-47 49-51 58 74-77 83-85 87 90-91 101-103 106-107 112-116 125-126 131 137-139 144-147 151
+676-partial-property-event-and-method block 3-4 7-10 12 14 17-20 22 25 32-34 40-43 50-51 65-68 87-89 96-98 100-101 116-118 137-140
+676-partial-property-event-and-method line 3-4 7-10 12 14 17-20 22 25 32-34 38 40-43 47 50-51 65-68 87-89 96-98 100-101 116-118 127 137-140 147
+677-generic-attributes-and-nameof-in-attribute block 10-11 17-18 22-23 26-27 30-31 40-42 44 46 50 54 56 60 69-70 74 77-79 81 83 86 90-91 98-100 102 104 106 110-114 121 123-124 147 152-153 163-166
+677-generic-attributes-and-nameof-in-attribute line 10-11 17-18 22-23 26-27 30-31 40-42 44 46 50 54 56 60 69-70 74 77-79 81 83 86 90-91 98-100 102 104 106 110-114 121 123-124 141 147 152-153 159 163-166
+678-var-pattern-and-list-pattern-slice block 3-4 7-10 20 23 27 29-30 39 41-43 45-47 67-70 72-73 75-76 92 97-100 106 121 126 128-129 138-139 141-142 144-145 153 157-160 162
+678-var-pattern-and-list-pattern-slice line 3-4 7-10 20 23 27 29-30 39 41-43 45-47 51 67-70 72-73 75-76 92 97-100 106 109 112 114 121 126 128-129 138-139 141-142 145 153 157-160 162
+679-dynamic-extern-volatile-and-sizeof block 10-11 14-15 19-20 24-29 32-34 38-41 47-48 53-54 59-64 72 77 82 89-92 116 118 120 122 127 129
+679-dynamic-extern-volatile-and-sizeof line 10-11 14-15 19-20 24-30 32-34 38-41 45 47-48 53-54 59-64 72 77 82 89-92 102 116 118 120 122 127 129
+680-preprocessor-define-undef-warning-and-line block 3 6-8 16 23 37
+680-preprocessor-define-undef-warning-and-line line 3 6-8 16 23 32 37
+681-await-foreach-over-async-enumerable block 22 25-26 30-31 51 69 76 82-83 87-88 105-110 113 118 129-134
+681-await-foreach-over-async-enumerable line 22 25-26 30-31 51 59 69 76 82-83 87-88 105-110 113 118 129-134
+682-static-and-async-lambdas-with-explicit-return-type block 10-11 14-18 21 36 86 107 132 137 156 161 167 174 179 184 191 198 200
+682-static-and-async-lambdas-with-explicit-return-type line 10-11 14-18 21 33 36 54 86 101 107 132 137 156 161 167 174 179 184 191 198 200
+683-see-cref-doc-comments block 10-12 17 19 27-28 31-33 46-48
+683-see-cref-doc-comments line 10-12 17 19 27-28 31-33 46-48
+684-nested-local-functions block 3-4 7-10 19-20 26-27 33-35 72-74 80-81 103
+684-nested-local-functions line 3-4 7-10 19-20 26-27 33-35 42 47 59 72-74 80-81 88 103
+685-generic-variance block 10-11 17-19 25-27 31-32 38-39 45-46 56-57 64-65 69 77-79 86 92-95 102 110-111 114-116 124 128-130 133-134 139-141 150-154 163-166 183 187-189 194-198 207-209 218-220 223 237 242 248 258
+685-generic-variance line 10-11 17-20 25-28 31-32 38-39 43 45-46 53 56-57 64-65 69 77-79 86 90 92-95 102 110-111 114-116 124 128-130 133-134 139-141 150-154 163-166 172 183 187-189 194-198 207-209 218-220 223 237 242 248 258
+686-checked-operators block 0-3 9-11 13 16-17 27-31 40-41 52-57 66-67 81-85 91-92 101-106 112-113 125-129 142-147 163-164 169-172 182-183 198-199 204-206 216-217 230-231 234 243-247 256-261 270-274 283-288 297-301 307-312
+686-checked-operators line 0-3 9-11 13 16-17 27-31 40-41 46 52-57 66-67 74 81-85 91-92 95 101-106 112-113 118 125-129 142-147 163-164 169-172 182-183 190 198-199 204-206 216-217 222 230-231 234 243-247 254 256-261 268 270-274 281 283-288 295 297-301 305 307-312 316
+687-function-pointer-arrays block 0-2 5-9 15 27-34 39 55 74 120 124 128 132
+687-function-pointer-arrays line 0-2 5-9 15 27-34 39 55 74 120 124 128 132
+688-field-keyword-in-accessors block 3-4 6-7 10-12 14 24 26-29 37 41-43 51 58-59 73-75 89 92-94 96 104 127 129-130 146 156 160-161
+688-field-keyword-in-accessors line 3-4 6-7 10-12 14 23-24 26-29 37 41-43 51 54 58-59 73-75 80 89 92-94 96 104 116 127 129-130 135 146 156 160-161
+689-null-conditional-assignment block 7-8 10-11 14 16-17 19 21 24 26-27 29 31 34 39-40 42 44 47-48 53-55 57 59 63-65 68-71 83 88 97 104 107 111 118 121-122 129 132-133 140 143-144 157 160 163 166 175
+689-null-conditional-assignment line 7-8 10-11 14 16-17 19 21 24 26-27 29 31 34 39-40 42 44 47-48 53-55 57 59 63-65 68-71 97 104 107 111 118 121-122 129 132-133 140 143-144 150 157 160 163 166 175
+690-user-defined-compound-assignment-operators block 3-4 6-7 18-19 37-41 50 69-72 91-94 113-116 138-141 147 154-155 169-173 183-187 207-209 212-215 235-239
+690-user-defined-compound-assignment-operators line 3-4 6-7 18-19 37-41 50 55 63 69-72 91-94 113-116 130 134 138-141 147 150 154-155 169-173 183-187 198 202 207-209 212-215 235-239
+691-lambda-parameter-modifiers-without-types block 3-4 6-9 19-22 29-32 39-42 50-52 55-58 97 101 138 148 171 212 216-217 220 233 236
+691-lambda-parameter-modifiers-without-types line 3-4 6-9 17 19-22 27 29-32 37 39-42 48 50-52 55-58 97 101 126 135 138 141 148 151 171 212 216-217 220 233 236 238
+692-nameof-unbound-generic block 10-11 13-15 18 31-33 46-48 63-65 78-79 83 138-141 148 153 168 180
+692-nameof-unbound-generic line 10-11 13-15 18 31-33 46-48 63-65 78-79 83 138-141 148 153 168 180
+693-escape-e-stays-as-written block 0-1 3-5 8 15 22 29-32 40 49-52 73-76 83-85 88 95
+693-escape-e-stays-as-written line 0-1 3-5 8 15 22 29-32 40 49-52 73-76 83-85 88 95
+695-error-directive-in-inactive-branch block 0-1 3-4 7-9
+695-error-directive-in-inactive-branch line 0-1 3-4 7-9
+700-one-construct-every-position block 10-11 14 26-28 30 32 34 43-44 55 72 76-77 112 125 136 150 158 160-164 174 185-186 196 218 220 230-231 241 247 252 254-255 271 276 291-292 300 318-321
+700-one-construct-every-position line 10-11 14 26-28 30 32 34 43-44 55 72 76-77 112 125 136 150 158 160-164 174 185-186 196 218 220 230-231 241 247 252 254-255 271 276 291-292 300 318-321
+701-ternary-and-coalesce-in-conditions-and-arguments block 0-1 4-6 27 39 47 50 52 68 86 88 108
+701-ternary-and-coalesce-in-conditions-and-arguments line 0-1 4-6 27 30 39 42 47 50 52 61 68 86 88 95 104 108 122 128
+702-expression-bodies-as-return-values block 8-9 12-13 23-26 31 36-37 44-45 52 61-62 66-67 76-78 86 91-93 105-107
+702-expression-bodies-as-return-values line 8-9 12-13 23-26 31 36-37 44-45 52 57 61-62 66-67 76-78 86 91-93 105-107
+703-lambda-body-on-the-arrow-line block 3-4 18 24 36 40 44 67 90-93 136 140 171-172 176 179 183 205 214
+703-lambda-body-on-the-arrow-line line 3-4 18 24 36 40 44 67 75 82 90-93 123 136 140 171-172 176 179 183 187 192 205 214
+704-sole-lambda-argument-with-an-atom-body block 5-6 9-12 17 26-29 34 41 52 67 76 85-86 99-102 128 138 145 149
+704-sole-lambda-argument-with-an-atom-body line 5-6 9-12 17 26-29 34 41 52 67 76 85-86 99-102 128 138 145 149
+705-switch-arm-results-and-when-clauses block 3-4 7-9 26 28 37 45 57 65 69 74 80 82-83 90 98 103 109-111 119 122-123 127 135-136 144-145 154-155 161-162 170-171 180
+705-switch-arm-results-and-when-clauses line 3-4 7-9 26 28 37 45 57 65 69 74 77 80 82-83 90 98 103 109-111 119 122-123 125 127 129 135-136 138 144-145 154-155 161-162 170-171 175 180
+706-case-labels-break-their-patterns block 0-1 4-6 15 20-22 26 35-38 44-45 47-48 51-54 60-61 63-68 77 79-80 89 91-92 102-107
+706-case-labels-break-their-patterns line 0-1 4-6 15 20-22 24 26 28 35-38 44-45 47-48 51-52 54 60-61 63-64 66-68 77 79-80 82 89 91-92 102-107
+707-statement-headers-one-level-in block 12-13 16 20-21 36-40 50-54 57 68-69 75-76 86-87 100-101 111 122 140 155-158 166
+707-statement-headers-one-level-in line 12-13 16 20-21 36-40 50-54 57 62 68-69 75-76 86-87 100-101 111 122 140 155-158 166
+708-initializers-inside-conditions-and-links block 5-6 9-11 23 26-28 37 40-41 43-44 47-50 52 64 73 82 86-87 91 94 98 110 114-115 125-126
+708-initializers-inside-conditions-and-links line 5-6 9-11 23 26-28 37 40-41 43-44 47-48 50 52 64 73 82 86-87 91 94 98 110 114-115 125-126
+709-tuples-and-patterns-everywhere block 0-1 4 11-13 22-24 30 33-34 36-37 40-42 47 50-54 63-64 66-67 70-72 86-87 93-94 99 102 113 115 117-118 120-122 126-130 134-136 144 148
+709-tuples-and-patterns-everywhere line 0-1 4 11-13 22-24 30 33-34 36-37 40-41 47 50-54 63-64 66-67 70-71 86-87 93-94 99 102 113 115 117-118 121-122 126-130 134-136 144 148
+720-single-member-access-is-an-atom block 12-13 15-16 23-25 34 41-43 54-56 68-70 144 150-151 169 173-174 186 195 204-205 209-211 221 223 229-230 239 250-252 261-265 268 287-289 296-298 304-306
+720-single-member-access-is-an-atom line 12-13 15-16 23-25 34 38 41-43 54-56 68-70 144 150-151 169 173-174 186 195 204-205 209-211 221 223 229-230 239 250-252 261-265 268 287-289 296-298 304-306
+721-type-qualified-heads-stay-whole block 15-16 18-19 22-25 42 54 64 71 80 90-91 94-95 101 104-105 108 113-114 121 132 137 146 153-154 164 188
+721-type-qualified-heads-stay-whole line 15-16 18-19 22-25 42 54 64 71 80 90-91 94-95 101 104-105 108 113-114 121 132 137 146 153-154 164 188
+722-assignment-targets block 0-1 3-4 11 19 25-27 93 108 119-120 129 155-157
+722-assignment-targets line 0-1 3-4 11 19 25-27 93 108 116 119-120 129 155-157
+723-element-access-one-unit block 7-8 10-11 14 22 28 39 48-50 69 125 141 194 202 233 236 252-255
+723-element-access-one-unit line 7-8 10-11 14 22 28 39 48-50 125 141 161 194 202 233 236 252-255
+730-later-operands-step-once block 0-1 4-5 9 11 14-16 35 37 49 59 64 66 75 77 79 81 83 94 96 98 100 107 114 120-121 126 128 144 151 153 161 163 167 179 183 186 190 195 197 199 201 203 205 207 209 213-216 221 223 225 227 229 235-238 245 247 249 251 255-258 268 275 279-281 287 290-291 293-294 297-300 302 309 312 314 319 322-326 335-339 343-345 349 353 357 360 364-365
+730-later-operands-step-once line 0-1 4-5 9 11 14-16 35 37 49 59 64 66 75 77 79 81 83 85 92 94 96 98 100 107 114 120-121 126 128 144 151 153 161 163 167 179 183 186 190 195 197 199 201 203 205 207 209 213-216 221 223 225 227 229 231 235-238 243 245 247 249 251 255-258 268 275 279-281 287 290-291 293-294 297-298 300 302 309 312 314 319 322-326 335-339 343-345 360 364-365
+731-ternary-branches-step-once block 0-1 4-5 9 11 14 20-23 32-34 94 96 100 102 109 111-112 121-122 146 148 156 161 179-180 197 201-204 225 227
+731-ternary-branches-step-once line 0-1 4-5 9 11 13-14 20-23 32-34 56 62 94 96 100 102 109 111-112 121-122 146 148 156 161 179-180 197 201-204 225 227
+740-collection-openers-end-their-line block 10-11 13-14 40-42 44-45 47 49 51 59-61 63-64 66 68 73-75 77 86-88 90-91 122 125 195-196 215-218 223 250 252 258 265 268-272 289-291 302-304
+740-collection-openers-end-their-line line 10-11 13-14 40-42 44-45 47 49 51 59-61 63-64 66 68 73-75 77 86-88 90-91 122 125 195-196 215-218 223 250 252 258 265 268-272 289-291 302-304
+741-trailing-comma-on-one-element-lists block 7-8 10-11 16-17 20 32 40-42 47 55-57 62-64 73-74 84-85 88 95 105-106 111 124 126-128 135-136 138-139 142-145 147 158-160 169-173 180 182
+741-trailing-comma-on-one-element-lists line 7-8 10-11 16-17 20 32 40-42 47 55-57 62-64 73-74 84-85 88 95 105-106 111 124 126-127 135-136 138-139 142-143 145 147 158-160 169-173 180 182
+742-attribute-initializer-argument-breaks block 3-4 6-8 12-14 18-20 27-29 36-38 44-45 52-53 55-57 65-66 68 72 78-79 81-85 93-94 96-98 105-106 110-111 114-115 117-119 127-129 131 133 137-139 145-149 152-154 158-159 166-167 177-179 181 183 186-188 190-191 193 195
+742-attribute-initializer-argument-breaks line 3-4 6-8 12-14 18-20 27-29 36-38 44-45 52-53 55-57 65-66 68 72 78-79 81-85 93-94 96-98 105-106 110-111 114-115 117-119 127-129 131 133 137-139 145-149 152-154 158-159 166-167 177-179 181 183 186-188 190-191 193 195
+743-initializer-members-atom-values-inline block 3-4 6-7 10-12 27-28 82-83 109-112 114-116 121 125-130 134-136 140 147 171-174 183
+743-initializer-members-atom-values-inline line 3-4 6-7 10-12 27-28 82-83 93 109-112 114-116 121 125-130 134-136 138 140 147 171-174 183
+744-array-initializer-becomes-collection-expression block 0-1 3-4 43-45 47-48 50 52 94-96 101-103 119 125-127 129-131 155-156
+744-array-initializer-becomes-collection-expression line 0-1 3-4 43-45 47-48 50 52 94-96 101-103 119 125-127 129-131 155-156
+745-positional-patterns-break block 0-1 3-4 7-9 32 35 44 47 54 63 66 74 81 84-85 90 92-94 99 102 110 113 130 141 152 160-161 167-168 173 178 183 187 194-195 205 211 220 228 243-244 251 258-261 268-271
+745-positional-patterns-break line 0-1 3-4 7-9 32 35 44 47 54 58 63 66 74 81 84-85 90 92-93 99 102 110 113 130 141 152 160-161 167-168 173 178 183 187 194-195 205 211 220 228 243-244 251 258-261 268-271
+746-dictionary-elements-no-blank-lines block 7-8 10-11 14 16 24-26 41 51 57 72 78-79 88-89 94 122-123 128 147-150 159
+746-dictionary-elements-no-blank-lines line 7-8 10-11 14 16 24-26 41 51 57 72 78-79 88-89 94 115 122-123 128 147-150 159
+747-array-initializer-kept-below-csharp-12 block 0-1 3-4 43-45 47-48 50 52 60-62 64-66
+747-array-initializer-kept-below-csharp-12 line 0-1 3-4 43-45 47-48 50 52 60-62 64-66
+750-pairs-stay-whole block 0-1 4-6 83-85 92-94 179-181 188-190 203-205 218-220 230-232 242-244 257-259 274-276 286-288 295-297 300-302 332 345 358 373 388 397-399 403 406-408 424-426 498-500 505-507 527 540 553 566 579 592 605 618 623-625 630-632 664 666 672 678 684 690 696 704 710-712 717-718 726-727 734 741-743 758 763-766 772-775 781 783-784 793 795-796 807-809 834 836 845 852 865 876 878 885 894 896 903 913-917 929 939 955 962 977 984 989 995 997 1001 1004-1008 1014 1024 1026 1034 1044 1051 1055 1065 1067 1070 1072 1075-1079 1084-1085 1089 1096 1099 1101
+750-pairs-stay-whole line 0-1 4-6 39 45 51 57 63 71 77 83-85 92-94 128 135 142 149 156 165 172 179-181 188-190 200 203-205 215 218-220 227 230-232 239 242-244 254 257-259 271 274-276 283 286-288 295-297 300-302 332 335 341 345 348 354 358 361 369 373 378 384 388 391 397-399 403 406-408 414 420 424-426 459 463 470 474 481 487 494 498-500 505-507 527 534 540 547 553 560 566 573 579 586 592 599 605 612 618 623-625 630-632 664 666 669 672 675 678 681 684 687 690 693 696 701 704 707 710-712 717-718 720 726-727 729 734 741-743 758 763-766 772-775 781 783-784 786 793 795-796 798 807-809 834 836 843 845 852 854 862 865 868 876 878 885 887 894 896 903 913-917 929 939 955 962 977 984 987 989 995 997 1001 1004-1008 1014 1024 1026 1031 1034 1037 1044 1051 1055 1059 1065 1067 1070 1072 1075-1079 1084-1085 1087 1089 1091 1096 1099 1101
+751-type-tests-follow-their-operand block 0-1 4-6 33 41-42 63 97-99 154 166 212 227 229 240 253-255 264-267 269-270 272 274 278-280 287-288
+751-type-tests-follow-their-operand line 0-1 4-6 19 26 33 41-42 51 58 60 63 66 72 79 83 89 97-99 117 129 140 152 154 161 163 166 174 185 197 206 212 221 227 229 237 240 247 253-255 264-267 269-270 272 274 278-280 287-288 306
+760-lambda-block-braces-allman block 0-1 4 8 21-23 31 42 55 78 161 175-176 196 205 223-224
+760-lambda-block-braces-allman line 0-1 4 8 11 21-23 42 44 55 63 70 78 82 87 99 115 125 130 144 161 175-176 180 196 201 205 207 214 223-224
+761-lambda-parameter-lists-break block 0-1 5 25-27 105 125 138-139 147 183 202 206
+761-lambda-parameter-lists-break line 0-1 5 22 25-27 45 61 105 116 125 134 138-139 147 183 194 202 206
+770-for-headers-every-clause block 0-1 4-6 24 40 58 76 84 96 115 123 138 161 183 202 212 222 224 235 255
+770-for-headers-every-clause line 0-1 4-6 24 32 40 50 58 64 68 76 84 88 96 107 115 123 130 138 150 161 175 183 190 202 206 212 220 222 224 235 247 255 263
+771-for-empty-header-inline block 0-1 4-7 10-13 17 21-24 28-31 34 37
+771-for-empty-header-inline line 0-1 4-7 10-13 17 21-24 28-31 34 37
+772-using-and-fixed-header-declarations block 0-2 5-8 23-24 29 34-35 48-49 59-60 67 72-74 80-81 91-92 97 111-112 117-118 163-164 173-174 187-188 200-201
+772-using-and-fixed-header-declarations line 0-2 5-8 23-24 29 34-35 48-49 59-60 67 72-74 80-81 91-92 97 111-112 117-118 150 163-164 173-174 187-188 200-201
+780-query-clauses-one-level-in block 12-13 16 20-21 65-66 68-69 91 104-105 109-110 116 122 126-127 153 157 161-162 202 209 213-214 238 244 272 276-277 309 313-314 337 341-342 384 388-389 425 429-430 466 470-471 507-508 512-513 525 528-529 533-534 549 553-554 557-559 561 563 566-568 570 572 574 578-580 582 584 587-589 591 593 596 600-601 603 605 607 609-610 614-615 618-620 622 624 627-629 631 633 635 639-641 643 645 648-650 652 654
+780-query-clauses-one-level-in line 12-13 16 20-21 65-66 68-69 91 101 104-105 109-110 116 122 126-127 153 157 161-162 202 209 213-214 238 242 244 252 272 276-277 301 309 313-314 332 337 341-342 384 388-389 425 429-430 466 470-471 507-508 512-513 525 528-529 533-534 549 553-554 557-559 561 563 566-568 570 572 574 578-580 582 584 587-589 591 593 596 600-601 603 605 607 609-610 614-615 618-620 622 624 627-629 631 633 635 639-641 643 645 648-650 652 654
+790-argument-free-calls-are-atoms block 15-16 18-19 28-32 38-41 44-48 53-56 68-69 72 80-81 84 98 102 107-109 125 131 138-139 146 154-155 158-159 166 170 181-182 190 208-209 241 245 250 255 261 278 282-283 309 313-315 325 327-328 339 344 350 354-355 366 372-373 377 381-382 385-389 394-398 401-403 406-409 415-417 420-423
+790-argument-free-calls-are-atoms line 15-16 18-19 28-32 38-41 44-48 53-56 60 64 68-69 72 80-81 84 98 102 107-109 125 131 138-139 145-146 154-155 158-159 166 170 181-182 190 208-209 241 245 250 255 261 265 269 278 282-283 309 313-315 325 327-328 339 344 350 354-355 366 372-373 377 381-382 385-389 394-398 401-403 406-409 415-417 420-423
+791-single-link-after-a-breaking-receiver block 0-1 3-4 7-9 84 86 95-96 114 141-144 156-159 169-173 176-178 181-184 190-192 195-198 211-214
+791-single-link-after-a-breaking-receiver line 0-1 3-4 7-9 65 73 84 86 95-96 114 141-144 156-159 169-173 176-178 181-184 190-192 195-198 208 211-214
+792-block-opening-operands-make-a-pair block 3-4 6-7 10-12 27 30-32 41 44-46 58-60 71-73 86 97-102 109 111 122 126 128 132 141-143 148 159-161 167 173-175 184-186 193-195 202-204 212-214 222-225
+792-block-opening-operands-make-a-pair line 3-4 6-7 10-12 27 30-32 41 44-46 58-60 71-73 86 97-102 109 111 122 126 128 132 141-143 148 159-161 167 173-175 184-186 193-195 202-204 212-214 222-225
+793-query-into-continuations-stay-flat block 12-13 16 20-21 57 61-62 89 102-103 111-112 115-117 119 121 124-126 128 130
+793-query-into-continuations-stay-flat line 12-13 16 20-21 43 47 57 61-62 89 102-103 111-112 115-117 119 121 124-126 128 130
+794-lambda-single-parameter-parentheses block 10-11 14-17 207-210 212 222-225
+794-lambda-single-parameter-parentheses line 10-11 14-17 71 79 207-210 222-225
+795-empty-property-pattern-dropped block 0-1 3-5 14-15 18-20 26 29 35 44 47 52 64 67 85 88-90 99 102 111 114 124 127 137 142-143 145 152 157 159 169 171 173-174 176 178-180 182 188 192
+795-empty-property-pattern-dropped line 0-1 3-5 12 14-15 18-20 26 29 35 44 47 52 56 64 67 85 88-90 99 102 111 114 124 127 130 137 142-143 145 152 157 159 169 171 173-174 176 178-180 188 192
+796-empty-property-pattern-kept-below-csharp-9 block 0-1 4-6 8 10 14-15 18-20 26 29-30 39 42 47 59 64-65 67 77 79 81 85
+796-empty-property-pattern-kept-below-csharp-9 line 0-1 4-6 8 10 14-15 18-20 26 29-30 39 42 47 51 59 64-65 67 77 79 81 85
+797-case-label-items-one-level-in block 0-1 3-5 14-15 18-20 29 34 39 45 52-53 64-65 70 72-75 81-86 92-98 105-106 108-113 124-127 129-132 138-140 142-145 151 153-154 164-168 177-180
+797-case-label-items-one-level-in line 0-1 3-5 12 14-15 18-20 29 34 39 45 52-53 57 64-65 70 72-73 75 81-86 92-98 105-106 108-109 111-113 117 124-127 129-130 132 138-140 142-143 145 151 153-154 164-168 177-180 187
+798-collection-after-a-pairs-operator block 0-1 3-4 7-9 21 28 33 45 52-56 70 84 93 101-104
+798-collection-after-a-pairs-operator line 0-1 3-4 7-9 21 28 33 45 52-56 70 84 93 101-104
+799-range-indexes-stay-atoms block 0-1 3-4 7-9 93-96
+799-range-indexes-stay-atoms line 0-1 3-4 7-9 93-96
+800-lone-file-binds-the-implicit-usings block 0-1 4-6 22 42 50 62 80 83 85 89
+800-lone-file-binds-the-implicit-usings line 0-1 4-6 22 42 50 62 80 83 85 89
+801-arm-when-after-a-broken-pattern block 0-2 5-8 19 27-28 41-42 52-53 56-57 60-61 68-69 72-73 76-77 86-87 95-96 104 111-114 123 128 135-136 146 149-150 153-154 157-158 175-178 185-186
+801-arm-when-after-a-broken-pattern line 0-2 5-8 19 27-28 41-42 52-53 56-57 60-61 68-69 72-73 76-77 86-87 89 95-96 104 111-114 123 128 135-136 146 149-150 153-154 157-158 175-178 185-186
+802-pair-keeps-a-trailing-comment-beside-it block 0-1 4-6 29 46 55 62 64 66
+802-pair-keeps-a-trailing-comment-beside-it line 0-1 4-6 19-20 26-27 29 32-33 44 46 48-49 55 60 62 64 66
+803-tuple-key-opens-on-the-bracket-line block 7-8 15-16 19 31-33 36-38 75-77 79 128-131
+803-tuple-key-opens-on-the-bracket-line line 7-8 15-16 19 31-33 36-38 75-77 128-131
+804-tuple-element-comments block 0-1 4 9-10 42 80-81 84-85
+804-tuple-element-comments line 0-1 4 9-10 23 32-33 66 80-82 84-85
+805-lambda-and-tuple-lists-hug-their-parentheses block 22-23 26-28 33 45 73-75 77 96 119 139 167 198-199 202-203 212-216 278 294-296 307 309-310 329 333 345 360 362-363 379 386-387 401 406-407 426-428 437 447 455 465 478 496 514 526 546
+805-lambda-and-tuple-lists-hug-their-parentheses line 22-23 26-28 45 73-75 96 119 136 139 167 181 198-199 202-203 212-216 278 294-296 307 309-310 329 333 345 360 362-363 379 386-387 397 401 406-407 426-428 437 455 478 496 514 525 545
+806-for-headers-and-positional-patterns-hug block 0-1 4-6 12 33 49 63 79 95 111-112 117 123 129-131 138 148 165 175 179 185-187 194 205-207 214
+806-for-headers-and-positional-patterns-hug line 0-1 4-6 12 20 33 41 49 63-64 71 79 85 87 95 103 105 111-112 117 123 129-131 138 148 165 175 179 185-187 194 205-207 214
+807-sole-atom-argument-stays-beside-the-paren block 0-3 6-7 12-13 16 19-21 23-24 27 30-32 46 53 68 125 133 140 148-149 151-152 157-158 167-169 225-228
+807-sole-atom-argument-stays-beside-the-paren line 0-3 6-7 12-13 16 19-21 23-24 27 30-32 46 53 68 125 133 140 148-149 151-152 157-158 167-169 203 225-228
+808-dictionary-entry-of-two-atoms-is-one-row block 0-1 4-6 18-19 24 59-60 65 83-84 89 115-116 121 139-140 145 157-158 172 178
+808-dictionary-entry-of-two-atoms-is-one-row line 0-1 4-6 18-19 24 59-60 65 83-84 89 115-116 121 127 139-140 145 157-158 172 178
+809-single-call-on-an-atom-keeps-its-link block 0-3 6-9 23 30 40 49 58 68 95 105 118 131-133 146 156 162 165 170-172 175 184 191 200 218 224-227 241-242 259-260 268 283 302 309 316
+809-single-call-on-an-atom-keeps-its-link line 0-3 6-9 23 30 40 49 58 68 76 88 95 105 118 131-133 146 156 162 165 170-172 175 184 191 200 218 224-227 241-242 259-260 268 283 293 302 309 316
+810-accessor-atom-body-stays-on-its-line block 0-1 8-10 23-25 34-36 51-53 59 64 71-74 89-91 105-107 114-116 123-125 132-134 141-142
+810-accessor-atom-body-stays-on-its-line line 0-1 8-10 23-25 34-36 41 51-53 59 64 71-74 89-91 105-107 114-116 123-125 132-134 141-142
+811-pairs-break-past-80 block 0 3 5-6 9-12 21-24 33-36 52-55 71-73 81-83 87-89 97-99 103-106 119-122 135-137 144 148 154 159-161 168 172 178 183-185 192 196 202 207-209 216 220 226
+811-pairs-break-past-80 line 0 3 5-6 9-12 17 21-24 29 33-36 43 52-55 62 71-73 81-83 87-89 97-99 103-106 111 119-122 127 135-137 144 148 151 154 159-161 168 172 175 178 183-185 192 196 199 202 207-209 216 220 223 226
+812-single-link-takes-its-own-line-past-80 block 0 3 5-6 9-12 28-31 47-49 65-67 83-85 97 106-108 120 129-132 140 153-156 164 177-179 191-193 205-207 221 225-227 241 245-247 267-269 289-291 304 313-315 328 337-340 360-363 384-386 389 396 403 410 417
+812-single-link-takes-its-own-line-past-80 line 0 3 5-6 9-12 28-31 47-49 65-67 83-85 97 106-108 120 129-132 140 153-156 164 177-179 191-193 205-207 221 225-227 241 245-247 267-269 289-291 303-304 313-315 327-328 337-340 360-363 384-386 389 396 403 410 417
+813-when-clause-takes-its-own-line-past-80 block 0 3 5-6 9-11 13 15 18-20 22 24 27-29 31 33 36-38 40 42 46-48 51-54 61 64-65 72 78-81 88 91-92 99 105-108 122-125 135 138-139 148 154-157 167 170-171 180 186-189 199 202-203 219 226-228 231-234 245 250 252-253 264 266-267
+813-when-clause-takes-its-own-line-past-80 line 0 3 5-6 9-11 13 15 18-20 22 24 27-29 31 33 36-38 40 42 46-48 51-54 61 64-65 72 78-81 88 91-92 99 105-108 122-125 135 138-139 143 148 154-157 167 170-171 175 180 186-189 199 202-203 219 226-228 231-234 245 250 252-253 264 266-267
+814-attribute-atom-argument-breaks-past-80 block 19-23 27-31 35 38 40-42 45 52 59 66 74-75 78-80 86-88 90 92 95-97 103-105 107 109 112-114 125-127 129 131 134-136 147-149 151 153
+814-attribute-atom-argument-breaks-past-80 line 19-23 27-31 35 38 40-42 45 52 59 66 74-75 78-80 86-88 90 92 95-97 103-105 107 109 112-114 125-127 129 131 134-136 147-149 151 153
+815-element-access-breaks-past-80 block 0 3 5-6 9-11 13 15 18-20 22-23 25 27 29 35-36 39 50 61 66-67 70-72 85-87 100-102 117-119 134-136
+815-element-access-breaks-past-80 line 0 3 5-6 9-11 13 15 18-20 22-23 25 27 29 35-36 39 50 61 66-67 70-72 85-87 100-102 117-119 134-136
+816-link-on-a-type-moves-past-80 block 0 3 5-6 10-11 15-17 20-23 37-40 55-56 59-62 73-74 77-78 81-82 89-92 103-104 107-108 111-112 119-121 135 142-143 150-152 166 173-174
+816-link-on-a-type-moves-past-80 line 0 3 5-6 10-11 15-17 20-23 37-40 55-56 59-62 73-74 77-78 81-82 89-92 103-104 107-108 111-112 119-121 135 142-143 150-152 166 173-174
+817-hugged-list-moves-in-before-an-atom-breaks block 0 3 5-6 9-11 13 15 18-20 22 24 26 30 32-33 35 37 41-43 46-47 54-55 63 66 69-70 75-76 82 85-86 89-90 94 105-106 113-114 122 125 143 154-155 165-166 178 183-184 189-190 199-202
+817-hugged-list-moves-in-before-an-atom-breaks line 0 3 5-6 9-11 13 15 18-20 22 24 26 30 32-33 35 37 41-43 46-47 54-55 63 66 69-70 75-76 82 85-86 89-90 94 105-106 113-114 122 125 132 143 154-155 165-166 178 183-184 189-190 199-202
+820-comment-after-statement-header block 15-16 18-19 22 27-28 35-37 53 57-58 60 62 64-65 68-70 79 89 107 128-132 142 159 164 166 175-176 181 188 192 201 220-223 229 233 239 243 248 255 268 273-275 284 295 307 325-326 331 334-335 340 347 353 361-363 369-370 375 378-379 384 391 397 404 408 413 426 435 443 465 503-507 511-515 519-520 526-529 536-539 546-550 554-557
+820-comment-after-statement-header line 15-16 18-19 22 27-28 35-37 53 57-58 60 62 64-65 68-70 79 89 92 107 115 128-132 142 145 159 162 164 166 175-176 181 188 192 201 220-223 229 233 239 243 248 255 268 273-275 284 295 298 307 310 325-326 331 334-335 340 347 353 361-363 369-370 375 378-379 384 391 397 404 408 413 416 426 435 443 455 465 479 484 503-507 511-515 519-520 526-529 536-539 546-550 554-557
+821-comment-after-using-directive block 28-29 36-37 40 48-49 52-55 63 72-73 76-77 84-86 95 98-99 104 108 118 122-125 130
+821-comment-after-using-directive line 28-29 36-37 40 48-49 52-55 63 72-73 76-77 84-86 95 98-99 104 108 118 122-125 130
+822-comment-after-case-label block 0-1 3-4 7-9 18 27 60 65 67-68 82 84 100 111-114 121-125 129-132
+822-comment-after-case-label line 0-1 3-4 7-9 18 27 60 65 67-68 72 82 84 100 111-114 121-125 129-132
+823-comment-after-type-brace block 15-16 18-19 22 30-31 34-36 51 73 78 85-87 93-94 98-100 106-107 115-116 120-121 129-132 135-138 143-145 148 155-157
+823-comment-after-type-brace line 15-16 18-19 22 30-31 34-36 50-51 60 72-73 76 78 85-87 93-94 98-100 104 106-107 115-116 120-122 129-132 135-138 143-145 148 155-157
