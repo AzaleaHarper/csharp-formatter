@@ -206,6 +206,10 @@ The contract:
   file. The next `csf` over the file, or the pre-commit hook, makes that
   reorder; the member reorder within the file does run.
 
+[docs/editors.md](docs/editors.md) has a set-up to copy for Zed, Visual Studio
+Code, Rider and Visual Studio, each for a key and for every save, and says what
+format on save changes besides the layout.
+
 ### `csf tui` — interactive dashboard
 
 `csf tui` opens a full-screen terminal UI for the running server (auto-spawning
@@ -581,7 +585,9 @@ binary on each platform's runner, smoke-tests it, and checks it before anything
 is published: each of the three binaries formats the golden inputs on its own
 runner and must agree with the JIT build the test suite covers, for LF and for
 CRLF files (`scripts/aot-parity-check.sh`), and the Windows and the macOS result
-must be the same bytes as the Linux one. Then it publishes a release named after
+must be the same bytes as the Linux one; and each binary is given a buffer on
+standard input the way an editor sends one, and must answer with the same bytes
+formatted (`scripts/test-stdin.ps1`). Then it publishes a release named after
 the tag (with `csf --version` reporting that version) holding `csf-linux-x64`,
 `csf-win-x64.exe`, `csf-osx-arm64` and `SHA256SUMS`. One difference publishes
 nothing.
