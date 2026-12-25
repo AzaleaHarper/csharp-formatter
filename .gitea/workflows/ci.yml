@@ -6,11 +6,12 @@ on:
   pull_request:
     branches: [main]
 
-# Cross-OS CI (linux / win / macos) would be the goal, but the Gitea Actions
-# instance hosting this repo only has Linux runners, so multi-OS jobs would
-# queue forever. Cross-OS code-correctness is verified locally via `dotnet test`
-# (cross-platform stdlib APIs throughout). Re-expand to a matrix once non-Linux
-# runners are available.
+# These checks run on Linux: the Gitea Actions instance hosting this repo only has
+# Linux runners, so a job for another system would queue forever. Windows and
+# macOS are covered on the public GitHub repository instead, on its own runners:
+# .github/workflows/windows.yml runs this test suite and the hook tests on Windows
+# every Monday and on each release tag, and .github/workflows/release.yml builds
+# the three binaries and compares what they format, weekly and before a release.
 
 jobs:
   build-and-test:
@@ -127,11 +128,13 @@ jobs:
 
       # The AOT binary must format exactly as the JIT build that build-and-test tests: it once
       # bound no BCL for a file outside a project and formatted 22 golden inputs differently
-      # (audit AOT1). The goldens' inputs are the corpus; one difference fails the job.
+      # (audit AOT1). The script also formats a CRLF copy of every input, which must come out
+      # as the LF result with CRLF line endings. The goldens' inputs are the corpus; one
+      # difference fails the job.
       - name: Build the JIT formatter for the parity check
         run: dotnet build src/Csf.Cli/Csf.Cli.csproj -c Release
 
-      - name: AOT and JIT format the golden inputs identically
+      - name: AOT and JIT format the golden inputs identically, LF and CRLF
         run: |
           scripts/aot-parity-check.sh \
             ./publish/linux-x64/csf \
@@ -148,8 +151,9 @@ jobs:
   # Phase 4 tail) was REMOVED 2026-08-10: on this Linux-only instance any
   # `runs-on: windows-latest` job sits waiting forever (job-level `if` is
   # evaluated by the runner, so no gate can save a job no runner picks up),
-  # which kept every run from reaching a terminal status. Recover it from git
-  # history when a windows runner is registered.
+  # which kept every run from reaching a terminal status. The named-pipe tests
+  # now run with the rest of the suite in .github/workflows/windows.yml, on the
+  # public GitHub repository's Windows runner.
 
   benchmarks:
     name: Benchmarks (perf, informational)

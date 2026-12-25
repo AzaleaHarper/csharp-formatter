@@ -1,0 +1,101 @@
+name: Tests on Windows
+
+# The test suite on a Windows runner. The pull-request checks of this project run
+# on Linux only, and csf is installed on Windows machines too: the named pipe the
+# background server listens on there, Windows paths and Git for Windows' bash
+# (which runs the pre-commit hook) are exercised here and nowhere else.
+#
+# Runs every Monday, on a release tag, when this file changes on main, and from the
+# "Run workflow" button. The results are written as annotations on the run's page:
+# the counts per test project, and each failed test by name.
+on:
+  push:
+    tags: ['v*']
+    # A push to main runs this only when the workflow itself changed.
+    # GitHub does not apply path filters to a pushed tag, so a tag always runs.
+    branches: [main]
+    paths:
+      - .github/workflows/windows.yml
+      - scripts/test-results-annotations.py
+  schedule:
+    - cron: '47 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & Test (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      # The repository stores LF and the tests' expected texts are written for LF, so
+      # the files are checked out as they are stored. How csf treats CRLF files is
+      # tested by the suite itself and by the release workflow's parity check.
+      - name: Check out the files as they are stored
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # Never fails the job: it only says what ran.
+      - name: Say what this runner is
+        shell: bash
+        run: |
+          set +e +o pipefail
+          os=$(cmd //c ver | tr -d '\r' | awk 'NF { print; exit }')
+          stored=$(git ls-files --eol | awk '{ print $2 }' | sort | uniq -c | awk '{ printf "%s%s %s", sep, $1, $2; sep = ", " }')
+          echo "::notice title=The runner::$os; dotnet $(dotnet --version); $(git --version); working tree: $stored"
+
+      - name: Restore
+        run: dotnet restore Csf.sln
+
+      - name: Build
+        run: dotnet build Csf.sln --no-restore --configuration Release
+
+      # As in the Linux checks: FrameworkReferencesTests needs the netstandard2.0
+      # reference package in the NuGet cache, which restoring Csf.sln does not pull.
+      - name: Prime NuGet cache with the netstandard2.0 ref package
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          dotnet new classlib -f netstandard2.0 -o "$d/ns" --no-restore
+          dotnet restore "$d/ns"
+          rm -rf "$d"
+
+      # The whole suite. A test that runs longer than ten minutes is stopped and
+      # named, so a hang on a pipe ends as a failure with a name, not as a timeout
+      # of the whole job.
+      - name: Test
+        run: >-
+          dotnet test Csf.sln --no-build --configuration Release
+          --logger trx --results-directory TestResults
+          --blame-hang-timeout 10m --blame-hang-dump-type none
+
+      - name: Write the test results on the run's page
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/test-results-annotations.py TestResults "Tests on Windows"
+
+      # Both pre-commit hooks end to end under Git for Windows' bash, which is what
+      # runs a hook on a Windows machine.
+      - name: Hook tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          # The runner starts bash with -e; the result is read from the pipe here instead.
+          set +e -u
+          bash scripts/test-hooks.sh src/Csf.Cli/bin/Release/net11.0 2>&1 | tee hooks.log
+          rc=${PIPESTATUS[0]}
+          oneline() { tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN { ORS = "%0A" } { print }'; }
+          if [ "$rc" = 0 ]; then
+            echo "::notice title=Hook tests on Windows::$(grep -c '^  ok ' hooks.log) checks passed"
+          else
+            echo "::error title=Hook tests on Windows::exit $rc. $(grep -c '^  ok ' hooks.log) checks passed, $(grep -c '^  FAIL ' hooks.log) failed. $( { grep '^  FAIL ' hooks.log | head -n 20; tail -n 5 hooks.log; } | oneline)"
+          fi
+          exit "$rc"
