@@ -516,10 +516,21 @@ dotnet publish src/Csf.Cli -c Release -r linux-x64 -p:PublishAot=true -o publish
 
 Pushing a tag `v<major>.<minor>.<patch>` (a `-suffix` marks a prerelease) to the
 GitHub repository runs `.github/workflows/release.yml`, which builds a NativeAOT
-binary on each platform's runner, smoke-tests it, checks the Linux binary
-against the JIT build on the golden inputs, and publishes a release named after
+binary on each platform's runner, smoke-tests it, and checks it before anything
+is published: each of the three binaries formats the golden inputs on its own
+runner and must agree with the JIT build the test suite covers, for LF and for
+CRLF files (`scripts/aot-parity-check.sh`), and the Windows and the macOS result
+must be the same bytes as the Linux one. Then it publishes a release named after
 the tag (with `csf --version` reporting that version) holding `csf-linux-x64`,
-`csf-win-x64.exe`, `csf-osx-arm64` and `SHA256SUMS`.
+`csf-win-x64.exe`, `csf-osx-arm64` and `SHA256SUMS`. One difference publishes
+nothing.
+
+The same build and the same checks run as a rehearsal that publishes nothing,
+every Monday and whenever the workflow or the check script changes on main, so
+a release day is never the first time the Windows and the macOS binary format a
+file. `.github/workflows/windows.yml` runs the test suite and the hook tests on
+a Windows runner, every Monday and on each release tag; the pull-request checks
+themselves run on Linux. Both write their results on the run's page.
 
 `scripts/install.sh` and `scripts/install.ps1` download from
 `https://github.com/AzaleaHarper/csharp-formatter/releases/latest/download/`,

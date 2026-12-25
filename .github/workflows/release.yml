@@ -7,18 +7,40 @@ name: Release
 #   csf-linux-x64, csf-win-x64.exe, csf-osx-arm64, LICENSE.md, COMMERCIAL-LICENSE.md and SHA256SUMS.
 # The tag names the version, so `csf --version` reports the release it came
 # from instead of the csproj default.
+#
+# Before anything is published, each of the three binaries formats the golden
+# inputs on its own runner and must agree with the JIT build the test suite
+# covers, for LF and for CRLF files (scripts/aot-parity-check.sh), and the
+# three results must be the same bytes. One difference publishes nothing.
+#
+# The same build and the same checks also run as a rehearsal that publishes
+# nothing: every Monday, when this file or the check script changes on main,
+# and from the "Run workflow" button. A release day is then never the first
+# time the Windows and the macOS binary format a file.
 on:
   push:
     tags: ['v*']
+    # A push to main runs the rehearsal only when one of these files changed.
+    # GitHub does not apply path filters to a pushed tag, so a tag always runs.
+    branches: [main]
+    paths:
+      - .github/workflows/release.yml
+      - scripts/aot-parity-check.sh
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+run-name: ${{ github.ref_type == 'tag' && format('Release {0}', github.ref_name) || 'Release rehearsal (publishes nothing)' }}
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   publish:
-    name: Publish ${{ matrix.rid }}
+    name: Build and check ${{ matrix.rid }}
     strategy:
-      fail-fast: true
+      # A rehearsal shows every platform's result; a release stops at the first failure.
+      fail-fast: ${{ github.ref_type == 'tag' }}
       matrix:
         include:
           # The oldest supported runner, not ubuntu-latest: a NativeAOT binary needs the
@@ -37,7 +59,14 @@ jobs:
             binary: csf
             asset: csf-osx-arm64
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
+      # The repository stores LF. Git for Windows would check it out as CRLF, and the
+      # three runners must hold the same bytes for their results to be compared. The
+      # CRLF case is checked on purpose, by the parity script, on every platform.
+      - name: Check out the files as they are stored
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4
@@ -45,17 +74,20 @@ jobs:
           global-json-file: global.json
 
       # The flags of the Gitea CI's NativeAOT Publish job. windows-latest
-      # carries the MSVC toolchain NativeAOT needs on Windows.
+      # carries the MSVC toolchain NativeAOT needs on Windows. A rehearsal has
+      # no tag to take a version from and builds with the csproj default.
       - name: Publish NativeAOT
         shell: bash
         run: |
           set -euo pipefail
+          version=()
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=(-p:Version="${GITHUB_REF_NAME#v}"); fi
           dotnet publish src/Csf.Cli/Csf.Cli.csproj \
             -c Release \
             -r "${{ matrix.rid }}" \
             -p:PublishAot=true \
             -p:StripSymbols=true \
-            -p:Version="${GITHUB_REF_NAME#v}" \
+            ${version[@]+"${version[@]}"} \
             -o publish
           mkdir -p dist
           cp "publish/${{ matrix.binary }}" "dist/${{ matrix.asset }}"
@@ -68,19 +100,38 @@ jobs:
           "./dist/${{ matrix.asset }}" --help
 
       # The AOT binary must format exactly as the JIT build the test suite
-      # covers (it once bound no BCL for a file outside a project). The goldens'
-      # inputs are the corpus; one difference fails the release.
+      # covers (it once bound no BCL for a file outside a project), on every
+      # platform and for LF and CRLF files alike. The goldens' inputs are the
+      # corpus; one difference fails the release.
       - name: Build the JIT formatter for the parity check
-        if: matrix.rid == 'linux-x64'
         run: dotnet build src/Csf.Cli/Csf.Cli.csproj -c Release
 
-      - name: AOT and JIT format the golden inputs identically
-        if: matrix.rid == 'linux-x64'
+      - name: AOT and JIT format the golden inputs identically, LF and CRLF
+        shell: bash
+        env:
+          CSF_PARITY_MANIFEST: formatted-${{ matrix.rid }}.txt
         run: |
+          # The runner starts bash with -e; the result is read from the pipe here instead.
+          set +e -u
           scripts/aot-parity-check.sh \
             "./dist/${{ matrix.asset }}" \
             src/Csf.Cli/bin/Release/net11.0/csf.dll \
-            test/Csf.GoldenTests/Cases
+            test/Csf.GoldenTests/Cases 2>&1 | tee parity.log
+          rc=${PIPESTATUS[0]}
+          # The result as an annotation on the run's page, so it reads without opening the log.
+          oneline() { tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN { ORS = "%0A" } { print }'; }
+          if [ "$rc" = 0 ]; then
+            echo "::notice title=${{ matrix.rid }} formats as the tested build::$(grep '^aot-parity-check:' parity.log | oneline)"
+          else
+            echo "::error title=${{ matrix.rid }} does not format as the tested build::$(head -n 30 parity.log | oneline)"
+          fi
+          exit "$rc"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatted-${{ matrix.rid }}
+          path: formatted-${{ matrix.rid }}.txt
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
@@ -88,15 +139,64 @@ jobs:
           path: dist/${{ matrix.asset }}
           if-no-files-found: error
 
-  release:
-    name: Create the GitHub release
+  same-everywhere:
+    name: The three binaries format alike
     needs: publish
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: formatted-*
+          path: formatted
+          merge-multiple: true
+
+      # Each manifest lists the git blob id of every golden file as that platform's
+      # binary formatted it. Linux is the reference: its binary was compared with the
+      # JIT build on the runner where the test suite's results come from.
+      - name: Compare the Windows and the macOS result with the Linux one
+        run: |
+          set +e -u
+          cd formatted || exit 1
+          ls -l
+          for rid in linux-x64 win-x64 osx-arm64; do
+            if [ ! -s "formatted-$rid.txt" ]; then
+              echo "::error title=No result from $rid::formatted-$rid.txt is missing or empty"
+              exit 1
+            fi
+          done
+          oneline() { sed -e 's/%/%25/g' | awk 'BEGIN { ORS = "%0A" } { print }'; }
+          failed=0
+          for rid in win-x64 osx-arm64; do
+            if cmp -s formatted-linux-x64.txt "formatted-$rid.txt"; then
+              echo "$rid: the same $(wc -l < "formatted-$rid.txt") files, byte for byte, as linux-x64"
+            else
+              failed=1
+              diff formatted-linux-x64.txt "formatted-$rid.txt" > "differs-$rid.txt" || true
+              echo "::error title=$rid formats differently from linux-x64::$(grep -c '^>' "differs-$rid.txt") of $(wc -l < formatted-linux-x64.txt) files differ. The first: $(grep '^>' "differs-$rid.txt" | head -n 15 | cut -f 2 | oneline)"
+              head -n 40 "differs-$rid.txt"
+            fi
+          done
+          if [ "$failed" = 0 ]; then
+            echo "::notice title=The three binaries format alike::$(wc -l < formatted-linux-x64.txt) golden files, the same bytes from the linux-x64, win-x64 and osx-arm64 binary"
+          fi
+          exit "$failed"
+
+  release:
+    name: Create the GitHub release
+    # Only a tag publishes; every other run is a rehearsal and stops before this job.
+    if: github.ref_type == 'tag'
+    needs: [publish, same-everywhere]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
+      # The binaries only: the manifests of the comparison are not release files.
       - uses: actions/download-artifact@v4
         with:
+          pattern: csf-*
           path: dist
           merge-multiple: true
 
