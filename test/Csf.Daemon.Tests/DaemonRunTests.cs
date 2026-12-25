@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using System.Diagnostics;
+using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -9,6 +10,9 @@ namespace Csf.Daemon.Tests;
 /// </summary>
 public sealed class DaemonRunTests
 {
+    private static readonly TimeSpan LongestIdleTimeout
+        = TimeSpan.FromSeconds(32);
+
     [Fact]
     public async Task A_Daemon_That_Is_Not_There_Starts_No_Run()
     {
@@ -177,37 +181,81 @@ public sealed class DaemonRunTests
     [Fact]
     public async Task A_Run_Longer_Than_The_Idle_Timeout_Keeps_The_Daemon_Up()
     {
-        await using var daemon
-            = TestDaemon.Start(
-                async (_,
-                       _,
-                       _,
-                       _,
-                       _) =>
-                {
-                    await Task.Delay(
-                        2500,
-                        CancellationToken.None);
+        // The daemon counts its idle time from its start and from each connection it takes, so
+        // the run has to reach it within one idle timeout, and on a machine busy enough a
+        // second is not enough for that: the daemon is then gone before the run, as it should
+        // be, which says nothing about a run in progress. A run counts when it began within
+        // half the idle timeout, since no idle time can have run out before it; when it did
+        // not, the same is tried with twice the timeout. A run that counts is not repeated.
+        for (var idleTimeout
+                 = TimeSpan.FromSeconds(1);
+             ;
+             idleTimeout *= 2)
+        {
+            TaskCompletionSource beganInTime
+                = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-                    return 0;
-                },
-                idleTimeout: TimeSpan.FromSeconds(1));
+            var sinceTheStart
+                = Stopwatch.StartNew();
 
-        Assert.Equal(
-            DaemonRunOutcome.Completed,
-            (await daemon
-                .Client
-                .RunAsync(
-                    RunRequest(),
-                    TextWriter.Null,
-                    TextWriter.Null))
-                .Outcome);
+            await using var daemon
+                = TestDaemon.Start(
+                    async (_,
+                           _,
+                           _,
+                           started,
+                           _) =>
+                    {
+                        started();
 
-        Assert.False(
-            daemon
-                .Server
-                .IsCompleted,
-            "the daemon went idle during a run");
+                        if (sinceTheStart.Elapsed
+                            < idleTimeout / 2)
+                        {
+                            beganInTime.SetResult();
+
+                            await Task.Delay(
+                                idleTimeout * 2.5,
+                                CancellationToken.None);
+                        }
+
+                        return 0;
+                    },
+                    idleTimeout: idleTimeout);
+
+            var outcome
+                = (await daemon
+                    .Client
+                    .RunAsync(
+                        RunRequest(),
+                        TextWriter.Null,
+                        TextWriter.Null))
+                    .Outcome;
+
+            if (beganInTime
+                .Task
+                .IsCompleted)
+            {
+                Assert.Equal(
+                    DaemonRunOutcome.Completed,
+                    outcome);
+
+                // Set the moment the daemon decides to stop, so a stop during the run shows
+                // here however long the daemon then takes to end.
+                Assert.Null(daemon.StopReason);
+
+                Assert.False(
+                    daemon
+                        .Server
+                        .IsCompleted,
+                    "the daemon went idle during a run");
+
+                return;
+            }
+
+            Assert.True(
+                idleTimeout < LongestIdleTimeout,
+                $"no run reached the daemon within half its idle timeout, the last one {idleTimeout.TotalSeconds:F0}s; that run ended as {outcome}");
+        }
     }
 
     [Fact]
@@ -584,6 +632,9 @@ public sealed class DaemonRunTests
         public string SocketPath { get; }
 
         public CancellationTokenSource Stop { get; }
+
+        public DaemonStopReason? StopReason
+            => _server.StopReason;
 
         public async ValueTask DisposeAsync()
         {

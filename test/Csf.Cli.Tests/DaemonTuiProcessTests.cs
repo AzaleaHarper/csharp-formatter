@@ -51,7 +51,7 @@ public sealed class DaemonTuiProcessTests
                     .ReadToEndAsync();
 
             var exited
-                = process.WaitForExit(15000);
+                = process.WaitForExit(RealDaemonWait.Ceiling);
 
             Assert.True(
                 exited,

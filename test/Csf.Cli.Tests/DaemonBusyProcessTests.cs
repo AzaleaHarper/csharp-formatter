@@ -94,8 +94,7 @@ public sealed class DaemonBusyProcessTests
 
         await entered
             .Task
-            .WaitAsync(
-                TimeSpan.FromSeconds(30));
+            .WaitAsync(RealDaemonWait.Ceiling);
 
         var turnedAway
             = await CsfProcess.RunAsync(

@@ -15,6 +15,9 @@ namespace Csf.Cli.Tests;
 public sealed class DaemonIdleTimeoutProcessTests
     : IDisposable
 {
+    private const int LongestIdleSeconds
+        = 48;
+
     private readonly string _root
         = Directory.CreateTempSubdirectory("csf-idle-")
             .FullName;
@@ -54,6 +57,30 @@ public sealed class DaemonIdleTimeoutProcessTests
     [Fact]
     public async Task A_Daemon_With_An_Idle_Timeout_Answers_Then_Exits_On_Its_Own_When_Nobody_Comes()
     {
+        // The daemon counts its idle time from its start, so the ping has to reach it within
+        // one idle timeout, and on a machine busy enough three seconds are not enough for
+        // that: the daemon has then left before anybody came, as it should, and the same is
+        // tried with twice the time. A daemon that answered is not started a second time.
+        for (var idleSeconds = 3;
+             ;
+             idleSeconds *= 2)
+        {
+            if (await AnswersThenExitsOnItsOwnAsync(idleSeconds))
+            {
+                return;
+            }
+
+            Assert.True(
+                idleSeconds < LongestIdleSeconds,
+                $"no ping reached a daemon within its idle timeout, the last one {idleSeconds}s; its log:\n{ReadLogOrEmpty()}");
+        }
+    }
+
+    // One daemon with that idle timeout: true when it answered the ping and then left as the
+    // class says, false when it had left for idleness before the ping reached it.
+    private async Task<bool> AnswersThenExitsOnItsOwnAsync(
+        int idleSeconds)
+    {
         using var daemon
             = Process.Start(
                 CsfProcess.StartInfo(
@@ -61,7 +88,7 @@ public sealed class DaemonIdleTimeoutProcessTests
                     [
                         "daemon",
                         "--idle-timeout",
-                        "3s",
+                        $"{idleSeconds}s",
                         "--log",
                         LogPath,
                     ],
@@ -78,24 +105,23 @@ public sealed class DaemonIdleTimeoutProcessTests
                 .StandardError
                 .ReadToEndAsync();
 
+        var leftIdle
+            = $"csf daemon: stopped; idle for {idleSeconds}s without a run";
+
         try
         {
-            await WaitForSocketAsync(
-                daemon,
-                standardError);
-
             // Up and answering: the ping is the last connection the daemon sees.
             var ping
-                = await DaemonClient.FromExplicitPath(SocketPath)
+                = await WaitForSocketAsync(daemon)
+                ? await DaemonClient.FromExplicitPath(SocketPath)
                     .SendAsync(
-                        DaemonRequest.Control(DaemonOp.Ping));
-
-            Assert.True(
-                ping.Status == DaemonStatus.Ok,
-                ping.Error ?? ping.Status);
+                        DaemonRequest.Control(DaemonOp.Ping))
+                : null;
 
             // Nobody connects again: the daemon leaves by itself, and cleanly.
-            await WaitForExitAsync(daemon);
+            await WaitForExitAsync(
+                daemon,
+                idleSeconds);
 
             await Task.WhenAll(
                 standardOutput,
@@ -104,6 +130,24 @@ public sealed class DaemonIdleTimeoutProcessTests
             Assert.True(
                 daemon.ExitCode == 0,
                 $"exit {daemon.ExitCode}\n--- stderr\n{await standardError}");
+
+            if (ping?.Status != DaemonStatus.Ok)
+            {
+                // Not answered. Only a daemon whose log says its time was up is tried again.
+                var answer
+                    = ping?.Error
+                    ?? ping?.Status
+                    ?? "the daemon ended before its socket was seen";
+
+                Assert.True(
+                    ReadLogOrEmpty()
+                        .Contains(
+                            leftIdle,
+                            StringComparison.Ordinal),
+                    $"{answer}\n--- stderr\n{await standardError}\n--- log\n{ReadLogOrEmpty()}");
+
+                return false;
+            }
         }
         finally
         {
@@ -127,13 +171,13 @@ public sealed class DaemonIdleTimeoutProcessTests
             StringComparison.Ordinal);
 
         Assert.Contains(
-            "csf daemon: idle-timeout=3s; stops after that long without a run",
+            $"csf daemon: idle-timeout={idleSeconds}s; stops after that long without a run",
             log,
             StringComparison.Ordinal);
 
         // Its last line says why it left: a log without one would mean it died.
         Assert.Contains(
-            "csf daemon: stopped; idle for 3s without a run",
+            leftIdle,
             log,
             StringComparison.Ordinal);
 
@@ -143,50 +187,56 @@ public sealed class DaemonIdleTimeoutProcessTests
 
         Assert.Empty(
             DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
+
+        return true;
     }
 
-    // The socket file's appearance, or a failure that says why the daemon ended early.
-    private async Task WaitForSocketAsync(
-        Process daemon,
-        Task<string> standardError)
+    // The socket file's appearance; false when the daemon ended before it was seen.
+    private async Task<bool> WaitForSocketAsync(
+        Process daemon)
     {
         var deadline
-            = DateTime.UtcNow
-            + TimeSpan.FromSeconds(30);
+            = DateTime.UtcNow + RealDaemonWait.Ceiling;
 
         while (!File.Exists(SocketPath))
         {
             if (daemon.HasExited)
             {
-                throw new InvalidOperationException(
-                    $"the daemon exited before listening (exit {daemon.ExitCode})\n--- stderr\n{await standardError}\n--- log\n{ReadLogOrEmpty()}");
+                return false;
             }
 
             if (DateTime.UtcNow >= deadline)
             {
                 throw new TimeoutException(
-                    $"no socket at {SocketPath} within 30s; log:\n{ReadLogOrEmpty()}");
+                    $"no socket at {SocketPath} within {RealDaemonWait.Ceiling.TotalSeconds:F0}s; log:\n{ReadLogOrEmpty()}");
             }
 
             await Task.Delay(100);
         }
+
+        return true;
     }
 
-    // The daemon's exit, or a failure that says what its log holds instead of hanging.
+    // The daemon's exit, or a failure that says what its log holds instead of hanging: its
+    // idle time, and then what any wait for a daemon process gets.
     private async Task WaitForExitAsync(
-        Process daemon)
+        Process daemon,
+        int idleSeconds)
     {
+        var limit
+            = TimeSpan.FromSeconds(idleSeconds)
+            + RealDaemonWait.Ceiling;
+
         try
         {
             await daemon
                 .WaitForExitAsync()
-                .WaitAsync(
-                    TimeSpan.FromSeconds(60));
+                .WaitAsync(limit);
         }
         catch (TimeoutException)
         {
             throw new TimeoutException(
-                $"the daemon did not exit on its own within 60s; its log:\n{ReadLogOrEmpty()}");
+                $"the daemon did not exit on its own within {limit.TotalSeconds:F0}s; its log:\n{ReadLogOrEmpty()}");
         }
     }
 
