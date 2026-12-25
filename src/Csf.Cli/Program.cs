@@ -390,6 +390,8 @@ internal static class Program
             return 2;
         }
 
+        StandardOutputEncoding.UseUtf8WhenRedirected();
+
         List<string> files
             =
             [
