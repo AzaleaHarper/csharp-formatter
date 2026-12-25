@@ -6,8 +6,9 @@ namespace Csf.GoldenTests;
 /// <summary>
 /// The examples of <c>docs/formatting-spec.md</c> are tests: each before block is formatted
 /// by the run <see cref="CliRun"/> makes (in a project when its fence says
-/// <c>workspace</c>) and must come out as its after block, byte for byte but for the
-/// trailing newline. One case per example, so a failure names the example.
+/// <c>workspace</c>, under the <c>.editorconfig</c> lines its fence carries) and must come
+/// out as its after block, byte for byte but for the trailing newline. One case per example,
+/// so a failure names the example.
 /// </summary>
 /// <remarks>
 /// Regeneration: with <c>CSF_UPDATE_SPEC_EXAMPLES=1</c> a case whose after block differs
@@ -40,6 +41,7 @@ public sealed class SpecExamplesTests
             = WithoutTrailingNewlines(
                 await CliRun.FormatTextAsync(
                     inProject: example.NeedsWorkspace,
+                    settings: example.Settings,
                     source: $"{example.Before}\n"));
 
         var expected

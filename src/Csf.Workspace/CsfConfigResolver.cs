@@ -102,10 +102,7 @@ public sealed class CsfConfigResolver
                 fallback: true,
                 key: ReorderMembersKey,
                 options: options),
-            ReorderParameters: ResolvedBool(
-                fallback: true,
-                key: ReorderParametersKey,
-                options: options),
+            ReorderParameters: ResolvedParameterReorder(options),
             SeparateImportDirectiveGroups: ResolvedBool(
                 fallback: false,
                 key: "dotnet_separate_import_directive_groups",
@@ -197,6 +194,30 @@ public sealed class CsfConfigResolver
         {
             disabledRuleIds.Remove(ruleId);
         }
+    }
+
+    // `internal` beside the two booleans; a malformed value keeps the default, as a malformed
+    // boolean does.
+    private static ParameterReorderMode ResolvedParameterReorder(
+        ImmutableDictionary<string, string> options)
+    {
+        if (!options.TryGetValue(
+            ReorderParametersKey,
+            out var value))
+        {
+            return ParameterReorderMode.All;
+        }
+
+        if (value.Equals(
+            "internal",
+            StringComparison.OrdinalIgnoreCase))
+        {
+            return ParameterReorderMode.Internal;
+        }
+
+        return ParseBool(value) is false
+            ? ParameterReorderMode.Off
+            : ParameterReorderMode.All;
     }
 
     private static WhitespaceOptions Whitespace(

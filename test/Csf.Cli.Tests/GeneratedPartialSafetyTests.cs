@@ -1,4 +1,5 @@
-﻿using Csf.Workspace;
+﻿using Csf.Domain;
+using Csf.Workspace;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -379,7 +380,7 @@ public sealed class GeneratedPartialSafetyTests
                     handWrittenPath,
                 ],
                 memberReorderEnabled: true,
-                parameterReorderEnabled: true);
+                parameterReorder: ParameterReorderMode.All);
 
         SemanticModelProvider.SetActiveWorkspace(
             workspace: prePassResult.WorkspaceModel);

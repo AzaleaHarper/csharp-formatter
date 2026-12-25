@@ -4,21 +4,22 @@
 /// One before/after example of <c>docs/formatting-spec.md</c>: the code of its
 /// <c>before</c> block, the code of its <c>after</c> block, and the words on the before
 /// fence that say how it is formatted (<c>workspace</c>: inside a project; <c>manual</c>:
-/// not by the test at all).
+/// not by the test at all; <c>key=value</c>: with that line in its <c>.editorconfig</c>).
 /// </summary>
 internal sealed record SpecExample(
     string After,
     string Before,
     string Id,
     bool IsManual,
-    bool NeedsWorkspace);
+    bool NeedsWorkspace,
+    IReadOnlyList<string> Settings);
 
 /// <summary>
 /// Reads the examples out of <c>docs/formatting-spec.md</c> and writes an example's
 /// after block back. The convention: a pair of fenced blocks whose info strings are
 /// <c>```csharp before id=&lt;id&gt;</c> and <c>```csharp after id=&lt;id&gt;</c>, the
 /// same id on both, each id once in the document; the before fence may also carry
-/// <c>workspace</c> or <c>manual</c>.
+/// <c>workspace</c>, <c>manual</c> and <c>.editorconfig</c> lines written <c>key=value</c>.
 /// </summary>
 internal static class SpecExamples
 {
@@ -74,6 +75,9 @@ internal static class SpecExamples
             = new(StringComparer.Ordinal);
 
         HashSet<string> manual
+            = new(StringComparer.Ordinal);
+
+        Dictionary<string, List<string>> settings
             = new(StringComparer.Ordinal);
 
         HashSet<string> workspace
@@ -137,6 +141,21 @@ internal static class SpecExamples
 
                 foreach (var word in words)
                 {
+                    if (word.Contains('='))
+                    {
+                        if (!settings.TryGetValue(
+                            id,
+                            out var ownSettings))
+                        {
+                            settings[id]
+                                = ownSettings = [];
+                        }
+
+                        ownSettings.Add(word);
+
+                        continue;
+                    }
+
                     var known
                         = word switch
                         {
@@ -183,7 +202,12 @@ internal static class SpecExamples
                     Before: befores[id],
                     Id: id,
                     IsManual: manual.Contains(id),
-                    NeedsWorkspace: workspace.Contains(id)))
+                    NeedsWorkspace: workspace.Contains(id),
+                    Settings: settings.TryGetValue(
+                        id,
+                        out var ownSettings)
+                        ? ownSettings
+                        : []))
             .ToList();
     }
 
@@ -246,8 +270,9 @@ internal static class SpecExamples
             .Split('\n')
             .ToList();
 
-    // An example fence: ```csharp <before|after> id=<id> [word ...]. Any other line, a plain
-    // ```csharp fence included, is not one.
+    // An example fence: ```csharp <before|after> id=<id> [word ...], a word with `=` in it a
+    // line of the example's .editorconfig. Any other line, a plain ```csharp fence included,
+    // is not one.
     private static bool TryParseFence(
         out string id,
         out string kind,

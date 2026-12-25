@@ -1536,46 +1536,6 @@ internal sealed class ReorderPlanner
         }
     }
 
-    // From the source assembly's namespace, not the compilation's merged one: a referenced
-    // project's types are in source too, and a root that is a candidate there would pass
-    // here for a half-included non-candidate. Each declaration is scanned by its own
-    // compilation.
-    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
-        => InSourceNamedTypesUnder(
-            _compilation
-                .Assembly
-                .GlobalNamespace);
-
-    private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
-        INamespaceOrTypeSymbol container)
-    {
-        foreach (var namedTypeSymbol in container.GetTypeMembers())
-        {
-            if (ParameterReorder.IsInSource(namedTypeSymbol))
-            {
-                yield return namedTypeSymbol;
-            }
-
-            foreach (var nestedType in InSourceNamedTypesUnder(namedTypeSymbol))
-            {
-                yield return nestedType;
-            }
-        }
-
-        if (container is INamespaceSymbol namespaceSymbol)
-        {
-            foreach (var nestedNamespace in namespaceSymbol
-                .GetNamespaceMembers())
-            {
-                foreach (var nestedType in InSourceNamedTypesUnder(
-                    nestedNamespace))
-                {
-                    yield return nestedType;
-                }
-            }
-        }
-    }
-
     // A fused method half-includes every family it links. The key is recorded whether or
     // not the root is local: the owning compilation cannot see this member.
     private void BlockCandidateFamiliesLinkedTo(
@@ -3263,6 +3223,130 @@ internal sealed class ReorderPlanner
             candidateNames.Add(candidate);
         }
     }
+
+    /// <summary>
+    /// Adds the key of each family this compilation declares a member of that code outside
+    /// the repository can call (<see cref="OutsideCallerHold.CanBeCalledFromOutside"/>). Every
+    /// member is asked, not the root alone: a public method that implements an internal
+    /// interface's member is called from outside under its own name, and the family reorders
+    /// whole or not at all. A family that reorders has every member of its own code here or
+    /// in another compilation's planner (a half-included family is blocked), its root too.
+    /// </summary>
+    public void ContributeOutsideCallableFamilyKeysTo(
+        ISet<string> familyKeys)
+    {
+        foreach (var (member, familyRoot) in _familyRootOf)
+        {
+            if (OutsideCallerHold.CanBeCalledFromOutside(member))
+            {
+                familyKeys.Add(
+                    FamilyKey.Of(familyRoot));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds each pair of families a type of this compilation ties together: an interface
+    /// member, and the method or indexer the type implements it with, where that one is of
+    /// another family. So it is where the type inherits it from a base type that knows
+    /// nothing of the interface, or that implements the member explicitly beside it. The
+    /// type implements the interface through it only while the two read alike. Sorted by
+    /// the same names they stay alike; kept apart by an <see cref="OutsideCallerHold"/> they
+    /// would not, so a hold on one holds the other.
+    /// </summary>
+    public void ContributeTiedFamiliesTo(
+        ISet<(string InterfaceMember, string Implementation)> ties)
+    {
+        foreach (var namedTypeSymbol in InSourceNamedTypes())
+        {
+            foreach (var interfaceMember in namedTypeSymbol
+                .AllInterfaces
+                .SelectMany(interfaceType => interfaceType.GetMembers()))
+            {
+                if (ReorderFamilyRootOf(
+                    interfaceMember) is not { } interfaceRoot
+                    || namedTypeSymbol.FindImplementationForInterfaceMember(
+                        interfaceMember) is not { } implementation
+                    || ReorderFamilyRootOf(
+                        implementation) is not { } implementationRoot)
+                {
+                    continue;
+                }
+
+                var interfaceKey
+                    = FamilyKey.Of(interfaceRoot);
+
+                var implementationKey
+                    = FamilyKey.Of(implementationRoot);
+
+                if (interfaceKey != implementationKey)
+                {
+                    ties.Add(
+                        (interfaceKey,
+                         implementationKey));
+                }
+            }
+        }
+    }
+
+    // From the source assembly's namespace, not the compilation's merged one: a referenced
+    // project's types are in source too, and a root that is a candidate there would pass
+    // here for a half-included non-candidate. Each declaration is scanned by its own
+    // compilation.
+    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
+        => InSourceNamedTypesUnder(
+            _compilation
+                .Assembly
+                .GlobalNamespace);
+
+    private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
+        INamespaceOrTypeSymbol container)
+    {
+        foreach (var namedTypeSymbol in container.GetTypeMembers())
+        {
+            if (ParameterReorder.IsInSource(namedTypeSymbol))
+            {
+                yield return namedTypeSymbol;
+            }
+
+            foreach (var nestedType in InSourceNamedTypesUnder(namedTypeSymbol))
+            {
+                yield return nestedType;
+            }
+        }
+
+        if (container is INamespaceSymbol namespaceSymbol)
+        {
+            foreach (var nestedNamespace in namespaceSymbol
+                .GetNamespaceMembers())
+            {
+                foreach (var nestedType in InSourceNamedTypesUnder(
+                    nestedNamespace))
+                {
+                    yield return nestedType;
+                }
+            }
+        }
+    }
+
+    // The root of the family a method or indexer of two or more parameters belongs to; null
+    // for any other member, which the reorder never moves.
+    private static ISymbol? ReorderFamilyRootOf(
+        ISymbol member)
+        => member switch
+        {
+            IMethodSymbol
+            {
+                MethodKind: MethodKind.Ordinary,
+                Parameters.Length: >= 2,
+            } method => ParameterReorder.FamilyRootOf(method),
+            IPropertySymbol
+            {
+                IsIndexer: true,
+                Parameters.Length: >= 2,
+            } indexer => ParameterReorder.IndexerFamilyRootOf(indexer),
+            _ => null,
+        };
 
     /// <summary>Whether <paramref name="text"/> contains a <see cref="DiagFilter"/> substring.</summary>
     internal static bool DiagMatchesText(

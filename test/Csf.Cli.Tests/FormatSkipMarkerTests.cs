@@ -1,4 +1,5 @@
-﻿using Csf.Layout;
+﻿using Csf.Domain;
+using Csf.Layout;
 using Csf.Workspace;
 using Xunit;
 
@@ -285,7 +286,7 @@ public sealed class FormatSkipMarkerTests
                         useOfSkippedDecl,
                     ],
                     memberReorderEnabled: false,
-                    parameterReorderEnabled: true);
+                    parameterReorder: ParameterReorderMode.All);
 
             return (prePassResult,
                     (decl,

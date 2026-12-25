@@ -2,7 +2,7 @@
 
 `csf` is an opinionated formatter for C# source: one layout for every file, no style options. It also makes mechanical rewrites to the code itself (§ 12), each of which a repository can switch off in `.editorconfig`. `csf <path>...` formats files and directories in place; `csf --check <path>...` writes nothing and exits 1 when a file would change. This document says what csf does, rule by rule, each with the code before and after; the code cites a rule as `spec § N`.
 
-Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats each `before` block and asserts the `after` block, so an after block is csf's own output; after a rule change, `CSF_UPDATE_SPEC_EXAMPLES=1 dotnet test test/Csf.GoldenTests` rewrites the after blocks (and fails once, naming what it rewrote). A before fence marked `workspace` is formatted inside a small project, as the rules that need one require.
+Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats each `before` block and asserts the `after` block, so an after block is csf's own output; after a rule change, `CSF_UPDATE_SPEC_EXAMPLES=1 dotnet test test/Csf.GoldenTests` rewrites the after blocks (and fails once, naming what it rewrote). A before fence marked `workspace` is formatted inside a small project, as the rules that need one require, and a word `key=value` on it is a line of that example's `.editorconfig`.
 
 ## 1. File-level
 
@@ -1380,7 +1380,7 @@ internal class Timer
 
 ## 12. Mechanical rewrites
 
-Beyond layout, csf changes the code itself with the rewrites below. Each rule that has an id can be switched off for the files an `.editorconfig` section matches with `csf_rule_<id> = false` (and back on with `= true`); `csf_reorder_members` and `csf_reorder_parameters` switch the two reorders off for the whole run. A rule that needs a loaded project says so; every other rule runs on a lone file too, which csf binds against the base class library with the SDK's implicit usings (`System`, `System.Collections.Generic`, `System.IO`, `System.Linq`, `System.Net.Http`, `System.Threading`, `System.Threading.Tasks`) as global usings, a namespace the file imports itself left out, so every framework name resolves and only a name that binds to nothing there (a type of the project's own, or one from a package) is read by its casing where the chain layout asks what a receiver is (§ 4), and where that binding falls short of a decision the rule leaves as written what it cannot judge rather than guess (member ordering, § 7 step 3). csf never writes syntax the project's language version lacks (collection expressions need C# 12, raw strings C# 11, `new()` and a bare type pattern C# 9, switch expressions and `default` C# 8); a project that targets several frameworks gets only what the oldest of them compiles.
+Beyond layout, csf changes the code itself with the rewrites below. Each rule that has an id can be switched off for the files an `.editorconfig` section matches with `csf_rule_<id> = false` (and back on with `= true`); `csf_reorder_members` and `csf_reorder_parameters` switch the two reorders off for the whole run, and `csf_reorder_parameters = internal` keeps the signatures that code outside the repository can call. A rule that needs a loaded project says so; every other rule runs on a lone file too, which csf binds against the base class library with the SDK's implicit usings (`System`, `System.Collections.Generic`, `System.IO`, `System.Linq`, `System.Net.Http`, `System.Threading`, `System.Threading.Tasks`) as global usings, a namespace the file imports itself left out, so every framework name resolves and only a name that binds to nothing there (a type of the project's own, or one from a package) is read by its casing where the chain layout asks what a receiver is (§ 4), and where that binding falls short of a decision the rule leaves as written what it cannot judge rather than guess (member ordering, § 7 step 3). csf never writes syntax the project's language version lacks (collection expressions need C# 12, raw strings C# 11, `new()` and a bare type pattern C# 9, switch expressions and `default` C# 8); a project that targets several frameworks gets only what the oldest of them compiles.
 
 ### Explicit access modifier (`csf_rule_explicit_access`)
 
@@ -1990,6 +1990,48 @@ public class Scales
         CancellationToken token = default)
     {
         return apples + pears;
+    }
+}
+```
+
+`csf_reorder_parameters = internal` is the value for a repository whose callers are in repositories csf does not see, a library that ships as a package: no rewrite reaches such a caller, and where two parameters share a type it would go on compiling with its arguments swapped. Under it every signature that code outside the repository can call keeps its order: one that is not private, internal or private protected and sits in no type that is. A protected member counts, since a type outside can derive from its type and call it; `InternalsVisibleTo` is not read; a local function never counts, and an explicit interface implementation counts as the member it implements. The whole family keeps its order with it, so a public method holds the internal interface member it implements, and that member's other implementations; so does a family a type ties to it, the method a type inherits and implements an interface member with. Every other signature is sorted and its calls rewritten as under `true`. csf says on stderr, once per run, how many signatures the value kept. Of the values the files of one run resolve to, the one that keeps most decides for the whole run: `false`, then `internal`, then `true`; any other value is read as `true`.
+
+```csharp before id=12-40 workspace csf_reorder_parameters=internal
+namespace Orchard;
+
+public static class Files
+{
+    public static string Move(string source, string destination)
+    {
+        return Record(source, destination);
+    }
+
+    internal static string Record(string source, string destination)
+    {
+        return source + " -> " + destination;
+    }
+}
+```
+
+```csharp after id=12-40
+namespace Orchard;
+
+public static class Files
+{
+    public static string Move(
+        string source,
+        string destination)
+    {
+        return Record(
+            destination,
+            source);
+    }
+
+    internal static string Record(
+        string destination,
+        string source)
+    {
+        return $"{source} -> {destination}";
     }
 }
 ```

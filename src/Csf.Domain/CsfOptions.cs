@@ -12,6 +12,24 @@ public enum LineEnding
     Lf,
 }
 
+/// <summary>
+/// Which signatures the parameter reorder may sort (<c>csf_reorder_parameters</c>), the one
+/// that holds back most first: of the values a run's files resolve to, the smallest decides
+/// for the run.
+/// </summary>
+public enum ParameterReorderMode
+{
+    /// <summary><c>false</c>: no signature is reordered.</summary>
+    Off,
+    /// <summary>
+    /// <c>internal</c>: a signature that code outside the repository can call keeps its order;
+    /// every other one is reordered as under <see cref="All"/>.
+    /// </summary>
+    Internal,
+    /// <summary><c>true</c>, the default: every signature whose callers csf can all rewrite.</summary>
+    All,
+}
+
 /// <summary>Resolved whitespace settings for one file; <see cref="Default"/> is csf's own style.</summary>
 public sealed record WhitespaceOptions(
     int IndentSize,
@@ -38,7 +56,7 @@ public sealed record WhitespaceOptions(
 public sealed record CsfOptions(
     IReadOnlySet<string> DisabledRuleIds,
     bool ReorderMembers,
-    bool ReorderParameters,
+    ParameterReorderMode ReorderParameters,
     IReadOnlyDictionary<string, string> RawKeys,
     bool SeparateImportDirectiveGroups,
     bool SortSystemDirectivesFirst,
@@ -51,7 +69,7 @@ public sealed record CsfOptions(
                 StringComparer.Ordinal),
             RawKeys: new Dictionary<string, string>(StringComparer.Ordinal),
             ReorderMembers: true,
-            ReorderParameters: true,
+            ReorderParameters: ParameterReorderMode.All,
             SeparateImportDirectiveGroups: false,
             SortSystemDirectivesFirst: true,
             Whitespace: WhitespaceOptions.Default);

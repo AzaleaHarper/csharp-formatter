@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using Csf.Domain;
+using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -58,7 +59,7 @@ public sealed class ParameterReorderPrePassTests
                         callerPath,
                     ],
                     memberReorderEnabled: true,
-                    parameterReorderEnabled: true);
+                    parameterReorder: ParameterReorderMode.All);
 
             // Non-vacuous: the reorder DID rewrite the out-of-scope sibling declaration
             // (Accept's parameters alphabetize to (int n, string value)).
@@ -118,7 +119,7 @@ public sealed class ParameterReorderPrePassTests
                         loosePath,
                     ],
                     memberReorderEnabled: true,
-                    parameterReorderEnabled: true);
+                    parameterReorder: ParameterReorderMode.All);
 
             Assert.Empty(prePassResult.InScope);
 
@@ -179,7 +180,7 @@ public sealed class ParameterReorderPrePassTests
                         declarationPath,
                     ],
                     memberReorderEnabled: true,
-                    parameterReorderEnabled: true);
+                    parameterReorder: ParameterReorderMode.All);
 
             Assert.Equal(
                 "namespace Tiny\n{\n    class B\n    {\n        int M()\n        {\n            return A.Configure(\n                3,\n                2,\n                1 // the width\n                );\n        }\n    }\n}\n",

@@ -21,14 +21,17 @@ internal static class WholeSetReorderPlanBuilder
     /// <paramref name="planCache"/>, a compilation instance the cache has planned under the same
     /// workspace-wide candidate names keeps its plan and skips both phases; the others are
     /// planned and stored (a warm session: the refresh of one file rebuilds its reverse cone and
-    /// no other compilation).
+    /// no other compilation). With an <paramref name="outsideCallerHold"/>, the families that
+    /// code outside the repository can call leave the finished plan, which a cached plan
+    /// therefore serves as well.
     /// </summary>
     public static WholeSetReorderPlan Build(
         IReadOnlyList<ProjectCompilation> compilations,
         IReadOnlyList<ProjectLoadOutcome> loadOutcomes,
         InactiveCode? inactiveCode = null,
         ICollection<UnboundReference>? unboundReferences = null,
-        ReorderPlanCache? planCache = null)
+        ReorderPlanCache? planCache = null,
+        OutsideCallerHold? outsideCallerHold = null)
     {
         // Candidates are collected in every compilation before any gate runs: the gate
         // binds every reference, which is the dominant cost, and only ever blocks
@@ -213,14 +216,22 @@ internal static class WholeSetReorderPlanBuilder
                     .Compilation
                     .SyntaxTrees));
 
+        // The hold comes before the verifier, whose shadow then holds the rewrites this run
+        // applies and no other.
         var wholeSetReorderPlan
-            = WithoutFamiliesUncompiledCodeCouldCall(
-                everyPlan,
-                BuildFromPerCompilationPlans(everyPlan),
-                compilations.SelectMany(
-                    projectCompilation => projectCompilation
-                        .Compilation
-                        .SyntaxTrees));
+            = WithoutFamiliesOutsideCodeCanCall(
+                outsideCallerHold,
+                WithoutFamiliesUncompiledCodeCouldCall(
+                    everyPlan,
+                    BuildFromPerCompilationPlans(everyPlan),
+                    compilations.SelectMany(
+                        projectCompilation => projectCompilation
+                            .Compilation
+                            .SyntaxTrees)),
+                [
+                    ..planners,
+                    ..variantPlanners,
+                ]);
 
         // Opt-in (CSF_VERIFY_PLAN=1): a full GetDiagnostics per project adds minutes to a
         // cold pre-pass on a large set. Turn it on in CI or when adopting csf on an
@@ -462,6 +473,7 @@ internal static class WholeSetReorderPlanBuilder
     public static WholeSetReorderPlan BuildFromSingleCompilation(
         CSharpCompilation compilation,
         InactiveCode? inactiveCode = null,
+        OutsideCallerHold? outsideCallerHold = null,
         ICollection<UnboundReference>? unboundReferences = null)
     {
         var isGenerated
@@ -513,10 +525,16 @@ internal static class WholeSetReorderPlanBuilder
             perCompilationPlans,
             compilation.SyntaxTrees);
 
-        return WithoutFamiliesUncompiledCodeCouldCall(
-            perCompilationPlans,
-            BuildFromPerCompilationPlans(perCompilationPlans),
-            compilation.SyntaxTrees);
+        return WithoutFamiliesOutsideCodeCanCall(
+            outsideCallerHold,
+            WithoutFamiliesUncompiledCodeCouldCall(
+                perCompilationPlans,
+                BuildFromPerCompilationPlans(perCompilationPlans),
+                compilation.SyntaxTrees),
+            [
+                planner,
+                ..variantPlanners,
+            ]);
     }
 
     // One planner per variant, its candidates collected only when a real compilation has
@@ -621,6 +639,110 @@ internal static class WholeSetReorderPlanBuilder
                             [
                                 familyKey,
                             ]));
+                }
+            }
+        }
+    }
+
+    // The `internal` value of csf_reorder_parameters (OutsideCallerHold): the plan without
+    // the families that code outside the repository can call, each named to the hold. Asked
+    // of the gated plan, so the hold names families every caller csf sees could be rewritten
+    // for, and of every planner, since a family's members can lie in several compilations
+    // and one public member holds them all. Sound after the gate: the gate tests each
+    // candidate against its siblings as written, so no family's reorder relies on another's,
+    // but for the families a type ties together (ReorderPlanner.ContributeTiedFamiliesTo),
+    // which therefore leave the plan with the one they are tied to.
+    private static WholeSetReorderPlan WithoutFamiliesOutsideCodeCanCall(
+        OutsideCallerHold? outsideCallerHold,
+        WholeSetReorderPlan plan,
+        IReadOnlyList<ReorderPlanner> planners)
+    {
+        if (outsideCallerHold is null)
+        {
+            return plan;
+        }
+
+        HashSet<string> outsideCallable
+            = new(StringComparer.Ordinal);
+
+        HashSet<(string InterfaceMember, string Implementation)> ties
+            = [];
+
+        foreach (var planner in planners)
+        {
+            planner.ContributeOutsideCallableFamilyKeysTo(outsideCallable);
+
+            planner.ContributeTiedFamiliesTo(ties);
+        }
+
+        HashSet<string> held
+            = new(StringComparer.Ordinal);
+
+        foreach (var familyKey in plan.FamilyKeys)
+        {
+            if (!outsideCallable.Contains(familyKey))
+            {
+                continue;
+            }
+
+            held.Add(familyKey);
+
+            outsideCallerHold.Keep(familyKey);
+
+            if (ReorderPlanner.DiagMatchesText(familyKey))
+            {
+                DiagLine(
+                    $"family DROPPED (code outside the repository can call it): {familyKey}");
+            }
+        }
+
+        HoldFamiliesTiedToAHeldOne(
+            held,
+            ties);
+
+        return PrunePlanBy(
+            held,
+            plan);
+    }
+
+    // To a fixed point: a family tied to a held one is held, and so is one tied to that.
+    // A tied family the plan does not hold is passed through, since it keeps its order too.
+    private static void HoldFamiliesTiedToAHeldOne(
+        HashSet<string> held,
+        HashSet<(string InterfaceMember, string Implementation)> ties)
+    {
+        var grew
+            = true;
+
+        while (grew)
+        {
+            grew
+                = false;
+
+            foreach (var (interfaceMember, implementation) in ties)
+            {
+                foreach (var (heldKey, tiedKey) in new[]
+                    {
+                        (interfaceMember,
+                         implementation),
+                        (implementation,
+                         interfaceMember),
+                    })
+                {
+                    if (!held.Contains(heldKey)
+                        || !held.Add(tiedKey))
+                    {
+                        continue;
+                    }
+
+                    grew
+                        = true;
+
+                    if (ReorderPlanner.DiagMatchesText(tiedKey))
+                    {
+                        DiagLine(
+                            $"family DROPPED (tied to {heldKey}, which code outside the repository can call): {tiedKey}");
+                    }
                 }
             }
         }

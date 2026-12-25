@@ -1,4 +1,5 @@
-﻿using Csf.Workspace;
+﻿using Csf.Domain;
+using Csf.Workspace;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -125,7 +126,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
     }
 
     [Fact]
-    public void The_Kept_Analysis_Is_Per_Reorder_Switch()
+    public void The_Kept_Analysis_Is_Per_Reorder_Setting()
     {
         var warmWorkspace
             = Use();
@@ -135,26 +136,57 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 .LoadResult
                 .Model!;
 
+        var all
+            = Analysis(model);
+
         warmWorkspace
             .Analyses
             .KeepReorderAnalysis(
-                model,
-                parameterReorderEnabled: true,
-                Analysis(model));
+                analysis: all,
+                model: model,
+                parameterReorder: ParameterReorderMode.All);
 
         Assert.Null(
             warmWorkspace
                 .Analyses
                 .ReorderAnalysisOf(
                     model,
-                    parameterReorderEnabled: false));
+                    parameterReorder: ParameterReorderMode.Off));
 
-        Assert.NotNull(
+        // `internal` rewrites fewer files than `true`: an analysis kept under one must not
+        // answer for the other.
+        Assert.Null(
             warmWorkspace
                 .Analyses
                 .ReorderAnalysisOf(
                     model,
-                    parameterReorderEnabled: true));
+                    parameterReorder: ParameterReorderMode.Internal));
+
+        var heldBack
+            = Analysis(model);
+
+        warmWorkspace
+            .Analyses
+            .KeepReorderAnalysis(
+                analysis: heldBack,
+                model: model,
+                parameterReorder: ParameterReorderMode.Internal);
+
+        Assert.Same(
+            heldBack,
+            warmWorkspace
+                .Analyses
+                .ReorderAnalysisOf(
+                    model,
+                    parameterReorder: ParameterReorderMode.Internal));
+
+        Assert.Same(
+            all,
+            warmWorkspace
+                .Analyses
+                .ReorderAnalysisOf(
+                    model,
+                    parameterReorder: ParameterReorderMode.All));
     }
 
     [Fact]
@@ -272,7 +304,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
             .Analyses
             .ReorderAnalysisOf(
                 model,
-                parameterReorderEnabled: true) is { } kept)
+                parameterReorder: ParameterReorderMode.All) is { } kept)
         {
             return kept;
         }
@@ -283,9 +315,9 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         warmWorkspace
             .Analyses
             .KeepReorderAnalysis(
-                model,
-                parameterReorderEnabled: true,
-                analysis);
+                analysis: analysis,
+                model: model,
+                parameterReorder: ParameterReorderMode.All);
 
         return analysis;
     }
