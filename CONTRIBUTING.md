@@ -11,6 +11,9 @@ most useful contribution: they become golden cases.
 - The spec's examples are tests: after a rule change, run
   `CSF_UPDATE_SPEC_EXAMPLES=1 dotnet test test/Csf.GoldenTests` to regenerate the
   `after` blocks in `docs/formatting-spec.md`, then commit the document.
+- A new golden case takes part in the comment sweep: list the comment placements
+  csf refuses in it with the command under "Adding a regression case" in the
+  README. That list may only shrink otherwise.
 - Keep the one layout: csf is opinionated by design, so options are not added
   for taste; see the numbered rules in the spec.
 

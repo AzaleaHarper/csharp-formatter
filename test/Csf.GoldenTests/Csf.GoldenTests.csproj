@@ -22,5 +22,6 @@
     <None Include="Cases\**\*.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Cases\**\Case.csproj" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\formatting-spec.md" Link="formatting-spec.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="comment-sweep-known-refusals.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
