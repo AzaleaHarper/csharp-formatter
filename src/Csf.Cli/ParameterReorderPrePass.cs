@@ -113,7 +113,8 @@ internal static class ParameterReorderPrePass
         }
 
         var outOfScope
-            = OutOfScopeRewrites(
+            = RewritesByScope(
+                inScope: false,
                 paramRewrites,
                 scope);
 
@@ -147,6 +148,11 @@ internal static class ParameterReorderPrePass
             inactiveCodeWarnings,
             loadedWorkspace.Analyses)
         {
+            InScopeParameterReorder
+                = RewritesByScope(
+                    inScope: true,
+                    paramRewrites,
+                    scope),
             KeptForOutsideCallers
                 = analysis?.KeptForOutsideCallers ?? 0,
         };
@@ -178,9 +184,11 @@ internal static class ParameterReorderPrePass
         return originalText;
     }
 
-    // The callers outside the formatting scope the reorder had to rewrite to keep the code
+    // The parameter reorder's rewrites on one side of the formatting scope: of the files in
+    // it, or of the callers outside it, which the reorder had to rewrite to keep the code
     // compiling.
-    private static Dictionary<string, string> OutOfScopeRewrites(
+    private static Dictionary<string, string> RewritesByScope(
+        bool inScope,
         IReadOnlyDictionary<string, string> paramRewrites,
         IReadOnlyList<string> scope)
     {
@@ -189,19 +197,20 @@ internal static class ParameterReorderPrePass
                 scope,
                 StringComparer.Ordinal);
 
-        Dictionary<string, string> outOfScope
+        Dictionary<string, string> rewrites
             = new(StringComparer.Ordinal);
 
         foreach (var (path, text) in paramRewrites)
         {
-            if (!scopeSet.Contains(path))
+            if (scopeSet.Contains(path)
+                == inScope)
             {
-                outOfScope[path]
+                rewrites[path]
                     = text;
             }
         }
 
-        return outOfScope;
+        return rewrites;
     }
 
     /// <summary>
@@ -608,6 +617,16 @@ internal static class ParameterReorderPrePass
         IReadOnlyList<InactiveCodeWarning>? InactiveCodeWarnings = null,
         WorkspaceAnalysisCache? Analyses = null)
     {
+        /// <summary>
+        /// The formatting-scope files the parameter reorder rewrote, each with that reorder's
+        /// text alone, without the member reorder: what such a file must hold to match the
+        /// callers the reorder rewrote in other files, whatever becomes of its formatting
+        /// (<see cref="FormatRunner.FormatAsync"/> writes it into a file it refuses).
+        /// </summary>
+        public IReadOnlyDictionary<string, string>
+            InScopeParameterReorder { get; init; }
+                = EmptyRewrites;
+
         /// <summary>
         /// How many signatures <c>csf_reorder_parameters = internal</c> kept as written
         /// (<see cref="WorkspaceReorderAnalysis.KeptForOutsideCallers"/>), for the run to say.

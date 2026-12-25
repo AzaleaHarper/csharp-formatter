@@ -1,5 +1,4 @@
 ﻿using Csf.Daemon;
-using Csf.Workspace.Loading;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -166,31 +165,4 @@ public sealed class CleanFileMemoRunTests
         => Directory.Delete(
             _root,
             recursive: true);
-
-    // The daemon's loader in miniature: the run's workspace comes from the session.
-    private sealed class SessionLoader(
-        WorkspaceSession session)
-        : IWorkspaceLoader
-    {
-        public WarmWorkspace? Last { get; private set; }
-
-        public LoadedWorkspace Load(
-            IReadOnlyList<string> formattingScope)
-        {
-            var solutionScope
-                = SolutionLocator.Locate(formattingScope);
-
-            Last
-                = session.Use(
-                    formattingScope,
-                    scope => ProjectLoader.Load(
-                        scope,
-                        solutionScope),
-                    solutionScope);
-
-            return new LoadedWorkspace(
-                Last.Analyses,
-                Last.LoadResult);
-        }
-    }
 }

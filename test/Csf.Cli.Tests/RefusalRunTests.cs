@@ -109,7 +109,7 @@ public sealed class RefusalRunTests
     }
 
     [Fact]
-    public async Task A_Run_That_Keeps_The_Reorder_Names_The_Line_In_The_File_It_Wrote()
+    public async Task A_Run_Leaves_The_File_As_It_Is_And_Names_The_Line_In_It()
     {
         var path
             = Write(Unordered);
@@ -117,28 +117,16 @@ public sealed class RefusalRunTests
         var run
             = await RunWithoutTheCommentAsync(path);
 
-        // The member reorder is written, so the comment is no longer on line 7: the line named
-        // is where it stands in the file now.
-        var writtenLine
-            = File.ReadAllLines(path)
-                .ToList()
-                .FindIndex(
-                    line => line.Contains(
-                        Comment,
-                        StringComparison.Ordinal))
-            + 1;
-
-        Assert.NotEqual(
-            7,
-            writtenLine);
-
+        // The member order is not written, so the comment is on line 7 still.
         Assert.Equal(
             (2,
              "1 refused\n",
-             $"error: {path}:{writtenLine}: csf cannot place the comment \"{Comment}\"; wrote the reorder output only, the file could not be formatted\n"),
+             $"error: {path}:7: csf cannot place the comment \"{Comment}\"; file left as it is\n",
+             Unordered),
             (run.ExitCode,
              run.Output,
-             run.Error));
+             run.Error,
+             File.ReadAllText(path)));
     }
 
     private string Write(

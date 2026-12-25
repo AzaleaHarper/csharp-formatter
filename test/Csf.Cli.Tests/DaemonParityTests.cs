@@ -532,6 +532,46 @@ public sealed class DaemonParityTests
              run.StandardError));
     }
 
+    // A file csf refuses gets the parameter reorder, and nothing else, when that reorder
+    // rewrote a call of it in another file: declaration and call stay in step, through the
+    // daemon as in the client's own process. The refusal is a real one, a comment between
+    // two modifiers that the modifier rewrite would drop; when csf learns to place it, this
+    // test needs another refusal.
+    [Fact]
+    public async Task A_Refused_File_The_Reorder_Changed_Gets_The_Reorder_As_In_The_Clients_Own_Process()
+    {
+        var run
+            = await AssertParityAsync(
+                new Dictionary<string, string>
+                {
+                    ["P.csproj"] = Project,
+                    ["Calc.cs"]
+                        = "namespace P;\npublic static class Calc\n{\n    static /* keep */ public int Sub(int b, int a) => a - b;\n}\n",
+                    ["Use.cs"] = Use,
+                },
+                [
+                    "Calc.cs",
+                    "Use.cs",
+                ]);
+
+        Assert.Equal(
+            (2,
+             "formatted: Use.cs\n1 changed, 1 refused\n",
+             "error: Calc.cs:4: csf cannot place the comment \"/* keep */\" (ModifierOrderRewriter would drop it); wrote the parameter reorder only, the file could not be formatted\n"),
+            (run.ExitCode,
+             run.StandardOutput,
+             run.StandardError));
+
+        // The parameters are in csf's order, the modifiers and the layout as written.
+        Assert.Equal(
+            "namespace P;\npublic static class Calc\n{\n    static /* keep */ public int Sub(int a, int b) => a - b;\n}\n",
+            File.ReadAllText(
+                Path.Combine(
+                    _root,
+                    "in-process",
+                    "Calc.cs")));
+    }
+
     // Nothing is written by --check and nothing changes between the runs, so the second run
     // takes the loaded workspace as it is, and the pre-pass result the first run made over it.
     [Fact]

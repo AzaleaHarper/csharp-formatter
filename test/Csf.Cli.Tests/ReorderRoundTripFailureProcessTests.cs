@@ -1,14 +1,17 @@
-﻿using Xunit;
+﻿using System.Text;
+using Xunit;
 
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// A file the reorder pre-pass rewrote and the reformat then failed on (the round-trip
-/// guard) keeps the reorder (a declaration's reorder must land together with its call
-/// sites in other files), but the run must not exit 0: the file is not formatted, and a
-/// <c>--check</c> on it fails, so CI and hooks see the failure. The failure is forced
-/// through <see cref="RoundTripCheck.ForcedFailureReasonForTesting"/>; the input is a
-/// plain struct whose constructor the member reorder moves above the property.
+/// A file whose members the pre-pass would put in csf's order and whose reformat then fails
+/// (the round-trip guard) is left exactly as it is: a member reorder touches no other file,
+/// so nothing depends on it (what a refused file gets when the cross-file parameter reorder
+/// changed it is in <see cref="RefusedFileStaysInStepTests"/>). The run must not exit 0: the
+/// file is not formatted, and a <c>--check</c> on it fails, so CI and hooks see the failure.
+/// The failure is forced through <see cref="RoundTripCheck.ForcedFailureReasonForTesting"/>;
+/// the input is a plain struct whose constructor the member reorder would move above the
+/// property.
 /// </summary>
 [Collection("CommandLineEnv")]
 public sealed class ReorderRoundTripFailureProcessTests
@@ -32,7 +35,7 @@ public sealed class ReorderRoundTripFailureProcessTests
         => RunConsole.Install();
 
     [Fact]
-    public async Task A_Round_Trip_Failure_After_A_Reorder_Writes_The_Reorder_And_Exits_2()
+    public async Task A_Round_Trip_Failure_Leaves_The_File_As_It_Was_And_Exits_2()
     {
         File.WriteAllText(
             Path.Combine(
@@ -72,7 +75,7 @@ public sealed class ReorderRoundTripFailureProcessTests
             run.ExitCode);
 
         Assert.Contains(
-            $"error: {path}: round-trip check failed: {ForcedReason}; wrote the reorder output only, the file could not be formatted\n",
+            $"error: {path}: round-trip check failed: {ForcedReason}; file left as it is\n",
             run.Error);
 
         Assert.DoesNotContain(
@@ -83,16 +86,12 @@ public sealed class ReorderRoundTripFailureProcessTests
             "formatted:",
             run.Output);
 
-        // The reorder landed (constructor above the property) and the layout did not (the
-        // one-line members are as written).
+        // Nothing landed: not the member order (the constructor is still below the property),
+        // not the layout, not a byte order mark.
         Assert.Equal(
-            "readonly struct Money\n"
-                + "{\n"
-                + "    public Money(long cents) => Cents = cents;\n"
-                + "    public long Cents { get; }\n"
-                + "}\n",
-            File.ReadAllText(path)
-                .TrimStart('\uFEFF'));
+            Encoding.UTF8
+                .GetBytes(Money),
+            File.ReadAllBytes(path));
 
         // With the seam off the same file formats cleanly and then passes --check.
         Assert.Equal(

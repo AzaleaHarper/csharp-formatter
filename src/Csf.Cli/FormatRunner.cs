@@ -66,6 +66,20 @@ public sealed class FormatRunner
     private const int MaxFixpointPasses
         = 5;
 
+    // What a refusal ends with when csf wrote the parameter reorder's text, and no more.
+    private const string WroteTheParameterReorder
+        = "; wrote the parameter reorder only, the file could not be formatted";
+
+    /// <summary>
+    /// Test-only seam: when set on the calling async flow, the function is asked for each
+    /// file csf is about to format, and what it returns is thrown in place of formatting the
+    /// file, so a test can drive every kind of refusal without a construct csf cannot format
+    /// to lean on.
+    /// </summary>
+    internal static readonly AsyncLocal<Func<string, Exception?>?>
+        RefusalForTesting
+            = new();
+
     private readonly bool _isMemberReorderEnabled;
 
     private readonly CsfConfigResolver? _resolver;
@@ -99,11 +113,17 @@ public sealed class FormatRunner
     /// alone (<see cref="IsAlreadyFinal"/>). <paramref name="captureText"/> returns the
     /// final text in <see cref="FormatResult.FormattedText"/> instead of writing it, and for
     /// a file that would change the text it was compared to as well.
+    /// <paramref name="parameterReorderSource"/> is the text the cross-file parameter reorder
+    /// alone made of the file, null when it left the file alone: a file csf refuses stays
+    /// exactly as it is, unless that reorder changed it, and then it gets this text and no
+    /// more, so that it still matches the callers the reorder rewrote in other files
+    /// (<see cref="RefusedAsync"/>).
     /// </summary>
     public async Task<FormatResult> FormatAsync(
         bool checkOnly,
         string path,
         bool captureText = false,
+        string? parameterReorderSource = null,
         string? presuppliedSource = null,
         string? sourceText = null,
         bool useWorkspace = true,
@@ -113,6 +133,16 @@ public sealed class FormatRunner
         // The file's text once it is read, for an error that names a line of it.
         string? fileText
             = null;
+
+        // What a refusal writes in place of the file: the parameter reorder's text, when that
+        // reorder changed the file and the run writes files; null leaves the file as it is.
+        string? keptOnRefusal
+            = null;
+
+        // True from the moment csf writes the formatted text: an error past it is the write's,
+        // not a refusal, and the file is not written a second time.
+        var isWriting
+            = false;
 
         try
         {
@@ -132,6 +162,14 @@ public sealed class FormatRunner
 
             fileText
                 = originalText;
+
+            keptOnRefusal
+                = !checkOnly
+                && !captureText
+                && parameterReorderSource is not null
+                && parameterReorderSource != originalText
+                ? parameterReorderSource
+                : null;
 
             var inputText
                 = presuppliedSource ?? originalText;
@@ -293,6 +331,11 @@ public sealed class FormatRunner
                     ]);
             }
 
+            if (RefusalForTesting.Value?.Invoke(path) is { } refusalForTesting)
+            {
+                throw refusalForTesting;
+            }
+
             var inputs
                 = ResolvePassInputs(
                     branchConfigurations,
@@ -375,60 +418,21 @@ public sealed class FormatRunner
                         inputs: inputs);
             }
 
-            if (failure is not null)
+            if (failure is { } roundTripFailure)
             {
                 MaybeDumpRoundTripFailureArtifacts(
                     formatted,
                     path,
                     compilationUnitSyntax);
 
-                // The pre-pass text is safe where the per-file pipeline's is not: the pre-pass
-                // parses and round-trip-checks its own output, and declarations and call sites
-                // are rewritten together. Writing it keeps the callers in other files consistent
-                // with the reordered declarations. The file still counts as errored: it holds
-                // the reorder but not the reformat, and a run that only warned here would exit
-                // 0 and hide the failure from CI and hooks.
-                if (presuppliedSource is not null
-                    && presuppliedSource != originalText
-                    && !checkOnly
-                    && !captureText)
-                {
-                    var written
-                        = FinalizeWhitespace(
-                            pipelineText,
-                            whitespace);
-
-                    await WriteFinalizedAsync(
-                        written,
-                        path,
-                        whitespace,
-                        cancellationToken);
-
-                    // The line named is the comment's in the file as it now is.
-                    var (writtenLine,
-                         writtenSentence)
-                        = Refusal.For(
-                            failure,
-                            written);
-
-                    return new FormatResult(
-                        path,
-                        FormatStatus.Errored,
-                        ErrorLine: writtenLine,
-                        ErrorMessage: $"{writtenSentence}; wrote the reorder output only, the file could not be formatted");
-                }
-
-                var (line,
-                     sentence)
-                    = Refusal.For(
-                        failure,
-                        originalText);
-
-                return new FormatResult(
+                return await RefusedAsync(
+                    originalText,
+                    keptOnRefusal,
                     path,
-                    FormatStatus.Errored,
-                    ErrorLine: line,
-                    ErrorMessage: $"{sentence}{LeftAsItIs}");
+                    text => Refusal.For(
+                        roundTripFailure,
+                        text),
+                    cancellationToken);
             }
 
             // A file that never settled within the cap keeps its last output; the warning makes
@@ -450,6 +454,9 @@ public sealed class FormatRunner
                     formatted,
                     whitespace);
 
+            isWriting
+                = true;
+
             return await FinishAsync(
                 captureText,
                 checkOnly,
@@ -461,32 +468,34 @@ public sealed class FormatRunner
                 whitespace,
                 cancellationToken);
         }
-        catch (NotImplementedException ex)
+        catch (Exception ex)
+        when (fileText is not null
+            && !isWriting
+            && ex is not OperationCanceledException)
         {
-            return new FormatResult(
+            // csf read the file and could not format it: a refusal like the round-trip
+            // check's. A rewriter that would drop or copy a comment is said with the
+            // comment's line.
+            return await RefusedAsync(
+                fileText,
+                keptOnRefusal,
                 path,
-                FormatStatus.Errored,
-                ErrorMessage: $"unsupported syntax: {ex.Message}");
-        }
-        catch (CommentCheckException ex)
-        when (fileText is not null)
-        {
-            // A rewriter would drop or copy a comment: said like the round-trip check's
-            // refusal, with the comment's line in the file.
-            var (line,
-                 sentence)
-                = Refusal.For(
-                    ex,
-                    fileText);
-
-            return new FormatResult(
-                path,
-                FormatStatus.Errored,
-                ErrorLine: line,
-                ErrorMessage: $"{sentence}{LeftAsItIs}");
+                text => ex switch
+                {
+                    CommentCheckException commentCheck => Refusal.For(
+                        commentCheck,
+                        text),
+                    NotImplementedException => (
+                        null,
+                        $"unsupported syntax: {ex.Message}"),
+                    _ => (null,
+                          ex.Message),
+                },
+                cancellationToken);
         }
         catch (Exception ex)
         {
+            // The file could not be read or written, or the run was cancelled.
             return new FormatResult(
                 path,
                 FormatStatus.Errored,
@@ -1261,6 +1270,63 @@ public sealed class FormatRunner
             rewrittenRoot
                 .NormalizeWhitespace()
                 .ToFullString());
+    }
+
+    // Where every refusal ends. A refused file stays exactly as it is, unless the parameter
+    // reorder changed it: that reorder rewrote its callers in other files as well, so the file
+    // gets the reorder's text and no more (`keptText`, written as it is, like a caller outside
+    // the paths given) and still matches them. `said` gives the sentence, and the line it is
+    // about, for a text of the file: the line named is the one in the file as the run leaves
+    // it.
+    private static async Task<FormatResult> RefusedAsync(
+        string fileText,
+        string? keptText,
+        string path,
+        Func<string, (int? Line, string Sentence)> said,
+        CancellationToken cancellationToken)
+    {
+        var (line,
+             sentence)
+            = said(
+                keptText ?? fileText);
+
+        if (keptText is null)
+        {
+            return new FormatResult(
+                path,
+                FormatStatus.Errored,
+                ErrorLine: line,
+                ErrorMessage: $"{sentence}{LeftAsItIs}");
+        }
+
+        try
+        {
+            await SourceFileWriter.WriteFinalizedAsync(
+                keptText,
+                path,
+                utf8Bom: false,
+                cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            // Whatever stopped the write, a refusal reports and does not throw. The file
+            // does not hold the reorder, so it may no longer match its callers.
+            var (lineAsItIs,
+                 sentenceAsItIs)
+                = said(fileText);
+
+            return new FormatResult(
+                path,
+                FormatStatus.Errored,
+                ErrorLine: lineAsItIs,
+                ErrorMessage: $"{sentenceAsItIs}; the parameter reorder could not be written ({exception.Message}), so calls in other files may no longer match this file");
+        }
+
+        return new FormatResult(
+            path,
+            FormatStatus.Errored,
+            ErrorLine: line,
+            ErrorMessage: $"{sentence}{WroteTheParameterReorder}");
     }
 
     /// <summary>
