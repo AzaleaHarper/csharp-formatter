@@ -69,7 +69,9 @@ internal static class UsingStatementVisitor
         {
             return new DocConcat(
                 [
+                    EmbeddedStatementDoc.HeaderComment(chainedUsing),
                     DocLine.Hard,
+                    CommentVisitor.BuildLeading(chainedUsing),
                     Build(chainedUsing),
                 ]);
         }

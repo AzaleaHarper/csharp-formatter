@@ -21,17 +21,33 @@ internal static class EmbeddedStatementDoc
     {
         if (body is BlockSyntax block)
         {
-            return BlockVisitor.Build(block);
+            return BlockVisitor.BuildAfterHeader(block);
         }
 
         // BlockVisitor.Build emits the leading hard line for a braced body; a bare body
         // supplies its own so both shapes start on a fresh line.
-        return new DocIndent(
-            1,
-            new DocConcat(
-                [
-                    new DocLine(LineMode.Hard),
-                    BlockVisitor.BuildEmbedded(body),
-                ]));
+        return new DocConcat(
+            [
+                HeaderComment(body),
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            new DocLine(LineMode.Hard),
+                            BlockVisitor.BuildEmbedded(body),
+                        ])),
+            ]);
     }
+
+    /// <summary>
+    /// The comment at the end of the header line above <paramref name="body"/>: it follows
+    /// the header's last token, which the header's visitor wrote as text, and stays on that
+    /// line (spec § 5).
+    /// </summary>
+    public static Doc HeaderComment(
+        StatementSyntax body)
+        => CommentVisitor.BuildSameLineTrailing(
+            body
+                .GetFirstToken()
+                .GetPreviousToken());
 }

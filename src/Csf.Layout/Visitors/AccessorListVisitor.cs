@@ -208,7 +208,7 @@ internal static class AccessorListVisitor
         => new DocConcat(
             [
                 new DocText(prefix),
-                BlockVisitor.Build(accessor.Body!),
+                BlockVisitor.BuildAfterHeader(accessor.Body!),
             ]);
 
     internal static bool IsInlineableAutoPropertyList(

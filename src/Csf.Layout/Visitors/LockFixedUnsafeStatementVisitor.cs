@@ -74,7 +74,7 @@ internal static class LockFixedUnsafeStatementVisitor
         => new DocConcat(
             [
                 new DocText("unsafe"),
-                BlockVisitor.Build(@unsafe.Block),
+                BlockVisitor.BuildAfterHeader(@unsafe.Block),
             ]);
 
     /// <summary>

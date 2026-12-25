@@ -31,6 +31,22 @@ internal static class BlockVisitor
             ]);
 
     /// <summary>
+    /// <see cref="Build"/> after a header whose last token its visitor wrote as text
+    /// (<c>try</c>, <c>else</c>, the <c>)</c> of an <c>if</c>): a comment at the end of the
+    /// header's line stays there (spec § 5) and the brace follows on its own line.
+    /// </summary>
+    public static Doc BuildAfterHeader(
+        BlockSyntax block)
+        => new DocConcat(
+            [
+                CommentVisitor.BuildSameLineTrailing(
+                    block
+                        .OpenBraceToken
+                        .GetPreviousToken()),
+                Build(block),
+            ]);
+
+    /// <summary>
     /// Renders a statement list without braces, one level in, for a switch section that
     /// cannot be braced because a name it declares is shared across sections.
     /// </summary>

@@ -23,7 +23,7 @@ internal static class TryStatementVisitor
                     + 1)
             {
                 new DocText("try"),
-                BlockVisitor.Build(@try.Block),
+                BlockVisitor.BuildAfterHeader(@try.Block),
             };
 
         AppendCatches(
@@ -64,7 +64,7 @@ internal static class TryStatementVisitor
             @catch.Filter);
 
         docList.Add(
-            BlockVisitor.Build(@catch.Block));
+            BlockVisitor.BuildAfterHeader(@catch.Block));
 
         return new DocConcat(docList);
     }
@@ -109,7 +109,17 @@ internal static class TryStatementVisitor
             return;
         }
 
+        // The comment at the end of the `catch` line stays there, above the filter's line.
+        docList.Add(
+            CommentVisitor.BuildSameLineTrailing(
+                filter
+                    .WhenKeyword
+                    .GetPreviousToken()));
+
         docList.Add(DocLine.Hard);
+
+        docList.Add(
+            CommentVisitor.BuildLeading(filter.WhenKeyword));
 
         docList.Add(
             new DocConcat(
@@ -140,6 +150,6 @@ internal static class TryStatementVisitor
             [
                 DocLine.Hard,
                 new DocText("finally"),
-                BlockVisitor.Build(@finally.Block),
+                BlockVisitor.BuildAfterHeader(@finally.Block),
             ]);
 }
