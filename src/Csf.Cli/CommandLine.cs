@@ -12,6 +12,7 @@ public sealed record CommandLineOptions(
     bool DaemonServer,
     bool DaemonStatus,
     bool DaemonStop,
+    bool Diff,
     bool EmitJson,
     TimeSpan? IdleTimeout,
     int MaxSessions,
@@ -41,6 +42,9 @@ public sealed record CommandLineOptions(
 
         OPTIONS:
           -c, --check        Write no source file; exit 1 if changes would be made
+              --diff         With --check: print the lines that would change, as a
+                             unified diff on standard output; at most 200 lines of
+                             it for a file and 2000 for the run, the rest counted
               --staged       Format only the .cs files staged in the git repository
                              that holds PATH (the current folder when none is given);
                              a staged file deleted from the working tree is skipped
@@ -98,6 +102,9 @@ public sealed record CommandLineOptions(
             = false;
 
         var daemonStop
+            = false;
+
+        var diff
             = false;
 
         var emitJson
@@ -200,6 +207,13 @@ public sealed record CommandLineOptions(
                 case "-c":
                 {
                     checkOnly
+                        = true;
+
+                    break;
+                }
+                case "--diff":
+                {
+                    diff
                         = true;
 
                     break;
@@ -463,6 +477,15 @@ public sealed record CommandLineOptions(
             staged,
             stdin);
 
+        // The diff is what a check would change. A run that formats writes the files, so a
+        // diff asked of one is refused rather than taken as a check or printed beside the
+        // writes.
+        if (diff && !checkOnly)
+        {
+            throw new ArgumentException(
+                "--diff needs --check: it prints what a check would change, and a run without --check writes the files");
+        }
+
         // CSF_NO_DAEMON=1 keeps a run off the daemon where the arguments cannot be changed (a
         // CI runner, the test suites).
         if (IsCsfNoDaemonEnvSet())
@@ -479,6 +502,7 @@ public sealed record CommandLineOptions(
             daemonServer,
             daemonStatus,
             daemonStop,
+            diff,
             emitJson,
             idleTimeout,
             maxSessions,
