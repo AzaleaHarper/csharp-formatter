@@ -93,7 +93,7 @@ runs it in csf's own process.
 | `--stdin` | Read the source from standard input and format it as the content of `PATH`, writing the result to standard output. The editor integration primitive; see [Editor integration](#editor-integration). |
 | `--no-daemon` | Run in csf's own process instead of through the background server. Also settable via the `CSF_NO_DAEMON` env var. Use it in CI and sandboxes. |
 | `--no-workspace` | Format without loading projects. The file binds against the BCL with the SDK's implicit usings (`System`, `System.Collections.Generic`, `System.IO`, `System.Linq`, `System.Net.Http`, `System.Threading`, `System.Threading.Tasks`) as global usings, at the newest C# (an older project's file may get syntax it cannot compile); a type of the project's own or of a package binds to nothing, and the chain layout reads such a name by its casing (spec § 4). There is no reorder across files and no unused-member removal, and a private method whose uses the BCL alone cannot bind keeps its place (spec § 7). Nothing is reported about what was left out. |
-| `-V`, `--version` | Print the version and the build's commit (`csf 0.0.1+<git describe>`; `0.0.1` alone when the build ran outside a clone) and exit. |
+| `-V`, `--version` | Print the version and the build's commit (`csf 0.3.0-dev+<git describe>`; `0.3.0-dev` alone when the build ran outside a clone) and exit. |
 | `-h`, `--help`, `-?` | Show the built-in help text and exit. |
 
 ### What a run prints
@@ -258,7 +258,9 @@ The contract:
 - Exit 0: stdout holds the formatted text, the input unchanged when it was
   already formatted. Exit 2: the input could not be formatted (a syntax error,
   a failed safety check); stdout is empty and stderr says why, so the editor
-  keeps the buffer. Warnings go to stderr with exit 0.
+  keeps the buffer. Exit 3, stdout empty as well: the run did not start, for
+  instance because the repository asks for another `csf`
+  ([Pin the version](#pin-the-version)). Warnings go to stderr with exit 0.
 - With `--check`, csf writes nothing and exits 1 when it would change the text,
   0 when the text is already formatted.
 - The run goes through the background server like any other, so a keystroke's
@@ -565,6 +567,37 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # once per clone
 GitHub's blame view reads `.git-blame-ignore-revs` at the repository root by
 itself.
 
+### Pin the version
+
+`csf`'s output changes between minor versions, so everyone who formats a
+repository needs the same one: two people on two versions reformat each other's
+lines, and a check in CI fails for one of them. Name the version in the root
+`.editorconfig`:
+
+```ini
+[*.cs]
+csf_required_version = 0.3
+```
+
+A `csf` of another major or minor version then stops before it formats a file,
+with exit code 3 and the install line for the version asked for:
+
+```
+csf: this repository asks for csf 0.3 (csf_required_version in .editorconfig); this is csf 0.4.0
+csf: install it with: scripts/install.sh --version v0.3.0
+```
+
+The key came with 0.3.0: `csf` 0.2.0 and earlier do not know it and format
+anyway, so update those by hand.
+
+Only major and minor are compared, so a patch release never stops anyone; a
+patch number in the key (`0.3.2`) is the one the install line names. A value
+that is not a version stops the run too, so a typing mistake cannot switch the
+check off. `csf --version` prints the version; a build from source reports the
+number in `src/Csf.Cli/Csf.Cli.csproj`, followed by `+<commit>`. Between two
+releases that number is the next release's with `-dev` (`0.3.0-dev`), so a build
+of main satisfies a pin on `0.3` before 0.3.0 is tagged, as a pre-release does.
+
 ### The pre-commit hook
 
 A pre-commit hook formats the `.cs` files a commit changes, plus the callers of
@@ -656,12 +689,27 @@ the tag (with `csf --version` reporting that version) holding `csf-linux-x64`,
 `csf-win-x64.exe`, `csf-osx-arm64` and `SHA256SUMS`. One difference publishes
 nothing.
 
+The tag has to carry the three numbers of `<Version>` in
+`src/Csf.Cli/Csf.Cli.csproj` (`scripts/release-tag-check.sh`): a build from
+source reports that number, a released binary reports the tag, and
+`csf_required_version` is compared with either. A tag for another number
+publishes nothing. After a release, a pull request moves `<Version>` on to the
+next one with `-dev` (after `v0.3.0`: `0.4.0-dev`).
+
+The release's notes are written from the history (`scripts/release-notes.sh`):
+the titles of the pull requests merged since the release before, and one line
+that says whether `csf` formats differently than that release. It does when an
+expected result of the golden cases the release before had is another one now,
+and the line then says to format the repository once after updating.
+
 The same build and the same checks run as a rehearsal that publishes nothing,
-every Monday and whenever the workflow or the check script changes on main, so
+every Monday and whenever the workflow or one of its scripts changes on main, so
 a release day is never the first time the Windows and the macOS binary format a
-file. `.github/workflows/windows.yml` runs the test suite and the hook tests on
-a Windows runner, every Monday and on each release tag; the pull-request checks
-themselves run on Linux. Both write their results on the run's page.
+file, and the notes the next tag would get are on the rehearsal's page before
+the tag is made. `.github/workflows/windows.yml` runs the test suite and the
+hook tests on a Windows runner, every Monday and on each release tag; the
+pull-request checks themselves run on Linux. Both write their results on the
+run's page.
 
 `scripts/install.sh` and `scripts/install.ps1` download from
 `https://github.com/AzaleaHarper/csharp-formatter/releases/latest/download/`,

@@ -6,7 +6,14 @@ name: Release
 # NativeAOT binary (NativeAOT does not cross-compile): the release carries
 #   csf-linux-x64, csf-win-x64.exe, csf-osx-arm64, LICENSE.md, COMMERCIAL-LICENSE.md and SHA256SUMS.
 # The tag names the version, so `csf --version` reports the release it came
-# from instead of the csproj default.
+# from. The tag has to carry the three numbers of <Version> in the project
+# file, which is what a build from source reports and what a repository's
+# csf_required_version is compared with (scripts/release-tag-check.sh): a tag
+# for another number publishes nothing.
+#
+# The release's notes are written from the history (scripts/release-notes.sh):
+# one line that says whether csf formats differently than the release before,
+# and the titles of the pull requests merged since.
 #
 # Before anything is published, each of the three binaries formats the golden
 # inputs on its own runner and must agree with the JIT build the test suite
@@ -16,10 +23,11 @@ name: Release
 # difference publishes nothing.
 #
 # The same build and the same checks also run as a rehearsal that publishes
-# nothing: every Monday, when this file, one of the check scripts or the start of
-# the background server changes on main, and from the "Run workflow" button. A
+# nothing: every Monday, when this file, one of its scripts or the start of the
+# background server changes on main, and from the "Run workflow" button. A
 # release day is then never the first time the Windows and the macOS binary format
-# a file.
+# a file, and the notes the next tag would get are on the run's page before the
+# tag is made.
 on:
   push:
     tags: ['v*']
@@ -32,6 +40,8 @@ on:
       - scripts/test-stdin.ps1
       - src/Csf.Cli/DaemonAutoSpawn.cs
       - src/Csf.Cli/WindowsStandardHandles.cs
+      - scripts/release-notes.sh
+      - scripts/release-tag-check.sh
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
@@ -42,6 +52,39 @@ permissions:
   contents: read
 
 jobs:
+  notes:
+    name: Version and release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The whole history and the tags: the notes go back to the release before.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The tag carries the project file's version
+        if: github.ref_type == 'tag'
+        run: bash scripts/release-tag-check.sh "$GITHUB_REF_NAME"
+
+      # A rehearsal writes the notes a tag of the project file's version would get
+      # on this commit.
+      - name: Write the release notes
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            bash scripts/release-notes.sh "$GITHUB_REF_NAME" > release-notes.md
+          else
+            bash scripts/release-notes.sh > release-notes.md
+          fi
+          cat release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
   publish:
     name: Build and check ${{ matrix.rid }}
     strategy:
@@ -204,7 +247,7 @@ jobs:
     name: Create the GitHub release
     # Only a tag publishes; every other run is a rehearsal and stops before this job.
     if: github.ref_type == 'tag'
-    needs: [publish, same-everywhere]
+    needs: [notes, publish, same-everywhere]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -217,6 +260,11 @@ jobs:
           pattern: csf-*
           path: dist
           merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: notes
 
       # The licence travels with the binaries (its Notices clause asks for the terms
       # beside every copy), and the commercial terms sit next to it.
@@ -232,7 +280,8 @@ jobs:
           cat SHA256SUMS
 
       # A re-run of the tag's workflow replaces the assets of the existing
-      # release instead of failing on "already exists". A tag with a '-'
+      # release instead of failing on "already exists", and leaves its notes
+      # as they are. A tag with a '-'
       # (v1.2.0-rc1) is a prerelease, which releases/latest, and so the
       # install scripts' default, skips.
       - name: Create or update the release
@@ -249,7 +298,7 @@ jobs:
           else
             gh release create "$tag" dist/* \
               --title "$tag" \
-              --generate-notes \
+              --notes-file notes/release-notes.md \
               ${prerelease[@]+"${prerelease[@]}"} \
               --repo "$GITHUB_REPOSITORY"
           fi
