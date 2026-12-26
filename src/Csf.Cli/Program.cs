@@ -30,43 +30,6 @@ internal static class Program
             ?.InformationalVersion
         ?? "unknown";
 
-    // What `--check --diff` prints for a caller outside the files given: the lines between the
-    // file as it is and the text the reorder would write. The caller was not formatted, so
-    // its text is read here; a file that cannot be read any more gets a warning and no diff.
-    // `shownPath` is the path as the run's lines name it.
-    internal static async Task<string> CallerDiffAsync(
-        DiffBudget diffBudget,
-        string path,
-        string shownPath,
-        string text)
-    {
-        string onDisk;
-
-        try
-        {
-            onDisk
-                = (await Csf.Io.SourceFileReader.ReadAsync(
-                    path,
-                    CancellationToken.None))
-                    .Text;
-        }
-        catch (Exception exception)
-        {
-            await Console.Error
-                .WriteLineAsync(
-                    $"warning: {shownPath}: no diff, the file could not be read: {exception.Message}");
-
-            return "";
-        }
-
-        return diffBudget.BlockFor(
-            UnifiedDiff.LabelFor(
-                path,
-                Directory.GetCurrentDirectory()),
-            text,
-            onDisk);
-    }
-
     // The daemon's start line about its lifetime: how long without a run it stays up, or
     // that it stays up until stopped.
     internal static string DescribeIdleTimeout(
@@ -621,14 +584,17 @@ internal static class Program
                     .Select(Path.GetFullPath)
                     .ToList());
 
+        // Lazy, and For is memoized, so each file is resolved once, which also warms the
+        // per-file loop's cache.
+        var optionsOfFiles
+            = files.Select(
+                file => csfConfigResolver.For(
+                    Path.GetFullPath(file)));
+
         // A repository that names its csf (csf_required_version) is formatted by that version
         // only: another one stops here, before it reads a file.
         if (RequiredVersion.RefusalFor(
-            files.Select(
-                file => csfConfigResolver
-                    .For(
-                        Path.GetFullPath(file))
-                    .RawKeys),
+            optionsOfFiles.Select(csfOptions => csfOptions.RawKeys),
             Version) is { } refusal)
         {
             await Console.Error
@@ -637,26 +603,17 @@ internal static class Program
             return RequiredVersion.ExitCode;
         }
 
-        // A reorder is on for the run only when every in-scope file leaves it on. For is
-        // memoized, so resolving each file here also warms the per-file loop's cache.
+        // A reorder is on for the run only when every in-scope file leaves it on.
         var memberReorderEnabled
-            = files.All(
-                file => csfConfigResolver
-                    .For(
-                        Path.GetFullPath(file))
-                    .ReorderMembers);
+            = optionsOfFiles.All(csfOptions => csfOptions.ReorderMembers);
 
         // Of the parameter reorder, the value that holds back most decides for the run: one
         // file that says `false` switches it off, else one that says `internal` keeps every
         // signature code outside the repository can call (a signature and its callers are
         // in different files, so no file can decide for itself).
         var parameterReorder
-            = files
-                .Select(
-                    file => csfConfigResolver
-                        .For(
-                            Path.GetFullPath(file))
-                        .ReorderParameters)
+            = optionsOfFiles
+                .Select(csfOptions => csfOptions.ReorderParameters)
                 .DefaultIfEmpty(ParameterReorderMode.All)
                 .Min();
 
@@ -665,34 +622,17 @@ internal static class Program
                 memberReorderEnabled: memberReorderEnabled,
                 resolver: csfConfigResolver);
 
-        var changedCount
-            = 0;
-
-        // The lines `--check --diff` may print over the whole run; null when no diff is asked.
-        var diffBudget
-            = commandLineOptions.Diff
-            ? new DiffBudget()
-            : null;
-
-        var erroredCount
-            = 0;
-
-        var phaseTimings
-            = string.Equals(
-                Environment.GetEnvironmentVariable("CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
+        RunReport runReport
+            = new(
+                commandLineOptions.CheckOnly,
+                commandLineOptions.Diff,
+                ShownPaths.For(
+                    commandLineOptions.Paths,
+                    Directory.GetCurrentDirectory()),
+                source);
 
         var prePassStopwatch
-            = phaseTimings
-            ? System.Diagnostics.Stopwatch.StartNew()
-            : null;
-
-        // Every line the run prints names a file the way the path that chose it was typed.
-        var shownPaths
-            = ShownPaths.For(
-                commandLineOptions.Paths,
-                Directory.GetCurrentDirectory());
+            = StartPhaseStopwatch();
 
         var prePassResult
             = await PrePassAsync(
@@ -703,20 +643,17 @@ internal static class Program
                 source,
                 workspaceLoader);
 
-        ReportInactiveCodeWarnings(
-            prePassResult.InactiveCodeWarnings,
-            shownPaths);
+        runReport.InactiveCodeWarnings(prePassResult.InactiveCodeWarnings);
 
         // Published here, after the await, not by the pre-pass: a write to the AsyncLocal
         // inside an awaited callee does not reach the awaiter, and the format loop's tasks
         // inherit this method's context.
-        if (prePassResult.WorkspaceModel is not null)
+        if (prePassResult.WorkspaceModel is { } workspaceModel)
         {
             SemanticModelProvider.SetActiveWorkspace(
-                prePassResult.WorkspaceModel,
+                workspaceModel,
                 prePassResult.DeadCandidateFiles,
-                prePassResult.WorkspaceModel?.IsFullySound
-                    ?? false);
+                workspaceModel.IsFullySound);
         }
 
         if (prePassStopwatch is not null)
@@ -728,21 +665,7 @@ internal static class Program
                         .TotalSeconds:F2}s");
         }
 
-        if (prePassResult.ReorderDisabledReason is not null)
-        {
-            await Console.Error
-                .WriteLineAsync($"csf: {prePassResult.ReorderDisabledReason}");
-        }
-
-        if (prePassResult.KeptForOutsideCallers > 0)
-        {
-            await Console.Error
-                .WriteLineAsync(
-                    $"csf: csf_reorder_parameters = internal kept the parameter order of {prePassResult.KeptForOutsideCallers} signature(s) that code outside this repository can call");
-        }
-
-        var reorderedSources
-            = prePassResult.InScope;
+        await SayKeptOrdersAsync(prePassResult);
 
         // Null in a run of its own, which formats every file.
         var cleanFileGate
@@ -752,9 +675,7 @@ internal static class Program
                 csfConfigResolver);
 
         var perFileStopwatch
-            = phaseTimings
-            ? System.Diagnostics.Stopwatch.StartNew()
-            : null;
+            = StartPhaseStopwatch();
 
         await Parallel.ForEachAsync(
             files,
@@ -765,9 +686,11 @@ internal static class Program
             async (file,
                    ct) =>
             {
-                reorderedSources.TryGetValue(
-                    file,
-                    out string? reorderedSource);
+                prePassResult
+                    .InScope
+                    .TryGetValue(
+                        file,
+                        out string? reorderedSource);
 
                 prePassResult
                     .InScopeParameterReorder
@@ -782,9 +705,7 @@ internal static class Program
                     = cleanFileGate is null || source is not null
                     ? await formatRunner.FormatAsync(
                         cancellationToken: ct,
-                        // A diff is made from the two texts, so the run asks for them.
-                        captureText: source is not null
-                            || diffBudget is not null,
+                        captureText: runReport.NeedsTexts,
                         checkOnly: commandLineOptions.CheckOnly,
                         parameterReorderSource: parameterReorderSource,
                         path: file,
@@ -793,7 +714,7 @@ internal static class Program
                         useWorkspace: commandLineOptions.UseWorkspace)
                     : await cleanFileGate.FormatAsync(
                         cancellationToken: ct,
-                        captureText: diffBudget is not null,
+                        captureText: runReport.NeedsTexts,
                         checkOnly: commandLineOptions.CheckOnly,
                         formatRunner: formatRunner,
                         parameterReorderSource: parameterReorderSource,
@@ -801,46 +722,7 @@ internal static class Program
                         presuppliedSource: reorderedSource,
                         useWorkspace: commandLineOptions.UseWorkspace);
 
-                switch (formatResult.Status)
-                {
-                    case FormatStatus.Changed:
-                    {
-                        Interlocked.Increment(ref changedCount);
-
-                        await ReportChangedAsync(
-                            commandLineOptions.CheckOnly,
-                            diffBudget,
-                            formatResult,
-                            shownPaths,
-                            source);
-
-                        break;
-                    }
-                    case FormatStatus.Errored:
-                    {
-                        Interlocked.Increment(ref erroredCount);
-
-                        await ReportErroredAsync(
-                            formatResult,
-                            shownPaths);
-
-                        break;
-                    }
-                    case FormatStatus.NoChange:
-                    {
-                        await ReportUnchangedAsync(
-                            commandLineOptions.CheckOnly,
-                            formatResult,
-                            source);
-
-                        break;
-                    }
-                }
-
-                // Warnings are said for every file that did not error, reformatted or not.
-                await ReportWarningsAsync(
-                    formatResult,
-                    shownPaths);
+                await runReport.FileAsync(formatResult);
             });
 
         if (perFileStopwatch is not null)
@@ -861,43 +743,35 @@ internal static class Program
         // in scope, so they are written even when some file errored: a file the reorder
         // could not rewrite blocked every reorder it takes part in, so an error elsewhere
         // says nothing about these.
-        var outOfScopeCount
-            = await ApplyOutOfScopeRewritesAsync(
-                commandLineOptions.CheckOnly,
-                diffBudget,
-                prePassResult.OutOfScope,
-                shownPaths);
-
-        if (diffBudget?.ClosingNotice() is { } closingNotice)
+        foreach (var (path, text) in prePassResult.OutOfScope)
         {
-            Console.WriteLine(closingNotice);
+            if (!commandLineOptions.CheckOnly)
+            {
+                // Verbatim, so the caller keeps its own line endings: the reorder edited only
+                // the calls in it, and csf does not format a file outside the scope it was given.
+                await Csf.Io.SourceFileWriter.WriteFinalizedAsync(
+                    text,
+                    path,
+                    utf8Bom: false);
+            }
+
+            await runReport.CallerAsync(
+                path,
+                text);
         }
 
-        // The run's last line counts what it did. A run over standard input is a filter:
-        // its standard output is the text, and it has one file.
-        if (source is null
-            && RunSummary.Line(
-                changedCount + outOfScopeCount,
-                commandLineOptions.CheckOnly,
-                erroredCount) is { } summary)
-        {
-            Console.WriteLine(summary);
-        }
+        runReport.Close();
 
-        if (erroredCount > 0)
-        {
-            return 2;
-        }
-
-        if (CheckModeFoundChanges(
-            changedCount + outOfScopeCount,
-            commandLineOptions.CheckOnly))
-        {
-            return 1;
-        }
-
-        return 0;
+        return runReport.ExitCode;
     }
+
+    private static System.Diagnostics.Stopwatch? StartPhaseStopwatch()
+        => string.Equals(
+            Environment.GetEnvironmentVariable("CSF_PHASE_TIMINGS"),
+            "1",
+            StringComparison.Ordinal)
+        ? System.Diagnostics.Stopwatch.StartNew()
+        : null;
 
     private static async Task<ParameterReorderPrePass.PrePassResult> PrePassAsync(
         bool useWorkspace,
@@ -928,198 +802,23 @@ internal static class Program
             workspaceLoader);
     }
 
-    // The calls in inactive #if code the parameter reorder could not rewrite, which the
-    // pre-pass found: said once a run, before any file's line.
-    private static void ReportInactiveCodeWarnings(
-        IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings,
-        ShownPaths shownPaths)
+    // Says why the pre-pass left orders as they are: all of them, or some.
+    private static async Task SayKeptOrdersAsync(
+        ParameterReorderPrePass.PrePassResult prePassResult)
     {
-        foreach (var warning in inactiveCodeWarnings ?? [])
+        if (prePassResult.ReorderDisabledReason is not null)
         {
-            Console.Error
-                .WriteLine(
-                    $"warning: {shownPaths.Of(warning.Path)}:{warning.Line}: {warning.Message}");
-        }
-    }
-
-    private static async Task ReportChangedAsync(
-        bool checkOnly,
-        DiffBudget? diffBudget,
-        FormatResult result,
-        ShownPaths shownPaths,
-        string? source)
-    {
-        if (source is not null)
-        {
-            if (!checkOnly)
-            {
-                await Console.Out
-                    .WriteAsync(result.FormattedText);
-            }
-            else if (diffBudget is not null)
-            {
-                // A check of standard input prints nothing else, so the diff stands alone.
-                Console.Out
-                    .Write(
-                        DiffOf(
-                            diffBudget,
-                            result));
-            }
-
-            return;
+            await Console.Error
+                .WriteLineAsync($"csf: {prePassResult.ReorderDisabledReason}");
         }
 
-        if (diffBudget is null)
-        {
-            Console.WriteLine(
-                $"{FormatActionVerb(checkOnly)}: {shownPaths.Of(result.Path)}");
-
-            return;
-        }
-
-        // The file's line and its diff in one write: files are checked side by side, and the
-        // lines of two of them must not mix.
-        Console.Out
-            .Write(
-                $"{FormatActionVerb(checkOnly)}: {shownPaths.Of(result.Path)}{Environment.NewLine}{DiffOf(
-                    diffBudget,
-                    result)}");
-    }
-
-    // What `--check --diff` prints for a file that would change: the lines that differ
-    // between the text read and the text csf would write, or nothing when the run has printed
-    // its share of diff lines.
-    private static string DiffOf(
-        DiffBudget diffBudget,
-        FormatResult result)
-        => diffBudget.BlockFor(
-            UnifiedDiff.LabelFor(
-                result.Path,
-                Directory.GetCurrentDirectory()),
-            result.FormattedText ?? "",
-            result.OriginalText ?? "");
-
-    private static string FormatActionVerb(
-        bool checkOnly)
-        => checkOnly
-        ? "would format"
-        : "formatted";
-
-    // `error: <path>:<line>:<column>: <what>`, with the line and the column when the error has
-    // a place in the file; the path stands once.
-    private static Task ReportErroredAsync(
-        FormatResult result,
-        ShownPaths shownPaths)
-    {
-        var place
-            = (result.ErrorLine,
-               result.ErrorColumn) switch
-            {
-                ({ } line,
-                 { } column) => $":{line}:{column}",
-                ({ } line,
-                 null) => $":{line}",
-                _ => "",
-            };
-
-        return Console.Error
-            .WriteLineAsync(
-                $"error: {shownPaths.Of(result.Path)}{place}: {result.ErrorMessage}");
-    }
-
-    // An editor takes stdout as the buffer whatever csf found, so an unchanged input goes
-    // back too; a file left alone (a skip marker, generated code) has no formatted text, and
-    // the input stands for it.
-    private static async Task ReportUnchangedAsync(
-        bool checkOnly,
-        FormatResult result,
-        string? source)
-    {
-        if (source is null || checkOnly)
-        {
-            return;
-        }
-
-        await Console.Out
-            .WriteAsync(
-                result.FormattedText ?? source);
-    }
-
-    // Warnings go to stderr, like errors, so stdout stays the formatter's output alone.
-    private static async Task ReportWarningsAsync(
-        FormatResult result,
-        ShownPaths shownPaths)
-    {
-        foreach (string warning in result.Warnings)
+        if (prePassResult.KeptForOutsideCallers > 0)
         {
             await Console.Error
                 .WriteLineAsync(
-                    $"warning: {shownPaths.Of(result.Path)}: {warning}");
+                    $"csf: csf_reorder_parameters = internal kept the parameter order of {prePassResult.KeptForOutsideCallers} signature(s) that code outside this repository can call");
         }
     }
-
-    // Writes (or, under --check, reports) the out-of-scope caller files the reorder
-    // had to rewrite. Returns the count, which feeds the --check exit code.
-    private static async Task<int> ApplyOutOfScopeRewritesAsync(
-        bool checkOnly,
-        DiffBudget? diffBudget,
-        IReadOnlyDictionary<string, string> outOfScope,
-        ShownPaths shownPaths)
-    {
-        foreach (var (path, text) in outOfScope)
-        {
-            await ApplyOutOfScopeRewriteAsync(
-                checkOnly,
-                diffBudget,
-                path,
-                shownPaths.Of(path),
-                text);
-        }
-
-        return outOfScope.Count;
-    }
-
-    private static async Task ApplyOutOfScopeRewriteAsync(
-        bool checkOnly,
-        DiffBudget? diffBudget,
-        string path,
-        string shownPath,
-        string text)
-    {
-        if (checkOnly)
-        {
-            await Console.Error
-                .WriteLineAsync($"would rewrite caller: {shownPath}");
-
-            if (diffBudget is not null)
-            {
-                Console.Out
-                    .Write(
-                        await CallerDiffAsync(
-                            diffBudget,
-                            path,
-                            shownPath,
-                            text));
-            }
-
-            return;
-        }
-
-        // Verbatim, so the caller keeps its own line endings: the reorder edited only the
-        // calls in it, and csf does not format a file outside the scope it was given.
-        await Csf.Io.SourceFileWriter.WriteFinalizedAsync(
-            text,
-            path,
-            utf8Bom: false);
-
-        Console.WriteLine($"rewrote caller: {shownPath}");
-    }
-
-    private static bool CheckModeFoundChanges(
-        int changedCount,
-        bool checkOnly)
-        => checkOnly
-        && changedCount > 0;
 
     // The daemon is the default; --no-daemon and CSF_NO_DAEMON (folded into NoDaemon by
     // the parser) opt out.

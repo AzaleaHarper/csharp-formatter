@@ -105,7 +105,7 @@ public sealed class CallerDiffTests
             output))
         {
             block
-                = await Program.CallerDiffAsync(
+                = await RunReport.CallerDiffAsync(
                     diffBudget,
                     path,
                     path,
