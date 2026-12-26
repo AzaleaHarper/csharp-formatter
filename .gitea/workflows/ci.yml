@@ -69,7 +69,12 @@ jobs:
       # server lets a job run. When twenty minutes pass in which no test of a project
       # ends, that project's run is ended as a failure that names the test that was
       # running. The longest test took 216 seconds in the slowest run seen so far.
+      #
+      # The test platform gives a test host 90 seconds to start and answer. On a busy
+      # machine one can need longer, and its project then never runs.
       - name: Test
+        env:
+          VSTEST_CONNECTION_TIMEOUT: 600
         run: >-
           dotnet test Csf.sln --no-build --configuration Release --verbosity normal
           --blame-hang-timeout 20m --blame-hang-dump-type none

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""test-results-annotations.py <folder-with-.trx-files> [<title>]
+"""test-results-annotations.py <folder-with-.trx-files> [<title> [<folder-with-the-test-projects>]]
 
 Reads the result files `dotnet test --logger trx` wrote and prints them as GitHub workflow
 annotations, so a run's page says what passed and what failed without opening a log:
 
-- one notice with the counts of every test project;
+- one notice with the counts of every test project, when it began and how long its first test took to come;
 - for each project with failed tests, one notice that counts them by test class;
 - errors that name every failed test with its message, as many tests to an error as fit.
 
@@ -13,9 +13,14 @@ error is filled up to a limit below that, and there are at most nine of them: th
 the fewest failed tests come first, and when the room runs out the last error says how many tests
 it does not name. The notices by class count them all.
 
-Exit 1 when a test failed, a test run ended early or no result file exists; exit 0 otherwise.
+With the folder of the test projects given, an error also names every project in it without a
+result: when a test host never starts, the file written for its project does not say whose it is.
+
+Exit 1 when a test failed, a test run ended early, a project did not run or no result file exists;
+exit 0 otherwise.
 """
 import collections
+import datetime
 import glob
 import os
 import re
@@ -30,6 +35,8 @@ MOST_CHARS = 300     # of a test's message
 MOST_NOTE = 1200     # of a note of the test run
 ROOM_FOR_THE_LAST_LINE = 400
 POINTER = re.compile(r"[\u2191\u2193] \(pos \d+\)")   # drawn by xunit above and below a difference
+
+NO_NAME = "(a project its result file does not name)"
 
 Line = collections.namedtuple("Line", "text project is_test")
 
@@ -48,12 +55,19 @@ def cut_middle(text, most):
     return text if len(text) <= most else text[:most // 3] + " ... " + text[-(most - most // 3 - 5):]
 
 
-def project_of(run, path):
+def project_of(run):
     for unit_test in run.iterfind("t:TestDefinitions/t:UnitTest", NS):
         storage = unit_test.get("storage")
         if storage:
             return os.path.splitext(os.path.basename(storage.replace("\\", "/")))[0]
-    return os.path.splitext(os.path.basename(path))[0]
+    return NO_NAME
+
+
+def projects_in(folder):
+    """The test projects in the folder, one folder each, by the name their results carry. What lies
+    deeper is a test's own material."""
+    paths = glob.glob(os.path.join(folder, "*", "*.csproj"))
+    return sorted(os.path.splitext(os.path.basename(path))[0] for path in paths)
 
 
 def name_of(result, project):
@@ -87,6 +101,29 @@ def notes_of(run):
         if text and info.get("outcome") == "Error" and not text.startswith("[xUnit.net"):
             notes.append(cut_middle(text, MOST_NOTE))
     return notes
+
+
+def moment(text):
+    """A time of a result file: .NET writes seven digits of a second."""
+    try:
+        return datetime.datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", text or ""))
+    except ValueError:
+        return None
+
+
+def timing_of(run):
+    """When the project's run began, its first test and its end: a test host that is slow to answer shows."""
+    times = run.find("t:Times", NS)
+    start = moment(times.get("start")) if times is not None else None
+    if start is None:
+        return ""
+    end = moment(times.get("finish"))
+    tests = [moment(result.get("startTime")) for result in run.iterfind("t:Results/t:UnitTestResult", NS)]
+    tests = [test for test in tests if test is not None]
+    text = "; began %s" % start.strftime("%H:%M:%S")
+    if tests:
+        text += ", first test after %d s" % (min(tests) - start).total_seconds()
+    return text + (", took %d s" % (end - start).total_seconds() if end is not None else "")
 
 
 def running_at_a_crash(folder):
@@ -140,15 +177,18 @@ def main(argv):
     counts = []
     by_class = []    # (project, number failed, lines)
     blocks = []      # (number failed, project, lines)
+    seen = set()
     for path in files:
         run = ET.parse(path).getroot()
-        project = project_of(run, path)
+        project = project_of(run)
+        seen.add(project.lower())
         summary = run.find("t:ResultSummary", NS)
         counters = summary.find("t:Counters", NS) if summary is not None else None
         number = lambda key: int(counters.get(key, "0")) if counters is not None else 0
         failed = [result for result in run.iterfind("t:Results/t:UnitTestResult", NS) if result.get("outcome") == "Failed"]
         counts.append(
-            "%s: %d passed, %d failed, %d not run" % (project, number("passed"), number("failed"), number("total") - number("executed")))
+            "%s: %d passed, %d failed, %d not run%s"
+            % (project, number("passed"), number("failed"), number("total") - number("executed"), timing_of(run)))
         outcome = summary.get("outcome") if summary is not None else "(no summary)"
         ended_early = outcome not in ("Completed", "Passed")
         notes = notes_of(run) if ended_early else []
@@ -170,6 +210,11 @@ def main(argv):
         if failed:
             classes = collections.Counter(class_of(name) for name in names)
             by_class.append((project, len(failed), ["%d  %s" % (count, name) for name, count in sorted(classes.items(), key=lambda item: (-item[1], item[0]))]))
+
+    for project in projects_in(argv[3]) if len(argv) > 3 else []:
+        if project.lower() not in seen:
+            counts.append("%s: did not run" % project)
+            blocks.append((0, project, [Line("== %s: did not run" % project, project, False)]))
 
     print("::notice title=%s::%s" % (title, escape("\n".join(sorted(counts)))))
     for project, count, lines in sorted(by_class):
