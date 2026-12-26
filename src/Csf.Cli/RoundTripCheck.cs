@@ -29,21 +29,26 @@ public static partial class RoundTripCheck
         = new();
 
     /// <summary>
-    /// True when <paramref name="formattedSource"/> parses without errors with
-    /// <paramref name="originalTree"/>'s token stream and every comment and directive of it.
+    /// Test-only seam: when set on the calling async flow, the check reads the output without
+    /// the first comment that has this text, as if the layout had dropped it, so a test can
+    /// drive a refusal over a comment without a gap in the layout to lean on.
     /// </summary>
-    public static bool IsSafe(
-        out string? failureReason,
+    internal static readonly AsyncLocal<string?> LostCommentForTesting
+        = new();
+
+    /// <summary>
+    /// What makes <paramref name="formattedSource"/> unsafe to write in place of
+    /// <paramref name="originalTree"/>; null when it parses without errors with that tree's
+    /// token stream and every comment and directive of it.
+    /// </summary>
+    public static RoundTripFailure? Failure(
         string formattedSource,
         SyntaxTree originalTree,
         CSharpParseOptions? parseOptions = null)
     {
         if (ForcedFailureReasonForTesting.Value is { } forcedFailureReason)
         {
-            failureReason
-                = forcedFailureReason;
-
-            return false;
+            return new RoundTripFailure(forcedFailureReason);
         }
 
         // The output is parsed in the configuration the original was: a pass formatting an
@@ -51,62 +56,52 @@ public static partial class RoundTripCheck
         // with no longer carries its parse options.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
-                formattedSource,
+                LostCommentForTesting.Value is { } lostComment
+                    ? WithoutFirst(
+                        formattedSource,
+                        lostComment)
+                    : formattedSource,
                 parseOptions);
 
-        if (HasParseErrors(
-            out failureReason,
-            syntaxTree))
-        {
-            return false;
-        }
-
-        if (!TokenStreamsMatch(
-            out failureReason,
-            syntaxTree,
-            originalTree))
-        {
-            return false;
-        }
-
-        if (!CommentsAndDirectivesPreserved(
-            out failureReason,
-            syntaxTree,
-            originalTree))
-        {
-            return false;
-        }
-
-        failureReason
-            = null;
-
-        return true;
+        return ParseFailure(syntaxTree)
+            ?? TokenFailure(
+                syntaxTree,
+                originalTree)
+            ?? CommentFailure(
+                syntaxTree,
+                originalTree);
     }
 
-    private static bool HasParseErrors(
-        out string? failureReason,
+    private static string WithoutFirst(
+        string source,
+        string text)
+    {
+        var at
+            = source.IndexOf(
+                text,
+                StringComparison.Ordinal);
+
+        return at < 0
+            ? source
+            : source.Remove(
+                at,
+                text.Length);
+    }
+
+    private static RoundTripFailure? ParseFailure(
         SyntaxTree formattedTree)
     {
         var diagnostics
             = MalformedTreeDiagnostics.In(formattedTree);
 
-        if (diagnostics.Count == 0)
-        {
-            failureReason
-                = null;
-
-            return false;
-        }
-
-        failureReason
-            = $"output has {diagnostics.Count} parse errors; first: {diagnostics[0]}";
-
-        return true;
+        return diagnostics.Count == 0
+            ? null
+            : new RoundTripFailure(
+                $"output has {diagnostics.Count} parse errors; first: {diagnostics[0]}");
     }
 
     // End-of-file tokens are left out: a reparse adds one to any non-empty input.
-    private static bool TokenStreamsMatch(
-        out string? failureReason,
+    private static RoundTripFailure? TokenFailure(
         SyntaxTree formattedTree,
         SyntaxTree originalTree)
     {
@@ -118,10 +113,8 @@ public static partial class RoundTripCheck
 
         if (originalTokens.Count != formattedTokens.Count)
         {
-            failureReason
-                = $"token count changed: {originalTokens.Count} → {formattedTokens.Count}";
-
-            return false;
+            return new RoundTripFailure(
+                $"token count changed: {originalTokens.Count} → {formattedTokens.Count}");
         }
 
         for (int index = 0;
@@ -137,17 +130,12 @@ public static partial class RoundTripCheck
             if (!formattedToken.IsKind(originalToken.Kind())
                 || originalToken.Text != formattedToken.Text)
             {
-                failureReason
-                    = $"token #{index} changed: {originalToken.Kind()}/'{originalToken.Text}' → {formattedToken.Kind()}/'{formattedToken.Text}'";
-
-                return false;
+                return new RoundTripFailure(
+                    $"token #{index} changed: {originalToken.Kind()}/'{originalToken.Text}' → {formattedToken.Kind()}/'{formattedToken.Text}'");
             }
         }
 
-        failureReason
-            = null;
-
-        return true;
+        return null;
     }
 
     private static List<SyntaxToken> SignificantTokens(
@@ -161,56 +149,50 @@ public static partial class RoundTripCheck
 
     // Bodies are compared with their whitespace collapsed: the renderer may re-indent a
     // comment, never drop one.
-    private static bool CommentsAndDirectivesPreserved(
-        out string? failureReason,
+    private static RoundTripFailure? CommentFailure(
         SyntaxTree formattedTree,
         SyntaxTree originalTree)
     {
-        var originalBodies
-            = SignificantTriviaBodies(originalTree);
+        var original
+            = SignificantTrivia(originalTree);
 
-        var formattedBodies
-            = SignificantTriviaBodies(formattedTree);
+        var formatted
+            = SignificantTrivia(formattedTree);
 
-        if (originalBodies.Count != formattedBodies.Count)
+        var reason
+            = CommentFailureReason(
+                formatted,
+                original);
+
+        if (reason is null)
         {
-            failureReason
-                = $"trivia count changed: {originalBodies.Count} → {formattedBodies.Count}";
-
-            return false;
+            return null;
         }
 
-        for (int index = 0;
-             index < originalBodies.Count;
-             index++)
-        {
-            if (originalBodies[index] != formattedBodies[index])
-            {
-                failureReason
-                    = $"trivia body changed: '{Shown(
-                        originalBodies[index])}' → '{Shown(
-                        formattedBodies[index])}'";
+        var (fault,
+             trivia)
+            = FaultIn(
+                formatted,
+                original);
 
-                return false;
-            }
-        }
-
-        failureReason
-            = null;
-
-        return true;
+        return new RoundTripFailure(
+            reason,
+            fault,
+            trivia);
     }
 
-    private static List<string> SignificantTriviaBodies(
+    private static List<(string Body, SyntaxTrivia Trivia)> SignificantTrivia(
         SyntaxTree syntaxTree)
         => syntaxTree
             .GetRoot()
             .DescendantTrivia(descendIntoTrivia: true)
             .Where(IsSignificant)
             .Select(
-                static trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia)
-                    ? trivia.ToFullString()
-                    : CollapseWhitespace(trivia.ToFullString()))
+                static trivia => (
+                    trivia.IsKind(SyntaxKind.DisabledTextTrivia)
+                        ? trivia.ToFullString()
+                        : CollapseWhitespace(trivia.ToFullString()),
+                    trivia))
             .ToList();
 
     // What csf must preserve: everything but the whitespace and line breaks it lays out.
@@ -231,12 +213,204 @@ public static partial class RoundTripCheck
     [GeneratedRegex(@"\s+")]
     private static partial Regex AllWhitespace();
 
+    private static string? CommentFailureReason(
+        List<(string Body, SyntaxTrivia Trivia)> formatted,
+        List<(string Body, SyntaxTrivia Trivia)> original)
+    {
+        if (original.Count != formatted.Count)
+        {
+            return $"trivia count changed: {original.Count} → {formatted.Count}";
+        }
+
+        for (int index = 0;
+             index < original.Count;
+             index++)
+        {
+            if (original[index].Body != formatted[index].Body)
+            {
+                return $"trivia body changed: '{Shown(
+                    original[index].Body)}' → '{Shown(formatted[index].Body)}'";
+            }
+        }
+
+        return null;
+    }
+
     // A disabled text's line breaks, written out so a failure reason stays on one line.
     private static string Shown(
         string body)
         => body.Replace(
             "\n",
             "\\n");
+
+    // Which comment or directive of the original the two lists differ over, and how. The
+    // renderer keeps their order, so the lists are walked side by side: the first original
+    // one the output does not hold in its turn is the one a message should name.
+    private static (CommentFault Fault, SyntaxTrivia Trivia) FaultIn(
+        List<(string Body, SyntaxTrivia Trivia)> formatted,
+        List<(string Body, SyntaxTrivia Trivia)> original)
+    {
+        // How many more times the output holds each body than the original does.
+        Dictionary<string, int> surplus
+            = new(StringComparer.Ordinal);
+
+        foreach (var (body, _) in formatted)
+        {
+            surplus[body]
+                = surplus.GetValueOrDefault(body)
+                + 1;
+        }
+
+        foreach (var (body, _) in original)
+        {
+            surplus[body]
+                = surplus.GetValueOrDefault(body)
+                - 1;
+        }
+
+        var anyLost
+            = surplus
+                .Values
+                .Any(
+                    count => count < 0);
+
+        var anyRepeated
+            = surplus
+                .Values
+                .Any(
+                    count => count > 0);
+
+        if (!anyLost && !anyRepeated)
+        {
+            // The same comments in another order: the first that is out of its turn.
+            return (CommentFault.Moved,
+                    original[
+                        Enumerable.Range(
+                            0,
+                            original.Count)
+                            .First(
+                                index => original[index].Body
+                                    != formatted[index].Body)]
+                        .Trivia);
+        }
+
+        var formattedIndex
+            = 0;
+
+        for (var index = 0;
+             index < original.Count;
+             index++)
+        {
+            var body
+                = original[index].Body;
+
+            var inItsPlace
+                = formattedIndex < formatted.Count
+                ? formatted[formattedIndex].Body
+                : null;
+
+            if (inItsPlace == body)
+            {
+                formattedIndex++;
+
+                continue;
+            }
+
+            var isCopyInItsPlace
+                = inItsPlace is not null
+                && surplus[inItsPlace] > 0;
+
+            if (surplus[body] < 0)
+            {
+                // Missing from the output; with another text where it stood, changed.
+                return (isCopyInItsPlace
+                            ? CommentFault.Changed
+                            : CommentFault.Lost,
+                        original[index].Trivia);
+            }
+
+            if (isCopyInItsPlace)
+            {
+                return (CommentFault.Repeated,
+                        RepeatedIn(
+                            inItsPlace!,
+                            index,
+                            original));
+            }
+        }
+
+        // Every original one had its turn: what is left of the output is a copy.
+        if (formattedIndex < formatted.Count
+            && surplus[formatted[formattedIndex].Body] > 0
+            && original.Any(
+                item => item.Body == formatted[formattedIndex].Body))
+        {
+            return (CommentFault.Repeated,
+                    RepeatedIn(
+                        formatted[formattedIndex].Body,
+                        original.Count,
+                        original));
+        }
+
+        // An order the walk cannot follow: the first original one the output holds less
+        // often is named as lost.
+        var firstLost
+            = original.FindIndex(
+                item => surplus[item.Body] < 0);
+
+        return firstLost < 0
+            ? (CommentFault.None,
+               default)
+            : (CommentFault.Lost,
+               original[firstLost].Trivia);
+    }
+
+    // The original comment the output's extra `body` is a copy of: the nearest one before
+    // `index`, where the copy stands, or else the first one after it.
+    private static SyntaxTrivia RepeatedIn(
+        string body,
+        int index,
+        List<(string Body, SyntaxTrivia Trivia)> original)
+    {
+        for (var before
+                 = Math.Min(
+                     index,
+                     original.Count)
+                 - 1;
+             before >= 0;
+             before--)
+        {
+            if (original[before].Body == body)
+            {
+                return original[before].Trivia;
+            }
+        }
+
+        return original
+            .FirstOrDefault(
+                item => item.Body == body)
+            .Trivia;
+    }
+
+    /// <summary>
+    /// True when <paramref name="formattedSource"/> parses without errors with
+    /// <paramref name="originalTree"/>'s token stream and every comment and directive of it.
+    /// </summary>
+    public static bool IsSafe(
+        out string? failureReason,
+        string formattedSource,
+        SyntaxTree originalTree,
+        CSharpParseOptions? parseOptions = null)
+    {
+        failureReason
+            = Failure(
+                formattedSource,
+                originalTree,
+                parseOptions)
+                ?.Reason;
+
+        return failureReason is null;
+    }
 
     public static bool IsSafe(
         out string? failureReason,

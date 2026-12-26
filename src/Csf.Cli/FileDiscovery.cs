@@ -180,33 +180,9 @@ public static class FileDiscovery
         string glob,
         Action<string>? warn)
     {
-        var normalized
-            = Path.DirectorySeparatorChar == '\\'
-            ? glob.Replace(
-                '\\',
-                '/')
-            : glob;
-
-        var firstWildcard
-            = normalized
-                .AsSpan()
-                .IndexOfAny(
-                    '*',
-                    '?');
-
-        var lastSeparatorBefore
-            = normalized.LastIndexOf(
-                '/',
-                firstWildcard);
-
-        var root
-            = GlobRoot(
-                lastSeparatorBefore,
-                normalized);
-
-        var pattern
-            = normalized[
-                (lastSeparatorBefore + 1)..];
+        var (pattern,
+             root)
+            = GlobParts(glob);
 
         if (!Directory.Exists(root))
         {
@@ -244,6 +220,47 @@ public static class FileDiscovery
 
         return found.Where(
             file => !ignored.Contains(file));
+    }
+
+    /// <summary>
+    /// The part of a path as it was typed that names a place: the path itself, or for a glob
+    /// the folder its walk starts in.
+    /// </summary>
+    internal static string LiteralPart(
+        string path)
+        => IsGlob(path)
+        ? GlobParts(path).Root
+        : path;
+
+    // A glob's two parts: the pattern the paths under its literal folders are matched with,
+    // and the folder the walk starts in.
+    private static (string Pattern, string Root) GlobParts(
+        string glob)
+    {
+        var normalized
+            = Path.DirectorySeparatorChar == '\\'
+            ? glob.Replace(
+                '\\',
+                '/')
+            : glob;
+
+        var firstWildcard
+            = normalized
+                .AsSpan()
+                .IndexOfAny(
+                    '*',
+                    '?');
+
+        var lastSeparatorBefore
+            = normalized.LastIndexOf(
+                '/',
+                firstWildcard);
+
+        return (normalized[
+                    (lastSeparatorBefore + 1)..],
+                GlobRoot(
+                    lastSeparatorBefore,
+                    normalized));
     }
 
     // The folder the walk starts in: the literal folders before the glob's first wildcard,

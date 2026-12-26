@@ -151,7 +151,7 @@ public sealed class DaemonParityTests
             use);
 
         Assert.Contains(
-            "warning: <copy>/Use.cs:7: inactive #if code calls 'Sub'",
+            "warning: Use.cs:7: inactive #if code calls 'Sub'",
             run.StandardError);
     }
 
@@ -223,7 +223,7 @@ public sealed class DaemonParityTests
             run.ToString());
 
         Assert.Equal(
-            "would format: <copy>/First.cs\ndiff --git a/First.cs b/First.cs\n--- a/First.cs\n+++ b/First.cs\n@@ -2,5 +2,6 @@\n \n public class B\n {\n-        public int F() => 1;\n+    public int F()\n+        => 1;\n }\n",
+            "would format: First.cs\ndiff --git a/First.cs b/First.cs\n--- a/First.cs\n+++ b/First.cs\n@@ -2,5 +2,6 @@\n \n public class B\n {\n-        public int F() => 1;\n+    public int F()\n+        => 1;\n }\n1 would change\n",
             run.StandardOutput);
     }
 
@@ -251,12 +251,17 @@ public sealed class DaemonParityTests
             run.ToString());
 
         Assert.Contains(
-            "would format: <copy>/First.cs\ndiff --git a/First.cs b/First.cs\n--- a/First.cs\n+++ b/First.cs\n@@ -2,5 +2,6 @@\n \n public class B\n {\n-        public int F() => 1;\n+    public int F()\n+        => 1;\n }\n",
+            "would format: First.cs\ndiff --git a/First.cs b/First.cs\n--- a/First.cs\n+++ b/First.cs\n@@ -2,5 +2,6 @@\n \n public class B\n {\n-        public int F() => 1;\n+    public int F()\n+        => 1;\n }\n",
             run.StandardOutput,
             StringComparison.Ordinal);
 
         Assert.Contains(
-            "would format: <copy>/sub/Second.cs\ndiff --git a/sub/Second.cs b/sub/Second.cs\n",
+            "would format: sub/Second.cs\ndiff --git a/sub/Second.cs b/sub/Second.cs\n",
+            run.StandardOutput,
+            StringComparison.Ordinal);
+
+        Assert.EndsWith(
+            "\n2 would change\n",
             run.StandardOutput,
             StringComparison.Ordinal);
     }
@@ -285,11 +290,17 @@ public sealed class DaemonParityTests
             run.ToString());
 
         Assert.Equal(
-            "would rewrite caller: <copy>/Use.cs\n",
+            "would rewrite caller: Use.cs\n",
             run.StandardError);
 
         Assert.Contains(
-            "would format: <copy>/Calc.cs\ndiff --git a/Calc.cs b/Calc.cs\n",
+            "would format: Calc.cs\ndiff --git a/Calc.cs b/Calc.cs\n",
+            run.StandardOutput,
+            StringComparison.Ordinal);
+
+        // The caller counts: two files would change, one of them outside the files given.
+        Assert.EndsWith(
+            "\n2 would change\n",
             run.StandardOutput,
             StringComparison.Ordinal);
 
@@ -493,6 +504,33 @@ public sealed class DaemonParityTests
             [
                 "Lib",
             ]);
+
+    // The lines a run prints about its files are the client's: each file as its path was
+    // typed, an error with its place, and the count at the end.
+    [Fact]
+    public async Task A_Refused_File_And_The_Runs_Count_Are_Printed_As_In_The_Clients_Own_Process()
+    {
+        var run
+            = await AssertParityAsync(
+                new Dictionary<string, string>
+                {
+                    ["First.cs"] = Misindented,
+                    ["sub/Broken.cs"]
+                        = "public class Broken\n{\n    public int F() => 1 + ;\n}\n",
+                },
+                [
+                    "First.cs",
+                    "sub",
+                ]);
+
+        Assert.Equal(
+            (2,
+             "formatted: First.cs\n1 changed, 1 refused\n",
+             "error: sub/Broken.cs:3:27: parse error: CS1525: Invalid expression term ';'\n"),
+            (run.ExitCode,
+             run.StandardOutput,
+             run.StandardError));
+    }
 
     // Nothing is written by --check and nothing changes between the runs, so the second run
     // takes the loaded workspace as it is, and the pre-pass result the first run made over it.

@@ -96,6 +96,62 @@ runs it in csf's own process.
 | `-V`, `--version` | Print the version and the build's commit (`csf 0.0.1+<git describe>`; `0.0.1` alone when the build ran outside a clone) and exit. |
 | `-h`, `--help`, `-?` | Show the built-in help text and exit. |
 
+### What a run prints
+
+A run says one line for each file it has something to say about, and counts
+them at the end:
+
+```console
+$ csf --check src/ test/Totals.cs
+would format: src/Shape.cs
+error: src/Thing.cs:14: csf cannot place the comment "// only positive"; file left as it is
+error: test/Totals.cs:3:27: parse error: CS1525: Invalid expression term ';'
+1 would change, 2 refused
+```
+
+| Line | Where | When |
+|------|-------|------|
+| `formatted: PATH` | stdout | the file was rewritten |
+| `would format: PATH` | stdout | under `--check`: the file would be rewritten |
+| `rewrote caller: PATH` | stdout | a parameter reorder rewrote the calls in a file outside the paths given |
+| `would rewrite caller: PATH` | stderr | the same under `--check` |
+| `error: PATH[:LINE[:COLUMN]]: ...` | stderr | csf refused the file; the run exits 2 |
+| `warning: PATH[:LINE]: ...` | stderr | something to know about a file; the exit code stays |
+| `3 changed, 1 refused` | stdout | the run's last line; `3 would change, 1 refused` under `--check` |
+
+- **Paths are as you typed them.** A file under a relative path is named from
+  the folder csf runs in (`src/Shape.cs`, `../lib/Shape.cs`), a file under an
+  absolute path by its full path; with both kinds in one run, each file goes by
+  the path that chose it. A file no path names (one git reports for `--staged`
+  or `--since`, a caller a reorder rewrites elsewhere) is named from the folder
+  csf runs in, unless every path given was absolute.
+- **An error says where.** A syntax error has its line and column. A comment
+  csf cannot keep is quoted with its line in the file as you have it: `csf
+  cannot place the comment "..."` when the output would lack it, `csf would
+  write ... twice`, `csf would change ...` or `csf would move ...` otherwise.
+  When a rewrite, not the layout, would lose it, the rewrite is named (`(...
+  would drop it)`). Where several comments have the same text and csf cannot
+  tell which one it is, it gives every line the comment may be on (`one of the
+  2 comments "..." (on lines 5 and 10)`), and the error's own line is the first
+  of them. A failure that is not about a comment keeps the check's reason
+  (`round-trip check failed: ...`) and has no line.
+- **A refused file is not formatted.** `file left as it is` means csf wrote
+  nothing to it. `wrote the reorder output only, the file could not be
+  formatted` means it holds csf's member and parameter order without the
+  layout; the line named is then the comment's in the file as written.
+- **The count** is the last line on standard output: the files changed (or,
+  under `--check`, that would change), callers rewritten outside the paths
+  included, then the files refused, each part only when it is not zero. A run
+  with nothing to report prints no count, and neither does `--stdin`, whose
+  standard output is the formatted text alone.
+- **Exit codes:** 0 when every file is formatted (or, under `--check`, already
+  was); 1 when a check found a file that would change; 2 when a file was
+  refused, whatever else the run did; 3 when the arguments could not be used.
+
+A script that reads these lines can rely on the words before the first colon
+and on the count's form; the text after an `error:` or `warning:` path is for
+people and may change.
+
 ### Changed files
 
 `csf --staged` and `csf --since <rev>` ask git which files changed and format
@@ -130,7 +186,7 @@ lines too, so the log of a failed check shows what to fix:
 
 ```console
 $ csf --check --diff src/
-would format: /home/me/app/src/Shape.cs
+would format: src/Shape.cs
 diff --git a/src/Shape.cs b/src/Shape.cs
 --- a/src/Shape.cs
 +++ b/src/Shape.cs
@@ -141,14 +197,17 @@ diff --git a/src/Shape.cs b/src/Shape.cs
 +    public int Sides()
 +        => 3;
  }
+1 would change
 ```
 
 The diff is in git's unified form with three lines of context, on standard
-output under the file's `would format:` line. The file is named from the folder
-csf runs in, with forward slashes (`a/src/Shape.cs`); a file outside that
-folder is named by its full path. The `would format:` lines and the exit codes
-are those of a check without `--diff`, and a check that finds nothing prints
-nothing.
+output under the file's `would format:` line. In the diff the file is named
+from the folder csf runs in, with forward slashes (`a/src/Shape.cs`), however
+its path was typed; a file outside that folder is named by its full path. The
+`would format:` lines, the run's closing count and the exit codes are those of
+a check without `--diff` (see [What a run prints](#what-a-run-prints)), and a
+check that finds nothing prints nothing. `git apply` takes the output as it
+is: it passes over the lines that are not part of a diff.
 
 - It goes with every way of choosing the files: paths, `--staged`, `--since`,
   and `--stdin`, where the diff is all that standard output holds. A run

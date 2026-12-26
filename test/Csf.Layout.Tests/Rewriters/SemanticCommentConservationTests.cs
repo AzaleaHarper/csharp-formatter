@@ -1,4 +1,5 @@
-﻿using Csf.Layout.Rewriters.Semantic;
+﻿using Csf.Layout.Rewriters;
+using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -33,7 +34,7 @@ public sealed class SemanticCommentConservationTests
     public void Run_Refuses_A_Code_Removing_Rule_That_Copies_A_Comment()
     {
         var exception
-            = Assert.Throws<InvalidOperationException>(
+            = Assert.Throws<CommentCheckException>(
                 () => Run(
                     new CommentCopyingRewriter(),
                     "unused_using"));
@@ -47,7 +48,7 @@ public sealed class SemanticCommentConservationTests
     public void Run_Refuses_A_Rule_That_Copies_A_Comment()
     {
         var exception
-            = Assert.Throws<InvalidOperationException>(
+            = Assert.Throws<CommentCheckException>(
                 () => Run(
                     new CommentCopyingRewriter(),
                     "comment_copier"));
@@ -61,7 +62,7 @@ public sealed class SemanticCommentConservationTests
     public void Run_Refuses_A_Rule_That_Drops_A_Comment()
     {
         var exception
-            = Assert.Throws<InvalidOperationException>(
+            = Assert.Throws<CommentCheckException>(
                 () => Run(
                     new CommentDroppingRewriter(),
                     "comment_dropper"));

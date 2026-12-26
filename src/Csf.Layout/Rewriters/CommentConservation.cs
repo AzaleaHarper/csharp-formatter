@@ -66,13 +66,14 @@ internal static class CommentConservation
                     current,
                     nextComments))
                 {
-                    throw new InvalidOperationException(
-                        Message(
-                            nextComments,
-                            current,
-                            rewriter
-                                .GetType()
-                                .Name));
+                    throw Failure(
+                        next,
+                        nextComments,
+                        current,
+                        node,
+                        rewriter
+                            .GetType()
+                            .Name);
                 }
 
                 current
@@ -83,11 +84,12 @@ internal static class CommentConservation
                 = next;
         }
 
-        throw new InvalidOperationException(
-            Message(
-                Comments(output),
-                before,
-                "the syntactic rewriters"));
+        throw Failure(
+            output,
+            Comments(output),
+            before,
+            input,
+            "the syntactic rewriters");
     }
 
     /// <summary>
@@ -118,6 +120,9 @@ internal static class CommentConservation
         var current
             = before;
 
+        SyntaxNode given
+            = input;
+
         foreach (var step in steps)
         {
             var next
@@ -134,15 +139,19 @@ internal static class CommentConservation
 
             if (!kept)
             {
-                throw new InvalidOperationException(
-                    Message(
-                        next,
-                        current,
-                        step.Name));
+                throw Failure(
+                    step.Output,
+                    next,
+                    current,
+                    given,
+                    step.Name);
             }
 
             current
                 = next;
+
+            given
+                = step.Output;
         }
     }
 
@@ -178,24 +187,6 @@ internal static class CommentConservation
         return comments;
     }
 
-    private static string Key(
-        string text)
-    {
-        StringBuilder key
-            = new(text.Length);
-
-        foreach (var character in text)
-        {
-            if (!char.IsWhiteSpace(character))
-            {
-                key.Append(
-                    char.ToLowerInvariant(character));
-            }
-        }
-
-        return key.ToString();
-    }
-
     private static bool Same(
         Dictionary<string, (int Count, string Text)> left,
         Dictionary<string, (int Count, string Text)> right)
@@ -221,9 +212,13 @@ internal static class CommentConservation
                     .Count
                     <= other.Count);
 
-    private static string Message(
+    // What `culprit` did to the comments of `given`, the tree it was handed: the check's
+    // account in words, and the first comment it would drop (or copy, when it drops none).
+    private static CommentCheckException Failure(
+        SyntaxNode written,
         Dictionary<string, (int Count, string Text)> after,
         Dictionary<string, (int Count, string Text)> before,
+        SyntaxNode given,
         string culprit)
     {
         var lost
@@ -249,9 +244,29 @@ internal static class CommentConservation
             parts.Add($"duplicate {added.Count} ({Sample(added)})");
         }
 
-        return $"comment check failed: {culprit} would {string.Join(
-            " and ",
-            parts)}; file left unchanged";
+        var message
+            = $"comment check failed: {culprit} would {string.Join(
+                " and ",
+                parts)}; file left unchanged";
+
+        // A dropped comment is named before a copied one; of several, the first in the tree.
+        HashSet<string> named
+            = new(
+                (lost.Count > 0
+                    ? lost
+                    : added)
+                    .Select(Key),
+                StringComparer.Ordinal);
+
+        return new CommentCheckException(
+            culprit,
+            lost.Count,
+            message,
+            added.Count,
+            FirstNamed(
+                given,
+                named,
+                written));
     }
 
     private static List<string> Differences(
@@ -290,6 +305,72 @@ internal static class CommentConservation
         return texts.Count == 1
             ? $"'{first}'"
             : $"'{first}' and {texts.Count - 1} more";
+    }
+
+    // The comment of `given` a message should name: the first with a `named` text that
+    // `written` does not hold in its turn. A rewriter that keeps the comments' order drops
+    // exactly that one; for any other, the first comment with such a text stands for it.
+    private static SyntaxTrivia FirstNamed(
+        SyntaxNode given,
+        HashSet<string> named,
+        SyntaxNode written)
+    {
+        var writtenKeys
+            = CommentsInOrder(written)
+                .Select(
+                    trivia => Key(trivia.ToFullString()))
+                .ToList();
+
+        var turn
+            = 0;
+
+        foreach (var trivia in CommentsInOrder(given))
+        {
+            var key
+                = Key(trivia.ToFullString());
+
+            if (turn < writtenKeys.Count
+                && writtenKeys[turn] == key)
+            {
+                turn++;
+
+                continue;
+            }
+
+            if (named.Contains(key))
+            {
+                return trivia;
+            }
+        }
+
+        return CommentsInOrder(given)
+            .FirstOrDefault(
+                trivia => named.Contains(
+                    Key(trivia.ToFullString())));
+    }
+
+    private static IEnumerable<SyntaxTrivia> CommentsInOrder(
+        SyntaxNode root)
+        => root
+            .DescendantTrivia(descendIntoTrivia: true)
+            .Where(CommentTrivia.IsAny);
+
+    private static string Key(
+        string text)
+    {
+        StringBuilder key
+            = new(text.Length);
+
+        foreach (var character in text)
+        {
+            if (!char.IsWhiteSpace(character))
+            {
+                key.Append(
+                    char.ToLowerInvariant(character));
+            }
+        }
+
+        return key.ToString();
     }
 
     /// <summary>

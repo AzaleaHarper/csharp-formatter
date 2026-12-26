@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using System.Text.RegularExpressions;
+using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -9,7 +10,7 @@ namespace Csf.Cli.Tests;
 /// run here is in csf's own process; the same run through the background server is in
 /// <see cref="DaemonParityTests"/>.
 /// </summary>
-public sealed class CheckDiffProcessTests
+public sealed partial class CheckDiffProcessTests
     : IDisposable
 {
     // The members of the class the tests write, in the order csf keeps them in.
@@ -91,6 +92,11 @@ public sealed class CheckDiffProcessTests
             },
             Blocks(run));
 
+        Assert.EndsWith(
+            "\n2 would change\n",
+            run.StandardOutput,
+            StringComparison.Ordinal);
+
         Assert.DoesNotContain(
             '\r',
             run.StandardOutput);
@@ -122,18 +128,19 @@ public sealed class CheckDiffProcessTests
         var lines
             = Lines(run.StandardOutput);
 
-        // The file's line, the three header lines, the 200 lines of diff and the notice. The
-        // whole diff is one hunk of 603 lines: its header, the file's 452 lines and the 150
-        // lines that take the place of the misspaced ones.
+        // The file's line, the three header lines, the 200 lines of diff, the notice and the
+        // run's count. The whole diff is one hunk of 603 lines: its header, the file's 452
+        // lines and the 150 lines that take the place of the misspaced ones.
         Assert.Equal(
             1
                 + 3
                 + 200
+                + 1
                 + 1,
             lines.Length);
 
         Assert.Equal(
-            "would format: <copy>/Big.cs",
+            "would format: Big.cs",
             lines[0]);
 
         Assert.Equal(
@@ -141,8 +148,10 @@ public sealed class CheckDiffProcessTests
             lines[4]);
 
         Assert.Equal(
-            "csf: diff cut here; 403 more lines are not shown (at most 200 lines per file)",
-            lines[^1]);
+            ("csf: diff cut here; 403 more lines are not shown (at most 200 lines per file)",
+             "1 would change"),
+            (lines[^2],
+             lines[^1]));
     }
 
     [Fact]
@@ -163,7 +172,7 @@ public sealed class CheckDiffProcessTests
             run.ToString());
 
         Assert.Equal(
-            GammaBlock("src/App/Thing.cs"),
+            $"{GammaBlock("src/App/Thing.cs")}1 would change\n",
             run.StandardOutput);
     }
 
@@ -186,7 +195,7 @@ public sealed class CheckDiffProcessTests
             run.ToString());
 
         Assert.Equal(
-            "would format: <copy>/Thing.cs\n"
+            "would format: Thing.cs\n"
                 + "diff --git a/Thing.cs b/Thing.cs\n"
                 + "--- a/Thing.cs\n"
                 + "+++ b/Thing.cs\n"
@@ -196,7 +205,8 @@ public sealed class CheckDiffProcessTests
                 + "         => 9;\n"
                 + "-}\n"
                 + "\\ No newline at end of file\n"
-                + "+}\n",
+                + "+}\n"
+                + "1 would change\n",
             run.StandardOutput);
     }
 
@@ -247,19 +257,22 @@ public sealed class CheckDiffProcessTests
                 line => line
                     == "csf: diff cut here; 403 more lines are not shown (at most 200 lines per file)"));
 
+        // The notice of what is left out comes before the run's count, its last line.
         Assert.Equal(
-            "csf: the diff of 1 more file is not shown (at most 2000 lines per run)",
-            lines[^1]);
+            ("csf: the diff of 1 more file is not shown (at most 2000 lines per run)",
+             "11 would change"),
+            (lines[^2],
+             lines[^1]));
 
         // Eleven file lines, ten diffs of three header lines, 200 lines and a notice, and
-        // the run's last line.
+        // the run's last two lines.
         Assert.Equal(
             11
                 + 10
                     * (3
                         + 200
                         + 1)
-                + 1,
+                + 2,
             lines.Length);
     }
 
@@ -339,7 +352,7 @@ public sealed class CheckDiffProcessTests
             run.ToString());
 
         Assert.Equal(
-            GammaBlock("Thing.cs"),
+            $"{GammaBlock("Thing.cs")}1 would change\n",
             run.StandardOutput);
 
         Assert.Equal(
@@ -395,7 +408,7 @@ public sealed class CheckDiffProcessTests
             new[]
             {
                 GammaBlock("First.cs"),
-                "would format: <copy>/Second.cs\n"
+                "would format: Second.cs\n"
                     + "diff --git a/Second.cs b/Second.cs\n"
                     + "--- a/Second.cs\n"
                     + "+++ b/Second.cs\n"
@@ -407,7 +420,7 @@ public sealed class CheckDiffProcessTests
                     + "         => 0;\n"
                     + " \n"
                     + "     public int Beta()\n",
-                "would format: <copy>/Third.cs\n"
+                "would format: Third.cs\n"
                     + "diff --git a/Third.cs b/Third.cs\n"
                     + "--- a/Third.cs\n"
                     + "+++ b/Third.cs\n"
@@ -430,20 +443,32 @@ public sealed class CheckDiffProcessTests
                     + " }\n",
             },
             Blocks(run));
+
+        // Untouched.cs is not counted: three of the four files would change.
+        Assert.EndsWith(
+            "\n3 would change\n",
+            run.StandardOutput,
+            StringComparison.Ordinal);
     }
 
-    // What the run printed, cut at each `would format:` line and put in the order of the
-    // file names.
+    // What the run printed before its closing count, cut at each `would format:` line and
+    // put in the order of the file names.
     private static string[] Blocks(
         CsfRun run)
-        => run
-            .StandardOutput
+        => ClosingCount()
+            .Replace(
+                run.StandardOutput,
+                "")
             .Split(
                 "would format: ",
                 StringSplitOptions.RemoveEmptyEntries)
             .Select(block => $"would format: {block}")
             .Order(StringComparer.Ordinal)
             .ToArray();
+
+    // The run's last line: what would change, and what csf refused.
+    [GeneratedRegex(@"(?<=\n)\d+ would change(, \d+ refused)?\n\z")]
+    private static partial Regex ClosingCount();
 
     [Fact]
     public async Task Standard_Input_Gets_The_Diff_Alone_And_Nothing_When_It_Is_Formatted()
@@ -524,7 +549,7 @@ public sealed class CheckDiffProcessTests
 
         // Other.cs would change too, but not since the revision.
         Assert.Equal(
-            GammaBlock("Thing.cs"),
+            $"{GammaBlock("Thing.cs")}1 would change\n",
             run.StandardOutput);
     }
 
@@ -608,7 +633,7 @@ public sealed class CheckDiffProcessTests
             run.ToString());
 
         Assert.Equal(
-            GammaBlock("Thing.cs"),
+            $"{GammaBlock("Thing.cs")}1 would change\n",
             run.StandardOutput);
     }
 
@@ -638,7 +663,7 @@ public sealed class CheckDiffProcessTests
     // line and its diff.
     private static string GammaBlock(
         string name)
-        => $"would format: <copy>/{name}\n{GammaDiff(name)}";
+        => $"would format: {name}\n{GammaDiff(name)}";
 
     private static string GammaDiff(
         string name)

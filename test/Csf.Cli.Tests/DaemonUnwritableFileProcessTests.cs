@@ -85,7 +85,7 @@ public sealed class DaemonUnwritableFileProcessTests
             first.ToString());
 
         Assert.Contains(
-            "error: <copy>/Ro.cs: ",
+            "error: Ro.cs: ",
             first.StandardError,
             StringComparison.Ordinal);
 

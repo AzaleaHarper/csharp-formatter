@@ -71,6 +71,15 @@ public sealed record CommandLineOptions(
 
         PATHS: files, directories (walked), or globs: * and ? within a name, ** across
                folders; a glob is a walk, with a walk's skips.
+
+        OUTPUT: a line for each file that changed (formatted: PATH; under --check
+                would format: PATH) and a last line that counts them and the files
+                csf refused (3 would change, 1 refused), on standard output; errors
+                (error: PATH:LINE: ...) and warnings on stderr. A file is named
+                the way the path that chose it was typed.
+
+        EXIT:  0 done, or nothing would change; 1 a check found changes;
+               2 a file was refused; 3 the arguments could not be used.
         """;
 
     /// <summary>
