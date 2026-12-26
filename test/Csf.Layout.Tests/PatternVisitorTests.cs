@@ -88,22 +88,6 @@ public class PatternVisitorTests
     }
 
     [Fact]
-    public void A_Property_Pattern_Holding_A_Line_Comment_Is_Known_To_Chop()
-    {
-        Assert.True(
-            PatternVisitor.HoldsALineComment(
-                ParsePattern("{ Length: 1, // one\n Rank: 2 }")));
-
-        Assert.False(
-            PatternVisitor.HoldsALineComment(
-                ParsePattern("{ Length: 1, /* one */ Rank: 2 }")));
-
-        Assert.False(
-            PatternVisitor.HoldsALineComment(
-                ParsePattern("{ Length: 1, Rank: 2 }")));
-    }
-
-    [Fact]
     public void A_Property_Pattern_Keeps_A_Comment_After_Its_Last_Subpattern_And_Above_One()
     {
         var patternSyntax

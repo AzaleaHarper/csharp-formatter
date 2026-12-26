@@ -33,7 +33,7 @@ internal static class EmbeddedStatementDoc
                     1,
                     new DocConcat(
                         [
-                            new DocLine(LineMode.Hard),
+                            DocLine.Hard,
                             BlockVisitor.BuildEmbedded(body),
                         ])),
             ]);

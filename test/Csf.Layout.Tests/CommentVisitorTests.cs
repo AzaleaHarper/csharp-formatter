@@ -93,8 +93,10 @@ public class CommentVisitorTests
         Assert.Equal(
             expected,
             CommentVisitor.HasNothingButWhitespaceInside(
-                except: parsed.ParameterList,
-                node: parsed));
+                parsed,
+                [
+                    parsed.ParameterList,
+                ]));
     }
 
     [Fact]

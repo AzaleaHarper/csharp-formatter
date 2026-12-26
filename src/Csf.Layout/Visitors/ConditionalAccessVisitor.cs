@@ -345,7 +345,6 @@ internal static class ConditionalAccessVisitor
             = AppendLinks(
                 conditionalAccess.WhenNotNull,
                 links,
-                "?.",
                 state);
 
         tailAssignment
@@ -356,13 +355,10 @@ internal static class ConditionalAccessVisitor
             : null;
     }
 
-    // `operatorText` is the operator that introduced this branch: `?.` for a branch
-    // anchor, `.` for an ordinary continuation. Postfixes (`(args)`, `[args]`, `!`) attach
-    // to the link they follow.
+    // Postfixes (`(args)`, `[args]`, `!`) attach to the link they follow.
     private static bool AppendLinks(
         ExpressionSyntax expression,
         List<List<Doc>> links,
-        string operatorText,
         FlattenState state)
     {
         switch (expression)
@@ -375,7 +371,6 @@ internal static class ConditionalAccessVisitor
                 return AppendLinks(
                     assignment.Left,
                     links,
-                    operatorText,
                     state);
             }
             case MemberBindingExpressionSyntax memberBinding:
@@ -391,7 +386,7 @@ internal static class ConditionalAccessVisitor
                     [
                         new DocText(
                             LinkText(
-                                operatorText,
+                                "?.",
                                 memberBinding.OperatorToken,
                                 memberBinding.Name)),
                         CommentAfter(
@@ -407,8 +402,7 @@ internal static class ConditionalAccessVisitor
             {
                 links.Add(
                     [
-                        new DocText(
-                            operatorText.TrimEnd('.')),
+                        new DocText("?"),
                         Brackets(
                             elementBinding.ArgumentList,
                             state),
@@ -423,7 +417,6 @@ internal static class ConditionalAccessVisitor
                     && AppendLinks(
                         memberAccess.Expression,
                         links,
-                        operatorText,
                         state)
                     && AppendPostfixOrLink(
                         links: links,
@@ -447,7 +440,6 @@ internal static class ConditionalAccessVisitor
                 return AppendLinks(
                     invocation.Expression,
                     links,
-                    operatorText,
                     state)
                     && AppendPostfixOrLink(
                         links: links,
@@ -471,7 +463,6 @@ internal static class ConditionalAccessVisitor
                 return AppendLinks(
                     elementAccess.Expression,
                     links,
-                    operatorText,
                     state)
                     && AppendPostfixOrLink(
                         links: links,
@@ -487,7 +478,6 @@ internal static class ConditionalAccessVisitor
                 return AppendLinks(
                     postfixUnary.Operand,
                     links,
-                    operatorText,
                     state)
                     && AppendPostfixOrLink(
                         links: links,
@@ -499,12 +489,10 @@ internal static class ConditionalAccessVisitor
                 return AppendLinks(
                     nested.Expression,
                     links,
-                    operatorText,
                     state)
                     && AppendLinks(
                         nested.WhenNotNull,
                         links,
-                        "?.",
                         state);
             }
             default:

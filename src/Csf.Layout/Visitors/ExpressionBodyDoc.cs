@@ -22,7 +22,7 @@ internal static class ExpressionBodyDoc
             1,
             new DocConcat(
                 [
-                    new DocLine(LineMode.Hard),
+                    DocLine.Hard,
                     CommentVisitor.BuildGapBefore(expressionBody.ArrowToken),
                     CommentVisitor.OperatorThen(
                         ArrowText.TrimEnd(),

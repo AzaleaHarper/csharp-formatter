@@ -185,11 +185,6 @@ internal static class BinaryExpressionVisitor
                 BuildOperatorLine(operands[index]));
         }
 
-        if (LastOperandEndsItsLine(operands))
-        {
-            AppendTerminatorBreak(continuationLines);
-        }
-
         return new DocConcat(
             [
                 operands[0].Doc,
@@ -215,7 +210,6 @@ internal static class BinaryExpressionVisitor
         operands[^1]
             = operands[^1] with
             {
-                EndsLine = false,
                 TrailingComment = DocEmpty.Instance,
             };
 
@@ -241,14 +235,10 @@ internal static class BinaryExpressionVisitor
         int continuationIndent,
         ExpressionSyntax expression,
         SyntaxToken? operatorToken)
-        // A `//` comment after the operand ends its line, so EndsLine lets the chain force a
-        // break before anything the caller appends on that line.
         => new(
             Doc: ExpressionVisitor.Build(
                 expression,
                 continuationIndent),
-            EndsLine: CommentVisitor.HasSameLineTrailingLineComment(
-                expression.GetLastToken()),
             LeadingComment: operatorToken is { } token
                 ? new DocConcat(
                     [
@@ -270,16 +260,6 @@ internal static class BinaryExpressionVisitor
                 operand.Doc,
                 operand.TrailingComment,
             ]);
-
-    private static bool LastOperandEndsItsLine(
-        List<Operand> operands)
-        => operands[^1].EndsLine;
-
-    // A `//` comment on the final operand would swallow whatever the caller appends on
-    // the same line (`;`, `)`), so the terminator is forced onto the next line.
-    private static void AppendTerminatorBreak(
-        List<Doc> docList)
-        => docList.Add(DocLine.Hard);
 
     /// <summary>
     /// True when a comment sits before an operator of the chain, on the operator token or
@@ -474,7 +454,6 @@ internal static class BinaryExpressionVisitor
 
     private readonly record struct Operand(
         Doc Doc,
-        bool EndsLine,
         Doc LeadingComment,
         string OperatorText,
         Doc TrailingComment);
