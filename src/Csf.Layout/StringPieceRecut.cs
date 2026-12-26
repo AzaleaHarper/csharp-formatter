@@ -143,242 +143,34 @@ public static class StringPieceRecut
         var operands
             = Operands(chain);
 
-        var run
-            = operands
-                .TakeWhile(IsStringLiteral)
-                .Cast<LiteralExpressionSyntax>()
-                .ToList();
-
-        if (run.Count == 0
-            || operands.Count < 2
-            || !run.Any(IsRegular))
-        {
-            return null;
-        }
-
-        var endsChain
-            = run.Count == operands.Count;
-
-        var lines
-            = run
-                .Select(
-                    piece => LineOf(
-                        piece,
-                        sourceText))
-                .ToList();
-
-        // Two pieces are a pair (spec § 3) and share one line: each is judged as if it had
-        // the line a cut would give it, and a cut leaves three or more pieces, which the
-        // next pass breaks one per line; two pieces that each fit a line of their own stay
-        // together on theirs.
-        var sharesOneLine
-            = run.Count == 2
-            && endsChain
-            && LineNumber(
-                run[0],
+        if (RunOf(
+            operands,
+            sourceText) is not { } run
+            || !IsLaidOutAsCsfDoes(
+                run,
                 sourceText)
-                == LineNumber(
-                    run[1],
-                    sourceText);
-
-        // Only csf's own layout qualifies: anything but closing punctuation after a piece,
-        // or anything but `+` between the pieces of a pair, could be a comment or directive,
-        // which must not move.
-        for (var index = 0;
-             index < run.Count;
-             index++)
-        {
-            if (sharesOneLine
-                && index == 0)
-            {
-                if (sourceText
-                    .ToString(
-                        TextSpan.FromBounds(
-                            run[0]
-                                .Span
-                                .End,
-                            run[1].SpanStart))
-                    .Trim()
-                    != "+")
-                {
-                    return null;
-                }
-
-                continue;
-            }
-
-            if (index > 0
-                && !sharesOneLine
-                && !ContinuesOnTheNextLine(
-                    line: lines[index],
-                    piece: run[index],
-                    previous: run[
-                        index - 1],
-                    sourceText: sourceText))
-            {
-                return null;
-            }
-
-            var lastOfChain
-                = endsChain
-                && index
-                    == run.Count - 1;
-
-            if (lastOfChain
-                ? !IsClosingPunctuation(lines[index].Suffix)
-                : !string.IsNullOrWhiteSpace(lines[index].Suffix))
-            {
-                return null;
-            }
-        }
-
-        var newPrefix
-            = NewPiecePrefix(
-                lines[0].Prefix,
+            || NewPiecePrefix(
+                run
+                    .Lines[0]
+                    .Prefix,
                 operands[1],
-                sharesOneLine,
-                sourceText);
-
-        if (newPrefix is null)
+                run.SharesOneLine,
+                sourceText) is not { } newPrefix)
         {
             return null;
         }
 
-        var suffixLength
-            = endsChain
-            ? lines[^1]
-                .Suffix
-                .TrimEnd()
-                .Length
-            : 0;
+        var original
+            = PiecesOf(run);
 
-        List<Piece> original
-            =
-            [
-                ..run.Select(
-                    (literal,
-                     index) => new Piece(
-                         Prefix: lines[index].Prefix,
-                         Regular: IsRegular(literal),
-                         Text: IsRegular(literal)
-                             ? literal
-                                 .Token
-                                 .Text[1..^1]
-                             : literal
-                                 .Token
-                                 .Text)),
-            ];
+        var pieces
+            = CutToFit(
+                lineLimit,
+                newPrefix,
+                original,
+                run);
 
-        List<Piece> pieces
-            =
-            [
-                ..original,
-            ];
-
-        if (sharesOneLine)
-        {
-            pieces[1]
-                = pieces[1] with
-                {
-                    Prefix = newPrefix,
-                };
-        }
-
-        var leadingLineBreaks
-            = KeepsBreaksAtPieceStarts(original);
-
-        for (var index = 0;
-             index < pieces.Count;
-             index++)
-        {
-            var piece
-                = pieces[index];
-
-            if (!piece.Regular
-                || LineLength(
-                    index: index,
-                    pieces: pieces,
-                    suffixLength: suffixLength)
-                    <= lineLimit)
-            {
-                continue;
-            }
-
-            var next
-                = index + 1
-                < pieces.Count
-                ? pieces[
-                    index + 1]
-                : null;
-
-            // Handing the first piece's words to the second would leave a pair, which the
-            // next pass puts back on one line.
-            var newPiece
-                = RestOpensANewPiece(
-                    next: sharesOneLine
-                        ? null
-                        : next,
-                    piece: piece);
-
-            // The suffix moves on with the rest, so the kept part has the line to itself.
-            var cut
-                = CutWithin(
-                    balanced: newPiece,
-                    leadingLineBreaks: leadingLineBreaks,
-                    room: lineLimit
-                        - piece
-                            .Prefix
-                            .Length
-                        - 2,
-                    roomAfter: lineLimit
-                        - newPrefix.Length
-                        - 2
-                        - (index
-                            == pieces.Count - 1
-                            ? suffixLength
-                            : 0),
-                    text: piece.Text);
-
-            if (cut <= 0)
-            {
-                continue;
-            }
-
-            var rest
-                = piece.Text[cut..];
-
-            pieces[index]
-                = piece with
-                {
-                    Text = piece.Text[..cut],
-                };
-
-            if (newPiece)
-            {
-                pieces.Insert(
-                    index + 1,
-                    new Piece(
-                        Prefix: newPrefix,
-                        Regular: true,
-                        Text: rest));
-            }
-            else
-            {
-                pieces[
-                    index + 1]
-                    = pieces[
-                        index + 1] with
-                    {
-                        Text
-                            = rest
-                            + pieces[
-                                index + 1]
-                                .Text,
-                    };
-            }
-        }
-
-        if (sharesOneLine
+        if (run.SharesOneLine
             && pieces.Count < 3)
         {
             return null;
@@ -390,26 +182,29 @@ public static class StringPieceRecut
             = Overrun(
                 lineLimit,
                 original,
-                suffixLength);
+                run.SuffixLength);
 
         var after
             = Overrun(
                 lineLimit,
                 pieces,
-                suffixLength);
+                run.SuffixLength);
 
         if (after.Lines >= before.Lines
             || after.Longest > before.Longest
             || !SameValue(
                 pieces,
-                run))
+                run.Literals))
         {
             return null;
         }
 
         return (TextSpan.FromBounds(
-                    run[0].SpanStart,
-                    run[^1]
+                    run
+                        .Literals[0]
+                        .SpanStart,
+                    run
+                        .Literals[^1]
                         .Span
                         .End),
                 string.Concat(
@@ -447,6 +242,47 @@ public static class StringPieceRecut
         return operands;
     }
 
+    // The chain's leading string literals; null when there is none or it is the only
+    // operand, or when none of them may be cut.
+    private static Run? RunOf(
+        List<ExpressionSyntax> operands,
+        SourceText sourceText)
+    {
+        var literals
+            = operands
+                .TakeWhile(IsStringLiteral)
+                .Cast<LiteralExpressionSyntax>()
+                .ToList();
+
+        if (literals.Count == 0
+            || operands.Count < 2
+            || !literals.Any(IsRegular))
+        {
+            return null;
+        }
+
+        var endsChain
+            = literals.Count == operands.Count;
+
+        return new Run(
+            EndsChain: endsChain,
+            Lines: literals
+                .Select(
+                    literal => LineOf(
+                        literal,
+                        sourceText))
+                .ToList(),
+            Literals: literals,
+            SharesOneLine: literals.Count == 2
+                && endsChain
+                && LineNumber(
+                    literals[0],
+                    sourceText)
+                    == LineNumber(
+                        literals[1],
+                        sourceText));
+    }
+
     private static bool IsStringLiteral(
         ExpressionSyntax operand)
         => operand is LiteralExpressionSyntax
@@ -457,24 +293,86 @@ public static class StringPieceRecut
             .Token
             .ContainsDiagnostics;
 
-    private static bool IsRegular(
-        LiteralExpressionSyntax literal)
-        => literal
-            .Token
-            .IsKind(SyntaxKind.StringLiteralToken)
-        && literal
-            .Token
-            .Text is [
-            '"',
-            _,
-            ..,
-        ]
-            and not [
-                '"',
-                '"',
-                '"',
-                ..,
-            ];
+    // Only csf's own layout qualifies: anything but closing punctuation after a piece,
+    // or anything but `+` between the pieces of a pair, could be a comment or directive,
+    // which must not move.
+    private static bool IsLaidOutAsCsfDoes(
+        Run run,
+        SourceText sourceText)
+    {
+        if (run.SharesOneLine)
+        {
+            return sourceText
+                .ToString(
+                    TextSpan.FromBounds(
+                        run
+                            .Literals[0]
+                            .Span
+                            .End,
+                        run
+                            .Literals[1]
+                            .SpanStart))
+                .Trim()
+                == "+"
+                && IsClosingPunctuation(
+                    run
+                        .Lines[1]
+                        .Suffix);
+        }
+
+        for (var index = 0;
+             index
+                 < run
+                     .Literals
+                     .Count;
+             index++)
+        {
+            if (index > 0
+                && !ContinuesOnTheNextLine(
+                    line: run.Lines[index],
+                    piece: run.Literals[index],
+                    previous: run.Literals[
+                        index - 1],
+                    sourceText: sourceText))
+            {
+                return false;
+            }
+
+            var lastOfChain
+                = run.EndsChain
+                && index
+                    == run
+                        .Literals
+                        .Count
+                        - 1;
+
+            if (lastOfChain
+                ? !IsClosingPunctuation(
+                    run
+                        .Lines[index]
+                        .Suffix)
+                : !string.IsNullOrWhiteSpace(
+                    run
+                        .Lines[index]
+                        .Suffix))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsClosingPunctuation(
+        string suffix)
+        => suffix.All(
+            character => character is ' '
+                or '\t'
+                or ','
+                or ';'
+                or ')'
+                or ']'
+                or '}');
 
     private static bool ContinuesOnTheNextLine(
         PieceLine line,
@@ -497,17 +395,6 @@ public static class StringPieceRecut
             .Lines
             .GetLineFromPosition(node.SpanStart)
             .LineNumber;
-
-    private static bool IsClosingPunctuation(
-        string suffix)
-        => suffix.All(
-            character => character is ' '
-                or '\t'
-                or ','
-                or ';'
-                or ')'
-                or ']'
-                or '}');
 
     // A new piece opens its line as the chain's second operand does. A pair's second piece
     // has no line yet: its `+` line will sit one level past the line the pair starts on, or
@@ -575,6 +462,162 @@ public static class StringPieceRecut
             ..,
         ]
         or "+";
+
+    private static List<Piece> PiecesOf(
+        Run run)
+        =>
+        [
+            ..run
+                .Literals
+                .Select(
+                    (literal,
+                     index) => new Piece(
+                         Prefix: run
+                             .Lines[index]
+                             .Prefix,
+                         Regular: IsRegular(literal),
+                         Text: IsRegular(literal)
+                             ? literal
+                                 .Token
+                                 .Text[1..^1]
+                             : literal
+                                 .Token
+                                 .Text)),
+        ];
+
+    private static bool IsRegular(
+        LiteralExpressionSyntax literal)
+        => literal
+            .Token
+            .IsKind(SyntaxKind.StringLiteralToken)
+        && literal
+            .Token
+            .Text is [
+            '"',
+            _,
+            ..,
+        ]
+            and not [
+                '"',
+                '"',
+                '"',
+                ..,
+            ];
+
+    // The pieces with every line past the limit cut, its rest handed to the next piece or to
+    // a new one that opens with `newPrefix`; a piece nothing can be cut from stays as it is.
+    private static List<Piece> CutToFit(
+        int lineLimit,
+        string newPrefix,
+        List<Piece> original,
+        Run run)
+    {
+        List<Piece> pieces
+            =
+            [
+                ..original,
+            ];
+
+        if (run.SharesOneLine)
+        {
+            pieces[1]
+                = pieces[1] with
+                {
+                    Prefix = newPrefix,
+                };
+        }
+
+        var leadingLineBreaks
+            = KeepsBreaksAtPieceStarts(original);
+
+        for (var index = 0;
+             index < pieces.Count;
+             index++)
+        {
+            var piece
+                = pieces[index];
+
+            if (!piece.Regular
+                || LineLength(
+                    index: index,
+                    pieces: pieces,
+                    suffixLength: run.SuffixLength)
+                    <= lineLimit)
+            {
+                continue;
+            }
+
+            var next
+                = index + 1
+                < pieces.Count
+                ? pieces[
+                    index + 1]
+                : null;
+
+            // Handing the first piece's words to the second would leave a pair, which the
+            // next pass puts back on one line.
+            var newPiece
+                = RestOpensANewPiece(
+                    next: run.SharesOneLine
+                        ? null
+                        : next,
+                    piece: piece);
+
+            // The suffix moves on with the rest, so the kept part has the line to itself.
+            var cut
+                = CutWithin(
+                    balanced: newPiece,
+                    leadingLineBreaks: leadingLineBreaks,
+                    room: lineLimit
+                        - piece
+                            .Prefix
+                            .Length
+                        - 2,
+                    roomAfter: lineLimit
+                        - newPrefix.Length
+                        - 2
+                        - (index
+                            == pieces.Count - 1
+                            ? run.SuffixLength
+                            : 0),
+                    text: piece.Text);
+
+            if (cut <= 0)
+            {
+                continue;
+            }
+
+            var rest
+                = piece.Text[cut..];
+
+            pieces[index]
+                = piece with
+                {
+                    Text = piece.Text[..cut],
+                };
+
+            if (newPiece || next is null)
+            {
+                pieces.Insert(
+                    index + 1,
+                    new Piece(
+                        Prefix: newPrefix,
+                        Regular: true,
+                        Text: rest));
+            }
+            else
+            {
+                pieces[
+                    index + 1]
+                    = next with
+                    {
+                        Text = $"{rest}{next.Text}",
+                    };
+            }
+        }
+
+        return pieces;
+    }
 
     private static bool KeepsBreaksAtPieceStarts(
         List<Piece> original)
@@ -1011,4 +1054,27 @@ public static class StringPieceRecut
     private readonly record struct PieceLine(
         string Prefix,
         string Suffix);
+
+    /// <summary>
+    /// A chain's leading run of string literals, each with its line, and whether the chain
+    /// ends with it. Two pieces are a pair (spec § 3) and may share one line
+    /// (<paramref name="SharesOneLine"/>): each is judged as if it had the line a cut would
+    /// give it, and a cut leaves three or more pieces, which the next pass breaks one per
+    /// line; two pieces that each fit a line of their own stay together on theirs.
+    /// </summary>
+    private sealed record Run(
+        bool EndsChain,
+        List<PieceLine> Lines,
+        List<LiteralExpressionSyntax> Literals,
+        bool SharesOneLine)
+    {
+        // The closing punctuation behind the last piece, which shares its line.
+        public int SuffixLength { get; }
+            = EndsChain
+            ? Lines[^1]
+                .Suffix
+                .TrimEnd()
+                .Length
+            : 0;
+    }
 }
