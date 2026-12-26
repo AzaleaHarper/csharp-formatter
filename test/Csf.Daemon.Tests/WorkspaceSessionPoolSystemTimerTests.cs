@@ -48,8 +48,7 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
         var eviction
             = await evicted
                 .Task
-                .WaitAsync(
-                    TimeSpan.FromSeconds(30));
+                .WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Equal(
             "idle",

@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using System.Diagnostics;
+using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -9,6 +10,9 @@ namespace Csf.Daemon.Tests;
 /// </summary>
 public sealed class DaemonRunTests
 {
+    private static readonly TimeSpan LongestIdleTimeout
+        = TimeSpan.FromSeconds(32);
+
     [Fact]
     public async Task A_Daemon_That_Is_Not_There_Starts_No_Run()
     {
@@ -80,8 +84,7 @@ public sealed class DaemonRunTests
 
         await entered
             .Task
-            .WaitAsync(
-                TimeSpan.FromSeconds(30));
+            .WaitAsync(DaemonTestWait.Ceiling);
 
         await daemon
             .Stop
@@ -103,8 +106,7 @@ public sealed class DaemonRunTests
 
         await daemon
             .Server
-            .WaitAsync(
-                TimeSpan.FromSeconds(30));
+            .WaitAsync(DaemonTestWait.Ceiling);
     }
 
     [Fact]
@@ -141,8 +143,7 @@ public sealed class DaemonRunTests
 
         await entered
             .Task
-            .WaitAsync(
-                TimeSpan.FromSeconds(30));
+            .WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Equal(
             DaemonRunOutcome.Busy,
@@ -177,37 +178,119 @@ public sealed class DaemonRunTests
     [Fact]
     public async Task A_Run_Longer_Than_The_Idle_Timeout_Keeps_The_Daemon_Up()
     {
-        await using var daemon
-            = TestDaemon.Start(
-                async (_,
-                       _,
-                       _,
-                       _,
-                       _) =>
+        // The daemon counts its idle time from its start and from each connection it takes, so
+        // the run has to reach it within one idle timeout, and on a machine busy enough a
+        // second is not enough for that: the daemon is then gone before the run, as it should
+        // be, which says nothing about a run in progress. A run counts when it began within
+        // half the idle timeout, since no idle time can have run out before it; when it did
+        // not, the same is tried with twice the timeout. A run that counts is not repeated.
+        for (var idleTimeout
+                 = TimeSpan.FromSeconds(1);
+             ;
+             idleTimeout *= 2)
+        {
+            TaskCompletionSource beganInTime
+                = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            TaskCompletionSource lastedLongEnough
+                = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            TaskCompletionSource mayEnd
+                = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var sinceTheStart
+                = Stopwatch.StartNew();
+
+            await using var daemon
+                = TestDaemon.Start(
+                    async (_,
+                           _,
+                           _,
+                           started,
+                           _) =>
+                    {
+                        started();
+
+                        if (sinceTheStart.Elapsed
+                            < idleTimeout / 2)
+                        {
+                            beganInTime.SetResult();
+
+                            await Task.Delay(
+                                idleTimeout * 2.5,
+                                CancellationToken.None);
+
+                            lastedLongEnough.SetResult();
+
+                            await mayEnd.Task;
+                        }
+
+                        return 0;
+                    },
+                    idleTimeout: idleTimeout);
+
+            var run
+                = daemon
+                    .Client
+                    .RunAsync(
+                        RunRequest(),
+                        TextWriter.Null,
+                        TextWriter.Null);
+
+            try
+            {
+                if (await Task.WhenAny(
+                    run,
+                    lastedLongEnough.Task)
+                    != run)
                 {
-                    await Task.Delay(
-                        2500,
-                        CancellationToken.None);
+                    // The run has lasted two and a half idle timeouts and stays in progress
+                    // until it is let go below: what the daemon has decided by now, it decided
+                    // during the run, however long this test took to get here. Once the run is
+                    // over the daemon is idle again, and may rightly have stopped by the time a
+                    // slow machine looks.
+                    var stopReason
+                        = daemon.StopReason;
 
-                    return 0;
-                },
-                idleTimeout: TimeSpan.FromSeconds(1));
+                    var stopped
+                        = daemon
+                            .Server
+                            .IsCompleted;
 
-        Assert.Equal(
-            DaemonRunOutcome.Completed,
-            (await daemon
-                .Client
-                .RunAsync(
-                    RunRequest(),
-                    TextWriter.Null,
-                    TextWriter.Null))
-                .Outcome);
+                    mayEnd.SetResult();
 
-        Assert.False(
-            daemon
-                .Server
-                .IsCompleted,
-            "the daemon went idle during a run");
+                    Assert.Null(stopReason);
+
+                    Assert.False(
+                        stopped,
+                        "the daemon went idle during a run");
+
+                    Assert.Equal(
+                        DaemonRunOutcome.Completed,
+                        (await run).Outcome);
+
+                    return;
+                }
+            }
+            finally
+            {
+                // A run left held open would hold the daemon's shutdown with it.
+                mayEnd.TrySetResult();
+            }
+
+            var outcome
+                = (await run).Outcome;
+
+            Assert.False(
+                beganInTime
+                    .Task
+                    .IsCompleted,
+                $"a run that began in time ended early, as {outcome}");
+
+            Assert.True(
+                idleTimeout < LongestIdleTimeout,
+                $"no run reached the daemon within half its idle timeout, the last one {idleTimeout.TotalSeconds:F0}s; that run ended as {outcome}");
+        }
     }
 
     [Fact]
@@ -453,7 +536,7 @@ public sealed class DaemonRunTests
                     working.Set();
 
                     release.Wait(
-                        TimeSpan.FromSeconds(30),
+                        DaemonTestWait.Hold,
                         CancellationToken.None);
 
                     return Task.FromResult(0);
@@ -475,14 +558,13 @@ public sealed class DaemonRunTests
                 .ToList();
 
         Assert.True(
-            working.Wait(
-                TimeSpan.FromSeconds(30)),
+            working.Wait(DaemonTestWait.Ceiling),
             "a run should have started");
 
         var contact
             = await DaemonClient.FromExplicitPath(
                 daemon.SocketPath,
-                responseTimeout: TimeSpan.FromSeconds(2))
+                responseTimeout: DaemonTestWait.Ceiling)
                 .ContactAsync(
                     new DaemonRequest(
                         Op: DaemonOp.Ping,
@@ -585,14 +667,16 @@ public sealed class DaemonRunTests
 
         public CancellationTokenSource Stop { get; }
 
+        public DaemonStopReason? StopReason
+            => _server.StopReason;
+
         public async ValueTask DisposeAsync()
         {
             await Stop.CancelAsync();
 
             try
             {
-                await Server.WaitAsync(
-                    TimeSpan.FromSeconds(30));
+                await Server.WaitAsync(DaemonTestWait.Ceiling);
             }
             catch (OperationCanceledException)
             {
@@ -637,7 +721,9 @@ public sealed class DaemonRunTests
                 server,
                 stop,
                 server.RunAsync(stop.Token),
-                DaemonClient.FromExplicitPath(socketPath));
+                DaemonClient.FromExplicitPath(
+                    socketPath,
+                    DaemonTestWait.Ceiling));
         }
     }
 }

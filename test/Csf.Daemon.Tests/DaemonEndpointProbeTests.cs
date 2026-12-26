@@ -141,8 +141,7 @@ public sealed class DaemonEndpointProbeTests
                 CancellationToken.None);
 
         var request
-            = await served.WaitAsync(
-                TimeSpan.FromSeconds(5));
+            = await served.WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.True(listening);
 

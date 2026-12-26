@@ -129,7 +129,9 @@ public sealed class DaemonRelativePathTests
         _serving
             = _server.RunAsync(_stop.Token);
 
-        return DaemonClient.FromExplicitPath(socketPath);
+        return DaemonClient.FromExplicitPath(
+            socketPath,
+            DaemonTestWait.Ceiling);
     }
 
     public async ValueTask DisposeAsync()
@@ -140,8 +142,7 @@ public sealed class DaemonRelativePathTests
         {
             try
             {
-                await _serving.WaitAsync(
-                    TimeSpan.FromSeconds(30));
+                await _serving.WaitAsync(DaemonTestWait.Ceiling);
             }
             catch (OperationCanceledException)
             {

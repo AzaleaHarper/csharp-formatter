@@ -92,8 +92,7 @@ public sealed class DaemonRequestLineTests
 
         await connection
             .Closed
-            .WaitAsync(
-                TimeSpan.FromSeconds(60));
+            .WaitAsync(DaemonTestWait.Ceiling);
 
         stop.Cancel();
 

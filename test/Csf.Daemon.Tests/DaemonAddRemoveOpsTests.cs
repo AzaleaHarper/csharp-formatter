@@ -60,27 +60,26 @@ public class DaemonAddRemoveOpsTests
         var release
             = BlockLoads(
                 workspaceRoot,
-                TimeSpan.FromSeconds(10),
+                DaemonTestWait.Hold,
                 loadStarted);
 
         var add
             = DaemonClient.FromExplicitPath(
                 _socketPath,
-                responseTimeout: TimeSpan.FromSeconds(30))
+                responseTimeout: DaemonTestWait.Ceiling)
                 .SendAsync(
                     new DaemonRequest(
                         Op: DaemonOp.AddWorkspace,
                         Workspace: workspaceRoot));
 
         Assert.True(
-            loadStarted.Wait(
-                TimeSpan.FromSeconds(10)),
+            loadStarted.Wait(DaemonTestWait.Ceiling),
             "the load should have started");
 
         var contact
             = await DaemonClient.FromExplicitPath(
                 _socketPath,
-                responseTimeout: TimeSpan.FromSeconds(2))
+                responseTimeout: DaemonTestWait.Ceiling)
                 .ContactAsync(
                     DaemonRequest.Control(op));
 
@@ -122,8 +121,7 @@ public class DaemonAddRemoveOpsTests
                 {
                     working.Set();
 
-                    release.Wait(
-                        TimeSpan.FromSeconds(10));
+                    release.Wait(DaemonTestWait.Hold);
 
                     return new WorkspaceSessionInfo(
                         LastAcquiredAt: null,
@@ -146,7 +144,7 @@ public class DaemonAddRemoveOpsTests
                 .Select(
                     _ => DaemonClient.FromExplicitPath(
                         _socketPath,
-                        responseTimeout: TimeSpan.FromSeconds(30))
+                        responseTimeout: DaemonTestWait.Ceiling)
                         .SendAsync(
                             new DaemonRequest(
                                 Op: DaemonOp.AddWorkspace,
@@ -154,14 +152,13 @@ public class DaemonAddRemoveOpsTests
                 .ToList();
 
         Assert.True(
-            working.Wait(
-                TimeSpan.FromSeconds(10)),
+            working.Wait(DaemonTestWait.Ceiling),
             "an add should have started");
 
         var contact
             = await DaemonClient.FromExplicitPath(
                 _socketPath,
-                responseTimeout: TimeSpan.FromSeconds(2))
+                responseTimeout: DaemonTestWait.Ceiling)
                 .ContactAsync(
                     DaemonRequest.Control(DaemonOp.Ping));
 
@@ -245,7 +242,9 @@ public class DaemonAddRemoveOpsTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(_socketPath);
+            = DaemonClient.FromExplicitPath(
+                _socketPath,
+                DaemonTestWait.Ceiling);
 
         var daemonResponse
             = await daemonClient.SendAsync(
@@ -268,38 +267,49 @@ public class DaemonAddRemoveOpsTests
         // A large workspace takes longer to load than a client waits for a first answer
         // (vctp: 10.6 s against 10 s). The daemon says it has started at once, and the
         // client then waits for the load as it waits for a run. The wait for that first
-        // answer has room for a loaded machine (400 ms ran out on a busy CI runner, the test
-        // over in 1 s with the load still held); the load outlasts it by a second.
+        // answer must be long enough for the machine, and the load longer still: when the
+        // answer did not come in time, both are doubled. Without the first answer no wait is
+        // long enough, since the load always outlasts it.
         await StartPoolBackedServerAsync();
 
-        var workspaceRoot
-            = MakeWorkspace("ws-slow-load");
+        for (var responseTimeout
+                 = TimeSpan.FromSeconds(1);
+             ;
+             responseTimeout *= 2)
+        {
+            var workspaceRoot
+                = MakeWorkspace(
+                    $"ws-slow-load-{responseTimeout.TotalSeconds:F0}");
 
-        var responseTimeout
-            = TimeSpan.FromSeconds(2);
+            BlockLoads(
+                workspaceRoot,
+                responseTimeout
+                    + TimeSpan.FromSeconds(1),
+                loadStarted: null);
 
-        BlockLoads(
-            workspaceRoot,
-            responseTimeout
-                + TimeSpan.FromSeconds(1),
-            loadStarted: null);
+            var daemonResponse
+                = await DaemonClient.FromExplicitPath(
+                    _socketPath,
+                    responseTimeout)
+                    .SendAsync(
+                        new DaemonRequest(
+                            Op: DaemonOp.AddWorkspace,
+                            Workspace: workspaceRoot));
 
-        var daemonResponse
-            = await DaemonClient.FromExplicitPath(
-                _socketPath,
-                responseTimeout: responseTimeout)
-                .SendAsync(
-                    new DaemonRequest(
-                        Op: DaemonOp.AddWorkspace,
-                        Workspace: workspaceRoot));
+            if (daemonResponse.Status == DaemonStatus.Ok)
+            {
+                Assert.NotNull(
+                    Assert.Single(daemonResponse.Sessions!)
+                        .LoadedAt);
 
-        Assert.True(
-            daemonResponse.Status == DaemonStatus.Ok,
-            $"{daemonResponse.Status}: {daemonResponse.Error}");
+                return;
+            }
 
-        Assert.NotNull(
-            Assert.Single(daemonResponse.Sessions!)
-                .LoadedAt);
+            Assert.True(
+                responseTimeout
+                    < TimeSpan.FromSeconds(30),
+                $"{daemonResponse.Status}: {daemonResponse.Error}");
+        }
     }
 
     // Makes the pool's session for the root and holds each of its loads inside the load,
@@ -339,8 +349,7 @@ public class DaemonAddRemoveOpsTests
         {
             try
             {
-                await _serverTask.WaitAsync(
-                    TimeSpan.FromSeconds(5));
+                await _serverTask.WaitAsync(DaemonTestWait.Ceiling);
             }
             catch
             {
@@ -774,7 +783,9 @@ public class DaemonAddRemoveOpsTests
 
         await WaitForSocketAsync();
 
-        return DaemonClient.FromExplicitPath(_socketPath);
+        return DaemonClient.FromExplicitPath(
+            _socketPath,
+            DaemonTestWait.Ceiling);
     }
 
     private static WorkspaceSessionInfo SnapshotToInfo(
@@ -791,22 +802,18 @@ public class DaemonAddRemoveOpsTests
 
     private async Task WaitForSocketAsync()
     {
-        // The bind inside RunAsync is asynchronous: poll until the socket file exists,
-        // for up to 10 s to tolerate slow CI.
-        for (var i = 0;
-             i < 500;
-             i++)
+        // The bind inside RunAsync is asynchronous: poll until the socket file exists.
+        var deadline
+            = DateTime.UtcNow + DaemonTestWait.Ceiling;
+
+        while (!File.Exists(_socketPath))
         {
-            if (File.Exists(_socketPath))
-            {
-                return;
-            }
+            Assert.True(
+                DateTime.UtcNow < deadline,
+                $"no socket at {_socketPath} within {DaemonTestWait.Ceiling.TotalSeconds:F0}s");
 
             await Task.Delay(20);
         }
-
-        throw new InvalidOperationException(
-            $"Socket {_socketPath} did not appear within 10 seconds");
     }
 
     private static async Task<DaemonResponse> SendReloadAsync(

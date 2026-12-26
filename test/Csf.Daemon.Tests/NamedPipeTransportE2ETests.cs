@@ -90,8 +90,7 @@ public sealed class NamedPipeTransportE2ETests
 
         try
         {
-            await _serverTask.WaitAsync(
-                TimeSpan.FromSeconds(5));
+            await _serverTask.WaitAsync(DaemonTestWait.Ceiling);
         }
         catch (OperationCanceledException)
         {
@@ -154,8 +153,7 @@ public sealed class NamedPipeTransportE2ETests
                 Op: DaemonOp.Shutdown,
                 Workspace: null));
 
-        await _serverTask.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        await _serverTask.WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.False(
             await PipeFactory.IsListeningAsync(
@@ -237,8 +235,7 @@ public sealed class NamedPipeTransportE2ETests
                 Op: DaemonOp.Shutdown,
                 Workspace: null));
 
-        await _serverTask.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        await _serverTask.WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Null(
             DaemonPidFile.Read(_pipeName));
@@ -262,8 +259,7 @@ public sealed class NamedPipeTransportE2ETests
             DaemonStatus.Ok,
             daemonResponse.Status);
 
-        await _serverTask.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        await _serverTask.WaitAsync(DaemonTestWait.Ceiling);
     }
 
     // Named pipes have no on-disk file to poll for readiness, so wait by pinging:
@@ -274,8 +270,7 @@ public sealed class NamedPipeTransportE2ETests
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (stopwatch.Elapsed
-            < TimeSpan.FromSeconds(10))
+        while (stopwatch.Elapsed < DaemonTestWait.Ceiling)
         {
             var daemonResponse
                 = await SendOverPipeAsync(PingRequest());
@@ -289,7 +284,7 @@ public sealed class NamedPipeTransportE2ETests
         }
 
         throw new TimeoutException(
-            $"Named-pipe daemon did not answer a ping within 10s (pipe: {_pipeName}).");
+            $"Named-pipe daemon did not answer a ping within {DaemonTestWait.Ceiling.TotalSeconds:F0}s (pipe: {_pipeName}).");
     }
 
     private async Task<DaemonResponse> SendOverPipeAsync(
@@ -297,6 +292,7 @@ public sealed class NamedPipeTransportE2ETests
     {
         var daemonClient
             = DaemonClient.FromExplicitPath(
+                responseTimeout: DaemonTestWait.Ceiling,
                 socketPath: _pipeName,
                 transportFactory: PipeFactory);
 

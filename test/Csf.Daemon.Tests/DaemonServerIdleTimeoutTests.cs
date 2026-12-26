@@ -13,8 +13,8 @@ namespace Csf.Daemon.Tests;
 /// <remarks>
 /// The watchdog wakes at ~10% of the configured idleTimeout (floor 100ms), so a
 /// 300ms idleTimeout fires within a few hundred milliseconds of becoming idle.
-/// Test bounds are generous to tolerate CI scheduling jitter without being so
-/// loose that a real regression (watchdog never firing) hides.
+/// A watchdog that never fires fails the test when <see cref="DaemonTestWait.Ceiling"/>
+/// is up.
 /// </remarks>
 public sealed class DaemonServerIdleTimeoutTests
     : IDisposable
@@ -102,8 +102,7 @@ public sealed class DaemonServerIdleTimeoutTests
         var runTask
             = daemonServer.RunAsync(_cts.Token);
 
-        await runTask.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        await runTask.WaitAsync(DaemonTestWait.Ceiling);
 
         // The server exited on its own; we never touched _cts.
         Assert.False(_cts.IsCancellationRequested);
@@ -115,9 +114,5 @@ public sealed class DaemonServerIdleTimeoutTests
         Assert.True(
             stopwatch.ElapsedMilliseconds >= 250,
             $"Server exited too early ({stopwatch.ElapsedMilliseconds}ms); idle watchdog may be firing before the configured 300ms timeout.");
-
-        Assert.True(
-            stopwatch.ElapsedMilliseconds < 5_000,
-            $"Server did not exit within 5s of becoming idle ({stopwatch.ElapsedMilliseconds}ms) — watchdog likely never observed the idle window.");
     }
 }

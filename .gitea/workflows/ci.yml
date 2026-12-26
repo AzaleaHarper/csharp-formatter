@@ -64,9 +64,15 @@ jobs:
       # the cause was in their helpers, which stopped reading the terminal after the
       # quit key so that script(1) blocked on the full pipe. A run without script(1)
       # fails instead of passing with nothing exercised.
+      #
+      # A test that never ends would hold the runner, the only one, for as long as the
+      # server lets a job run. When twenty minutes pass in which no test of a project
+      # ends, that project's run is ended as a failure that names the test that was
+      # running. The longest test took 216 seconds in the slowest run seen so far.
       - name: Test
         run: >-
           dotnet test Csf.sln --no-build --configuration Release --verbosity normal
+          --blame-hang-timeout 20m --blame-hang-dump-type none
 
       # Both pre-commit hooks end to end, in sandbox repos: a reordered method's
       # caller is committed with it, a partially staged file or a dirty caller

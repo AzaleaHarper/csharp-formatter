@@ -104,8 +104,7 @@ public sealed class DaemonRequestCapOverSocketTests
                 socket);
 
         var line
-            = await firstLine.WaitAsync(
-                TimeSpan.FromSeconds(30));
+            = await firstLine.WaitAsync(DaemonTestWait.Ceiling);
 
         var response
             = DaemonSerializer.DeserializeResponse(
@@ -140,7 +139,9 @@ public sealed class DaemonRequestCapOverSocketTests
 
         // The daemon is still there for the next client.
         var ping
-            = await DaemonClient.FromExplicitPath(_socketPath)
+            = await DaemonClient.FromExplicitPath(
+                _socketPath,
+                DaemonTestWait.Ceiling)
                 .SendAsync(
                     DaemonRequest.Control(DaemonOp.Ping));
 
@@ -210,8 +211,7 @@ public sealed class DaemonRequestCapOverSocketTests
         {
             return await reader
                 .ReadLineAsync()
-                .WaitAsync(
-                    TimeSpan.FromSeconds(30)) is null;
+                .WaitAsync(DaemonTestWait.Ceiling) is null;
         }
         catch (IOException ioException)
         when (ioException.InnerException is SocketException
@@ -229,8 +229,7 @@ public sealed class DaemonRequestCapOverSocketTests
 
         try
         {
-            await _serving.WaitAsync(
-                TimeSpan.FromSeconds(30));
+            await _serving.WaitAsync(DaemonTestWait.Ceiling);
         }
         catch (OperationCanceledException)
         {

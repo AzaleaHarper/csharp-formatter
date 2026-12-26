@@ -26,7 +26,7 @@ public sealed class WorkspaceSessionWatcherTests
     : IDisposable
 {
     private static readonly TimeSpan WatcherSettleTimeout
-        = TimeSpan.FromSeconds(3);
+        = DaemonTestWait.Ceiling;
 
     private readonly WorkspaceSession _session;
 

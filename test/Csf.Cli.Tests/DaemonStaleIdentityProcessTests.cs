@@ -84,8 +84,7 @@ public sealed class DaemonStaleIdentityProcessTests
                 RuntimeDirectory);
 
         // The stale daemon was told to shut down and did, with nobody here stopping it.
-        await serving.WaitAsync(
-            TimeSpan.FromSeconds(30));
+        await serving.WaitAsync(RealDaemonWait.Ceiling);
 
         Assert.False(stop.IsCancellationRequested);
 
@@ -146,7 +145,7 @@ public sealed class DaemonStaleIdentityProcessTests
         Assert.Empty(
             await DaemonProcesses.WaitUntilGoneAsync(
                 RuntimeDirectory,
-                TimeSpan.FromSeconds(30)));
+                RealDaemonWait.Ceiling));
     }
 
     public void Dispose()
