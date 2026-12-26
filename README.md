@@ -335,8 +335,10 @@ one-line summary. Vim-style key bindings:
   `$(csf ...)`, a pipe or a git hook ends when its run ends. What it says
   outside a run (its start, an evicted workspace, a run that failed) goes to
   `csf-daemon.log` beside its socket (`$XDG_RUNTIME_DIR/csf/`, else
-  `/tmp/csf/`), one line each with the UTC time, truncated when a server
-  starts; `csf daemon --status` prints the path. A server started by hand says
+  `/tmp/csf/`; on Windows, where the server has a named pipe and no socket, a
+  file in the temporary folder), one line each with the UTC time, truncated when
+  a server starts; `csf daemon --status` prints the path. A run with another
+  `XDG_RUNTIME_DIR` has a server of its own, on Windows too. A server started by hand says
   the same on its stderr, or in the file `--log <path>` names. Several `csf` runs
   starting at once with no server start one server between them: the first takes
   the spawn lock beside the socket and starts it, the others wait for it to answer.
