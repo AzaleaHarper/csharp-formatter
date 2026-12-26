@@ -63,7 +63,7 @@ internal static class EqualsClauseDoc
         => new DocConcat(
             [
                 target,
-                new DocText(" "),
+                DocText.Space,
                 CommentVisitor.OperatorThen(
                     operatorText,
                     operatorToken,
@@ -123,7 +123,7 @@ internal static class EqualsClauseDoc
                     1,
                     new DocConcat(
                         [
-                            new DocLine(LineMode.Hard),
+                            DocLine.Hard,
                             leadingComment,
                             operatorAndValue,
                         ])),

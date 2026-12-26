@@ -40,6 +40,13 @@ internal static class CommentVisitor
             ]);
     }
 
+    private static bool HasInlineLeadingBlockComment(
+        SyntaxTriviaList leadingTrivia)
+        => InlineTailTrivia(leadingTrivia)
+            .Any(
+                static trivia => trivia.IsKind(
+                    SyntaxKind.MultiLineCommentTrivia));
+
     private static IEnumerable<SyntaxTrivia> OwnLineLeadingTrivia(
         SyntaxTriviaList leadingTrivia)
     {
@@ -73,6 +80,40 @@ internal static class CommentVisitor
         }
 
         return DocEmpty.Instance;
+    }
+
+    private static IEnumerable<SyntaxTrivia> InlineTailTrivia(
+        SyntaxTriviaList leadingTrivia)
+    {
+        var lastEndOfLineIndex
+            = LastEndOfLineIndex(leadingTrivia);
+
+        for (var index = lastEndOfLineIndex + 1;
+             index < leadingTrivia.Count;
+             index++)
+        {
+            yield return leadingTrivia[index];
+        }
+    }
+
+    private static int LastEndOfLineIndex(
+        SyntaxTriviaList leadingTrivia)
+    {
+        var lastEndOfLineIndex
+            = -1;
+
+        for (var index = 0;
+             index < leadingTrivia.Count;
+             index++)
+        {
+            if (leadingTrivia[index].IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                lastEndOfLineIndex
+                    = index;
+            }
+        }
+
+        return lastEndOfLineIndex;
     }
 
     /// <summary>
@@ -600,55 +641,6 @@ internal static class CommentVisitor
                     SyntaxKind.SingleLineCommentTrivia));
 
     /// <summary>
-    /// True when a block comment sits on the same line as <paramref name="node"/>'s first
-    /// token, in its leading trivia (<c>/* checkOnly: */ false</c>).
-    /// </summary>
-    public static bool HasInlineLeadingBlockComment(
-        SyntaxNode node)
-        => HasInlineLeadingBlockComment(node.GetLeadingTrivia());
-
-    private static bool HasInlineLeadingBlockComment(
-        SyntaxTriviaList leadingTrivia)
-        => InlineTailTrivia(leadingTrivia)
-            .Any(
-                static trivia => trivia.IsKind(
-                    SyntaxKind.MultiLineCommentTrivia));
-
-    private static IEnumerable<SyntaxTrivia> InlineTailTrivia(
-        SyntaxTriviaList leadingTrivia)
-    {
-        var lastEndOfLineIndex
-            = LastEndOfLineIndex(leadingTrivia);
-
-        for (var index = lastEndOfLineIndex + 1;
-             index < leadingTrivia.Count;
-             index++)
-        {
-            yield return leadingTrivia[index];
-        }
-    }
-
-    private static int LastEndOfLineIndex(
-        SyntaxTriviaList leadingTrivia)
-    {
-        var lastEndOfLineIndex
-            = -1;
-
-        for (var index = 0;
-             index < leadingTrivia.Count;
-             index++)
-        {
-            if (leadingTrivia[index].IsKind(SyntaxKind.EndOfLineTrivia))
-            {
-                lastEndOfLineIndex
-                    = index;
-            }
-        }
-
-        return lastEndOfLineIndex;
-    }
-
-    /// <summary>
     /// True when a block comment sits on <paramref name="token"/>'s line in its trailing
     /// trivia (the <c>( /* x: */ first</c> label Roslyn parks on the paren).
     /// </summary>
@@ -703,24 +695,6 @@ internal static class CommentVisitor
         => HasNothingButWhitespaceInside(
             pattern,
             []);
-
-    /// <summary>
-    /// As <see cref="HasNothingButWhitespaceInside(SyntaxNode)"/>, ignoring what sits inside
-    /// <paramref name="except"/>, a child whose layout places its own comments (a lambda's
-    /// parameter list); the child's outer trivia still counts.
-    /// </summary>
-    internal static bool HasNothingButWhitespaceInside(
-        SyntaxNode? except,
-        SyntaxNode node)
-        => except is null
-        ? HasNothingButWhitespaceInside(
-            node,
-            [])
-        : HasNothingButWhitespaceInside(
-            node,
-            [
-                except,
-            ]);
 
     /// <summary>
     /// As <see cref="HasNothingButWhitespaceInside(SyntaxNode)"/>, ignoring what sits inside

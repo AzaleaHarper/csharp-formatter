@@ -1,6 +1,5 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -640,23 +639,4 @@ internal static class PatternVisitor
             BinaryPatternSyntax binary => HasAPropertyBlock(binary.Left),
             _ => false,
         };
-
-    /// <summary>
-    /// True when a property pattern of <paramref name="pattern"/> holds a <c>//</c> comment
-    /// between its braces: no flat rendering can keep the comment, so the pattern chops
-    /// however short it is.
-    /// </summary>
-    internal static bool HoldsALineComment(
-        PatternSyntax pattern)
-        => pattern is RecursivePatternSyntax
-        {
-            PropertyPatternClause:
-            {
-                Subpatterns.Count: > 0,
-            } propertyClause,
-        }
-        && propertyClause
-            .DescendantTrivia()
-            .Any(
-                trivia => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia));
 }

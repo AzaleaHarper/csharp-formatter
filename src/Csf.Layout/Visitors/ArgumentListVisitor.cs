@@ -492,26 +492,6 @@ internal static class ArgumentListVisitor
         => CommentVisitor.BuildLeading(closeBracketToken);
 
     /// <summary>
-    /// True when an argument carries a same-line block-comment label
-    /// (<c>/* checkOnly: */ false</c>).
-    /// </summary>
-    /// <remarks>
-    /// Such a list must chop so each label stays glued to its argument: rendered flat,
-    /// Roslyn's <c>NormalizeWhitespace</c> forces a line break at every comment. Roslyn
-    /// parks the first label on the open paren's trailing trivia and every later one on
-    /// its own argument's leading trivia, so both are probed.
-    /// </remarks>
-    public static bool HasInlineCommentLabeledArguments(
-        ArgumentListSyntax argumentList)
-        => CommentVisitor.HasInlineTrailingBlockComment(
-            argumentList.OpenParenToken)
-        || argumentList
-            .Arguments
-            .Any(
-                static argument => CommentVisitor.HasInlineLeadingBlockComment(
-                    argument));
-
-    /// <summary>
     /// Gets the comment emitted after the open bracket. A block-comment label for the first
     /// argument is relocated onto that argument by <see cref="RenderArguments"/>, so only a
     /// genuine same-line <c>// note</c> is emitted here.
