@@ -153,7 +153,8 @@ public sealed class DaemonUnwritableFileProcessTests
     // every process it starts.
     private static IReadOnlyList<string> Unprivileged()
     {
-        if (!Environment.IsPrivilegedProcess)
+        // The read-only attribute of Windows stops an administrator as well.
+        if (!Environment.IsPrivilegedProcess || OperatingSystem.IsWindows())
         {
             return
                 [

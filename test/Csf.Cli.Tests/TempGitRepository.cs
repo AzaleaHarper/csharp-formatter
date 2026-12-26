@@ -130,9 +130,9 @@ internal sealed class TempGitRepository
 
     public string Path(
         string relative)
-        => System.IO.Path.Combine(
-            Root,
-            relative);
+        => System.IO.Path.GetFullPath(
+            relative,
+            Root);
 
     public void Stage(
         string relative)

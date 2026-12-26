@@ -89,6 +89,18 @@ def notes_of(run):
     return notes
 
 
+def running_at_a_crash(folder):
+    """The tests that had begun and not ended when a test host died, by project: the test platform
+    writes them to a Sequence file, once more in a copy, when it runs with one of its --blame options."""
+    running = collections.defaultdict(set)
+    for path in glob.glob(os.path.join(folder, "**", "Sequence_*.xml"), recursive=True):
+        for test in ET.parse(path).getroot().iterfind("Test"):
+            if test.get("Completed") == "False":
+                project = os.path.splitext(os.path.basename((test.get("Source") or "").replace("\\", "/")))[0]
+                running[project].add(test.get("DisplayName") or test.get("Name") or "(no name)")
+    return running
+
+
 def pack(lines):
     """The lines as texts of at most MOST_TEXT characters, at most MOST_ERRORS of them. A text that
     starts in the middle of a project says which one. Returns the texts and the lines left over."""
@@ -124,6 +136,7 @@ def main(argv):
     if not files:
         print("::error title=%s::No test result file was written: the test run did not start." % title)
         return 1
+    running = running_at_a_crash(argv[1])
     counts = []
     by_class = []    # (project, number failed, lines)
     blocks = []      # (number failed, project, lines)
@@ -146,6 +159,8 @@ def main(argv):
             head += "; the test run ended as '%s'" % outcome
         lines = [Line(head, project, False)]
         lines += [Line("Note of the test run: " + note, project, False) for note in notes]
+        lines += [Line("Running when it ended: " + cut(name, MOST_NAME), project, False)
+                  for source in running if source.lower() == project.lower() for name in sorted(running[source])]
         names = sorted(name_of(result, project) for result in failed)
         messages = {}
         for result in failed:

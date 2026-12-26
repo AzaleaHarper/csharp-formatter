@@ -78,7 +78,7 @@ public sealed class DaemonLogProcessTests
             StringComparison.Ordinal);
 
         var log
-            = await File.ReadAllTextAsync(LogPath);
+            = await OpenLog.ReadAsync(LogPath);
 
         Assert.Matches(
             @"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z csf daemon: socket=",

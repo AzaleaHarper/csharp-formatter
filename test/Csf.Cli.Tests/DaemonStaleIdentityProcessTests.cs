@@ -123,7 +123,7 @@ public sealed class DaemonStaleIdentityProcessTests
 
         Assert.Contains(
             $"csf daemon: pid={pid}",
-            await File.ReadAllTextAsync(LogPath),
+            await OpenLog.ReadAsync(LogPath),
             StringComparison.Ordinal);
 
         var stopRun
