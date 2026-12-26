@@ -11,11 +11,13 @@ name: Release
 # Before anything is published, each of the three binaries formats the golden
 # inputs on its own runner and must agree with the JIT build the test suite
 # covers, for LF and for CRLF files (scripts/aot-parity-check.sh), and the
-# three results must be the same bytes. One difference publishes nothing.
+# three results must be the same bytes. Each binary is also given a buffer on
+# standard input the way an editor sends one (scripts/test-stdin.ps1). One
+# difference publishes nothing.
 #
 # The same build and the same checks also run as a rehearsal that publishes
-# nothing: every Monday, when this file or the check script changes on main,
-# and from the "Run workflow" button. A release day is then never the first
+# nothing: every Monday, when this file or one of the check scripts changes on
+# main, and from the "Run workflow" button. A release day is then never the first
 # time the Windows and the macOS binary format a file.
 on:
   push:
@@ -26,6 +28,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - scripts/aot-parity-check.sh
+      - scripts/test-stdin.ps1
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
@@ -138,6 +141,18 @@ jobs:
           name: ${{ matrix.asset }}
           path: dist/${{ matrix.asset }}
           if-no-files-found: error
+
+      # An editor formats a buffer with `csf --stdin <path>`: the buffer's bytes
+      # on standard input, the formatted bytes on standard output
+      # (docs/editors.md). The script starts the binary the way an editor does,
+      # on Windows also without a console window and through cmd, on Linux and
+      # macOS also under a Latin-1 locale, and compares bytes: text outside
+      # ASCII, a byte order mark, CRLF, a path with a space, a refusal; every
+      # answer must also end when csf exits. Last in the job, so the
+      # comparison's results above are uploaded whatever this step finds.
+      - name: A buffer on standard input comes back intact
+        shell: pwsh
+        run: ./scripts/test-stdin.ps1 -Program "./dist/${{ matrix.asset }}"
 
   same-everywhere:
     name: The three binaries format alike
