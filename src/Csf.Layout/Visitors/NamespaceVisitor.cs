@@ -112,8 +112,15 @@ internal static class NamespaceVisitor
             {
                 CommentVisitor.BuildLeading(ns),
                 new DocText($"namespace {NameText(ns)}"),
+                // The comments at the end of the header's line, of the `{` line and of the
+                // `}` line stay there (spec § 6).
+                CommentVisitor.BuildSameLineTrailing(
+                    ns
+                        .OpenBraceToken
+                        .GetPreviousToken()),
                 DocLine.Hard,
                 new DocText("{"),
+                CommentVisitor.BuildSameLineTrailing(ns.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildIndentedMembers(ns)),
@@ -124,6 +131,7 @@ internal static class NamespaceVisitor
                 CommentVisitor.BuildLeading(ns.CloseBraceToken),
                 new DocText("}"),
                 TypeVisitor.StraySemicolon(ns.SemicolonToken),
+                CommentVisitor.BuildTrailing(ns),
             };
 
         return new DocConcat(items);

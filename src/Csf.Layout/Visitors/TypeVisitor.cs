@@ -63,6 +63,7 @@ internal static class TypeVisitor
                 BaseListVisitor.Build(type.BaseList),
                 ConstraintClauseVisitor.Build(type.ConstraintClauses),
                 new DocText(";"),
+                CommentVisitor.BuildTrailing(type),
             ]);
 
     private static DocConcat BuildEmptyType(
@@ -88,15 +89,21 @@ internal static class TypeVisitor
                 BuildPositionalParameters(type),
                 BaseListVisitor.Build(type.BaseList),
                 ConstraintClauseVisitor.Build(type.ConstraintClauses),
+                HeaderComment(type),
                 new DocText(" { }"),
                 StraySemicolon(type.SemicolonToken),
+                CommentVisitor.BuildTrailing(type),
             ]);
     }
 
     private static bool BodyHasComments(
         TypeDeclarationSyntax type)
         => CommentVisitor.HasLeadingCommentOrDirective(type.CloseBraceToken)
-        || CommentVisitor.HasLeadingCommentOrDirective(type.OpenBraceToken);
+        || CommentVisitor.HasLeadingCommentOrDirective(type.OpenBraceToken)
+        || type
+            .OpenBraceToken
+            .TrailingTrivia
+            .Any(CommentTrivia.IsAny);
 
     private static DocConcat BuildEmptyTypeWithComments(
         TypeDeclarationSyntax type)
@@ -108,9 +115,11 @@ internal static class TypeVisitor
                 BuildPositionalParameters(type),
                 BaseListVisitor.Build(type.BaseList),
                 ConstraintClauseVisitor.Build(type.ConstraintClauses),
+                HeaderComment(type),
                 DocLine.Hard,
                 CommentVisitor.BuildLeading(type.OpenBraceToken),
                 new DocText("{"),
+                CommentVisitor.BuildSameLineTrailing(type.OpenBraceToken),
                 new DocIndent(
                     1,
                     CommentVisitor.BuildLeadingAsPreceding(
@@ -118,6 +127,7 @@ internal static class TypeVisitor
                 DocLine.Hard,
                 new DocText("}"),
                 StraySemicolon(type.SemicolonToken),
+                CommentVisitor.BuildTrailing(type),
             ]);
 
     private static DocConcat BuildTypeWithMembers(
@@ -132,9 +142,11 @@ internal static class TypeVisitor
                 BuildPositionalParameters(type),
                 BaseListVisitor.Build(type.BaseList),
                 ConstraintClauseVisitor.Build(type.ConstraintClauses),
+                HeaderComment(type),
                 DocLine.Hard,
                 CommentVisitor.BuildLeading(type.OpenBraceToken),
                 new DocText("{"),
+                CommentVisitor.BuildSameLineTrailing(type.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildMemberList(type.Members)),
@@ -142,6 +154,7 @@ internal static class TypeVisitor
                 CommentVisitor.BuildLeading(type.CloseBraceToken),
                 new DocText("}"),
                 StraySemicolon(type.SemicolonToken),
+                CommentVisitor.BuildTrailing(type),
             ]);
 
     private static DocConcat HeaderDoc(
@@ -215,6 +228,22 @@ internal static class TypeVisitor
         => type.ParameterList is null
         ? DocEmpty.Instance
         : ParameterListVisitor.Build(type.ParameterList);
+
+    // The comment at the end of the header's line stays there (spec § 6). A parameter list, a
+    // base list and a constraint clause print the comment behind them themselves.
+    private static Doc HeaderComment(
+        TypeDeclarationSyntax type)
+        => type.ParameterList is null
+        && type.BaseList is null
+        && type
+            .ConstraintClauses
+            .Count
+            == 0
+        ? CommentVisitor.BuildSameLineTrailing(
+            type
+                .OpenBraceToken
+                .GetPreviousToken())
+        : DocEmpty.Instance;
 
     private static DocConcat BuildMemberList(
         SyntaxList<MemberDeclarationSyntax> members)

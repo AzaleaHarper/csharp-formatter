@@ -763,6 +763,7 @@ public class Chains
 - csf wraps each switch section's statements in braces and indents `case` one level from `switch`, the body one more. Where the braces would hide a name the sections share (a local, a `const`, a local function, a label or a pattern variable declared in one section and used in another or in a `case ... when`), csf declares the local above the switch when that cannot change its meaning (one variable, a type it can prove is not a ref struct, no `const`, `scoped`, array initializer or `stackalloc`, the name used nowhere else in the block), and otherwise leaves the switch as written.
 - A comment at the end of a statement header's line stays at the end of that line, and the `{` follows on its own line as it does without the comment: after the `)` of an `if`, `else if`, `for`, `foreach`, `while`, `lock`, `using`, `fixed`, `switch` or `catch` header or of a `when` filter, and after `else`, `do`, `try`, `finally`, `checked`, `unchecked` and `unsafe`. The same holds after the `=>` of a lambda whose body is a block and after an accessor's keyword (`get`, `set`, `init`, `add`, `remove`). Where the `{` was written on the header's line, a comment before it stays on the header's line and a comment after it stays after the `{`. A comment on a line of its own between the header and the `{` stays there, above the `{`; so does one between the two headers of a `using (...) using (...)` chain and one above a `when` filter. After `else // note` the `if` of an `else if` starts the next line.
 - A comment at the end of a `case` or `default` label's line stays at the end of that line, above the section's `{`. A comment at the end of the switch's own `{` line or of a section's `}` line stays there, and a comment on a line of its own below the last section stays there, at the labels' indent.
+- A comment at the end of a `}` line that a `catch`, a `finally` or a `do`'s `while` follows stays at the end of that line.
 
 ```csharp before id=5-1
 public class Counter : Base
@@ -1025,11 +1026,73 @@ public class Shelf
 }
 ```
 
+```csharp before id=5-5
+public class Shelf
+{
+    public int Count(int count)
+    {
+        try
+        {
+            count += Rows();
+        } // counted
+        catch (IOException)
+        {
+            count = 0;
+        } // nothing to count
+        finally
+        {
+            count++;
+        }
+
+        do
+        {
+            count--;
+        } // one row fewer
+        while (count > 3);
+
+        return count;
+    }
+}
+```
+
+```csharp after id=5-5
+public class Shelf
+{
+    public int Count(
+        int count)
+    {
+        try
+        {
+            count
+                += Rows();
+        } // counted
+        catch (IOException)
+        {
+            count
+                = 0;
+        } // nothing to count
+        finally
+        {
+            count++;
+        }
+
+        do
+        {
+            count--;
+        } // one row fewer
+        while (count > 3);
+
+        return count;
+    }
+}
+```
+
 ## 6. Members and types
 
 - csf writes a file-scoped namespace (`namespace X;`) in place of a block namespace when the file has exactly one namespace, no type outside it and no nested namespace, and nothing (a `#region`, a comment) sits on the namespace's braces. The name stays on one line at any length; a name the source broke across lines is joined.
 - csf keeps `using` directives where they are, at the top of the file or inside the namespace, and orders each run of them: `global using` first, then `using`, then `using static`, then aliases; within each group `System` namespaces first, then the rest, alphabetically. No blank line separates the groups.
 - A comment at the end of a `using` directive's line stays at the end of that line and moves with its directive when the run is ordered. A comment at the end of the `namespace X;` line stays at the end of that line.
+- A comment at the end of a type's header line, of its `{` line or of its `}` line stays at the end of that line. The same holds for an `enum`, for a block `namespace`, and for a type declared on one line (`record Row(int Number); // note`). An empty type keeps its braces on lines of their own when its header ends in a `//` comment or a comment follows its `{`.
 - csf keeps a method's body in the form it was written, block or expression; a property, indexer or accessor expression body puts `=>` at the start of a new line, one level in, however short the whole, and the body then lays out as a `return` value does (§ 3), except an accessor whose body is an atom, a pair or an assignment of an atom to an atom, which stays on its keyword's line while that fits in 80 columns (`get => _name;`, § 3, exception 11). An auto-property stays inline: `{ get; set; }`.
 - csf puts each attribute list on a line of its own above its declaration and splits `[A, B]` and `[A][B]` into one list per attribute; a lambda's attributes stay on the lambda's line (§ 10).
 - csf writes one enum member per line, and a trailing comma after the last element of every list the grammar allows one in (§ 12): initializers, collection initializers, collection expressions, anonymous objects, property and list patterns, enum members and switch-expression arms, a list of one element included.
@@ -1175,6 +1238,45 @@ public class Catalogue
             .Count();
     }
 }
+```
+
+```csharp before id=6-5
+public class Shelf // the shelves of one wall
+{ // every member is a row
+    public int Rows;
+} // Shelf
+
+public class Catalogue<TBook> // one catalogue per house
+{
+}
+
+public record Row(int Number); // a row of a shelf
+
+public enum Wall // the four walls
+{ // clockwise
+    North,
+    East,
+} // Wall
+```
+
+```csharp after id=6-5
+public class Shelf // the shelves of one wall
+{ // every member is a row
+    public int Rows;
+} // Shelf
+
+public class Catalogue<TBook> // one catalogue per house
+{
+}
+
+public record Row(
+    int Number); // a row of a shelf
+
+public enum Wall // the four walls
+{ // clockwise
+    North,
+    East,
+} // Wall
 ```
 
 ## 7. Member ordering

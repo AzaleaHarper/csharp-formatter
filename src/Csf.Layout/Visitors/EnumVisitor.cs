@@ -44,6 +44,7 @@ internal static class EnumVisitor
                 CommentVisitor.BuildLeading(@enum),
                 AttributeVisitor.Build(@enum.AttributeLists),
                 new DocText($"{HeaderText(@enum)} {{ }}"),
+                CommentVisitor.BuildTrailing(@enum),
             ]);
 
     private static DocConcat BuildEnumWithMembers(
@@ -54,14 +55,22 @@ internal static class EnumVisitor
                 AttributeVisitor.Build(@enum.AttributeLists),
                 new DocText(
                     HeaderText(@enum)),
+                // The comments at the end of the header's line, of the `{` line and of the
+                // `}` line stay there (spec § 6).
+                CommentVisitor.BuildSameLineTrailing(
+                    @enum
+                        .OpenBraceToken
+                        .GetPreviousToken()),
                 DocLine.Hard,
                 new DocText("{"),
+                CommentVisitor.BuildSameLineTrailing(@enum.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildMemberList(@enum.Members)),
                 DocLine.Hard,
                 new DocText("}"),
                 TypeVisitor.StraySemicolon(@enum.SemicolonToken),
+                CommentVisitor.BuildTrailing(@enum),
             ]);
 
     private static string HeaderText(
