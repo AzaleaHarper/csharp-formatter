@@ -51,181 +51,37 @@ public static class ParameterReorder
         var endOfLine
             = EndOfLineIn(elements);
 
-        var cores
-            = new T[count];
+        var parts
+            = new ElementParts<T>[count];
 
-        var commentLines
-            = new List<SyntaxTrivia>[count];
-
-        var inlineComments
-            = new List<SyntaxTrivia>[count];
-
-        var lineComments
-            = new List<SyntaxTrivia>[count];
-
-        var labels
-            = new List<SyntaxTrivia>[count];
-
-        var indents
-            = new List<SyntaxTrivia>[count];
-
-        var slotEnds
-            = new List<SyntaxTrivia>[count];
+        var slots
+            = new Slot[count];
 
         for (var index = 0;
              index < count;
              index++)
         {
-            lineComments[index]
-                = [];
-
-            labels[index]
-                = [];
+            (parts[index],
+             slots[index])
+                = TakeApart(elements[index]);
         }
-
-        for (var index = 0;
-             index < count;
-             index++)
-        {
-            var element
-                = elements[index];
-
-            var leading
-                = element.GetLeadingTrivia();
-
-            var indentStart
-                = leading.Count;
-
-            while (indentStart > 0
-                && leading[
-                    indentStart - 1]
-                    .IsKind(SyntaxKind.WhitespaceTrivia))
-            {
-                indentStart--;
-            }
-
-            commentLines[index]
-                =
-                [
-                    ..leading.Take(indentStart),
-                ];
-
-            indents[index]
-                =
-                [
-                    ..leading.Skip(indentStart),
-                ];
-
-            var trailing
-                = element.GetTrailingTrivia();
-
-            List<SyntaxTrivia> comments
-                =
-                [
-                    ..trailing.Where(CommentTrivia.IsPlain),
-                ];
-
-            if (EndsLine(trailing))
-            {
-                lineComments[index].AddRange(comments);
-
-                inlineComments[index]
-                    = [];
-
-                slotEnds[index]
-                    = comments.Count == 0
-                    ? [
-                        ..trailing,
-                    ]
-                    : [
-                        ..trailing.Where(IsEndOfLine),
-                    ];
-            }
-            else
-            {
-                inlineComments[index]
-                    = SpacedComments(comments);
-
-                slotEnds[index]
-                    = comments.Count == 0
-                    ? [
-                        ..trailing,
-                    ]
-                    : [];
-            }
-
-            cores[index]
-                = element
-                    .WithLeadingTrivia(SyntaxTriviaList.Empty)
-                    .WithTrailingTrivia(SyntaxTriviaList.Empty);
-        }
-
-        var separatorCount
-            = elements.SeparatorCount;
 
         var separators
-            = new SyntaxToken[separatorCount];
-
-        var separatorEndsLine
-            = new bool[separatorCount];
+            = new Separator[elements.SeparatorCount];
 
         for (var index = 0;
-             index < separatorCount;
+             index < separators.Length;
              index++)
         {
-            var separator
-                = elements.GetSeparator(index);
-
-            var trailing
-                = separator.TrailingTrivia;
-
-            List<SyntaxTrivia> comments
-                =
-                [
-                    ..trailing.Where(CommentTrivia.IsPlain),
-                ];
-
-            SyntaxTriviaList bareTrailing;
-
-            lineComments[index].AddRange(
-                separator
-                    .LeadingTrivia
-                    .Where(CommentTrivia.IsPlain));
-
-            separatorEndsLine[index]
-                = EndsLine(trailing);
-
-            if (separatorEndsLine[index])
-            {
-                lineComments[index].AddRange(comments);
-
-                bareTrailing
-                    = comments.Count == 0
-                    ? trailing
-                    : SyntaxFactory.TriviaList(
-                        trailing.Where(IsEndOfLine));
-            }
-            else if (index + 1
-                < count)
-            {
-                labels[
-                    index + 1]
-                    .AddRange(comments);
-
-                bareTrailing
-                    = WithoutInlineComments(trailing);
-            }
-            else
-            {
-                bareTrailing
-                    = trailing;
-            }
-
             separators[index]
-                = separator
-                    .WithLeadingTrivia(
-                        WithoutCommentLines(separator.LeadingTrivia))
-                    .WithTrailingTrivia(bareTrailing);
+                = HandOverComments(
+                    elements.GetSeparator(index),
+                    before: parts[index],
+                    after: index + 1
+                        < count
+                        ? parts[
+                            index + 1]
+                        : null);
         }
 
         var oldIndexAt
@@ -241,92 +97,56 @@ public static class ParameterReorder
 
         List<SyntaxNodeOrToken> rebuilt
             = new(
-                count + separatorCount);
+                count + separators.Length);
 
         for (var slot = 0;
              slot < count;
              slot++)
         {
-            var oldIndex
-                = oldIndexAt[slot];
-
             var moved
-                = lineComments[oldIndex];
+                = parts[oldIndexAt[slot]];
 
             var hasSeparator
-                = slot < separatorCount;
+                = slot < separators.Length;
 
-            List<SyntaxTrivia> leading
-                =
-                [
-                    ..commentLines[oldIndex],
-                    ..indents[slot],
-                ];
-
-            List<SyntaxTrivia> trailing
-                =
-                [
-                    ..inlineComments[oldIndex],
-                ];
-
-            foreach (var label in labels[oldIndex])
-            {
-                leading.Add(label);
-
-                leading.Add(SyntaxFactory.Space);
-            }
-
-            if (hasSeparator
-                || moved.Count == 0)
-            {
-                trailing.AddRange(slotEnds[slot]);
-            }
-            else
-            {
-                // The last slot has no comma to carry the comment, so it ends the element's line
-                // and the list's closer moves to the next line.
-                trailing.AddRange(
-                    SpacedComments(moved));
-
-                List<SyntaxTrivia> lineBreaks
-                    =
-                    [
-                        ..slotEnds[slot].Where(IsEndOfLine),
-                    ];
-
-                if (lineBreaks.Count > 0)
-                {
-                    trailing.AddRange(lineBreaks);
-                }
-                else
-                {
-                    trailing.Add(endOfLine);
-
-                    if (slot > 0
-                        && separatorEndsLine[
-                            slot - 1])
-                    {
-                        trailing.AddRange(indents[slot]);
-                    }
-                }
-            }
+            var trailing
+                = hasSeparator
+                ? [
+                    ..moved.InlineComments,
+                    ..slots[slot].End,
+                ]
+                : LastTrailingTrivia(
+                    endOfLine,
+                    moved,
+                    slots[slot],
+                    startsLine: slot > 0
+                        && separators[
+                            slot - 1]
+                            .EndsLine);
 
             rebuilt.Add(
-                cores[oldIndex]
-                    .WithLeadingTrivia(leading)
+                moved
+                    .Core
+                    .WithLeadingTrivia(
+                        LeadingTriviaIn(
+                            slots[slot],
+                            moved))
                     .WithTrailingTrivia(trailing));
 
             if (hasSeparator)
             {
                 rebuilt.Add(
-                    moved.Count == 0
+                    moved
+                        .LineComments
+                        .Count
+                        == 0
                         || slot
                             == count - 1
-                        ? separators[slot]
+                        ? separators[slot].Token
                         : WithLineComments(
                             endOfLine,
-                            moved,
-                            separators[slot]));
+                            moved.LineComments,
+                            separators[slot].Token));
             }
         }
 
@@ -351,6 +171,129 @@ public static class ParameterReorder
         }
 
         return SyntaxFactory.LineFeed;
+    }
+
+    // Splits an element from its trivia: the comments go with the element, the whitespace and
+    // line breaks stay with the slot it stood in.
+    private static (ElementParts<T> Parts, Slot Slot) TakeApart<T>(
+        T element)
+        where T : SyntaxNode
+    {
+        var leading
+            = element.GetLeadingTrivia();
+
+        var indentStart
+            = leading.Count;
+
+        while (indentStart > 0
+            && leading[
+                indentStart - 1]
+                .IsKind(SyntaxKind.WhitespaceTrivia))
+        {
+            indentStart--;
+        }
+
+        var trailing
+            = element.GetTrailingTrivia();
+
+        List<SyntaxTrivia> comments
+            =
+            [
+                ..trailing.Where(CommentTrivia.IsPlain),
+            ];
+
+        var endsLine
+            = EndsLine(trailing);
+
+        List<SyntaxTrivia> slotEnd
+            = comments.Count == 0
+            ? [
+                ..trailing,
+            ]
+            : [
+                ..trailing.Where(IsEndOfLine),
+            ];
+
+        return (new ElementParts<T>(
+                    CommentLines: [
+                        ..leading.Take(indentStart),
+                    ],
+                    Core: element
+                        .WithLeadingTrivia(SyntaxTriviaList.Empty)
+                        .WithTrailingTrivia(SyntaxTriviaList.Empty),
+                    InlineComments: endsLine
+                        ? []
+                        : SpacedComments(comments),
+                    Labels: [],
+                    LineComments: endsLine
+                        ? comments
+                        : []),
+                new Slot(
+                    End: slotEnd,
+                    Indent: [
+                        ..leading.Skip(indentStart),
+                    ]));
+    }
+
+    // Gives the comments around a comma to the element they speak of: one that ends the line,
+    // or stands before the comma, to the element before it, any other to the element after it.
+    private static Separator HandOverComments<T>(
+        SyntaxToken separator,
+        ElementParts<T> before,
+        ElementParts<T>? after)
+        where T : SyntaxNode
+    {
+        var trailing
+            = separator.TrailingTrivia;
+
+        List<SyntaxTrivia> comments
+            =
+            [
+                ..trailing.Where(CommentTrivia.IsPlain),
+            ];
+
+        var bareTrailing
+            = trailing;
+
+        var endsLine
+            = EndsLine(trailing);
+
+        before
+            .LineComments
+            .AddRange(
+                separator
+                    .LeadingTrivia
+                    .Where(CommentTrivia.IsPlain));
+
+        if (endsLine)
+        {
+            before
+                .LineComments
+                .AddRange(comments);
+
+            if (comments.Count > 0)
+            {
+                bareTrailing
+                    = SyntaxFactory.TriviaList(
+                        trailing.Where(IsEndOfLine));
+            }
+        }
+        else if (after is not null)
+        {
+            after
+                .Labels
+                .AddRange(comments);
+
+            bareTrailing
+                = WithoutInlineComments(trailing);
+        }
+
+        return new Separator(
+            endsLine,
+            separator
+                .WithLeadingTrivia(
+                    WithoutCommentLines(separator.LeadingTrivia))
+                .WithTrailingTrivia(bareTrailing));
     }
 
     private static bool EndsLine(
@@ -417,6 +360,81 @@ public static class ParameterReorder
         }
 
         return SyntaxFactory.TriviaList(kept);
+    }
+
+    // The last slot has no comma to carry a line's comment, so the comment ends the element's
+    // line and the list's closer moves to the next line.
+    private static List<SyntaxTrivia> LastTrailingTrivia<T>(
+        SyntaxTrivia endOfLine,
+        ElementParts<T> moved,
+        Slot slot,
+        bool startsLine)
+        where T : SyntaxNode
+    {
+        if (moved
+            .LineComments
+            .Count
+            == 0)
+        {
+            return
+                [
+                    ..moved.InlineComments,
+                    ..slot.End,
+                ];
+        }
+
+        List<SyntaxTrivia> trailing
+            =
+            [
+                ..moved.InlineComments,
+                ..SpacedComments(moved.LineComments),
+            ];
+
+        List<SyntaxTrivia> lineBreaks
+            =
+            [
+                ..slot
+                    .End
+                    .Where(IsEndOfLine),
+            ];
+
+        if (lineBreaks.Count > 0)
+        {
+            trailing.AddRange(lineBreaks);
+
+            return trailing;
+        }
+
+        trailing.Add(endOfLine);
+
+        if (startsLine)
+        {
+            trailing.AddRange(slot.Indent);
+        }
+
+        return trailing;
+    }
+
+    private static List<SyntaxTrivia> LeadingTriviaIn<T>(
+        Slot slot,
+        ElementParts<T> moved)
+        where T : SyntaxNode
+    {
+        List<SyntaxTrivia> leading
+            =
+            [
+                ..moved.CommentLines,
+                ..slot.Indent,
+            ];
+
+        foreach (var label in moved.Labels)
+        {
+            leading.Add(label);
+
+            leading.Add(SyntaxFactory.Space);
+        }
+
+        return leading;
     }
 
     private static SyntaxToken WithLineComments(
@@ -960,4 +978,27 @@ public static class ParameterReorder
             .Type
             .Name
         == "CancellationToken";
+
+    /// <summary>
+    /// An element without its trivia, and the comments that move with it: the lines above it,
+    /// those behind it in its line, those that label it from behind the comma before it, and
+    /// those that end its line.
+    /// </summary>
+    private sealed record ElementParts<T>(
+        List<SyntaxTrivia> CommentLines,
+        T Core,
+        List<SyntaxTrivia> InlineComments,
+        List<SyntaxTrivia> Labels,
+        List<SyntaxTrivia> LineComments)
+        where T : SyntaxNode;
+
+    /// <summary>The comma between two slots, without comments; it stays where it is.</summary>
+    private readonly record struct Separator(
+        bool EndsLine,
+        SyntaxToken Token);
+
+    /// <summary>The whitespace and line breaks of a place in the list, which stay there.</summary>
+    private readonly record struct Slot(
+        List<SyntaxTrivia> End,
+        List<SyntaxTrivia> Indent);
 }
