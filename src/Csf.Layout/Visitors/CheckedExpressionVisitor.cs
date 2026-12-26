@@ -14,9 +14,6 @@ internal static class CheckedExpressionVisitor
         => new DocConcat(
             [
                 CommentVisitor.TokenThen(
-                    checkedExpression
-                        .Keyword
-                        .Text,
                     checkedExpression.Keyword,
                     CommentVisitor.TokenThen(
                         "(",

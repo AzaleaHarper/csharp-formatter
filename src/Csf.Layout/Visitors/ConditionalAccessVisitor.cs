@@ -128,9 +128,6 @@ internal static class ConditionalAccessVisitor
             [
                 ExpressionVisitor.Build(conditionalAccess.Expression),
                 CommentVisitor.TokenThen(
-                    conditionalAccess
-                        .OperatorToken
-                        .Text,
                     conditionalAccess.OperatorToken,
                     TailInline(
                         conditionalAccess.WhenNotNull,
@@ -182,9 +179,6 @@ internal static class ConditionalAccessVisitor
                         nested.Expression,
                         lastToken),
                     CommentVisitor.TokenThen(
-                        nested
-                            .OperatorToken
-                            .Text,
                         nested.OperatorToken,
                         TailWithComments(
                             nested.WhenNotNull,
@@ -208,7 +202,6 @@ internal static class ConditionalAccessVisitor
                         ])
                     : DocEmpty.Instance,
                 CommentVisitor.TokenThen(
-                    dot.Text,
                     dot,
                     new DocText(
                         SimpleNameRendering.TextWithoutTrivia(name))),
