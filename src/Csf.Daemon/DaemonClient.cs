@@ -93,8 +93,10 @@ public sealed class DaemonClient
                     NewLine = "\n",
                 };
 
-            await streamWriter.WriteLineAsync(
-                DaemonSerializer.SerializeRequest(daemonRequest));
+            await WriteRequestAsync(
+                daemonRequest,
+                streamWriter,
+                cancellationToken);
 
             // The first response is awaited for the response timeout; once the run has
             // begun, its output comes for as long as the run takes.
@@ -256,8 +258,10 @@ public sealed class DaemonClient
                 NewLine = "\n",
             };
 
-        await streamWriter.WriteLineAsync(
-            DaemonSerializer.SerializeRequest(daemonRequest));
+        await WriteRequestAsync(
+            daemonRequest,
+            streamWriter,
+            cancellationToken);
 
         var responseLine
             = await ReadFirstLineAsync(
@@ -341,6 +345,33 @@ public sealed class DaemonClient
         : await ReadFirstLineAsync(
             streamReader,
             cancellationToken);
+
+    // The request, bounded by the response timeout: a write waits for a daemon that does not
+    // read once the transport's buffer is full, and a Windows pipe has none.
+    private async Task WriteRequestAsync(
+        DaemonRequest daemonRequest,
+        StreamWriter streamWriter,
+        CancellationToken cancellationToken)
+    {
+        using var timeout
+            = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
+
+        timeout.CancelAfter(_responseTimeout);
+
+        try
+        {
+            await streamWriter.WriteLineAsync(
+                DaemonSerializer.SerializeRequest(daemonRequest)
+                    .AsMemory(),
+                timeout.Token);
+        }
+        catch (OperationCanceledException)
+        when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new ResponseTimedOutException(DidNotAnswer());
+        }
+    }
 
     // The client's own timeout, apart from a transport's TimeoutException (a named pipe
     // reports a missing pipe that way), which is a connect failure.

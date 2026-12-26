@@ -83,6 +83,28 @@ jobs:
         shell: bash
         run: python scripts/test-results-annotations.py TestResults "Tests on Windows"
 
+      # The test platform keeps only the beginning of what a crashed test host wrote,
+      # so the reason comes from Windows: .NET writes the exception that ended a
+      # process to the event log.
+      - name: The reason of a test host's crash, if one crashed
+        if: ${{ failure() }}
+        shell: pwsh
+        run: |
+          $filter = @{
+            LogName = 'Application'
+            ProviderName = '.NET Runtime', 'Application Error'
+            StartTime = (Get-Date).AddHours(-1)
+          }
+          Get-WinEvent -FilterHashtable $filter -ErrorAction SilentlyContinue |
+            Where-Object Message -Match 'testhost' |
+            Select-Object -First 4 |
+            ForEach-Object {
+              $text = $_.Message
+              $text = $text.Substring(0, [Math]::Min($text.Length, 3000))
+              $text = $text -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'
+              "::error title=A test host crashed ($($_.ProviderName))::$text"
+            }
+
       # Both pre-commit hooks end to end under Git for Windows' bash, which is what
       # runs a hook on a Windows machine.
       - name: Hook tests
