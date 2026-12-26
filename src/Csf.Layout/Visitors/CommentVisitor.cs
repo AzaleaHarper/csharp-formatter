@@ -1071,13 +1071,7 @@ internal static class CommentVisitor
         if (endsTheLine)
         {
             parts.Add(
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            DocLine.Hard,
-                            rest,
-                        ])));
+                DocIndentation.OnNextLineIn(rest));
 
             return new DocConcat(parts);
         }
