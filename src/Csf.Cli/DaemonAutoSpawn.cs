@@ -418,7 +418,7 @@ public static class DaemonAutoSpawn
         // `csf ... | head`, an editor or a git client running a hook. The daemon reads no
         // input, and the runtime drops what it writes to a closed pipe, so it is given a log
         // file beside its socket for what it says outside a run; a run's output goes to its
-        // client over the socket.
+        // client over the socket. On Windows that takes one step more: WindowsStandardHandles.
         ProcessStartInfo processStartInfo
             = new()
             {
@@ -441,7 +441,8 @@ public static class DaemonAutoSpawn
             // The child outlives the Process object: it is detached at the OS level, and
             // holding the handle would leak it for the life of a long-lived host.
             using var process
-                = Process.Start(processStartInfo);
+                = WindowsStandardHandles.KeptFrom(
+                    () => Process.Start(processStartInfo));
 
             if (process is null)
             {

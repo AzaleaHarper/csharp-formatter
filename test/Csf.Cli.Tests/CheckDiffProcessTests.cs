@@ -571,22 +571,29 @@ public sealed partial class CheckDiffProcessTests
                 .TrimEnd('\n'));
 
         var check
-            = await RunAsync(
-                "--check",
-                "--diff",
-                ".");
+            = await CsfProcess.RunBytesAsync(
+                _repository.Root,
+                [
+                    "--no-daemon",
+                    "--check",
+                    "--diff",
+                    ".",
+                ],
+                _runtimeDirectory,
+                standardInput: []);
 
         Assert.True(
             check.ExitCode == 1,
-            check.ToString());
+            check.StandardError);
 
+        // The bytes csf wrote: a diff whose lines end in CRLF does not apply to an LF file.
         // git reads the diffs and passes over the `would format:` lines between them.
         var patch
             = Path.Combine(
                 _runtimeDirectory,
                 "check.patch");
 
-        await File.WriteAllTextAsync(
+        await File.WriteAllBytesAsync(
             patch,
             check.StandardOutput);
 
