@@ -55,10 +55,7 @@ internal static class LambdaVisitor
                 } parameterList,
             })
         {
-            return new LambdaHeader(
-                LaidOutList: null,
-                LaidOutListText: "",
-                Text: text);
+            return LambdaHeader.TextOnly(text);
         }
 
         var listText
@@ -71,10 +68,7 @@ internal static class LambdaVisitor
                 LaidOutList: parameterList,
                 LaidOutListText: listText,
                 Text: text)
-            : new LambdaHeader(
-                LaidOutList: null,
-                LaidOutListText: "",
-                Text: text);
+            : LambdaHeader.TextOnly(text);
     }
 
     private static string HeaderText(
@@ -88,15 +82,23 @@ internal static class LambdaVisitor
                 .WithoutTrivia()
                 .NormalizeSpacing();
 
-        return normalized
-            .ToFullString()[
-                ..(normalized
-                    .ArrowToken
-                    .SpanStart
-                    - normalized
-                        .FullSpan
-                        .Start)]
+        return TextBefore(
+            normalized,
+            normalized.ArrowToken)
             .Trim();
+    }
+
+    private static string TextBefore(
+        SyntaxNode node,
+        SyntaxToken token)
+    {
+        var length
+            = token.SpanStart
+            - node
+                .FullSpan
+                .Start;
+
+        return node.ToFullString()[..length];
     }
 
     private static string ListText(
@@ -193,5 +195,13 @@ internal static class LambdaVisitor
     private readonly record struct LambdaHeader(
         ParameterListSyntax? LaidOutList,
         string LaidOutListText,
-        string Text);
+        string Text)
+    {
+        public static LambdaHeader TextOnly(
+            string text)
+            => new(
+                LaidOutList: null,
+                LaidOutListText: "",
+                Text: text);
+    }
 }

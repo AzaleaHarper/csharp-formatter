@@ -29,13 +29,8 @@ internal static class EmbeddedStatementDoc
         return new DocConcat(
             [
                 HeaderComment(body),
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            DocLine.Hard,
-                            BlockVisitor.BuildEmbedded(body),
-                        ])),
+                DocIndentation.OnNextLineIn(
+                    BlockVisitor.BuildEmbedded(body)),
             ]);
     }
 

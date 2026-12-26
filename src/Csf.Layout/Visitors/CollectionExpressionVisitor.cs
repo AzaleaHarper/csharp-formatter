@@ -51,13 +51,7 @@ internal static class CollectionExpressionVisitor
                 new DocText("["),
                 CommentVisitor.SameLineTrailingComments(
                     collection.OpenBracketToken),
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            DocLine.Hard,
-                            doc,
-                        ])),
+                DocIndentation.OnNextLineIn(doc),
                 DocLine.Hard,
                 new DocText("]"),
             ]);

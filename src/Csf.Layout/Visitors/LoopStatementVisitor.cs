@@ -222,32 +222,9 @@ internal static class LoopStatementVisitor
                 ]);
         }
 
-        if (items.Count == 1)
-        {
-            return build(items[0]);
-        }
-
-        List<Doc> docs
-            = new(
-                items.Count * 3);
-
-        docs.Add(
-            build(items[0]));
-
-        for (var index = 1;
-             index < items.Count;
-             index++)
-        {
-            docs.Add(
-                new DocText(","));
-
-            docs.Add(DocLine.Hard);
-
-            docs.Add(
-                build(items[index]));
-        }
-
-        return new DocConcat(docs);
+        return HeaderDeclarationDoc.ItemsOneALine(
+            build,
+            items);
     }
 
     // The trivia the items' own layouts do not place: around each separator and on the
@@ -259,11 +236,21 @@ internal static class LoopStatementVisitor
              index < items.Count;
              index++)
         {
-            if (index > 0
-                && CommentVisitor.HasLeadingCommentOrDirective(items[index])
-                || index
-                    < items.Count - 1
-                    && CommentVisitor.HasTrailingComment(items[index]))
+            var followsAnItem
+                = index > 0;
+
+            var precedesAnItem
+                = index
+                < items.Count - 1;
+
+            if (followsAnItem
+                && CommentVisitor.HasLeadingCommentOrDirective(items[index]))
+            {
+                return false;
+            }
+
+            if (precedesAnItem
+                && CommentVisitor.HasTrailingComment(items[index]))
             {
                 return false;
             }

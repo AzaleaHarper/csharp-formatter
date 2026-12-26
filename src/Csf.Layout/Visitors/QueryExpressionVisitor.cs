@@ -232,10 +232,7 @@ internal static class QueryExpressionVisitor
         if (body.Continuation is { } continuation)
         {
             docList.Add(
-                new DocText(
-                    $" into {continuation
-                        .Identifier
-                        .IdentifierText()}"));
+                IntoText(continuation.Identifier));
 
             docList.Add(
                 CommentVisitor.BuildTrailing(continuation.Identifier));
@@ -298,12 +295,9 @@ internal static class QueryExpressionVisitor
                 ExpressionVisitor.Build(joinClause.LeftExpression),
                 new DocText(" equals "),
                 ExpressionVisitor.Build(joinClause.RightExpression),
-                new DocText(
-                    joinClause.Into is { } intoClause
-                        ? $" into {intoClause
-                            .Identifier
-                            .IdentifierText()}"
-                        : ""),
+                joinClause.Into is { } intoClause
+                    ? IntoText(intoClause.Identifier)
+                    : DocEmpty.Instance,
             ]);
 
     private static string RangeVariable(
@@ -312,6 +306,10 @@ internal static class QueryExpressionVisitor
         => type is null
         ? identifier.IdentifierText()
         : $"{NormalizedText.FlatText(type)} {identifier.IdentifierText()}";
+
+    private static DocText IntoText(
+        SyntaxToken identifier)
+        => new($" into {identifier.IdentifierText()}");
 
     // The first key on the clause's line, every later one on a line of its own one level
     // in: the clause is a construct of several parts (spec § 3).

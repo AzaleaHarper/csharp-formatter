@@ -19,4 +19,17 @@ internal static class DocIndentation
         : new DocIndent(
             levels,
             doc);
+
+    /// <summary>
+    /// <paramref name="doc"/> on the next line, one level in.
+    /// </summary>
+    public static Doc OnNextLineIn(
+        Doc doc)
+        => new DocIndent(
+            1,
+            new DocConcat(
+                [
+                    DocLine.Hard,
+                    doc,
+                ]));
 }

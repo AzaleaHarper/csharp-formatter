@@ -230,13 +230,7 @@ internal static class SwitchExpressionVisitor
 
             return arrowStartsItsLine
                 ? arrowAndBlock
-                : new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            DocLine.Hard,
-                            arrowAndBlock,
-                        ]));
+                : DocIndentation.OnNextLineIn(arrowAndBlock);
         }
 
         return new DocConcat(

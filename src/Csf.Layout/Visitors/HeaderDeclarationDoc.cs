@@ -31,14 +31,9 @@ internal static class HeaderDeclarationDoc
             return Build(declaration);
         }
 
-        DocIndent chopped
-            = new(
-                1,
-                new DocConcat(
-                    [
-                        DocLine.Hard,
-                        Build(declaration),
-                    ]));
+        var chopped
+            = DocIndentation.OnNextLineIn(
+                Build(declaration));
 
         return CommentVisitor.HasTrailingComment(
             declaration
@@ -62,9 +57,9 @@ internal static class HeaderDeclarationDoc
         var wrapped
             = AssignmentVisitor.BuildStatement(assignment);
 
-        if (!Pairs.IsWrittenWhole(assignment.Right)
-            || CommentVisitor.HasLeadingCommentOrDirective(
-                assignment.OperatorToken))
+        if (!MayStayBesideOperator(
+            assignment.OperatorToken,
+            assignment.Right))
         {
             return wrapped;
         }
@@ -93,14 +88,12 @@ internal static class HeaderDeclarationDoc
             return TextDoc(declaration);
         }
 
-        var variables
-            = declaration.Variables;
-
         return new DocConcat(
             [
                 new DocText($"{NormalizedText.FlatText(declaration.Type)} "),
-                Declarator(variables[0]),
-                LaterDeclarators(variables),
+                ItemsOneALine(
+                    Declarator,
+                    declaration.Variables),
             ]);
     }
 
@@ -146,35 +139,6 @@ internal static class HeaderDeclarationDoc
                     : DocEmpty.Instance,
             ]);
 
-    private static Doc LaterDeclarators(
-        SeparatedSyntaxList<VariableDeclaratorSyntax> variables)
-    {
-        if (variables.Count == 1)
-        {
-            return DocEmpty.Instance;
-        }
-
-        List<Doc> docs
-            = new(
-                (variables.Count - 1)
-                    * 3);
-
-        for (var index = 1;
-             index < variables.Count;
-             index++)
-        {
-            docs.Add(
-                new DocText(","));
-
-            docs.Add(DocLine.Hard);
-
-            docs.Add(
-                Declarator(variables[index]));
-        }
-
-        return new DocConcat(docs);
-    }
-
     private static Doc Declarator(
         VariableDeclaratorSyntax declarator)
     {
@@ -192,14 +156,52 @@ internal static class HeaderDeclarationDoc
     }
 
     /// <summary>
+    /// The items of one header clause: the first on the clause's line, every later one on a
+    /// line of its own at that same level.
+    /// </summary>
+    public static Doc ItemsOneALine<TNode>(
+        Func<TNode, Doc> build,
+        SeparatedSyntaxList<TNode> items)
+        where TNode : SyntaxNode
+    {
+        if (items.Count == 1)
+        {
+            return build(items[0]);
+        }
+
+        List<Doc> docs
+            = new(
+                items.Count * 3);
+
+        docs.Add(
+            build(items[0]));
+
+        for (var index = 1;
+             index < items.Count;
+             index++)
+        {
+            docs.Add(
+                new DocText(","));
+
+            docs.Add(DocLine.Hard);
+
+            docs.Add(
+                build(items[index]));
+        }
+
+        return new DocConcat(docs);
+    }
+
+    /// <summary>
     /// <c>name = value</c> on one line where <see cref="ValueAfterName"/> may keep it so (a
     /// value written whole, no comment or directive above the <c>=</c>); otherwise null.
     /// </summary>
     public static Doc? JoinedValueAfterName(
         EqualsValueClauseSyntax initializer,
         Doc name)
-        => Pairs.IsWrittenWhole(initializer.Value)
-        && !CommentVisitor.HasLeadingCommentOrDirective(initializer.EqualsToken)
+        => MayStayBesideOperator(
+            initializer.EqualsToken,
+            initializer.Value)
         ? EqualsClauseDoc.BuildInline(
             "=",
             initializer.EqualsToken,
@@ -207,6 +209,13 @@ internal static class HeaderDeclarationDoc
             ExpressionVisitor.Build(initializer.Value),
             initializer.Value)
         : null;
+
+    // A value written whole, with no comment or directive above the operator.
+    private static bool MayStayBesideOperator(
+        SyntaxToken operatorToken,
+        ExpressionSyntax value)
+        => Pairs.IsWrittenWhole(value)
+        && !CommentVisitor.HasLeadingCommentOrDirective(operatorToken);
 
     /// <summary>
     /// The <c>= value</c> after a header declarator's name, or a <c>using var</c>'s: a value
