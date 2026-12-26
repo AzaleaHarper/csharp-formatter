@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace Csf.Cli.Tests;
 
@@ -12,7 +13,8 @@ internal static class CsfProcess
     /// Runs csf in <paramref name="folder"/>, with <paramref name="standardInput"/> on its
     /// stdin when given. A run that outlives the timeout is killed and throws, rather than
     /// hanging the test. The folder is replaced by <c>&lt;copy&gt;</c> in the output, so a
-    /// path printed in full compares across copies.
+    /// path printed in full compares across copies; what Windows writes its own way is shown
+    /// as on Unix (<see cref="RunBytesAsync"/> has the bytes).
     /// </summary>
     public static async Task<CsfRun> RunAsync(
         string folder,
@@ -67,14 +69,37 @@ internal static class CsfProcess
 
         return new CsfRun(
             process.ExitCode,
-            (await standardError)
-                .Replace(
-                    folder,
-                    "<copy>"),
-            (await standardOutput)
-                .Replace(
-                    folder,
-                    "<copy>"));
+            Shown(
+                folder,
+                await standardError),
+            Shown(
+                folder,
+                await standardOutput));
+    }
+
+    // The folder as <copy>. On Windows also forward slashes in the lines that name a file
+    // (`formatted: src\A.cs`) and LF line ends, so one expectation holds on every system. A
+    // line of a diff or of formatted source is not of that shape and keeps its backslashes.
+    private static string Shown(
+        string folder,
+        string output)
+    {
+        var shown
+            = output.Replace(
+                folder,
+                "<copy>");
+
+        return OperatingSystem.IsWindows()
+            ? Regex.Replace(
+                shown.ReplaceLineEndings("\n"),
+                @"^[a-z][^:\n]*: .*$",
+                line => line
+                    .Value
+                    .Replace(
+                        '\\',
+                        '/'),
+                RegexOptions.Multiline)
+            : shown;
     }
 
     /// <summary>

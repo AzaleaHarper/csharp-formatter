@@ -67,6 +67,13 @@ a pipe and into a file, whatever the console says. With v0.2.0, use these
 set-ups only where the console's encoding is UTF-8: the usual case on Linux and
 macOS, not the default on Windows.
 
+**On Windows with v0.2.0, add `--no-daemon` too.** The first call starts the
+background server. Up to v0.2.0 that server kept the caller's output open on
+Windows, so an editor that reads the answer to its end waited for as long as
+the server lived (found by the release test on a build from `main`; v0.2.0
+starts its server the same way and was not tried). Later versions keep the
+caller's streams from the server.
+
 `csf <file>`, as Rider and Visual Studio run it:
 
 | The file | What csf does |

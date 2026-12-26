@@ -851,17 +851,24 @@ internal sealed class UnifiedDiff
         StringBuilder text
             = new();
 
-        text.AppendLine($"diff --git a/{_label} b/{_label}");
+        AppendDiffLine(
+            text,
+            $"diff --git a/{_label} b/{_label}");
 
-        text.AppendLine($"--- a/{_label}");
+        AppendDiffLine(
+            text,
+            $"--- a/{_label}");
 
-        text.AppendLine($"+++ b/{_label}");
+        AppendDiffLine(
+            text,
+            $"+++ b/{_label}");
 
         if (_hunkLines.Count == 0)
         {
             // The texts are the same and the file still counts as changed: its
             // `.editorconfig` asks for the byte order mark it does not have.
-            text.AppendLine(
+            AppendDiffLine(
+                text,
                 "csf: no line changes; the file would get its byte order mark");
 
             return text.ToString();
@@ -876,12 +883,15 @@ internal sealed class UnifiedDiff
              i < shown;
              i++)
         {
-            text.AppendLine(_hunkLines[i]);
+            AppendDiffLine(
+                text,
+                _hunkLines[i]);
         }
 
         if (shown < _hunkLines.Count)
         {
-            text.AppendLine(
+            AppendDiffLine(
+                text,
                 CutNotice(
                     isRunLimit,
                     _hunkLines.Count - shown));
@@ -889,6 +899,15 @@ internal sealed class UnifiedDiff
 
         return text.ToString();
     }
+
+    // A line feed on every system: git does not take a patch for an LF file whose lines end
+    // in CRLF, which is what StringBuilder.AppendLine writes on Windows.
+    private static void AppendDiffLine(
+        StringBuilder text,
+        string line)
+        => text
+            .Append(line)
+            .Append('\n');
 
     private static string CutNotice(
         bool isRunLimit,

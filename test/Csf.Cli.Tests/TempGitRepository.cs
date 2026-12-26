@@ -49,9 +49,22 @@ internal sealed class TempGitRepository
             message);
 
     public void Dispose()
-        => Directory.Delete(
+    {
+        // git writes its objects read-only, and Windows does not delete a read-only file.
+        foreach (var path in Directory.EnumerateFiles(
+            Root,
+            "*",
+            SearchOption.AllDirectories))
+        {
+            File.SetAttributes(
+                path,
+                FileAttributes.Normal);
+        }
+
+        Directory.Delete(
             Root,
             recursive: true);
+    }
 
     /// <summary>Runs git in the repository and returns its stdout; a failure throws.</summary>
     public string Git(
