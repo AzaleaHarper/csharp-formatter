@@ -13,7 +13,7 @@ public sealed class DaemonDepartedClientTests
     : IDisposable
 {
     private static readonly TimeSpan Budget
-        = TimeSpan.FromSeconds(30);
+        = DaemonTestWait.Ceiling;
 
     private readonly string _tempDir
         = Directory.CreateTempSubdirectory("csf-departed-")

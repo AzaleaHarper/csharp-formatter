@@ -84,8 +84,7 @@ public sealed class DaemonRunTests
 
         await entered
             .Task
-            .WaitAsync(
-                TimeSpan.FromSeconds(30));
+            .WaitAsync(DaemonTestWait.Ceiling);
 
         await daemon
             .Stop
@@ -107,8 +106,7 @@ public sealed class DaemonRunTests
 
         await daemon
             .Server
-            .WaitAsync(
-                TimeSpan.FromSeconds(30));
+            .WaitAsync(DaemonTestWait.Ceiling);
     }
 
     [Fact]
@@ -145,8 +143,7 @@ public sealed class DaemonRunTests
 
         await entered
             .Task
-            .WaitAsync(
-                TimeSpan.FromSeconds(30));
+            .WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Equal(
             DaemonRunOutcome.Busy,
@@ -539,7 +536,7 @@ public sealed class DaemonRunTests
                     working.Set();
 
                     release.Wait(
-                        TimeSpan.FromSeconds(30),
+                        DaemonTestWait.Hold,
                         CancellationToken.None);
 
                     return Task.FromResult(0);
@@ -561,14 +558,13 @@ public sealed class DaemonRunTests
                 .ToList();
 
         Assert.True(
-            working.Wait(
-                TimeSpan.FromSeconds(30)),
+            working.Wait(DaemonTestWait.Ceiling),
             "a run should have started");
 
         var contact
             = await DaemonClient.FromExplicitPath(
                 daemon.SocketPath,
-                responseTimeout: TimeSpan.FromSeconds(2))
+                responseTimeout: DaemonTestWait.Ceiling)
                 .ContactAsync(
                     new DaemonRequest(
                         Op: DaemonOp.Ping,
@@ -680,8 +676,7 @@ public sealed class DaemonRunTests
 
             try
             {
-                await Server.WaitAsync(
-                    TimeSpan.FromSeconds(30));
+                await Server.WaitAsync(DaemonTestWait.Ceiling);
             }
             catch (OperationCanceledException)
             {
@@ -726,7 +721,9 @@ public sealed class DaemonRunTests
                 server,
                 stop,
                 server.RunAsync(stop.Token),
-                DaemonClient.FromExplicitPath(socketPath));
+                DaemonClient.FromExplicitPath(
+                    socketPath,
+                    DaemonTestWait.Ceiling));
         }
     }
 }

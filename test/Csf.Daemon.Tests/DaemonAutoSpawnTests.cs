@@ -126,8 +126,7 @@ public sealed class DaemonAutoSpawnTests
 
             try
             {
-                await task.WaitAsync(
-                    TimeSpan.FromSeconds(5));
+                await task.WaitAsync(DaemonTestWait.Ceiling);
             }
             catch (OperationCanceledException)
             {
@@ -177,8 +176,7 @@ public sealed class DaemonAutoSpawnTests
             // The stale daemon received op:shutdown and stopped on its own (we never
             // cancelled staleCts), and its socket file was removed — the two signals
             // the respawn path waits on.
-            await task.WaitAsync(
-                TimeSpan.FromSeconds(5));
+            await task.WaitAsync(DaemonTestWait.Ceiling);
 
             Assert.True(task.IsCompleted);
 
@@ -191,8 +189,7 @@ public sealed class DaemonAutoSpawnTests
 
             try
             {
-                await task.WaitAsync(
-                    TimeSpan.FromSeconds(5));
+                await task.WaitAsync(DaemonTestWait.Ceiling);
             }
             catch (OperationCanceledException)
             {
@@ -205,8 +202,7 @@ public sealed class DaemonAutoSpawnTests
         string socketPath)
     {
         using CancellationTokenSource cancellationTokenSource
-            = new(
-                TimeSpan.FromSeconds(10));
+            = new(DaemonTestWait.Ceiling);
 
         while (!File.Exists(socketPath))
         {

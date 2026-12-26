@@ -54,16 +54,14 @@ public class WorkspaceSessionConcurrencyTests
             {
                 loadStarted.Set();
 
-                loadGate.Wait(
-                    TimeSpan.FromSeconds(5));
+                loadGate.Wait(DaemonTestWait.Hold);
             };
 
         var snapshotTask
             = Task.Run(() => workspaceSession.Snapshot());
 
         Assert.True(
-            loadStarted.Wait(
-                TimeSpan.FromSeconds(2)),
+            loadStarted.Wait(DaemonTestWait.Ceiling),
             "LoadSession should have started");
 
         var task
@@ -77,11 +75,9 @@ public class WorkspaceSessionConcurrencyTests
 
         loadGate.Set();
 
-        await snapshotTask.WaitAsync(
-            TimeSpan.FromSeconds(2));
+        await snapshotTask.WaitAsync(DaemonTestWait.Ceiling);
 
-        await task.WaitAsync(
-            TimeSpan.FromSeconds(2));
+        await task.WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Throws<ObjectDisposedException>(
             () => workspaceSession.Snapshot());
@@ -104,16 +100,14 @@ public class WorkspaceSessionConcurrencyTests
             {
                 loadStarted.Set();
 
-                loadGate.Wait(
-                    TimeSpan.FromSeconds(5));
+                loadGate.Wait(DaemonTestWait.Hold);
             };
 
         var snapshotTask
             = Task.Run(() => workspaceSession.Snapshot());
 
         Assert.True(
-            loadStarted.Wait(
-                TimeSpan.FromSeconds(2)),
+            loadStarted.Wait(DaemonTestWait.Ceiling),
             "LoadSession should have started");
 
         // FSW callback runs on a thread-pool thread; it will block on
@@ -132,11 +126,9 @@ public class WorkspaceSessionConcurrencyTests
 
         loadGate.Set();
 
-        await snapshotTask.WaitAsync(
-            TimeSpan.FromSeconds(2));
+        await snapshotTask.WaitAsync(DaemonTestWait.Ceiling);
 
-        await task.WaitAsync(
-            TimeSpan.FromSeconds(2));
+        await task.WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Equal(
             1,

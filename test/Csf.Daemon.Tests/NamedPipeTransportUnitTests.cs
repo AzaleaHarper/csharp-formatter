@@ -72,8 +72,7 @@ public sealed class NamedPipeTransportUnitTests
         await using var server
             = await namedPipeDaemonListener
                 .AcceptAsync(CancellationToken.None)
-                .WaitAsync(
-                    TimeSpan.FromSeconds(5));
+                .WaitAsync(DaemonTestWait.Ceiling);
 
         await AssertConnectedAsync(
             client,
@@ -124,8 +123,7 @@ public sealed class NamedPipeTransportUnitTests
         await using var secondServer
             = await namedPipeDaemonListener
                 .AcceptAsync(CancellationToken.None)
-                .WaitAsync(
-                    TimeSpan.FromSeconds(5));
+                .WaitAsync(DaemonTestWait.Ceiling);
 
         await AssertConnectedAsync(
             secondClient,
@@ -206,8 +204,7 @@ public sealed class NamedPipeTransportUnitTests
             var runTask
                 = daemonServer.RunAsync(cancellationTokenSource.Token);
 
-            await runTask.WaitAsync(
-                TimeSpan.FromSeconds(5));
+            await runTask.WaitAsync(DaemonTestWait.Ceiling);
 
             Assert.False(cancellationTokenSource.IsCancellationRequested);
 

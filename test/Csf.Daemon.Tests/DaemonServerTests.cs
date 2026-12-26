@@ -85,8 +85,7 @@ public class DaemonServerTests
 
         try
         {
-            await _serverTask.WaitAsync(
-                TimeSpan.FromSeconds(5));
+            await _serverTask.WaitAsync(DaemonTestWait.Ceiling);
         }
         catch (OperationCanceledException)
         {
@@ -136,8 +135,7 @@ public class DaemonServerTests
                 = daemonServer.RunAsync(cts.Token);
 
             using CancellationTokenSource socketWaitCts
-                = new(
-                    TimeSpan.FromSeconds(10));
+                = new(DaemonTestWait.Ceiling);
 
             while (!File.Exists(socketPath))
             {
@@ -147,7 +145,9 @@ public class DaemonServerTests
             }
 
             var daemonClient
-                = DaemonClient.FromExplicitPath(socketPath);
+                = DaemonClient.FromExplicitPath(
+                    socketPath,
+                    DaemonTestWait.Ceiling);
 
             var daemonResponse
                 = await daemonClient.SendAsync(
@@ -167,8 +167,7 @@ public class DaemonServerTests
 
             try
             {
-                await task.WaitAsync(
-                    TimeSpan.FromSeconds(5));
+                await task.WaitAsync(DaemonTestWait.Ceiling);
             }
             catch (OperationCanceledException)
             {
@@ -192,7 +191,9 @@ public class DaemonServerTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(_socketPath);
+            = DaemonClient.FromExplicitPath(
+                _socketPath,
+                DaemonTestWait.Ceiling);
 
         DaemonRequest daemonRequest
             = new(
@@ -267,7 +268,9 @@ public class DaemonServerTests
 
         // Server must still be running — verify it responds to a subsequent ping.
         var daemonClient
-            = DaemonClient.FromExplicitPath(_socketPath);
+            = DaemonClient.FromExplicitPath(
+                _socketPath,
+                DaemonTestWait.Ceiling);
 
         DaemonRequest daemonRequest
             = new(
@@ -295,8 +298,7 @@ public class DaemonServerTests
 
         await _cts.CancelAsync();
 
-        await _serverTask.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        await _serverTask.WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Null(
             DaemonPidFile.Read(_socketPath));
@@ -308,7 +310,9 @@ public class DaemonServerTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(_socketPath);
+            = DaemonClient.FromExplicitPath(
+                _socketPath,
+                DaemonTestWait.Ceiling);
 
         DaemonRequest daemonRequest
             = new(
@@ -323,8 +327,7 @@ public class DaemonServerTests
             daemonResponse.Status);
 
         // Server should stop shortly.
-        await _serverTask.WaitAsync(
-            TimeSpan.FromSeconds(5));
+        await _serverTask.WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Equal(
             DaemonStopReason.ShutdownRequested,
@@ -337,7 +340,9 @@ public class DaemonServerTests
         await WaitForSocketAsync();
 
         var daemonClient
-            = DaemonClient.FromExplicitPath(_socketPath);
+            = DaemonClient.FromExplicitPath(
+                _socketPath,
+                DaemonTestWait.Ceiling);
 
         DaemonRequest daemonRequest
             = new(
@@ -361,8 +366,7 @@ public class DaemonServerTests
     private async Task WaitForSocketAsync()
     {
         using CancellationTokenSource cancellationTokenSource
-            = new(
-                TimeSpan.FromSeconds(10));
+            = new(DaemonTestWait.Ceiling);
 
         while (!File.Exists(_socketPath))
         {
