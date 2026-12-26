@@ -216,8 +216,15 @@ internal static class WholeSetReorderPlanBuilder
                     .Compilation
                     .SyntaxTrees));
 
-        // The hold comes before the verifier, whose shadow then holds the rewrites this run
-        // applies and no other.
+        IReadOnlyList<ReorderPlanner> everyPlanner
+            =
+            [
+                ..planners,
+                ..variantPlanners,
+            ];
+
+        // Everything that takes families out comes before the verifier, whose shadow then
+        // holds the rewrites this run applies and no other.
         var wholeSetReorderPlan
             = WithoutFamiliesOutsideCodeCanCall(
                 outsideCallerHold,
@@ -228,10 +235,30 @@ internal static class WholeSetReorderPlanBuilder
                         projectCompilation => projectCompilation
                             .Compilation
                             .SyntaxTrees)),
-                [
-                    ..planners,
-                    ..variantPlanners,
-                ]);
+                everyPlanner);
+
+        var reorderSafeProjectPaths
+            = ReorderEligibility.ReorderSafeProjectPaths(loadOutcomes);
+
+        // With every project sound, a family is reorderable whichever project declares it,
+        // so the family-to-project attribution and its ambiguities are skipped.
+        if (reorderSafeProjectPaths.Count != loadOutcomes.Count
+            || loadOutcomes.Any(
+                outcome => outcome.Soundness != ProjectSoundness.Sound))
+        {
+            wholeSetReorderPlan
+                = ReorderEligibility.PruneToSafeProjects(
+                    DeclaringProjectPathByFamilyKey(
+                        compilations,
+                        perCompilationPlans),
+                    wholeSetReorderPlan,
+                    reorderSafeProjectPaths);
+        }
+
+        wholeSetReorderPlan
+            = WithoutFamiliesThatWouldConflict(
+                wholeSetReorderPlan,
+                everyPlanner);
 
         // Opt-in (CSF_VERIFY_PLAN=1): a full GetDiagnostics per project adds minutes to a
         // cold pre-pass on a large set. Turn it on in CI or when adopting csf on an
@@ -246,33 +273,15 @@ internal static class WholeSetReorderPlanBuilder
             if (blockedByVerifier.Count > 0)
             {
                 wholeSetReorderPlan
-                    = PrunePlanBy(
-                        blockedByVerifier,
-                        wholeSetReorderPlan);
+                    = WithoutFamiliesThatWouldConflict(
+                        PrunePlanBy(
+                            blockedByVerifier,
+                            wholeSetReorderPlan),
+                        everyPlanner);
             }
         }
 
-        var reorderSafeProjectPaths
-            = ReorderEligibility.ReorderSafeProjectPaths(loadOutcomes);
-
-        // With every project sound, a family is reorderable whichever project declares it,
-        // so the family-to-project attribution and its ambiguities are skipped.
-        if (reorderSafeProjectPaths.Count == loadOutcomes.Count
-            && loadOutcomes.All(
-                outcome => outcome.Soundness == ProjectSoundness.Sound))
-        {
-            return wholeSetReorderPlan;
-        }
-
-        var declaringProjectPathByFamilyKey
-            = DeclaringProjectPathByFamilyKey(
-                compilations,
-                perCompilationPlans);
-
-        return ReorderEligibility.PruneToSafeProjects(
-            declaringProjectPathByFamilyKey,
-            wholeSetReorderPlan,
-            reorderSafeProjectPaths);
+        return wholeSetReorderPlan;
     }
 
     private static ReorderPlanCache.Entry?[] CachedEntries(
@@ -384,12 +393,6 @@ internal static class WholeSetReorderPlanBuilder
             reusedCount);
     }
 
-    private static bool IsPlanVerificationRequested()
-        => string.Equals(
-            Environment.GetEnvironmentVariable("CSF_VERIFY_PLAN"),
-            "1",
-            StringComparison.Ordinal);
-
     // A family's representative member, source or metadata symbol, names its declaring
     // assembly; the loaded compilations map that name to a project path.
     private static Dictionary<string, string> DeclaringProjectPathByFamilyKey(
@@ -469,6 +472,12 @@ internal static class WholeSetReorderPlanBuilder
         return declaringProjectPathByFamilyKey;
     }
 
+    private static bool IsPlanVerificationRequested()
+        => string.Equals(
+            Environment.GetEnvironmentVariable("CSF_VERIFY_PLAN"),
+            "1",
+            StringComparison.Ordinal);
+
     /// <summary>The plan for the files alone, with no workspace: one compilation and its variants.</summary>
     public static WholeSetReorderPlan BuildFromSingleCompilation(
         CSharpCompilation compilation,
@@ -525,16 +534,22 @@ internal static class WholeSetReorderPlanBuilder
             perCompilationPlans,
             compilation.SyntaxTrees);
 
-        return WithoutFamiliesOutsideCodeCanCall(
-            outsideCallerHold,
-            WithoutFamiliesUncompiledCodeCouldCall(
-                perCompilationPlans,
-                BuildFromPerCompilationPlans(perCompilationPlans),
-                compilation.SyntaxTrees),
+        IReadOnlyList<ReorderPlanner> everyPlanner
+            =
             [
                 planner,
                 ..variantPlanners,
-            ]);
+            ];
+
+        return WithoutFamiliesThatWouldConflict(
+            WithoutFamiliesOutsideCodeCanCall(
+                outsideCallerHold,
+                WithoutFamiliesUncompiledCodeCouldCall(
+                    perCompilationPlans,
+                    BuildFromPerCompilationPlans(perCompilationPlans),
+                    compilation.SyntaxTrees),
+                everyPlanner),
+            everyPlanner);
     }
 
     // One planner per variant, its candidates collected only when a real compilation has
@@ -644,14 +659,45 @@ internal static class WholeSetReorderPlanBuilder
         }
     }
 
+    // The families whose sorted signatures do not go together (ReorderConflicts) keep their
+    // order. Asked last, of the plan as it would be applied, and again until nothing is found:
+    // a family that stays as written can stand in the way of another.
+    private static WholeSetReorderPlan WithoutFamiliesThatWouldConflict(
+        WholeSetReorderPlan plan,
+        IReadOnlyList<ReorderPlanner> planners)
+    {
+        while (!plan.IsEmpty)
+        {
+            var conflicting
+                = ReorderConflicts.In(
+                    plan,
+                    planners);
+
+            if (conflicting.Count == 0)
+            {
+                break;
+            }
+
+            foreach (var familyKey in conflicting.Where(
+                ReorderPlanner.DiagMatchesText))
+            {
+                DiagLine(
+                    $"family DROPPED (sorted, it would clash with another member or part from its interface): {familyKey}");
+            }
+
+            plan
+                = plan.Without(conflicting);
+        }
+
+        return plan;
+    }
+
     // The `internal` value of csf_reorder_parameters (OutsideCallerHold): the plan without
     // the families that code outside the repository can call, each named to the hold. Asked
     // of the gated plan, so the hold names families every caller csf sees could be rewritten
     // for, and of every planner, since a family's members can lie in several compilations
-    // and one public member holds them all. Sound after the gate: the gate tests each
-    // candidate against its siblings as written, so no family's reorder relies on another's,
-    // but for the families a type ties together (ReorderPlanner.ContributeTiedFamiliesTo),
-    // which therefore leave the plan with the one they are tied to.
+    // and one public member holds them all. A family that no longer fits beside a held one
+    // leaves the plan in the step after this one (WithoutFamiliesThatWouldConflict).
     private static WholeSetReorderPlan WithoutFamiliesOutsideCodeCanCall(
         OutsideCallerHold? outsideCallerHold,
         WholeSetReorderPlan plan,
@@ -665,14 +711,9 @@ internal static class WholeSetReorderPlanBuilder
         HashSet<string> outsideCallable
             = new(StringComparer.Ordinal);
 
-        HashSet<(string InterfaceMember, string Implementation)> ties
-            = [];
-
         foreach (var planner in planners)
         {
             planner.ContributeOutsideCallableFamilyKeysTo(outsideCallable);
-
-            planner.ContributeTiedFamiliesTo(ties);
         }
 
         HashSet<string> held
@@ -696,56 +737,9 @@ internal static class WholeSetReorderPlanBuilder
             }
         }
 
-        HoldFamiliesTiedToAHeldOne(
-            held,
-            ties);
-
         return PrunePlanBy(
             held,
             plan);
-    }
-
-    // To a fixed point: a family tied to a held one is held, and so is one tied to that.
-    // A tied family the plan does not hold is passed through, since it keeps its order too.
-    private static void HoldFamiliesTiedToAHeldOne(
-        HashSet<string> held,
-        HashSet<(string InterfaceMember, string Implementation)> ties)
-    {
-        var grew
-            = true;
-
-        while (grew)
-        {
-            grew
-                = false;
-
-            foreach (var (interfaceMember, implementation) in ties)
-            {
-                foreach (var (heldKey, tiedKey) in new[]
-                    {
-                        (interfaceMember,
-                         implementation),
-                        (implementation,
-                         interfaceMember),
-                    })
-                {
-                    if (!held.Contains(heldKey)
-                        || !held.Add(tiedKey))
-                    {
-                        continue;
-                    }
-
-                    grew
-                        = true;
-
-                    if (ReorderPlanner.DiagMatchesText(tiedKey))
-                    {
-                        DiagLine(
-                            $"family DROPPED (tied to {heldKey}, which code outside the repository can call): {tiedKey}");
-                    }
-                }
-            }
-        }
     }
 
     // Drops every family that a file no compilation parses could call (UncompiledCode): the
