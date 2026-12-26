@@ -43,6 +43,11 @@ def cut(text, most):
     return text if len(text) <= most else text[:most - 3] + "..."
 
 
+def cut_middle(text, most):
+    """The beginning and the end: a crashed test host's note ends with the reason."""
+    return text if len(text) <= most else text[:most // 3] + " ... " + text[-(most - most // 3 - 5):]
+
+
 def project_of(run, path):
     for unit_test in run.iterfind("t:TestDefinitions/t:UnitTest", NS):
         storage = unit_test.get("storage")
@@ -80,7 +85,7 @@ def notes_of(run):
     for info in run.iterfind("t:ResultSummary/t:RunInfos/t:RunInfo", NS):
         text = " ".join(info.findtext("t:Text", default="", namespaces=NS).split())
         if text and info.get("outcome") == "Error" and not text.startswith("[xUnit.net"):
-            notes.append(cut(text, MOST_NOTE))
+            notes.append(cut_middle(text, MOST_NOTE))
     return notes
 
 

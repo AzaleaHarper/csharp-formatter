@@ -1,11 +1,14 @@
 ﻿using System.Diagnostics;
+using Csf.Daemon;
 
 namespace Csf.Cli.Tests;
 
 /// <summary>
 /// The csf daemon processes of one test: those whose environment names the test's own
 /// runtime folder (<c>XDG_RUNTIME_DIR</c>), read from <c>/proc</c>. A test that starts
-/// daemons counts them this way and kills what it counted, by pid.
+/// daemons counts them this way and kills what it counted, by pid. Windows does not show
+/// another process's environment: there it is the one process the pid file of the folder's
+/// endpoint names, while it runs, so a second daemon on that endpoint is not seen.
 /// </summary>
 internal static class DaemonProcesses
 {
@@ -57,6 +60,17 @@ internal static class DaemonProcesses
     public static IReadOnlyList<int> WithRuntimeDirectory(
         string runtimeDirectory)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            return DaemonPidFile.Read(
+                RuntimeEndpoint.Of(runtimeDirectory)) is { } recorded
+                && IsRunning(recorded)
+                ? [
+                    recorded,
+                ]
+                : [];
+        }
+
         List<int> pids
             = new();
 
@@ -116,5 +130,21 @@ internal static class DaemonProcesses
         }
 
         return pids;
+    }
+
+    private static bool IsRunning(
+        int pid)
+    {
+        try
+        {
+            using var process
+                = Process.GetProcessById(pid);
+
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 }

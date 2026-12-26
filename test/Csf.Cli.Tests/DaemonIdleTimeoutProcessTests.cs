@@ -44,10 +44,7 @@ public sealed class DaemonIdleTimeoutProcessTests
             "runtime");
 
     private string SocketPath
-        => Path.Combine(
-            RuntimeDirectory,
-            "csf",
-            "global.sock");
+        => RuntimeEndpoint.Of(RuntimeDirectory);
 
     private string Work
         => Path.Combine(
@@ -113,7 +110,7 @@ public sealed class DaemonIdleTimeoutProcessTests
             // Up and answering: the ping is the last connection the daemon sees.
             var ping
                 = await WaitForSocketAsync(daemon)
-                ? await DaemonClient.FromExplicitPath(SocketPath)
+                ? await RuntimeEndpoint.Client(SocketPath)
                     .SendAsync(
                         DaemonRequest.Control(DaemonOp.Ping))
                 : null;
@@ -183,7 +180,7 @@ public sealed class DaemonIdleTimeoutProcessTests
 
         // Its socket file went with it, and no daemon of this runtime folder remains.
         Assert.False(
-            File.Exists(SocketPath));
+            await RuntimeEndpoint.ExistsAsync(SocketPath));
 
         Assert.Empty(
             DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
@@ -198,7 +195,7 @@ public sealed class DaemonIdleTimeoutProcessTests
         var deadline
             = DateTime.UtcNow + RealDaemonWait.Ceiling;
 
-        while (!File.Exists(SocketPath))
+        while (!await RuntimeEndpoint.ExistsAsync(SocketPath))
         {
             if (daemon.HasExited)
             {

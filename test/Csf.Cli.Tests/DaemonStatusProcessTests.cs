@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using System.Diagnostics;
+using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -54,7 +55,9 @@ public sealed class DaemonStatusProcessTests
                 RuntimeDirectory,
                 command: [
                     DotnetHost.Resolve(),
-                    CsfBinaryPath.Resolve() + ".dll",
+                    Path.ChangeExtension(
+                        CsfBinaryPath.Resolve(),
+                        ".dll"),
                 ]);
 
         Assert.True(
@@ -73,16 +76,26 @@ public sealed class DaemonStatusProcessTests
             daemons.Count == 1,
             $"{daemons.Count} daemons: {string.Join(", ", daemons)}");
 
-        var commandLine
-            = File.ReadAllText($"/proc/{daemons[0]}/cmdline")
-                .Replace(
-                    '\0',
-                    ' ');
+        if (OperatingSystem.IsWindows())
+        {
+            // Windows does not show another process's command line; its program is dotnet.
+            using var daemon
+                = Process.GetProcessById(daemons[0]);
 
-        Assert.Contains(
-            "csf.dll daemon",
-            commandLine,
-            StringComparison.Ordinal);
+            Assert.Equal(
+                "dotnet",
+                daemon.ProcessName);
+        }
+        else
+        {
+            Assert.Contains(
+                "csf.dll daemon",
+                File.ReadAllText($"/proc/{daemons[0]}/cmdline")
+                    .Replace(
+                        '\0',
+                        ' '),
+                StringComparison.Ordinal);
+        }
 
         var stop
             = await CsfProcess.RunAsync(

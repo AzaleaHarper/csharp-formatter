@@ -1,4 +1,5 @@
 ﻿using Csf.Daemon;
+using Csf.Daemon.Transport;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -27,9 +28,15 @@ public sealed class DaemonStopCommandTests
         Directory.CreateDirectory(_tempDir);
 
         _socketPath
-            = Path.Combine(
-                _tempDir,
-                "stop.sock");
+            = RuntimeEndpoint.Of(_tempDir);
+
+        if (Path.GetDirectoryName(_socketPath) is
+            {
+                Length: > 0,
+            } folder)
+        {
+            Directory.CreateDirectory(folder);
+        }
     }
 
     public void Dispose()
@@ -65,7 +72,9 @@ public sealed class DaemonStopCommandTests
 
         // The multi-workspace constructor the real daemon uses; --stop exercises only op:shutdown.
         using DaemonServer daemonServer
-            = new(_socketPath);
+            = new(
+                _socketPath,
+                transportFactory: DaemonTransport.Default);
 
         var task
             = daemonServer.RunAsync(cancellationTokenSource.Token);
@@ -95,7 +104,7 @@ public sealed class DaemonStopCommandTests
             = new(
                 TimeSpan.FromSeconds(10));
 
-        while (!File.Exists(_socketPath))
+        while (!await RuntimeEndpoint.ExistsAsync(_socketPath))
         {
             await Task.Delay(
                 10,
@@ -103,7 +112,7 @@ public sealed class DaemonStopCommandTests
         }
     }
 
-    [Fact]
+    [UnixSocketFact]
     public async Task Stop_Against_Stale_Socket_File_Returns_Zero()
     {
         // A leftover socket file with no listening process must not wedge --stop:

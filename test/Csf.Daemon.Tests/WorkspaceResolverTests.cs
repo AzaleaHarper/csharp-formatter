@@ -212,10 +212,11 @@ public class WorkspaceResolverTests
     private string MakeDir(
         string relativePath)
     {
+        // In the system's own separators, as the resolver returns its paths.
         var directoryPath
-            = Path.Combine(
-                _tempRoot,
-                relativePath);
+            = Path.GetFullPath(
+                relativePath,
+                _tempRoot);
 
         Directory.CreateDirectory(directoryPath);
 

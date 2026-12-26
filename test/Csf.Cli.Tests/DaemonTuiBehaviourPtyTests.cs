@@ -23,13 +23,10 @@ public sealed class DaemonTuiBehaviourPtyTests
             = daemonFixture;
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_EscapeAndQTogether_InTheAddDialog_Quit()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -88,13 +85,10 @@ public sealed class DaemonTuiBehaviourPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressQ_ExitsWithinASecond()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -136,11 +130,12 @@ public sealed class DaemonTuiBehaviourPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_WindowShrinksBelowTheMinimum_SaysWhatItNeeds_AndRecoversWhenItGrows()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported()
-            || !File.Exists("/usr/bin/python3"))
+        PtyTuiTestHelpers.RequireScript();
+
+        if (!File.Exists("/usr/bin/python3"))
         {
             return;
         }

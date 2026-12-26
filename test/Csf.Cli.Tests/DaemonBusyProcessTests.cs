@@ -1,4 +1,5 @@
 ﻿using Csf.Daemon;
+using Csf.Daemon.Transport;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -48,10 +49,7 @@ public sealed class DaemonBusyProcessTests
 
         using DaemonServer daemonServer
             = new(
-                globalSocketPath: Path.Combine(
-                    RuntimeDirectory,
-                    "csf",
-                    "global.sock"),
+                globalSocketPath: RuntimeEndpoint.Of(RuntimeDirectory),
                 identity: FormatBuildIdentity.Current
                     .ToString(),
                 runHandler: async (_,
@@ -67,7 +65,8 @@ public sealed class DaemonBusyProcessTests
                     await release.Task;
 
                     return 0;
-                });
+                },
+                transportFactory: DaemonTransport.Default);
 
         using CancellationTokenSource stop = new();
 

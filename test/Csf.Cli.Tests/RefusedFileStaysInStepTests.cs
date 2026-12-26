@@ -159,10 +159,16 @@ public sealed class RefusedFileStaysInStepTests
         string refused)
     {
         StringWriter error
-            = new();
+            = new()
+            {
+                NewLine = "\n",
+            };
 
         StringWriter output
-            = new();
+            = new()
+            {
+                NewLine = "\n",
+            };
 
         var files
             = FileDiscovery.Discover(

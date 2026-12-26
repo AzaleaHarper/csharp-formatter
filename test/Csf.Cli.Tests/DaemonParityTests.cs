@@ -958,16 +958,13 @@ public sealed class DaemonParityTests
         _daemon.BeginErrorReadLine();
 
         var socketPath
-            = Path.Combine(
-                RuntimeDirectory,
-                "csf",
-                "global.sock");
+            = RuntimeEndpoint.Of(RuntimeDirectory);
 
         var deadline
             = DateTime.UtcNow
                 .AddSeconds(30);
 
-        while (!File.Exists(socketPath))
+        while (!await RuntimeEndpoint.ExistsAsync(socketPath))
         {
             if (_daemon.HasExited
                 || DateTime.UtcNow > deadline)

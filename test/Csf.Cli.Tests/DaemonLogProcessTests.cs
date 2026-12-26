@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using Csf.Daemon;
+using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -23,10 +24,8 @@ public sealed class DaemonLogProcessTests
     }
 
     private string LogPath
-        => Path.Combine(
-            RuntimeDirectory,
-            "csf",
-            "csf-daemon.log");
+        => DaemonLogFile.PathFor(
+            RuntimeEndpoint.Of(RuntimeDirectory));
 
     private string RuntimeDirectory
         => Path.Combine(

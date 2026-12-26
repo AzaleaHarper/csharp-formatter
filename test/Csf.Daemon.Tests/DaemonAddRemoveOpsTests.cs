@@ -250,7 +250,7 @@ public class DaemonAddRemoveOpsTests
             = await daemonClient.SendAsync(
                 new DaemonRequest(
                     Op: DaemonOp.AddWorkspace,
-                    Workspace: "/some/path"));
+                    Workspace: AbsolutePath("some-path")));
 
         Assert.Equal(
             DaemonStatus.Errored,
@@ -597,18 +597,21 @@ public class DaemonAddRemoveOpsTests
         var daemonClient
             = await StartPoolBackedServerAsync();
 
+        var absent
+            = AbsolutePath("nonexistent");
+
         var daemonResponse
             = await daemonClient.SendAsync(
                 new DaemonRequest(
                     Op: DaemonOp.RemoveWorkspace,
-                    Workspace: "/nonexistent"));
+                    Workspace: absent));
 
         Assert.Equal(
             DaemonStatus.Errored,
             daemonResponse.Status);
 
         Assert.Equal(
-            "no warm session for workspace /nonexistent",
+            $"no warm session for workspace {absent}",
             daemonResponse.Error);
     }
 
@@ -658,12 +661,17 @@ public class DaemonAddRemoveOpsTests
         var daemonResponse
             = await SendReloadAsync(
                 daemonClient,
-                workspaceHint: "/nonexistent/workspace");
+                workspaceHint: AbsolutePath("nonexistent"));
 
         Assert.Equal(
             DaemonStatus.Ok,
             daemonResponse.Status);
     }
+
+    // Absolute on every system: `/name` is not on Windows, where a drive is missing from it.
+    private static string AbsolutePath(
+        string name)
+        => Path.GetFullPath($"/{name}");
 
     [Fact]
     public async Task Targeted_OpReload_Invalidates_Only_Specified_Workspace()

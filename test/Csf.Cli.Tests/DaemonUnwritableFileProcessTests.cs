@@ -1,5 +1,4 @@
-﻿using System.Runtime.Versioning;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Cli.Tests;
 
@@ -11,7 +10,6 @@ namespace Csf.Cli.Tests;
 /// with <c>setpriv</c>.
 /// </summary>
 [Collection("DaemonParity")]
-[SupportedOSPlatform("linux")]
 public sealed class DaemonUnwritableFileProcessTests
     : IDisposable
 {
@@ -43,9 +41,9 @@ public sealed class DaemonUnwritableFileProcessTests
 
         foreach (var file in Directory.EnumerateFiles(Work))
         {
-            File.SetUnixFileMode(
+            File.SetAttributes(
                 file,
-                UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                FileAttributes.Normal);
         }
 
         Directory.Delete(
@@ -62,11 +60,10 @@ public sealed class DaemonUnwritableFileProcessTests
         var writable
             = WriteSource("Ok.cs");
 
-        File.SetUnixFileMode(
+        // Read-only for everybody: the mode r--r--r-- on Unix, the read-only attribute on Windows.
+        File.SetAttributes(
             readOnly,
-            UnixFileMode.UserRead
-                | UnixFileMode.GroupRead
-                | UnixFileMode.OtherRead);
+            FileAttributes.ReadOnly);
 
         var command
             = Unprivileged();

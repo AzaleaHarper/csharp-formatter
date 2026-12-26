@@ -178,10 +178,16 @@ public sealed class RefusalRunTests
         params string[] options)
     {
         StringWriter error
-            = new();
+            = new()
+            {
+                NewLine = "\n",
+            };
 
         StringWriter output
-            = new();
+            = new()
+            {
+                NewLine = "\n",
+            };
 
         int exitCode;
 

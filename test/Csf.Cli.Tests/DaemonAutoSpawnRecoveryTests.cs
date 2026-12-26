@@ -15,7 +15,7 @@ namespace Csf.Cli.Tests;
 public sealed class DaemonAutoSpawnRecoveryTests(
     ITestOutputHelper output)
 {
-    [Fact]
+    [UnixSocketFact]
     public async Task AutoSpawn_OverAStaleSocketFile_ConnectsToTheNewDaemon_WhichHasASessionOfItsOwn()
     {
         // What this machine owes an honest spawn right now: a fixed wall-clock bound fails on a
@@ -334,7 +334,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             CultureInfo.InvariantCulture);
     }
 
-    [Fact]
+    [UnixSocketFact]
     public async Task AutoSpawn_WithASocketPathTooLongForAUnixSocket_FailsAtOnceAndSaysSo()
     {
         var socketPath
@@ -367,7 +367,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             exception.Message);
     }
 
-    [Fact]
+    [UnixSocketFact]
     public void UnixSocketPathLimit_PassesAPathOfTheLimitAndRefusesOneByteMore()
     {
         var atTheLimit

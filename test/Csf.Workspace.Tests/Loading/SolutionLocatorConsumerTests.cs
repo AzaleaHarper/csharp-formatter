@@ -288,10 +288,11 @@ public sealed class SolutionLocatorConsumerTests
         string relativePath,
         params string[] references)
     {
+        // In the system's own separators, as the locator returns its paths.
         var path
-            = Path.Combine(
-                _root,
-                relativePath);
+            = Path.GetFullPath(
+                relativePath,
+                _root);
 
         Directory.CreateDirectory(
             Path.GetDirectoryName(path)!);

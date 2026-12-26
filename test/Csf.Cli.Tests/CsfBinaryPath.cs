@@ -40,6 +40,8 @@ internal static class CsfBinaryPath
             "bin",
             configuration,
             "net11.0",
-            "csf");
+            OperatingSystem.IsWindows()
+                ? "csf.exe"
+                : "csf");
     }
 }
