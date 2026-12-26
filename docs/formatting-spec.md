@@ -1093,6 +1093,7 @@ public class Shelf
 - csf keeps `using` directives where they are, at the top of the file or inside the namespace, and orders each run of them: `global using` first, then `using`, then `using static`, then aliases; within each group `System` namespaces first, then the rest, alphabetically. No blank line separates the groups.
 - A comment at the end of a `using` directive's line stays at the end of that line and moves with its directive when the run is ordered. A comment at the end of the `namespace X;` line stays at the end of that line.
 - A comment at the end of a type's header line, of its `{` line or of its `}` line stays at the end of that line. The same holds for an `enum`, for a block `namespace`, and for a type declared on one line (`record Row(int Number); // note`). An empty type keeps its braces on lines of their own when its header ends in a `//` comment or a comment follows its `{`.
+- A comment on a line of its own above a constructor initializer (`: base(...)`, `: this(...)`) stays above it, at the initializer's indent. A comment at the end of the initializer's line stays at the end of that line.
 - csf keeps a method's body in the form it was written, block or expression; a property, indexer or accessor expression body puts `=>` at the start of a new line, one level in, however short the whole, and the body then lays out as a `return` value does (§ 3), except an accessor whose body is an atom, a pair or an assignment of an atom to an atom, which stays on its keyword's line while that fits in 80 columns (`get => _name;`, § 3, exception 11). An auto-property stays inline: `{ get; set; }`.
 - csf puts each attribute list on a line of its own above its declaration and splits `[A, B]` and `[A][B]` into one list per attribute; a lambda's attributes stay on the lambda's line (§ 10).
 - csf writes one enum member per line, and a trailing comma after the last element of every list the grammar allows one in (§ 12): initializers, collection initializers, collection expressions, anonymous objects, property and list patterns, enum members and switch-expression arms, a list of one element included.
@@ -1277,6 +1278,53 @@ public enum Wall // the four walls
     North,
     East,
 } // Wall
+```
+
+```csharp before id=6-6
+public class Shelf : Furniture
+{
+    public Shelf(
+        int rows)
+        // a shelf is as wide as its rows
+        : base(rows)
+    {
+    }
+
+    public Shelf(string name)
+        : base(name.Length) // the name's length is the width
+    {
+    }
+
+    public Shelf(int rows, int width) // two measures
+        : base(rows, width)
+    {
+    }
+}
+```
+
+```csharp after id=6-6
+public class Shelf
+    : Furniture
+{
+    public Shelf(
+        int rows)
+        // a shelf is as wide as its rows
+        : base(rows) { }
+
+    public Shelf(
+        string name)
+        : base(
+            name.Length) // the name's length is the width
+    {
+    }
+
+    public Shelf(
+        int rows,
+        int width) // two measures
+        : base(
+            rows,
+            width) { }
+}
 ```
 
 ## 7. Member ordering

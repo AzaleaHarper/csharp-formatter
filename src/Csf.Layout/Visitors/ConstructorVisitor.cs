@@ -69,8 +69,16 @@ internal static class ConstructorVisitor
             new DocConcat(
                 [
                     DocLine.Hard,
+                    // A comment on a line of its own above the initializer stays above it,
+                    // and the comment at the end of the initializer's line stays there
+                    // (spec § 6).
+                    CommentVisitor.BuildLeading(initializer.ColonToken),
                     new DocText($": {keyword}"),
                     ArgumentListVisitor.Build(initializer.ArgumentList),
+                    CommentVisitor.BuildSameLineTrailing(
+                        initializer
+                            .ArgumentList
+                            .CloseParenToken),
                 ]));
     }
 }
