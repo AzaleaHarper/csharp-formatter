@@ -1,4 +1,5 @@
 ﻿using Csf.Daemon;
+using Csf.Daemon.Transport;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -31,10 +32,8 @@ public sealed class DaemonStaleIdentityProcessTests
     }
 
     private string LogPath
-        => Path.Combine(
-            RuntimeDirectory,
-            "csf",
-            "csf-daemon.log");
+        => DaemonLogFile.PathFor(
+            RuntimeEndpoint.Of(RuntimeDirectory));
 
     private string RuntimeDirectory
         => Path.Combine(
@@ -42,10 +41,7 @@ public sealed class DaemonStaleIdentityProcessTests
             "runtime");
 
     private string SocketPath
-        => Path.Combine(
-            RuntimeDirectory,
-            "csf",
-            "global.sock");
+        => RuntimeEndpoint.Of(RuntimeDirectory);
 
     private string Work
         => Path.Combine(
@@ -58,7 +54,8 @@ public sealed class DaemonStaleIdentityProcessTests
         using DaemonServer staleDaemon
             = new(
                 globalSocketPath: SocketPath,
-                identity: $"stale-build-{Guid.NewGuid():N}");
+                identity: $"stale-build-{Guid.NewGuid():N}",
+                transportFactory: DaemonTransport.Default);
 
         using CancellationTokenSource stop = new();
 
@@ -111,7 +108,7 @@ public sealed class DaemonStaleIdentityProcessTests
                 DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
 
         var ping
-            = await DaemonClient.FromExplicitPath(SocketPath)
+            = await RuntimeEndpoint.Client(SocketPath)
                 .SendAsync(
                     DaemonRequest.Control(DaemonOp.Ping));
 

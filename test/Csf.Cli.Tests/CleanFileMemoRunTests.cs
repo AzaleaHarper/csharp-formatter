@@ -128,9 +128,9 @@ public sealed class CleanFileMemoRunTests
         string text)
     {
         var path
-            = Path.Combine(
-                _root,
-                relativePath);
+            = Path.GetFullPath(
+                relativePath,
+                _root);
 
         Directory.CreateDirectory(
             Path.GetDirectoryName(path)!);

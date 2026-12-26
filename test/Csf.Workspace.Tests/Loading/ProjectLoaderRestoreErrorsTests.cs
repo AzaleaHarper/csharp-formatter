@@ -50,8 +50,10 @@ public sealed class ProjectLoaderRestoreErrorsTests
                 ProjectSoundness.Degraded,
                 outcome.Soundness);
 
-            Assert.Equal(
-                "restore of App.csproj reported NU1101: Unable to find package No.Such.Package.Csf. No packages exist with this id in source(s): local",
+            // An SDK with a library-packs folder is a source of its own beside the project's,
+            // so the message may name it before `local`.
+            Assert.Matches(
+                @"^restore of App\.csproj reported NU1101: Unable to find package No\.Such\.Package\.Csf\. No packages exist with this id in source\(s\): (.+, )?local$",
                 outcome.Detail);
         }
         finally

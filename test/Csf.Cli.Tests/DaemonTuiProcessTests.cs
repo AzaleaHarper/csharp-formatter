@@ -69,15 +69,12 @@ public sealed class DaemonTuiProcessTests
                 "",
                 await stdout);
 
-            // Nothing was spawned: no socket appears, now or a moment later.
+            // Nothing was spawned: no endpoint appears, now or a moment later.
             await Task.Delay(1000);
 
             Assert.False(
-                File.Exists(
-                    Path.Combine(
-                        xdgRuntimeDir,
-                        "csf",
-                        "global.sock")),
+                await RuntimeEndpoint.ExistsAsync(
+                    RuntimeEndpoint.Of(xdgRuntimeDir)),
                 "a daemon was spawned before the terminal check");
         }
         finally

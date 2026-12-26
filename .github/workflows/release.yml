@@ -16,9 +16,10 @@ name: Release
 # difference publishes nothing.
 #
 # The same build and the same checks also run as a rehearsal that publishes
-# nothing: every Monday, when this file or one of the check scripts changes on
-# main, and from the "Run workflow" button. A release day is then never the first
-# time the Windows and the macOS binary format a file.
+# nothing: every Monday, when this file, one of the check scripts or the start of
+# the background server changes on main, and from the "Run workflow" button. A
+# release day is then never the first time the Windows and the macOS binary format
+# a file.
 on:
   push:
     tags: ['v*']
@@ -29,6 +30,8 @@ on:
       - .github/workflows/release.yml
       - scripts/aot-parity-check.sh
       - scripts/test-stdin.ps1
+      - src/Csf.Cli/DaemonAutoSpawn.cs
+      - src/Csf.Cli/WindowsStandardHandles.cs
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:

@@ -1,4 +1,5 @@
-﻿using System.Net.Sockets;
+﻿using System.Collections.Concurrent;
+using Csf.Daemon.Transport;
 using Xunit;
 
 namespace Csf.Cli.Tests;
@@ -16,7 +17,13 @@ public sealed class DaemonSilentProcessTests
         = Directory.CreateTempSubdirectory("csf-silent-")
             .FullName;
 
-    private readonly Socket _silent;
+    private readonly ConcurrentBag<Stream> _connections
+        = new();
+
+    private readonly IDaemonListener _silent;
+
+    private readonly CancellationTokenSource _stop
+        = new();
 
     public DaemonSilentProcessTests()
     {
@@ -28,19 +35,14 @@ public sealed class DaemonSilentProcessTests
         Directory.CreateDirectory(Work);
 
         _silent
-            = new Socket(
-                AddressFamily.Unix,
-                SocketType.Stream,
-                ProtocolType.Unspecified);
+            = DaemonTransport.Default
+                .CreateListener(
+                    RuntimeEndpoint.Of(RuntimeDirectory));
 
-        _silent.Bind(
-            new UnixDomainSocketEndPoint(
-                Path.Combine(
-                    RuntimeDirectory,
-                    "csf",
-                    "global.sock")));
+        _silent.Start();
 
-        _silent.Listen();
+        _
+            = AcceptAndSayNothingAsync();
     }
 
     private string RuntimeDirectory
@@ -55,7 +57,14 @@ public sealed class DaemonSilentProcessTests
 
     public void Dispose()
     {
+        _stop.Cancel();
+
         _silent.Dispose();
+
+        foreach (var connection in _connections)
+        {
+            connection.Dispose();
+        }
 
         DaemonProcesses.Kill(
             DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
@@ -150,5 +159,23 @@ public sealed class DaemonSilentProcessTests
 
         Assert.Empty(
             DaemonProcesses.WithRuntimeDirectory(RuntimeDirectory));
+    }
+
+    // Every connection is taken and held open, and none is ever answered.
+    private async Task AcceptAndSayNothingAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                _connections.Add(
+                    await _silent.AcceptAsync(_stop.Token));
+            }
+        }
+        catch (Exception)
+        when (_stop.IsCancellationRequested)
+        {
+            // The test is over.
+        }
     }
 }

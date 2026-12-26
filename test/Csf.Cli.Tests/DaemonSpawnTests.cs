@@ -22,10 +22,7 @@ public sealed class DaemonSpawnTests
             "runtime");
 
     private string SocketPath
-        => Path.Combine(
-            RuntimeDirectory,
-            "csf",
-            "global.sock");
+        => RuntimeEndpoint.Of(RuntimeDirectory);
 
     [Fact]
     public async Task A_Run_That_Starts_The_Daemon_Ends_Its_Output_When_It_Ends()
@@ -57,7 +54,7 @@ public sealed class DaemonSpawnTests
             StringComparison.Ordinal);
 
         Assert.True(
-            File.Exists(SocketPath),
+            await RuntimeEndpoint.ExistsAsync(SocketPath),
             "the run did not leave a daemon running");
     }
 
@@ -106,14 +103,16 @@ public sealed class DaemonSpawnTests
                 RuntimeDirectory))
                 .ExitCode);
 
-        // A new daemon would make a new socket.
-        var socketMadeAt
-            = File.GetLastWriteTimeUtc(SocketPath);
+        // A new daemon would be a new process.
+        var pid
+            = DaemonPidFile.Read(SocketPath);
+
+        Assert.NotNull(pid);
 
         // A run that cannot begin makes the daemon write why to its own stderr, whose reader
         // ended with the run that started it. The answer comes after that write.
         var failed
-            = await DaemonClient.FromExplicitPath(SocketPath)
+            = await RuntimeEndpoint.Client(SocketPath)
                 .RunAsync(
                     new DaemonRequest(
                         Op: DaemonOp.Run,
@@ -169,8 +168,8 @@ public sealed class DaemonSpawnTests
             StringComparison.Ordinal);
 
         Assert.Equal(
-            socketMadeAt,
-            File.GetLastWriteTimeUtc(SocketPath));
+            pid,
+            DaemonPidFile.Read(SocketPath));
     }
 
     private async Task<string> ProjectAsync()

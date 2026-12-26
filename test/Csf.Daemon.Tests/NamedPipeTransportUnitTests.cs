@@ -224,6 +224,44 @@ public sealed class NamedPipeTransportUnitTests
     }
 
     /// <summary>
+    /// A runtime directory gives a pipe of its own, as it gives a socket of its own on Unix;
+    /// none, or an empty one, gives the user's one pipe.
+    /// </summary>
+    [Fact]
+    public void WindowsPipeName_Differs_For_Different_Runtime_Directories()
+    {
+        var user
+            = GlobalEndpoint.WindowsPipeName("alice");
+
+        var first
+            = GlobalEndpoint.WindowsPipeName(
+                "alice",
+                "C:\\Temp\\one");
+
+        Assert.NotEqual(
+            user,
+            first);
+
+        Assert.NotEqual(
+            first,
+            GlobalEndpoint.WindowsPipeName(
+                "alice",
+                "C:\\Temp\\two"));
+
+        Assert.NotEqual(
+            first,
+            GlobalEndpoint.WindowsPipeName(
+                "bob",
+                "C:\\Temp\\one"));
+
+        Assert.Equal(
+            user,
+            GlobalEndpoint.WindowsPipeName(
+                "alice",
+                ""));
+    }
+
+    /// <summary>
     /// Different user names must produce different pipe names (per-user isolation, so
     /// two users on one machine never collide on the same kernel pipe object).
     /// </summary>

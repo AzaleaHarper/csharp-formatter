@@ -16,6 +16,11 @@ public sealed class DotnetInstallationTests
         = Directory.CreateTempSubdirectory("csf-dotnet-roots-")
             .FullName;
 
+    private static string ExecutableName
+        => OperatingSystem.IsWindows()
+        ? "dotnet.exe"
+        : "dotnet";
+
     public void Dispose()
         => Directory.Delete(
             _folder,
@@ -129,10 +134,10 @@ public sealed class DotnetInstallationTests
         File.CreateSymbolicLink(
             Path.Combine(
                 binFolder,
-                "dotnet"),
+                ExecutableName),
             Path.Combine(
                 installation,
-                "dotnet"));
+                ExecutableName));
 
         var roots
             = DotnetInstallation.Roots(
@@ -204,9 +209,7 @@ public sealed class DotnetInstallationTests
         File.WriteAllText(
             Path.Combine(
                 root,
-                OperatingSystem.IsWindows()
-                    ? "dotnet.exe"
-                    : "dotnet"),
+                ExecutableName),
             string.Empty);
 
         return root;

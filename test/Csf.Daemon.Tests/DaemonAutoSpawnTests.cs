@@ -1,4 +1,5 @@
 ﻿using Csf.Cli;
+using Csf.Daemon.Transport;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -76,16 +77,15 @@ public sealed class DaemonAutoSpawnTests
         // a real daemon on the dev machine). The daemon advertises THIS client's
         // build identity so the version guard reuses it (a mismatch would respawn).
         var socketPath
-            = Path.Combine(
-                _tempDir,
-                "global.sock");
+            = Endpoint();
 
         using DaemonServer daemonServer
             = new(
                 socketPath: socketPath,
                 workspaceRoot: _tempDir,
                 identity: FormatBuildIdentity.Current
-                    .ToString());
+                    .ToString(),
+                transportFactory: DaemonTransport.Default);
 
         var task
             = daemonServer.RunAsync(_cts.Token);
@@ -147,14 +147,13 @@ public sealed class DaemonAutoSpawnTests
         // proof of the SHUTDOWN is that the stale server's RunAsync task completes and
         // the socket file is gone.
         var socketPath
-            = Path.Combine(
-                _tempDir,
-                "global.sock");
+            = Endpoint();
 
         using DaemonServer daemonServer
             = new(
                 identity: "stale-identity-not-matching-this-build",
                 socketPath: socketPath,
+                transportFactory: DaemonTransport.Default,
                 workspaceRoot: _tempDir);
 
         using CancellationTokenSource cancellationTokenSource = new();
@@ -182,6 +181,12 @@ public sealed class DaemonAutoSpawnTests
 
             Assert.False(
                 File.Exists(socketPath));
+
+            Assert.False(
+                await DaemonTransport.Default
+                    .IsListeningAsync(
+                        socketPath,
+                        CancellationToken.None));
         }
         finally
         {
@@ -204,7 +209,10 @@ public sealed class DaemonAutoSpawnTests
         using CancellationTokenSource cancellationTokenSource
             = new(DaemonTestWait.Ceiling);
 
-        while (!File.Exists(socketPath))
+        while (!await DaemonTransport.Default
+            .IsListeningAsync(
+                socketPath,
+                cancellationTokenSource.Token))
         {
             await Task.Delay(
                 10,
@@ -221,9 +229,7 @@ public sealed class DaemonAutoSpawnTests
         // injected socket path under _tempDir keeps the test isolated from any
         // real daemon that may be running on the dev machine's global socket.
         var socketPath
-            = Path.Combine(
-                _tempDir,
-                "global.sock");
+            = Endpoint();
 
         var invalidOperationException
             = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -237,4 +243,13 @@ public sealed class DaemonAutoSpawnTests
             "/bin/true",
             invalidOperationException.Message);
     }
+
+    // The auto-spawn asks this system's own transport: a socket path, or on Windows a pipe
+    // name, which has no file. Unique per test, so no other daemon is met.
+    private string Endpoint()
+        => OperatingSystem.IsWindows()
+        ? $"csf-auto-spawn-{Guid.NewGuid():N}"
+        : Path.Combine(
+            _tempDir,
+            "global.sock");
 }

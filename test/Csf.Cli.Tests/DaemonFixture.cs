@@ -59,6 +59,13 @@ public sealed class DaemonFixture
 
     public async Task InitializeAsync()
     {
+        // Off Linux the PTY tests are skipped (PtyFactAttribute), and xUnit makes their class
+        // fixture all the same: there is no daemon to start for tests that do not run.
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
         Directory.CreateDirectory(XdgRuntimeDir);
 
         var csfPath

@@ -28,7 +28,7 @@ public sealed class DaemonSpawnProcessTests
     // a listening daemon would fail its one ping and fall back in-process; the connect must be
     // refused instead, the spawned daemon unlink the dead file under the bind lock, and the run
     // go through it.
-    [Fact]
+    [UnixSocketFact]
     public async Task A_Socket_File_Nobody_Answers_On_Is_Replaced_By_A_Fresh_Daemon()
     {
         var socketDirectory

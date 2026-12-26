@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -27,13 +26,10 @@ public sealed class DaemonTuiPtyTests
             = daemonFixture;
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressA_Backspace_Type_Enter_AddsWorkspace()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         var workspaceDir
             = PtyTuiTestHelpers.CreateFakeWorkspace();
@@ -124,13 +120,10 @@ public sealed class DaemonTuiPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressA_EnterOnEmpty_ClosesModal_NoDaemonCall()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -193,13 +186,10 @@ public sealed class DaemonTuiPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressA_Esc_ClosesModal_NoDaemonCall()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -259,13 +249,10 @@ public sealed class DaemonTuiPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressA_OpensAddModal_PressEscQ_Exits()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -334,13 +321,10 @@ public sealed class DaemonTuiPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressA_Type_Enter_AddsWorkspace()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         var workspaceDir
             = PtyTuiTestHelpers.CreateFakeWorkspace();
@@ -414,13 +398,10 @@ public sealed class DaemonTuiPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressEsc_Exits()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -460,13 +441,10 @@ public sealed class DaemonTuiPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressQ_Exits()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -506,13 +484,10 @@ public sealed class DaemonTuiPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressQuestion_TogglesHelp()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -590,13 +565,10 @@ public sealed class DaemonTuiNoSessionsPtyTests
             = daemonFixture;
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressD_NoSelection_LogsSkipped()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -652,13 +624,10 @@ public sealed class DaemonTuiNoSessionsPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressJ_NoSessions_NoCrash()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -718,13 +687,10 @@ public sealed class DaemonTuiNoSessionsPtyTests
         }
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_PressR_NoSelection_LogsSkipped()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -799,13 +765,10 @@ public sealed class DaemonTuiDisconnectionPtyTests
             = daemonFixture;
     }
 
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_DaemonDiesMidSession_RendersDisconnected()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         using var process
             = PtyTuiTestHelpers.StartTuiInPty(_daemonFixture.XdgRuntimeDir);
@@ -866,13 +829,10 @@ public sealed class DaemonTuiDisconnectionPtyTests
 [Collection("Pty")]
 public sealed class DaemonTuiAutoSpawnPtyTests
 {
-    [Fact]
+    [PtyFact]
     public async Task DaemonTui_NoFixture_AutoSpawnsDaemon()
     {
-        if (!PtyTuiTestHelpers.IsPtyHostSupported())
-        {
-            return;
-        }
+        PtyTuiTestHelpers.RequireScript();
 
         var xdgRuntimeDir
             = PtyTuiTestHelpers.CreateShortRuntimeDir("csf-tui-as");
@@ -1123,29 +1083,6 @@ internal static class PtyTuiTestHelpers
     }
 
     /// <summary>
-    /// True when the host can run PTY tests: Linux with <c>script(1)</c>. Another
-    /// platform returns false and the tests return early (they are Linux-only by design).
-    /// Linux WITHOUT script(1) throws, so the suite fails and says why instead of passing
-    /// without running anything.
-    /// </summary>
-    public static bool IsPtyHostSupported()
-    {
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-        {
-            return false;
-        }
-
-        if (!File.Exists(ScriptBinaryPath))
-        {
-            throw new InvalidOperationException(
-                $"The PtyTests need script(1) at {ScriptBinaryPath} (package util-linux or bsdutils). "
-                    + """Install it, or exclude the PtyTests explicitly with --filter "FullyQualifiedName!~PtyTests".""");
-        }
-
-        return true;
-    }
-
-    /// <summary>
     /// Best-effort kill of auto-spawned daemons: every <c>csf daemon</c> process <c>pgrep</c> finds
     /// whose environment names <paramref name="xdgRuntimeDir"/>. Failing silently is acceptable
     /// here: orphans are small and short-lived.
@@ -1262,6 +1199,21 @@ internal static class PtyTuiTestHelpers
             withoutBorders,
             "\\s+",
             " ");
+    }
+
+    /// <summary>
+    /// Throws when <c>script(1)</c> is missing, so a Linux host without it fails the PTY
+    /// tests and says why, instead of passing without running anything. Off Linux the tests
+    /// are not run at all (<see cref="PtyFactAttribute"/>).
+    /// </summary>
+    public static void RequireScript()
+    {
+        if (!File.Exists(ScriptBinaryPath))
+        {
+            throw new InvalidOperationException(
+                $"The PtyTests need script(1) at {ScriptBinaryPath} (package util-linux or bsdutils). "
+                    + """Install it, or exclude the PtyTests explicitly with --filter "FullyQualifiedName!~PtyTests".""");
+        }
     }
 
     /// <summary>
