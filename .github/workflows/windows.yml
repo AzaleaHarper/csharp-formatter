@@ -5,19 +5,22 @@ name: Tests on Windows
 # background server listens on there, Windows paths and Git for Windows' bash
 # (which runs the pre-commit hook) are exercised here and nowhere else.
 #
-# Runs every Monday, on a release tag, when this file changes on main, and from the
-# "Run workflow" button. The results are written as annotations on the run's page:
-# the counts per test project, the failed tests counted by class, and each failed
-# test by name with its message; for a failed hook check, what the hook printed.
+# Runs every Monday, on a release tag, when this file, its script or the code that
+# ends a slow git changes on main, and from the "Run workflow" button. The results
+# are written as annotations on the run's page: the counts per test project, the
+# failed tests counted by class, and each failed test by name with its message; for
+# a failed hook check, what the hook printed.
 on:
   push:
     tags: ['v*']
-    # A push to main runs this only when the workflow itself changed.
+    # A push to main runs this only when one of these files changed.
     # GitHub does not apply path filters to a pushed tag, so a tag always runs.
     branches: [main]
     paths:
       - .github/workflows/windows.yml
       - scripts/test-results-annotations.py
+      - src/Csf.Io/GitProcess.cs
+      - test/Csf.Io.Tests/GitProcessTests.cs
   schedule:
     - cron: '47 4 * * 1'
   workflow_dispatch:
