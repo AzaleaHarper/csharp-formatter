@@ -28,7 +28,7 @@ internal static class ConditionalAccessVisitor
         // Flattening an interpolation hole would leave the links' literal indent behind
         // (`{result.Error     ?.Trim()}`), so the chain stays on one line there.
         if (SemanticContext.InFlatInterpolationHole
-            || !ReceiverClassifier.ReceiverChops(conditionalAccess.Expression)
+            || ReceiverClassifier.ReceiverIsType(conditionalAccess.Expression)
             || CommentVisitor.HasSameLineTrailingComment(
                 conditionalAccess.OperatorToken))
         {

@@ -73,10 +73,8 @@ internal static class ConditionDoc
                 or ImplicitStackAllocArrayCreationExpressionSyntax
                 or InitializerExpressionSyntax
                 or SwitchExpressionSyntax => true,
-            CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } => true,
+            CollectionExpressionSyntax collection => CollectionExpressionVisitor
+                .OpensBelow(collection),
             WithExpressionSyntax
             {
                 Initializer.Expressions.Count: > 0,

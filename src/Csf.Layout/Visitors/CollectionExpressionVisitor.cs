@@ -121,9 +121,9 @@ internal static class CollectionExpressionVisitor
             }
 
             docList.Add(
-                TrailingComment(
-                    elements,
-                    index));
+                CommentVisitor.BuildTrailingOfSeparatorElseItem(
+                    index,
+                    elements));
         }
 
         return new DocConcat(docList);
@@ -154,24 +154,18 @@ internal static class CollectionExpressionVisitor
                 ArgumentListVisitor.Build(withElement.ArgumentList),
             ]);
 
-    private static Doc TrailingComment(
-        Microsoft.CodeAnalysis.SeparatedSyntaxList<CollectionElementSyntax> elements,
-        int index)
-    {
-        if (elements.HasCommaAfter(index))
+    /// <summary>
+    /// <paramref name="value"/> as the collection expression whose <c>[</c> opens on the line
+    /// below (<see cref="OpensBelow"/>); null for any other value.
+    /// </summary>
+    public static CollectionExpressionSyntax? OpeningBelow(
+        ExpressionSyntax value)
+        => value is CollectionExpressionSyntax
         {
-            var doc
-                = CommentVisitor.BuildTrailing(
-                    elements.GetSeparator(index));
-
-            if (doc is not DocEmpty)
-            {
-                return doc;
-            }
-        }
-
-        return CommentVisitor.BuildTrailing(elements[index]);
-    }
+            Elements.Count: > 0,
+        } collection
+        ? collection
+        : null;
 
     /// <summary>
     /// True when <paramref name="value"/> is a collection expression with elements, which
@@ -179,10 +173,7 @@ internal static class CollectionExpressionVisitor
     /// </summary>
     public static bool OpensBelow(
         ExpressionSyntax value)
-        => value is CollectionExpressionSyntax
-        {
-            Elements.Count: > 0,
-        };
+        => OpeningBelow(value) is not null;
 
     /// <summary>
     /// True when the first line of <paramref name="value"/> ends where a collection

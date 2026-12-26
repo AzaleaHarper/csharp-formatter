@@ -30,6 +30,17 @@ internal static class Atoms
         return true;
     }
 
+    /// <summary>
+    /// True for an object creation without an argument list or with an empty one.
+    /// </summary>
+    public static bool HasNoArguments(
+        BaseObjectCreationExpressionSyntax creation)
+        => creation.ArgumentList is null
+        or
+        {
+            Arguments.Count: 0,
+        };
+
     public static bool IsAtom(
         ExpressionSyntax expression)
         => expression switch
@@ -51,13 +62,8 @@ internal static class Atoms
             InvocationExpressionSyntax invocation => IsAtomCall(invocation),
             BaseObjectCreationExpressionSyntax
             {
-                ArgumentList: null
-                    or
-                    {
-                        Arguments.Count: 0,
-                    },
                 Initializer: null,
-            } => true,
+            } creation => HasNoArguments(creation),
             CollectionExpressionSyntax
             {
                 Elements.Count: 0,
@@ -65,11 +71,8 @@ internal static class Atoms
             ElementAccessExpressionSyntax elementAccess => IsAtom(
                 elementAccess.Expression)
                 && EveryIndexIsAnAtom(elementAccess.ArgumentList),
-            DeclarationExpressionSyntax
-            {
-                Designation: SingleVariableDesignationSyntax
-                    or DiscardDesignationSyntax,
-            } => true,
+            DeclarationExpressionSyntax declaration => IsOneName(
+                declaration.Designation),
             PrefixUnaryExpressionSyntax prefix => IsAtom(prefix.Operand),
             PostfixUnaryExpressionSyntax postfix => IsAtom(postfix.Operand),
             CastExpressionSyntax cast => IsAtom(cast.Expression),
@@ -125,18 +128,22 @@ internal static class Atoms
     private static bool IsAtomCall(
         InvocationExpressionSyntax invocation)
         => InvocationVisitor.IsCompileTimeOperator(invocation)
-        || invocation
+        || IsArgumentFreeCallOnAHead(invocation);
+
+    private static bool IsArgumentFreeCallOnAHead(
+        InvocationExpressionSyntax invocation)
+        => invocation
             .ArgumentList
             .Arguments
             .Count
-            == 0
-            && invocation.Expression switch
-            {
-                IdentifierNameSyntax or GenericNameSyntax => true,
-                MemberAccessExpressionSyntax memberAccess => IsHead(
-                    memberAccess.Expression),
-                _ => false,
-            };
+        == 0
+        && invocation.Expression switch
+        {
+            IdentifierNameSyntax or GenericNameSyntax => true,
+            MemberAccessExpressionSyntax memberAccess => IsHead(
+                memberAccess.Expression),
+            _ => false,
+        };
 
     // The receiver of a single link: a name, `this`, `base`, `field`, a type or an
     // argument-free call on a bare name (`Make()`), an index on one of those included
@@ -170,7 +177,7 @@ internal static class Atoms
 
     private static bool IsTypeOrNamespace(
         ExpressionSyntax receiver)
-        => !ReceiverClassifier.ReceiverChops(receiver);
+        => ReceiverClassifier.ReceiverIsType(receiver);
 
     private static bool IsAtomOrAbsent(
         ExpressionSyntax? operand)
@@ -191,13 +198,15 @@ internal static class Atoms
             DeclarationPatternSyntax
                 or DiscardPatternSyntax
                 or TypePatternSyntax => true,
-            VarPatternSyntax
-            {
-                Designation: SingleVariableDesignationSyntax
-                    or DiscardDesignationSyntax,
-            } => true,
+            VarPatternSyntax varPattern => IsOneName(varPattern.Designation),
             _ => false,
         };
+
+    // `x` or `_`, not a deconstruction (`(x, y)`), which has parts.
+    private static bool IsOneName(
+        VariableDesignationSyntax designation)
+        => designation is SingleVariableDesignationSyntax
+        or DiscardDesignationSyntax;
 
     /// <summary>
     /// An atom's layout: its one-line text, with the same-line comment it owns after its

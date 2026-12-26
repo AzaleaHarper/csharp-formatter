@@ -53,17 +53,10 @@ internal static class Pairs
         {
             BaseObjectCreationExpressionSyntax
             {
-                ArgumentList: null
-                    or
-                    {
-                        Arguments.Count: 0,
-                    },
                 Initializer.Expressions.Count: > 0,
-            } => true,
-            CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } => true,
+            } creation => Atoms.HasNoArguments(creation),
+            CollectionExpressionSyntax collection => CollectionExpressionVisitor
+                .OpensBelow(collection),
             AnonymousObjectCreationExpressionSyntax
                 or SwitchExpressionSyntax => true,
             ArrayCreationExpressionSyntax

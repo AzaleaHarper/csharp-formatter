@@ -162,7 +162,7 @@ internal static class ChainChop
             // A dotted name of a type or a namespace (`System.Console`) is one name, the
             // receiver of the link after it (spec § 4).
             if (inner is MemberAccessExpressionSyntax
-                && !ReceiverClassifier.ReceiverChops(inner))
+                && ReceiverClassifier.ReceiverIsType(inner))
             {
                 break;
             }
@@ -183,7 +183,7 @@ internal static class ChainChop
         if (isAnAtomLink
             && (segments[0].LeadingComment is not DocEmpty
                 || !AtomJoin.WidthJudges(root)
-                || !ReceiverClassifier.ReceiverChops(root)))
+                || ReceiverClassifier.ReceiverIsType(root)))
         {
             return null;
         }

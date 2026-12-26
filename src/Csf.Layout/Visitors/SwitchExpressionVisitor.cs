@@ -89,9 +89,9 @@ internal static class SwitchExpressionVisitor
             }
 
             docList.Add(
-                BuildArmTrailingComment(
-                    arms,
-                    index));
+                CommentVisitor.BuildTrailingOfSeparatorElseItem(
+                    index,
+                    arms));
         }
 
         return new DocConcat(docList);
@@ -218,10 +218,8 @@ internal static class SwitchExpressionVisitor
 
         // A collection result opens `[` on the line below the arrow, which then takes a
         // line of its own as `=` does (spec § 3).
-        if (expression is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collection)
+        if (CollectionExpressionVisitor.OpeningBelow(
+            expression) is { } collection)
         {
             DocConcat arrowAndBlock
                 = new(
@@ -286,30 +284,6 @@ internal static class SwitchExpressionVisitor
         => arm.WhenClause is { } whenClause
         && (patternBreaks
             || !WhenClauseDoc.StaysOnThePatternLine(whenClause));
-
-    private static Doc BuildArmTrailingComment(
-        SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,
-        int index)
-    {
-        // Roslyn parks an arm's same-line comment on the separator comma's trailing trivia
-        // when a comma follows, otherwise on the arm's last token.
-        if (arms.HasCommaAfter(index))
-        {
-            var doc
-                = CommentVisitor.BuildTrailing(
-                    arms.GetSeparator(index));
-
-            if (doc is not DocEmpty)
-            {
-                return doc;
-            }
-        }
-
-        return CommentVisitor.BuildTrailing(
-            arms[index]
-                .Expression
-                .GetLastToken());
-    }
 
     private static Doc BuildCloseBraceComment(
         SwitchExpressionSyntax @switch)
