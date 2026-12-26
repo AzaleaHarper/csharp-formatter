@@ -135,39 +135,47 @@ public sealed class NamedPipeTransportUnitTests
         Stream client,
         Stream server)
     {
+        await AssertCarriesAsync(
+            client,
+            server,
+            42);
+
+        await AssertCarriesAsync(
+            server,
+            client,
+            7);
+    }
+
+    // The read is waiting before the write begins: a Windows pipe has no buffer, so a write
+    // there ends only when the other side reads.
+    private static async Task AssertCarriesAsync(
+        Stream from,
+        Stream to,
+        byte value)
+    {
         var buffer
             = new byte[1];
 
-        await client.WriteAsync(
-            new byte[]
-            {
-                42,
-            });
+        var read
+            = to
+                .ReadAsync(buffer)
+                .AsTask();
 
-        await client.FlushAsync();
-
-        Assert.Equal(
-            1,
-            await server.ReadAsync(buffer));
-
-        Assert.Equal(
-            42,
-            buffer[0]);
-
-        await server.WriteAsync(
-            new byte[]
-            {
-                7,
-            });
-
-        await server.FlushAsync();
+        await from
+            .WriteAsync(
+                new byte[]
+                {
+                    value,
+                })
+            .AsTask()
+            .WaitAsync(DaemonTestWait.Ceiling);
 
         Assert.Equal(
             1,
-            await client.ReadAsync(buffer));
+            await read.WaitAsync(DaemonTestWait.Ceiling));
 
         Assert.Equal(
-            7,
+            value,
             buffer[0]);
     }
 

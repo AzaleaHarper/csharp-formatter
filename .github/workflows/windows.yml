@@ -69,9 +69,10 @@ jobs:
           dotnet restore "$d/ns"
           rm -rf "$d"
 
-      # The whole suite. A test that runs longer than ten minutes is stopped and
-      # named, so a hang on a pipe ends as a failure with a name, not as a timeout
-      # of the whole job.
+      # The whole suite. When a test runs longer than ten minutes its test host is
+      # stopped. The results call that a crash of the host and name the test as the
+      # one that was running, so a hang on a pipe has a name and does not end as a
+      # timeout of the whole job.
       - name: Test
         run: >-
           dotnet test Csf.sln --no-build --configuration Release
@@ -82,28 +83,6 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         run: python scripts/test-results-annotations.py TestResults "Tests on Windows"
-
-      # The test platform keeps only the beginning of what a crashed test host wrote,
-      # so the reason comes from Windows: .NET writes the exception that ended a
-      # process to the event log.
-      - name: The reason of a test host's crash, if one crashed
-        if: ${{ failure() }}
-        shell: pwsh
-        run: |
-          $filter = @{
-            LogName = 'Application'
-            ProviderName = '.NET Runtime', 'Application Error'
-            StartTime = (Get-Date).AddHours(-1)
-          }
-          Get-WinEvent -FilterHashtable $filter -ErrorAction SilentlyContinue |
-            Where-Object Message -Match 'testhost' |
-            Select-Object -First 4 |
-            ForEach-Object {
-              $text = $_.Message
-              $text = $text.Substring(0, [Math]::Min($text.Length, 3000))
-              $text = $text -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'
-              "::error title=A test host crashed ($($_.ProviderName))::$text"
-            }
 
       # Both pre-commit hooks end to end under Git for Windows' bash, which is what
       # runs a hook on a Windows machine.
