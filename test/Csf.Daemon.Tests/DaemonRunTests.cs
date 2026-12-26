@@ -570,7 +570,26 @@ public sealed class DaemonRunTests
                         Op: DaemonOp.Ping,
                         Workspace: null));
 
-        release.Set();
+        // The run is held until the other three have had their answer. One that the daemon reads
+        // after the run has ended is rightly served too, and a busy machine can hold a request
+        // up that long. A daemon that did not answer the ping answers none of them either.
+        try
+        {
+            var unanswered
+                = runs.ToList();
+
+            while (!contact.TimedOut
+                && unanswered.Count > 1)
+            {
+                unanswered.Remove(
+                    await Task.WhenAny(unanswered)
+                        .WaitAsync(DaemonTestWait.Ceiling));
+            }
+        }
+        finally
+        {
+            release.Set();
+        }
 
         Assert.False(
             contact.TimedOut,
