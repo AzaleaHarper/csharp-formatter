@@ -11,6 +11,13 @@ public static class DaemonOp
     public const string AddWorkspace
         = "add-workspace";
 
+    /// <summary>
+    /// A client's answer to <c>ready</c>, on the same connection: it still waits, and the
+    /// daemon may do the run it asked for.
+    /// </summary>
+    public const string Go
+        = "go";
+
     public const string ListSessions
         = "list-sessions";
 
@@ -62,8 +69,16 @@ public static class DaemonStatus
         = "output";
 
     /// <summary>
-    /// The first answer to <c>op:"run"</c> once the daemon has taken the run on. Before it,
-    /// nothing of the run has been done, and a client that gets no further can run csf itself.
+    /// The first answer to <c>op:"run"</c> from a daemon free to do it. The daemon then waits
+    /// for the client's <c>op:"go"</c>: a client that had to wait too long for this answer has
+    /// gone and formats in its own process, and the run is not done a second time.
+    /// </summary>
+    public const string Ready
+        = "ready";
+
+    /// <summary>
+    /// The answer to <c>op:"go"</c> once the run has begun. Before it, nothing of the run has
+    /// been done, and a client whose connection ends can run csf itself.
     /// Also the first answer to <c>op:"add-workspace"</c> once its load has begun: the answer
     /// follows when the load ends, however long it takes.
     /// </summary>
@@ -145,7 +160,8 @@ public static class DaemonStreamName
 /// <summary>
 /// A response the daemon sends back (one JSON object per line; null fields are left off the
 /// wire). <see cref="Error"/> is set on <c>errored</c>.
-/// For <c>op:"run"</c>: <c>started</c> once the run has begun, before anything it writes;
+/// For <c>op:"run"</c>: <c>ready</c>, to which the client says <c>op:"go"</c>; then
+/// <c>started</c> once the run has begun, before anything it writes;
 /// from then on its files may be written. Then any number of <c>output</c> responses, each
 /// carrying text the run wrote in <see cref="Text"/> and its stream in <see cref="Stream"/>,
 /// and <c>ok</c> with the run's <see cref="ExitCode"/>, or <c>errored</c> when it failed.

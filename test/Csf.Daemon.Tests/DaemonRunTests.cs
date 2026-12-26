@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Csf.Daemon.Transport;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -12,6 +13,78 @@ public sealed class DaemonRunTests
 {
     private static readonly TimeSpan LongestIdleTimeout
         = TimeSpan.FromSeconds(32);
+
+    [Fact]
+    public async Task A_Client_That_Never_Says_It_Still_Waits_Holds_The_Daemon_For_A_While_Only()
+    {
+        var runs
+            = 0;
+
+        await using var daemon
+            = TestDaemon.Start(
+                (_,
+                 _,
+                 _,
+                 _,
+                 _) => Task.FromResult(
+                     Interlocked.Increment(ref runs)));
+
+        await using var silent
+            = await new UnixSocketDaemonTransportFactory()
+                .CreateConnector(daemon.SocketPath)
+                .ConnectAsync(CancellationToken.None);
+
+        await silent.WriteAsync(
+            System.Text.Encoding.UTF8
+                .GetBytes(
+                    DaemonSerializer.SerializeRequest(RunRequest())
+                        + "\n"));
+
+        using StreamReader streamReader
+            = new(
+                silent,
+                leaveOpen: true);
+
+        Assert.Equal(
+            DaemonStatus.Ready,
+            DaemonSerializer.DeserializeResponse(
+                await streamReader.ReadLineAsync())?.Status);
+
+        var turnedAway
+            = 0;
+
+        var waited
+            = Stopwatch.StartNew();
+
+        DaemonRunResult next;
+
+        while ((next
+            = await daemon
+                .Client
+                .RunAsync(
+                    RunRequest(),
+                    TextWriter.Null,
+                    TextWriter.Null))
+            .Outcome
+            == DaemonRunOutcome.Busy
+            && waited.Elapsed < DaemonTestWait.Ceiling)
+        {
+            turnedAway++;
+
+            await Task.Delay(100);
+        }
+
+        Assert.Equal(
+            new DaemonRunResult(
+                Error: null,
+                ExitCode: 1,
+                Outcome: DaemonRunOutcome.Completed),
+            next);
+
+        Assert.True(
+            turnedAway > 0,
+            "the daemon should be taken while it waits for the first client's word");
+    }
 
     [Fact]
     public async Task A_Daemon_That_Is_Not_There_Starts_No_Run()
@@ -173,6 +246,75 @@ public sealed class DaemonRunTests
                     TextWriter.Null,
                     TextWriter.Null))
                 .Outcome);
+    }
+
+    [Fact]
+    public async Task A_Run_Its_Client_Has_Given_Up_Is_Not_Done()
+    {
+        // The daemon takes the connection two seconds late, and the client waits one: told
+        // that nothing was done, it formats in its own process. The daemon, once it reads the
+        // request, must not format the same files as well.
+        var runs
+            = 0;
+
+        await using var daemon
+            = TestDaemon.Start(
+                (_,
+                 _,
+                 _,
+                 started,
+                 _) =>
+                {
+                    started();
+
+                    Interlocked.Increment(ref runs);
+
+                    return Task.FromResult(0);
+                },
+                transportFactory: new LateTransportFactory(
+                    TimeSpan.FromSeconds(2)));
+
+        var givenUp
+            = await DaemonClient.FromExplicitPath(
+                daemon.SocketPath,
+                TimeSpan.FromSeconds(1))
+                .RunAsync(
+                    RunRequest(),
+                    TextWriter.Null,
+                    TextWriter.Null);
+
+        Assert.Equal(
+            DaemonRunOutcome.NotStarted,
+            givenUp.Outcome);
+
+        // Connections are taken in turn, so this run comes after the one that was given up; it
+        // may find the daemon still asking for the first one's client.
+        DaemonRunResult next;
+
+        var waited
+            = Stopwatch.StartNew();
+
+        do
+        {
+            next
+                = await DaemonClient.FromExplicitPath(
+                    daemon.SocketPath,
+                    DaemonTestWait.Ceiling)
+                    .RunAsync(
+                        RunRequest(),
+                        TextWriter.Null,
+                        TextWriter.Null);
+        }
+        while (next.Outcome == DaemonRunOutcome.Busy
+            && waited.Elapsed < DaemonTestWait.Ceiling);
+
+        Assert.Equal(
+            DaemonRunOutcome.Completed,
+            next.Outcome);
+
+        Assert.Equal(
+            1,
+            runs);
     }
 
     [Fact]
@@ -489,6 +631,45 @@ public sealed class DaemonRunTests
     }
 
     [Fact]
+    public async Task A_Run_That_Is_Slow_To_Begin_Is_Waited_For()
+    {
+        // Once the client has said that it still waits, the daemon will do the run: however
+        // long it takes to begin, the client must not start one of its own.
+        await using var daemon
+            = TestDaemon.Start(
+                async (_,
+                       _,
+                       _,
+                       started,
+                       _) =>
+                {
+                    await Task.Delay(
+                        TimeSpan.FromSeconds(3),
+                        CancellationToken.None);
+
+                    started();
+
+                    return 5;
+                });
+
+        var result
+            = await DaemonClient.FromExplicitPath(
+                daemon.SocketPath,
+                TimeSpan.FromSeconds(2))
+                .RunAsync(
+                    RunRequest(),
+                    TextWriter.Null,
+                    TextWriter.Null);
+
+        Assert.Equal(
+            new DaemonRunResult(
+                Error: null,
+                ExitCode: 5,
+                Outcome: DaemonRunOutcome.Completed),
+            result);
+    }
+
+    [Fact]
     public async Task A_Run_That_Never_Says_It_Began_Still_Ends_As_Completed()
     {
         await using var daemon
@@ -602,6 +783,60 @@ public sealed class DaemonRunTests
             run => run.Outcome == DaemonRunOutcome.Completed);
     }
 
+    [Fact]
+    public async Task Any_Other_Word_Than_Go_Starts_No_Run()
+    {
+        var runs
+            = 0;
+
+        await using var daemon
+            = TestDaemon.Start(
+                (_,
+                 _,
+                 _,
+                 _,
+                 _) => Task.FromResult(
+                     Interlocked.Increment(ref runs)));
+
+        await using var client
+            = await new UnixSocketDaemonTransportFactory()
+                .CreateConnector(daemon.SocketPath)
+                .ConnectAsync(CancellationToken.None);
+
+        using StreamReader streamReader
+            = new(
+                client,
+                leaveOpen: true);
+
+        async Task SayAsync(
+            DaemonRequest request)
+            => await client.WriteAsync(
+                System.Text.Encoding.UTF8
+                    .GetBytes(
+                        DaemonSerializer.SerializeRequest(request)
+                            + "\n"));
+
+        await SayAsync(RunRequest());
+
+        Assert.Equal(
+            DaemonStatus.Ready,
+            DaemonSerializer.DeserializeResponse(
+                await streamReader.ReadLineAsync())?.Status);
+
+        await SayAsync(
+            DaemonRequest.Control(DaemonOp.Ping));
+
+        // The daemon ends the connection without a run.
+        Assert.Null(
+            await streamReader
+                .ReadLineAsync()
+                .WaitAsync(DaemonTestWait.Ceiling));
+
+        Assert.Equal(
+            0,
+            Volatile.Read(ref runs));
+    }
+
     private static DaemonRequest RunRequest()
         => new(
             Op: DaemonOp.Run,
@@ -622,6 +857,57 @@ public sealed class DaemonRunTests
                 ],
             WorkingDirectory = "/",
         };
+
+    private sealed class LateListener(
+        TimeSpan delay,
+        IDaemonListener inner)
+        : IDaemonListener
+    {
+        public async Task<Stream> AcceptAsync(
+            CancellationToken cancellationToken)
+        {
+            var connection
+                = await inner.AcceptAsync(cancellationToken);
+
+            await Task.Delay(
+                delay,
+                cancellationToken);
+
+            return connection;
+        }
+
+        public void Dispose()
+            => inner.Dispose();
+
+        public void Start()
+            => inner.Start();
+    }
+
+    /// <summary>Unix sockets whose server takes each connection late.</summary>
+    private sealed class LateTransportFactory(
+        TimeSpan delay)
+        : IDaemonTransportFactory
+    {
+        private readonly UnixSocketDaemonTransportFactory _inner
+            = new();
+
+        public IDaemonConnector CreateConnector(
+            string endpoint)
+            => _inner.CreateConnector(endpoint);
+
+        public IDaemonListener CreateListener(
+            string endpoint)
+            => new LateListener(
+                delay,
+                _inner.CreateListener(endpoint));
+
+        public Task<bool> IsListeningAsync(
+            string endpoint,
+            CancellationToken cancellationToken)
+            => _inner.IsListeningAsync(
+                endpoint,
+                cancellationToken);
+    }
 
     // Records each write with its stream, in the order the writes arrive.
     private sealed class RecordingWriter(
@@ -713,7 +999,8 @@ public sealed class DaemonRunTests
 
         public static TestDaemon Start(
             DaemonRunHandler? runHandler,
-            TimeSpan? idleTimeout = null)
+            TimeSpan? idleTimeout = null,
+            IDaemonTransportFactory? transportFactory = null)
         {
             var folder
                 = Directory.CreateTempSubdirectory("csf-run-")
@@ -729,6 +1016,7 @@ public sealed class DaemonRunTests
                     idleTimeout: idleTimeout,
                     runHandler: runHandler,
                     socketPath: socketPath,
+                    transportFactory: transportFactory,
                     workspaceRoot: folder);
 
             CancellationTokenSource stop

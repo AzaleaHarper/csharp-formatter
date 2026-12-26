@@ -71,6 +71,11 @@ public sealed class DaemonClient
         TextWriter output,
         CancellationToken cancellationToken = default)
     {
+        // Told that this client still waits, the daemon will do the run: from then on the
+        // client waits for it as long as it takes.
+        var agreed
+            = false;
+
         var started
             = false;
 
@@ -98,10 +103,10 @@ public sealed class DaemonClient
                 streamWriter,
                 cancellationToken);
 
-            // The first response is awaited for the response timeout; once the run has
-            // begun, its output comes for as long as the run takes.
+            // The first response is awaited for the response timeout; what follows it comes
+            // for as long as the run takes.
             while (await ReadResponseLineAsync(
-                started,
+                agreed || started,
                 streamReader,
                 cancellationToken) is { } line)
             {
@@ -110,6 +115,18 @@ public sealed class DaemonClient
 
                 switch (response?.Status)
                 {
+                    case DaemonStatus.Ready when !agreed && !started:
+                    {
+                        await WriteRequestAsync(
+                            DaemonRequest.Control(DaemonOp.Go),
+                            streamWriter,
+                            cancellationToken);
+
+                        agreed
+                            = true;
+
+                        break;
+                    }
                     case DaemonStatus.Started:
                     {
                         started
@@ -337,10 +354,10 @@ public sealed class DaemonClient
     }
 
     private async Task<string?> ReadResponseLineAsync(
-        bool started,
+        bool answered,
         StreamReader streamReader,
         CancellationToken cancellationToken)
-        => started
+        => answered
         ? await streamReader.ReadLineAsync(cancellationToken)
         : await ReadFirstLineAsync(
             streamReader,

@@ -81,6 +81,14 @@ public sealed class DaemonDepartedClientTests
                         DaemonOp.Run,
                         _tempDir));
 
+                Assert.Equal(
+                    DaemonStatus.Ready,
+                    (await ReadResponseAsync(client))?.Status);
+
+                await WriteRequestAsync(
+                    client,
+                    DaemonRequest.Control(DaemonOp.Go));
+
                 await runEntered
                     .Task
                     .WaitAsync(Budget);
@@ -163,20 +171,6 @@ public sealed class DaemonDepartedClientTests
             DaemonSerializer.SerializeRequest(request));
     }
 
-    private static async Task WaitUntilAsync(
-        Func<bool> condition)
-    {
-        using CancellationTokenSource budget
-            = new(Budget);
-
-        while (!condition())
-        {
-            await Task.Delay(
-                10,
-                budget.Token);
-        }
-    }
-
     private static async Task<DaemonResponse?> ReadResponseAsync(
         Stream connection)
     {
@@ -189,6 +183,20 @@ public sealed class DaemonDepartedClientTests
             await streamReader
                 .ReadLineAsync()
                 .WaitAsync(Budget));
+    }
+
+    private static async Task WaitUntilAsync(
+        Func<bool> condition)
+    {
+        using CancellationTokenSource budget
+            = new(Budget);
+
+        while (!condition())
+        {
+            await Task.Delay(
+                10,
+                budget.Token);
+        }
     }
 
     public void Dispose()

@@ -38,6 +38,11 @@ public sealed class DaemonServer
     private const int RequestReadChunk
         = 16 * 1024;
 
+    // How long a client asked whether it still waits may take to say so, while the daemon
+    // turns other runs away: as long as the client itself waits for the daemon.
+    private static readonly TimeSpan GoTimeout
+        = DaemonClient.DefaultResponseTimeout;
+
     private static readonly TimeSpan MinIdleCheck
         = TimeSpan.FromMilliseconds(100);
 
@@ -437,6 +442,7 @@ public sealed class DaemonServer
             {
                 await HandleRunAsync(
                     daemonRequest,
+                    streamReader,
                     streamWriter,
                     cancellationToken);
 
@@ -483,77 +489,15 @@ public sealed class DaemonServer
         }
     }
 
-    // Reads the one request line, as StreamReader.ReadLineAsync would (null at an empty
-    // stream, the last line with or without its newline, a \r before the newline dropped),
-    // but gives up as soon as the line passes MaxRequestLineLength, before reading the rest.
-    private static async Task<string?> ReadRequestLineAsync(
-        StreamReader streamReader,
-        CancellationToken cancellationToken)
-    {
-        System.Text.StringBuilder line
-            = new();
-
-        var buffer
-            = new char[RequestReadChunk];
-
-        while (true)
-        {
-            var read
-                = await streamReader.ReadAsync(
-                    buffer,
-                    cancellationToken);
-
-            if (read == 0)
-            {
-                return line.Length == 0
-                    ? null
-                    : line.ToString();
-            }
-
-            var chunk
-                = buffer.AsSpan(
-                    0,
-                    read);
-
-            var newline
-                = chunk.IndexOf('\n');
-
-            var taken
-                = newline < 0
-                ? chunk
-                : chunk[..newline];
-
-            if (line.Length + taken.Length
-                > MaxRequestLineLength)
-            {
-                throw new InvalidOperationException(
-                    $"request longer than {MaxRequestLineLength / (1024 * 1024)} MiB: the daemon takes one request line of at most that");
-            }
-
-            line.Append(taken);
-
-            if (newline < 0)
-            {
-                continue;
-            }
-
-            if (line.Length > 0
-                && line[^1] == '\r')
-            {
-                line.Length--;
-            }
-
-            return line.ToString();
-        }
-    }
-
-    // Serves a run: started, then an output response for each write the run makes, then ok
-    // with its exit code, or errored when the run failed. A daemon already serving a run
-    // answers busy, and the client runs csf in its own process. A run whose client goes away
-    // still finishes, as it would in the client's process: stopping part way could leave a
-    // change made in some files and not in the others it needs.
+    // Serves a run: ready, and once the client has said that it still waits, started, then an
+    // output response for each write the run makes, then ok with its exit code, or errored
+    // when the run failed. A daemon already serving a run answers busy, and the client runs
+    // csf in its own process. A run whose client goes away once it has begun still finishes,
+    // as it would in the client's process: stopping part way could leave a change made in
+    // some files and not in the others it needs.
     private async Task HandleRunAsync(
         DaemonRequest daemonRequest,
+        StreamReader streamReader,
         StreamWriter streamWriter,
         CancellationToken cancellationToken)
     {
@@ -574,6 +518,30 @@ public sealed class DaemonServer
                 StatusResponse(DaemonStatus.Busy),
                 streamWriter);
 
+            return;
+        }
+
+        var wanted
+            = false;
+
+        try
+        {
+            wanted
+                = await IsStillWantedAsync(
+                    streamReader,
+                    streamWriter,
+                    cancellationToken);
+        }
+        finally
+        {
+            if (!wanted)
+            {
+                _runGate.Release();
+            }
+        }
+
+        if (!wanted)
+        {
             return;
         }
 
@@ -654,6 +622,113 @@ public sealed class DaemonServer
             .Complete();
 
         await delivery;
+    }
+
+    // Whether the client of a run still waits for it. A client gives up when the daemon does
+    // not answer in time, is told that nothing was done and formats in its own process; the
+    // request it left in the connection can be read long after, by a daemon that was held up,
+    // and doing it then would write the same files from two processes. So the daemon asks,
+    // and does the run only on the client's word: a closed connection, or none in time, is no.
+    private static async Task<bool> IsStillWantedAsync(
+        StreamReader streamReader,
+        StreamWriter streamWriter,
+        CancellationToken cancellationToken)
+    {
+        using var timeout
+            = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
+
+        timeout.CancelAfter(GoTimeout);
+
+        try
+        {
+            // The question itself has the same limit: a write to a client that does not read
+            // waits once the transport's buffer is full, and a Windows pipe has none.
+            await streamWriter.WriteLineAsync(
+                DaemonSerializer.SerializeResponse(
+                    StatusResponse(DaemonStatus.Ready))
+                    .AsMemory(),
+                timeout.Token);
+
+            return DaemonSerializer.DeserializeRequest(
+                await ReadRequestLineAsync(
+                    streamReader,
+                    timeout.Token)) is
+            {
+                Op: DaemonOp.Go,
+            };
+        }
+        catch (Exception exception)
+        when (exception is IOException
+            or ObjectDisposedException
+            or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    // Reads the one request line, as StreamReader.ReadLineAsync would (null at an empty
+    // stream, the last line with or without its newline, a \r before the newline dropped),
+    // but gives up as soon as the line passes MaxRequestLineLength, before reading the rest.
+    private static async Task<string?> ReadRequestLineAsync(
+        StreamReader streamReader,
+        CancellationToken cancellationToken)
+    {
+        System.Text.StringBuilder line
+            = new();
+
+        var buffer
+            = new char[RequestReadChunk];
+
+        while (true)
+        {
+            var read
+                = await streamReader.ReadAsync(
+                    buffer,
+                    cancellationToken);
+
+            if (read == 0)
+            {
+                return line.Length == 0
+                    ? null
+                    : line.ToString();
+            }
+
+            var chunk
+                = buffer.AsSpan(
+                    0,
+                    read);
+
+            var newline
+                = chunk.IndexOf('\n');
+
+            var taken
+                = newline < 0
+                ? chunk
+                : chunk[..newline];
+
+            if (line.Length + taken.Length
+                > MaxRequestLineLength)
+            {
+                throw new InvalidOperationException(
+                    $"request longer than {MaxRequestLineLength / (1024 * 1024)} MiB: the daemon takes one request line of at most that");
+            }
+
+            line.Append(taken);
+
+            if (newline < 0)
+            {
+                continue;
+            }
+
+            if (line.Length > 0
+                && line[^1] == '\r')
+            {
+                line.Length--;
+            }
+
+            return line.ToString();
+        }
     }
 
     // Writes a run's responses to its client in the order the run made them. A client that
