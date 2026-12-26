@@ -57,6 +57,10 @@ internal static class UsingsVisitor
                         .ToFullString()
                         .TrimEnd()));
 
+            // The comment at the end of the directive's line stays there (spec § 6).
+            items.Add(
+                CommentVisitor.BuildTrailing(usingDirective));
+
             items.Add(DocLine.Hard);
 
             previousGroupKey

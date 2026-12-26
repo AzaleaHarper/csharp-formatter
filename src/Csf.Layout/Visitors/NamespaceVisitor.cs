@@ -32,6 +32,8 @@ internal static class NamespaceVisitor
             {
                 CommentVisitor.BuildLeading(fileScoped),
                 new DocText($"namespace {NameText(fileScoped)};"),
+                // The comment at the end of the `namespace X;` line stays there (spec § 6).
+                CommentVisitor.BuildTrailing(fileScoped.SemicolonToken),
                 DocLine.Hard,
             };
 

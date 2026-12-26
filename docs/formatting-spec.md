@@ -968,6 +968,7 @@ public class Shelf
 
 - csf writes a file-scoped namespace (`namespace X;`) in place of a block namespace when the file has exactly one namespace, no type outside it and no nested namespace, and nothing (a `#region`, a comment) sits on the namespace's braces. The name stays on one line at any length; a name the source broke across lines is joined.
 - csf keeps `using` directives where they are, at the top of the file or inside the namespace, and orders each run of them: `global using` first, then `using`, then `using static`, then aliases; within each group `System` namespaces first, then the rest, alphabetically. No blank line separates the groups.
+- A comment at the end of a `using` directive's line stays at the end of that line and moves with its directive when the run is ordered. A comment at the end of the `namespace X;` line stays at the end of that line.
 - csf keeps a method's body in the form it was written, block or expression; a property, indexer or accessor expression body puts `=>` at the start of a new line, one level in, however short the whole, and the body then lays out as a `return` value does (§ 3), except an accessor whose body is an atom, a pair or an assignment of an atom to an atom, which stays on its keyword's line while that fits in 80 columns (`get => _name;`, § 3, exception 11). An auto-property stays inline: `{ get; set; }`.
 - csf puts each attribute list on a line of its own above its declaration and splits `[A, B]` and `[A][B]` into one list per attribute; a lambda's attributes stay on the lambda's line (§ 10).
 - csf writes one enum member per line, and a trailing comma after the last element of every list the grammar allows one in (§ 12): initializers, collection initializers, collection expressions, anonymous objects, property and list patterns, enum members and switch-expression arms, a list of one element included.
@@ -1072,6 +1073,46 @@ public class AccountService
     public void Record(
         [FromServices]
         IReadOnlyDictionary<string, AccountTransaction> transactionsByIdentifier) { }
+}
+```
+
+```csharp before id=6-4
+using System.IO; // files of the catalogue
+using System; // the base types
+
+namespace Library; // every shelf of the house
+
+using System.Linq; /* only inside this namespace */
+
+public class Catalogue
+{
+    public int Count(string path)
+    {
+        Console.WriteLine(path);
+
+        return File.ReadLines(path).Count();
+    }
+}
+```
+
+```csharp after id=6-4
+using System; // the base types
+using System.IO; // files of the catalogue
+
+namespace Library; // every shelf of the house
+
+using System.Linq; /* only inside this namespace */
+
+public class Catalogue
+{
+    public int Count(
+        string path)
+    {
+        Console.WriteLine(path);
+
+        return File.ReadLines(path)
+            .Count();
+    }
 }
 ```
 
