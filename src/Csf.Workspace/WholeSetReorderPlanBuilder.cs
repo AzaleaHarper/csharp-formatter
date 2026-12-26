@@ -33,13 +33,6 @@ internal static class WholeSetReorderPlanBuilder
         ReorderPlanCache? planCache = null,
         OutsideCallerHold? outsideCallerHold = null)
     {
-        // Candidates are collected in every compilation before any gate runs: the gate
-        // binds every reference, which is the dominant cost, and only ever blocks
-        // candidates, so a set with none anywhere (the steady state of a formatted set)
-        // skips it altogether.
-        var planners
-            = new ReorderPlanner[compilations.Count];
-
         // Which trees come from generated files (spec § 15), one test for the whole set:
         // only the safety gate asks, and GeneratedTrees reads nothing until it does.
         var isGenerated
@@ -48,9 +41,6 @@ internal static class WholeSetReorderPlanBuilder
                     projectCompilation => projectCompilation
                         .Compilation
                         .SyntaxTrees));
-
-        var unseenCallerPaths
-            = ReorderEligibility.ProjectPathsWithUnseenCallers(loadOutcomes);
 
         var collectTimestamp
             = WorkspacePhaseTimers.Now();
@@ -72,6 +62,121 @@ internal static class WholeSetReorderPlanBuilder
         var gateOptions
             = PhaseOptions(
                 sequentialMode is "1" or "gate");
+
+        // Candidates are collected in every compilation before any gate runs: the gate
+        // binds every reference, which is the dominant cost, and only ever blocks
+        // candidates, so a set with none anywhere (the steady state of a formatted set)
+        // skips it altogether.
+        var collected
+            = CollectCandidates(
+                collectOptions,
+                compilations,
+                isGenerated,
+                loadOutcomes,
+                planCache);
+
+        var planners
+            = collected.Planners;
+
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.ReorderCollect,
+            collectTimestamp);
+
+        // A variant can only add the members of families real code roots, so with no
+        // candidate anywhere its candidates are never asked for.
+        var variantPlanners
+            = VariantPlanners(
+                inactiveCode?.Variants ?? [],
+                isGenerated,
+                collected.AnyCandidate,
+                collectOptions);
+
+        // Single-threaded, before the parallel gates bind calls against the signatures
+        // (ReorderPlanner.PrewarmCandidateSignatures).
+        foreach (var planner in planners.Concat(variantPlanners))
+        {
+            planner.PrewarmCandidateSignatures();
+        }
+
+        var gateTimestamp
+            = WorkspacePhaseTimers.Now();
+
+        var perCompilationPlans
+            = PlansOf(
+                collected,
+                gateOptions,
+                planners,
+                collected.Cached);
+
+        var variantPlans
+            = PlansOf(
+                collected,
+                gateOptions,
+                variantPlanners,
+                cached: null);
+
+        WorkspacePhaseTimers.Add(
+            WorkspacePhase.ReorderGate,
+            gateTimestamp);
+
+        StorePlans(
+            collected.AnyCandidate,
+            collected.Cached,
+            compilations,
+            collected.NamesFingerprint,
+            perCompilationPlans,
+            planCache,
+            planners);
+
+        AddUnboundReferences(
+            unboundReferences,
+            variantPlanners);
+
+        IReadOnlyList<ReorderPlan> everyPlan
+            =
+            [
+                ..perCompilationPlans,
+                ..variantPlans,
+            ];
+
+        AddUnreachedReferences(
+            unboundReferences,
+            inactiveCode?.Unreached ?? [],
+            everyPlan,
+            compilations.SelectMany(
+                projectCompilation => projectCompilation
+                    .Compilation
+                    .SyntaxTrees));
+
+        IReadOnlyList<ReorderPlanner> everyPlanner
+            =
+            [
+                ..planners,
+                ..variantPlanners,
+            ];
+
+        return WithoutUnsafeFamilies(
+            compilations,
+            everyPlan,
+            everyPlanner,
+            loadOutcomes,
+            outsideCallerHold,
+            perCompilationPlans);
+    }
+
+    // Collects the candidates of every compilation, or takes the planner the cache holds.
+    private static Collected CollectCandidates(
+        ParallelOptions collectOptions,
+        IReadOnlyList<ProjectCompilation> compilations,
+        Func<SyntaxTree, bool> isGenerated,
+        IReadOnlyList<ProjectLoadOutcome> loadOutcomes,
+        ReorderPlanCache? planCache)
+    {
+        var planners
+            = new ReorderPlanner[compilations.Count];
+
+        var unseenCallerPaths
+            = ReorderEligibility.ProjectPathsWithUnseenCallers(loadOutcomes);
 
         var cached
             = CachedEntries(
@@ -135,153 +240,12 @@ internal static class WholeSetReorderPlanBuilder
             Array.Clear(cached);
         }
 
-        WorkspacePhaseTimers.Add(
-            WorkspacePhase.ReorderCollect,
-            collectTimestamp);
-
-        // A variant can only add the members of families real code roots, so with no
-        // candidate anywhere its candidates are never asked for.
-        var variantPlanners
-            = VariantPlanners(
-                inactiveCode?.Variants ?? [],
-                isGenerated,
-                anyCandidate,
-                collectOptions);
-
-        // Single-threaded, before the parallel gates bind calls against the signatures
-        // (ReorderPlanner.PrewarmCandidateSignatures).
-        foreach (var planner in planners.Concat(variantPlanners))
-        {
-            planner.PrewarmCandidateSignatures();
-        }
-
-        var perCompilationPlans
-            = new ReorderPlan[compilations.Count];
-
-        var variantPlans
-            = new ReorderPlan[variantPlanners.Length];
-
-        var gateTimestamp
-            = WorkspacePhaseTimers.Now();
-
-        Parallel.For(
-            0,
-            compilations.Count,
-            gateOptions,
-            index => perCompilationPlans[index]
-                = cached[index]?.Plan
-                ?? planners[index].CompletePlan(
-                    candidateNames,
-                    anyCandidate));
-
-        Parallel.For(
-            0,
-            variantPlanners.Length,
-            gateOptions,
-            index => variantPlans[index]
-                = variantPlanners[index].CompletePlan(
-                    candidateNames,
-                    anyCandidate));
-
-        WorkspacePhaseTimers.Add(
-            WorkspacePhase.ReorderGate,
-            gateTimestamp);
-
-        StorePlans(
+        return new Collected(
             anyCandidate,
             cached,
-            compilations,
+            candidateNames,
             namesFingerprint,
-            perCompilationPlans,
-            planCache,
             planners);
-
-        AddUnboundReferences(
-            unboundReferences,
-            variantPlanners);
-
-        IReadOnlyList<ReorderPlan> everyPlan
-            =
-            [
-                ..perCompilationPlans,
-                ..variantPlans,
-            ];
-
-        AddUnreachedReferences(
-            unboundReferences,
-            inactiveCode?.Unreached ?? [],
-            everyPlan,
-            compilations.SelectMany(
-                projectCompilation => projectCompilation
-                    .Compilation
-                    .SyntaxTrees));
-
-        IReadOnlyList<ReorderPlanner> everyPlanner
-            =
-            [
-                ..planners,
-                ..variantPlanners,
-            ];
-
-        // Everything that takes families out comes before the verifier, whose shadow then
-        // holds the rewrites this run applies and no other.
-        var wholeSetReorderPlan
-            = WithoutFamiliesOutsideCodeCanCall(
-                outsideCallerHold,
-                WithoutFamiliesUncompiledCodeCouldCall(
-                    everyPlan,
-                    BuildFromPerCompilationPlans(everyPlan),
-                    compilations.SelectMany(
-                        projectCompilation => projectCompilation
-                            .Compilation
-                            .SyntaxTrees)),
-                everyPlanner);
-
-        var reorderSafeProjectPaths
-            = ReorderEligibility.ReorderSafeProjectPaths(loadOutcomes);
-
-        // With every project sound, a family is reorderable whichever project declares it,
-        // so the family-to-project attribution and its ambiguities are skipped.
-        if (reorderSafeProjectPaths.Count != loadOutcomes.Count
-            || loadOutcomes.Any(
-                outcome => outcome.Soundness != ProjectSoundness.Sound))
-        {
-            wholeSetReorderPlan
-                = ReorderEligibility.PruneToSafeProjects(
-                    DeclaringProjectPathByFamilyKey(
-                        compilations,
-                        perCompilationPlans),
-                    wholeSetReorderPlan,
-                    reorderSafeProjectPaths);
-        }
-
-        wholeSetReorderPlan
-            = WithoutFamiliesThatWouldConflict(
-                wholeSetReorderPlan,
-                everyPlanner);
-
-        // Opt-in (CSF_VERIFY_PLAN=1): a full GetDiagnostics per project adds minutes to a
-        // cold pre-pass on a large set. Turn it on in CI or when adopting csf on an
-        // unfamiliar codebase; when it flags a shape the static gates miss, teach them it.
-        if (IsPlanVerificationRequested())
-        {
-            var blockedByVerifier
-                = PlanVerifier.FamiliesIntroducingNewErrors(
-                    compilations,
-                    wholeSetReorderPlan);
-
-            if (blockedByVerifier.Count > 0)
-            {
-                wholeSetReorderPlan
-                    = WithoutFamiliesThatWouldConflict(
-                        PrunePlanBy(
-                            blockedByVerifier,
-                            wholeSetReorderPlan),
-                        everyPlanner);
-            }
-        }
-
-        return wholeSetReorderPlan;
     }
 
     private static ReorderPlanCache.Entry?[] CachedEntries(
@@ -351,6 +315,31 @@ internal static class WholeSetReorderPlanBuilder
                         namesFingerprint,
                         StringComparison.Ordinal));
 
+    // Runs the gate of every planner that has no cached plan.
+    private static ReorderPlan[] PlansOf(
+        Collected collected,
+        ParallelOptions gateOptions,
+        ReorderPlanner[] planners,
+        ReorderPlanCache.Entry?[]? cached)
+    {
+        var plans
+            = new ReorderPlan[planners.Length];
+
+        Parallel.For(
+            0,
+            planners.Length,
+            gateOptions,
+            index => plans[index]
+                = cached
+                    ?[index]
+                    ?.Plan
+                ?? planners[index].CompletePlan(
+                    collected.CandidateNames,
+                    collected.AnyCandidate));
+
+        return plans;
+    }
+
     private static void StorePlans(
         bool anyCandidate,
         ReorderPlanCache.Entry?[] cached,
@@ -391,6 +380,77 @@ internal static class WholeSetReorderPlanBuilder
         planCache.Record(
             compilations.Count - reusedCount,
             reusedCount);
+    }
+
+    // Intersects the plans and takes out every family that is not safe to reorder in the set
+    // as a whole.
+    private static WholeSetReorderPlan WithoutUnsafeFamilies(
+        IReadOnlyList<ProjectCompilation> compilations,
+        IReadOnlyList<ReorderPlan> everyPlan,
+        IReadOnlyList<ReorderPlanner> everyPlanner,
+        IReadOnlyList<ProjectLoadOutcome> loadOutcomes,
+        OutsideCallerHold? outsideCallerHold,
+        ReorderPlan[] perCompilationPlans)
+    {
+        // Everything that takes families out comes before the verifier, whose shadow then
+        // holds the rewrites this run applies and no other.
+        var wholeSetReorderPlan
+            = WithoutFamiliesOutsideCodeCanCall(
+                outsideCallerHold,
+                WithoutFamiliesUncompiledCodeCouldCall(
+                    everyPlan,
+                    BuildFromPerCompilationPlans(everyPlan),
+                    compilations.SelectMany(
+                        projectCompilation => projectCompilation
+                            .Compilation
+                            .SyntaxTrees)),
+                everyPlanner);
+
+        var reorderSafeProjectPaths
+            = ReorderEligibility.ReorderSafeProjectPaths(loadOutcomes);
+
+        // With every project sound, a family is reorderable whichever project declares it,
+        // so the family-to-project attribution and its ambiguities are skipped.
+        if (reorderSafeProjectPaths.Count != loadOutcomes.Count
+            || loadOutcomes.Any(
+                outcome => outcome.Soundness != ProjectSoundness.Sound))
+        {
+            wholeSetReorderPlan
+                = ReorderEligibility.PruneToSafeProjects(
+                    DeclaringProjectPathByFamilyKey(
+                        compilations,
+                        perCompilationPlans),
+                    wholeSetReorderPlan,
+                    reorderSafeProjectPaths);
+        }
+
+        wholeSetReorderPlan
+            = WithoutFamiliesThatWouldConflict(
+                wholeSetReorderPlan,
+                everyPlanner);
+
+        // Opt-in (CSF_VERIFY_PLAN=1): a full GetDiagnostics per project adds minutes to a
+        // cold pre-pass on a large set. Turn it on in CI or when adopting csf on an
+        // unfamiliar codebase; when it flags a shape the static gates miss, teach them it.
+        if (IsPlanVerificationRequested())
+        {
+            var blockedByVerifier
+                = PlanVerifier.FamiliesIntroducingNewErrors(
+                    compilations,
+                    wholeSetReorderPlan);
+
+            if (blockedByVerifier.Count > 0)
+            {
+                wholeSetReorderPlan
+                    = WithoutFamiliesThatWouldConflict(
+                        PrunePlanBy(
+                            blockedByVerifier,
+                            wholeSetReorderPlan),
+                        everyPlanner);
+            }
+        }
+
+        return wholeSetReorderPlan;
     }
 
     // A family's representative member, source or metadata symbol, names its declaring
@@ -1000,4 +1060,15 @@ internal static class WholeSetReorderPlanBuilder
 
         return agreed is not null;
     }
+
+    /// <summary>
+    /// The candidates of every compilation: its planner, the cache's entry it came from, if
+    /// any, and the names of all candidates, with the fingerprint a cached plan is kept under.
+    /// </summary>
+    private sealed record Collected(
+        bool AnyCandidate,
+        ReorderPlanCache.Entry?[] Cached,
+        ReorderCandidateNames CandidateNames,
+        string? NamesFingerprint,
+        ReorderPlanner[] Planners);
 }
