@@ -7,7 +7,8 @@ name: Tests on Windows
 #
 # Runs every Monday, on a release tag, when this file changes on main, and from the
 # "Run workflow" button. The results are written as annotations on the run's page:
-# the counts per test project, and each failed test by name.
+# the counts per test project, the failed tests counted by class, and each failed
+# test by name with its message; for a failed hook check, what the hook printed.
 on:
   push:
     tags: ['v*']
@@ -96,6 +97,6 @@ jobs:
           if [ "$rc" = 0 ]; then
             echo "::notice title=Hook tests on Windows::$(grep -c '^  ok ' hooks.log) checks passed"
           else
-            echo "::error title=Hook tests on Windows::exit $rc. $(grep -c '^  ok ' hooks.log) checks passed, $(grep -c '^  FAIL ' hooks.log) failed. $( { grep '^  FAIL ' hooks.log | head -n 20; tail -n 5 hooks.log; } | oneline)"
+            echo "::error title=Hook tests on Windows::exit $rc. $(grep -c '^  ok ' hooks.log) checks passed, $(grep -c '^  FAIL ' hooks.log) failed. $( { grep -E '^(  FAIL |    )' hooks.log | head -n 60; tail -n 1 hooks.log; } | oneline)"
           fi
           exit "$rc"
