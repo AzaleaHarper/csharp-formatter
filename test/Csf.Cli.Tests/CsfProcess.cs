@@ -78,9 +78,9 @@ internal static class CsfProcess
                 await standardOutput));
     }
 
-    // The folder as <copy>. On Windows also forward slashes in the lines that name a file
-    // (`formatted: src\A.cs`) and LF line ends, so one expectation holds on every system. A
-    // line of a diff or of formatted source is not of that shape and keeps its backslashes.
+    // The folder as <copy>. On Windows also LF line ends, and forward slashes in the lines that
+    // name a file (`formatted: src\A.cs`) or show the folder, so one expectation holds on every
+    // system. Any other line keeps its backslashes: a diff's, source text, a command to type.
     private static string Shown(
         string folder,
         string output)
@@ -93,7 +93,7 @@ internal static class CsfProcess
         return OperatingSystem.IsWindows()
             ? Regex.Replace(
                 shown.ReplaceLineEndings("\n"),
-                @"^[a-z][^:\n]*: .*$",
+                @"^(?:(?:error|warning|formatted|would format|would rewrite caller|rewrote caller): |.*<copy>).*$",
                 line => line
                     .Value
                     .Replace(
