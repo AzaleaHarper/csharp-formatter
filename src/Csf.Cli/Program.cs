@@ -752,6 +752,12 @@ internal static class Program
                     file,
                     out string? reorderedSource);
 
+                prePassResult
+                    .InScopeParameterReorder
+                    .TryGetValue(
+                        file,
+                        out string? parameterReorderSource);
+
                 var formatResult
                     // A run over standard input formats bytes that are not the file's,
                     // so the clean-file memo must neither answer for it nor learn from
@@ -763,6 +769,7 @@ internal static class Program
                         captureText: source is not null
                             || diffBudget is not null,
                         checkOnly: commandLineOptions.CheckOnly,
+                        parameterReorderSource: parameterReorderSource,
                         path: file,
                         presuppliedSource: reorderedSource,
                         sourceText: source,
@@ -772,6 +779,7 @@ internal static class Program
                         captureText: diffBudget is not null,
                         checkOnly: commandLineOptions.CheckOnly,
                         formatRunner: formatRunner,
+                        parameterReorderSource: parameterReorderSource,
                         path: file,
                         presuppliedSource: reorderedSource,
                         useWorkspace: commandLineOptions.UseWorkspace);

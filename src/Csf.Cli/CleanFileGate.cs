@@ -54,11 +54,14 @@ internal sealed class CleanFileGate(
     /// Formats <paramref name="path"/> through <paramref name="formatRunner"/> unless the memo
     /// knows it clean; records it when it comes out clean. <paramref name="captureText"/> is
     /// the formatter's: the texts of a file that would change come back in the result.
+    /// <paramref name="parameterReorderSource"/> is the formatter's too: the parameter
+    /// reorder's own text of a file the pre-pass rewrote.
     /// </summary>
     public async Task<FormatResult> FormatAsync(
         bool captureText,
         bool checkOnly,
         FormatRunner formatRunner,
+        string? parameterReorderSource,
         string path,
         string? presuppliedSource,
         bool useWorkspace,
@@ -78,6 +81,7 @@ internal sealed class CleanFileGate(
                 cancellationToken: cancellationToken,
                 captureText: captureText,
                 checkOnly: checkOnly,
+                parameterReorderSource: parameterReorderSource,
                 path: path,
                 presuppliedSource: presuppliedSource,
                 useWorkspace: useWorkspace);

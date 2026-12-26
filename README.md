@@ -135,10 +135,13 @@ error: test/Totals.cs:3:27: parse error: CS1525: Invalid expression term ';'
   2 comments "..." (on lines 5 and 10)`), and the error's own line is the first
   of them. A failure that is not about a comment keeps the check's reason
   (`round-trip check failed: ...`) and has no line.
-- **A refused file is not formatted.** `file left as it is` means csf wrote
-  nothing to it. `wrote the reorder output only, the file could not be
-  formatted` means it holds csf's member and parameter order without the
-  layout; the line named is then the comment's in the file as written.
+- **A refused file stays as it is.** `file left as it is` means csf wrote
+  nothing to it: no layout, no member order, not a byte. There is one
+  exception. A parameter reorder also rewrites the calls in other files, so a
+  refused file that reorder changed gets the reorder and nothing else, to keep
+  declaration and calls in step; its error ends `wrote the parameter reorder
+  only, the file could not be formatted`, and the line named is the comment's
+  in the file as written. Under `--check` nothing is written at all.
 - **The count** is the last line on standard output: the files changed (or,
   under `--check`, that would change), callers rewritten outside the paths
   included, then the files refused, each part only when it is not zero. A run
