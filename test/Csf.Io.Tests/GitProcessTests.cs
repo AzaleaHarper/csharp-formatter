@@ -130,8 +130,27 @@ public sealed class GitProcessTests
                 FileAttributes.Normal);
         }
 
-        Directory.Delete(
-            _repository,
-            recursive: true);
+        // A process that was ended may take a moment to go, and on Windows it holds the folder
+        // it ran in until then. A git still running after ten seconds was not ended.
+        var stopwatch
+            = Stopwatch.StartNew();
+
+        while (true)
+        {
+            try
+            {
+                Directory.Delete(
+                    _repository,
+                    recursive: true);
+
+                return;
+            }
+            catch (IOException)
+            when (stopwatch.Elapsed
+                < TimeSpan.FromSeconds(10))
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 }
