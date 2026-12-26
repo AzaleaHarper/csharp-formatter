@@ -41,7 +41,7 @@ public sealed partial class DiagnosticsVariablesTests
     {
         var sources
             = Path.Combine(
-                RepoRoot(),
+                RepositoryFolders.Root(),
                 "src");
 
         var read
@@ -68,28 +68,6 @@ public sealed partial class DiagnosticsVariablesTests
             DiagnosticsVariables.Names
                 .Concat(NotDiagnostics)
                 .Order(StringComparer.Ordinal));
-    }
-
-    private static string RepoRoot()
-    {
-        var folder
-            = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (folder is not null
-            && !File.Exists(
-                Path.Combine(
-                    folder.FullName,
-                    "src",
-                    "Csf.Cli",
-                    "Csf.Cli.csproj")))
-        {
-            folder
-                = folder.Parent;
-        }
-
-        return folder?.FullName
-            ?? throw new InvalidOperationException(
-                "the tests do not run inside the csf repository");
     }
 
     [GeneratedRegex("\"(CSF_[A-Z0-9_]+)\"")]

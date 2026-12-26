@@ -450,7 +450,7 @@ public sealed class BuildCheckScriptTests
         {
             File.Copy(
                 Path.Combine(
-                    ScriptsDirectory(),
+                    RepositoryFolders.Scripts(),
                     name),
                 Path.Combine(
                     scripts,
@@ -601,44 +601,5 @@ public sealed class BuildCheckScriptTests
         return (process.ExitCode,
                 await output,
                 await error);
-    }
-
-    private static string ScriptsDirectory()
-    {
-        for (DirectoryInfo? directory
-                 = new(AppContext.BaseDirectory);
-             directory is not null;
-             directory = directory.Parent)
-        {
-            var scripts
-                = Path.Combine(
-                    directory.FullName,
-                    "scripts");
-
-            if (File.Exists(
-                Path.Combine(
-                    scripts,
-                    "repo-build-check.sh")))
-            {
-                return scripts;
-            }
-        }
-
-        throw new InvalidOperationException(
-            $"no scripts/repo-build-check.sh above {AppContext.BaseDirectory}");
-    }
-}
-
-/// <summary>A fact that runs on Linux, where the scripts run, and is skipped elsewhere.</summary>
-sealed file class LinuxFactAttribute
-    : FactAttribute
-{
-    public LinuxFactAttribute()
-    {
-        if (!OperatingSystem.IsLinux())
-        {
-            Skip
-                = "the build-check scripts run on Linux";
-        }
     }
 }

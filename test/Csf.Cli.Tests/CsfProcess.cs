@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Csf.Cli.Tests;
@@ -245,6 +246,43 @@ internal static class CsfProcess
         }
 
         return startInfo;
+    }
+
+    /// <summary>
+    /// The three numbers of the version the csf binary reports: 0, 3 and 0 for
+    /// <c>csf 0.3.0-dev+abc1234</c>.
+    /// </summary>
+    public static async Task<(int Major, int Minor, int Patch)> VersionAsync(
+        string folder,
+        string runtimeDirectory)
+    {
+        var run
+            = await RunAsync(
+                folder,
+                [
+                    "--version",
+                ],
+                runtimeDirectory);
+
+        var numbers
+            = run
+                .StandardOutput
+                .Trim()
+                .Split(' ')[^1]
+                .Split(
+                    '.',
+                    '-',
+                    '+');
+
+        return (int.Parse(
+                    numbers[0],
+                    CultureInfo.InvariantCulture),
+                int.Parse(
+                    numbers[1],
+                    CultureInfo.InvariantCulture),
+                int.Parse(
+                    numbers[2],
+                    CultureInfo.InvariantCulture));
     }
 }
 

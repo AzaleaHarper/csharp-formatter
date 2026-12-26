@@ -191,10 +191,10 @@ public sealed class ProgramExitCodeProcessTests
             run.ExitCode == 0,
             run.ToString());
 
-        // The build names itself 0.0.1 or, in a clone, 0.0.1+<commit>; either way one line
-        // on stdout and nothing on stderr.
+        // The build names itself by the project file's number and, in a clone, its commit after
+        // a plus; either way one line on stdout and nothing on stderr.
         Assert.Matches(
-            @"^csf 0\.0\.1(\+\S+)?\r?\n$",
+            @"^csf \d+\.\d+\.\d+-dev(\+\S+)?\r?\n$",
             run.StandardOutput);
 
         Assert.Empty(run.StandardError);

@@ -20,14 +20,15 @@ internal static class Program
                 ReorderDisabledReason: null,
                 WorkspaceModel: null);
 
-    // The informational version names the build: 0.0.1+<commit> when the build ran in a clone
-    // (Csf.Cli.csproj, CsfSourceRevision), 0.0.1 otherwise.
-    private static string Version
+    // The informational version names the build: the number in Csf.Cli.csproj, which a
+    // release stamps with its tag, and +<commit> after it when the build ran in a clone
+    // (CsfSourceRevision).
+    internal static string Version
         => typeof(Program)
             .Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion
-        ?? "0.0.1";
+        ?? "unknown";
 
     // What `--check --diff` prints for a caller outside the files given: the lines between the
     // file as it is and the text the reorder would write. The caller was not formatted, so
@@ -619,6 +620,22 @@ internal static class Program
                 files
                     .Select(Path.GetFullPath)
                     .ToList());
+
+        // A repository that names its csf (csf_required_version) is formatted by that version
+        // only: another one stops here, before it reads a file.
+        if (RequiredVersion.RefusalFor(
+            files.Select(
+                file => csfConfigResolver
+                    .For(
+                        Path.GetFullPath(file))
+                    .RawKeys),
+            Version) is { } refusal)
+        {
+            await Console.Error
+                .WriteLineAsync(refusal);
+
+            return RequiredVersion.ExitCode;
+        }
 
         // A reorder is on for the run only when every in-scope file leaves it on. For is
         // memoized, so resolving each file here also warms the per-file loop's cache.
