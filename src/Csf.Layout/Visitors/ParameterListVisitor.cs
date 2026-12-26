@@ -65,21 +65,19 @@ internal static class ParameterListVisitor
                 openToken,
                 RenderParameter),
             brackets: brackets,
-            closeLeading: ArgumentListVisitor.CloseLeading(closeToken),
-            linePrefix: "",
-            openParenTrailing: ArgumentListVisitor.OpenParenTrailing(openToken),
-            separatorComments: ArgumentListVisitor.SeparatorComments(
-                parameterList.Parameters));
+            comments: ArgumentListVisitor.ListComments.Of(
+                close: closeToken,
+                items: parameterList.Parameters,
+                open: openToken),
+            linePrefix: "");
     }
 
     private static (string Open, string Close) BracketsFor(
         BaseParameterListSyntax parameterList)
         => parameterList switch
         {
-            BracketedParameterListSyntax => (Open: "[",
-                                             Close: "]"),
-            ParameterListSyntax => (Open: "(",
-                                    Close: ")"),
+            BracketedParameterListSyntax => ArgumentListVisitor.SquareBrackets,
+            ParameterListSyntax => ArgumentListVisitor.RoundBrackets,
             _ => throw new NotImplementedException(
                 $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };

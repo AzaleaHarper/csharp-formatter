@@ -22,11 +22,6 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ConditionalAccessVisitor
 {
-    // The link indent is literal text, as ChainChop's dot indent is, so a chopped chain
-    // never re-indents with context.
-    private const string LinkIndentText
-        = ChainChop.ChainDotIndentText;
-
     public static Doc Build(
         ConditionalAccessExpressionSyntax conditionalAccess)
     {
@@ -293,7 +288,7 @@ internal static class ConditionalAccessVisitor
                 docList.Add(DocLine.Hard);
 
                 docList.Add(
-                    new DocText(LinkIndentText));
+                    new DocText(ChainChop.ChainDotIndentText));
             }
 
             docList.AddRange(link);
@@ -385,7 +380,7 @@ internal static class ConditionalAccessVisitor
                 links.Add(
                     [
                         new DocText(
-                            LinkText(
+                            ChainChop.LinkText(
                                 "?.",
                                 memberBinding.OperatorToken,
                                 memberBinding.Name)),
@@ -422,7 +417,7 @@ internal static class ConditionalAccessVisitor
                         links: links,
                         newLink: true,
                         part: new DocText(
-                            LinkText(
+                            ChainChop.LinkText(
                                 ".",
                                 memberAccess.OperatorToken,
                                 memberAccess.Name)))
@@ -447,7 +442,7 @@ internal static class ConditionalAccessVisitor
                         part: ArgumentListVisitor.Build(
                             invocation.ArgumentList,
                             state.LinksChop
-                                ? LinkIndentText
+                                ? ChainChop.ChainDotIndentText
                                 : ""))
                     && AppendPostfixOrLink(
                         links: links,
@@ -501,16 +496,6 @@ internal static class ConditionalAccessVisitor
             }
         }
     }
-
-    // A link's operator, the block comments written after it and its name, as one text.
-    private static string LinkText(
-        string operatorText,
-        SyntaxToken operatorToken,
-        SimpleNameSyntax name)
-        => string.Concat(
-            operatorText,
-            CommentVisitor.InlineBlockCommentsAfter(operatorToken),
-            SimpleNameRendering.TextWithoutTrivia(name));
 
     // The comment after the chain's own last token belongs to the caller.
     private static Doc CommentAfter(
@@ -569,34 +554,8 @@ internal static class ConditionalAccessVisitor
                 _ => whenNotNull,
             };
 
-        while (true)
-        {
-            switch (expression)
-            {
-                case ElementAccessExpressionSyntax elementAccess:
-                {
-                    expression
-                        = elementAccess.Expression;
-
-                    continue;
-                }
-                case PostfixUnaryExpressionSyntax
-                    {
-                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression,
-                    } suppression:
-                {
-                    expression
-                        = suppression.Operand;
-
-                    continue;
-                }
-                default:
-                {
-                    return expression is MemberBindingExpressionSyntax
-                        or ElementBindingExpressionSyntax;
-                }
-            }
-        }
+        return ChainChop.CoreOf(expression) is MemberBindingExpressionSyntax
+            or ElementBindingExpressionSyntax;
     }
 
     // Carries what the link walk cannot see from one node: the chain's last token, whether

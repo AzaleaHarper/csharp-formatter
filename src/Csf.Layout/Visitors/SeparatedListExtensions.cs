@@ -5,14 +5,12 @@ namespace Csf.Layout.Visitors;
 internal static class SeparatedListExtensions
 {
     /// <summary>
-    /// True when the list ends in a trailing comma: Roslyn exposes one fewer separator than
-    /// items otherwise.
+    /// True when a comma follows the item at <paramref name="index"/>: always between two
+    /// items, and after the last one only where the tree holds a trailing comma.
     /// </summary>
-    public static bool HasTrailingComma<T>(
-        this SeparatedSyntaxList<T> list)
+    public static bool HasCommaAfter<T>(
+        this SeparatedSyntaxList<T> list,
+        int index)
         where T : SyntaxNode
-        => list
-            .GetSeparators()
-            .Count()
-        == list.Count;
+        => index < list.SeparatorCount;
 }

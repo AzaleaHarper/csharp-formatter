@@ -31,6 +31,41 @@ internal static class ChainChop
     internal const string ChainDotIndentText
         = "    ";
 
+    // The link under the indexes and `!` that follow it: `o.Items[i]!` has the core
+    // `o.Items`. The postfixes are built only once the core proves to be a link, since an
+    // element access that is a receiver (`_arr[0].Length`) builds its own brackets.
+    internal static ExpressionSyntax CoreOf(
+        ExpressionSyntax expression)
+    {
+        while (true)
+        {
+            switch (expression)
+            {
+                case ElementAccessExpressionSyntax elementAccess:
+                {
+                    expression
+                        = elementAccess.Expression;
+
+                    continue;
+                }
+                case PostfixUnaryExpressionSyntax
+                    {
+                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression,
+                    } suppression:
+                {
+                    expression
+                        = suppression.Operand;
+
+                    continue;
+                }
+                default:
+                {
+                    return expression;
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// Whether a single call on <paramref name="receiver"/> stays on the receiver's line: an
     /// atom that is not itself a call or an object creation, since a call on one of those
@@ -42,6 +77,20 @@ internal static class ChainChop
         => receiver is not (InvocationExpressionSyntax
         or BaseObjectCreationExpressionSyntax)
         && Atoms.IsAtom(receiver);
+
+    /// <summary>
+    /// A link as text: its operator, the block comments written after that
+    /// (<c>./* why */ Name</c>), which text must carry, and its name, whose type arguments
+    /// stay on the link's line, however long.
+    /// </summary>
+    internal static string LinkText(
+        string operatorText,
+        SyntaxToken operatorToken,
+        SimpleNameSyntax name)
+        => string.Concat(
+            operatorText,
+            CommentVisitor.InlineBlockCommentsAfter(operatorToken),
+            SimpleNameRendering.TextWithoutTrivia(name));
 
     /// <summary>
     /// Builds the chopped layout of the chain rooted at <paramref name="expression"/>, or
@@ -254,41 +303,6 @@ internal static class ChainChop
         return false;
     }
 
-    // The link under the indexes and `!` that follow it: `o.Items[i]!` has the core
-    // `o.Items`. The postfixes are built only once the core proves to be a link, since an
-    // element access that is a receiver (`_arr[0].Length`) builds its own brackets.
-    private static ExpressionSyntax CoreOf(
-        ExpressionSyntax expression)
-    {
-        while (true)
-        {
-            switch (expression)
-            {
-                case ElementAccessExpressionSyntax elementAccess:
-                {
-                    expression
-                        = elementAccess.Expression;
-
-                    continue;
-                }
-                case PostfixUnaryExpressionSyntax
-                    {
-                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression,
-                    } suppression:
-                {
-                    expression
-                        = suppression.Operand;
-
-                    continue;
-                }
-                default:
-                {
-                    return expression;
-                }
-            }
-        }
-    }
-
     // A `//` comment after a dot ends its line, which a text segment cannot do; such a link
     // is left to MemberAccessVisitor, which lays it out token by token.
     private static bool LineCommentAfterDot(
@@ -320,13 +334,16 @@ internal static class ChainChop
                 expression),
             LeadingComment: CommentVisitor.BuildLeading(
                 memberAccess.OperatorToken),
-            // A link's type arguments stay on its line, however long.
-            NameText: SimpleNameRendering.TextWithoutTrivia(memberAccess.Name),
-            OperatorText: DotText(memberAccess.OperatorToken),
             Postfixes: PostfixesOf(
                 ElementAccessVisitor.BuildBracketsAfterChoppedLink,
                 core,
                 expression),
+            Text: LinkText(
+                memberAccess
+                    .OperatorToken
+                    .Text,
+                memberAccess.OperatorToken,
+                memberAccess.Name),
             TrailingComment: CommentVisitor.BuildTrailing(
                 expression.GetLastToken()));
     }
@@ -376,12 +393,6 @@ internal static class ChainChop
 
         return new DocConcat(docList);
     }
-
-    // A segment is text, so the block comments after its dot (`./* why */ Name`) must be
-    // carried in the text.
-    private static string DotText(
-        SyntaxToken dot)
-        => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
 
     private static bool AnySegmentChops(
         List<ChainSegment> segments)
@@ -464,9 +475,7 @@ internal static class ChainChop
                 Fallback: chopping,
                 Head: new DocConcat(
                     [
-                        LinkText(
-                            "",
-                            chainSegment),
+                        new DocText(chainSegment.Text),
                         new DocText(
                             argumentList
                                 .OpenParenToken
@@ -485,9 +494,7 @@ internal static class ChainChop
         => new DocConcat(
             [
                 chainSegment.LeadingComment,
-                LinkText(
-                    "",
-                    chainSegment),
+                new DocText(chainSegment.Text),
                 LinkArguments(
                     chainSegment,
                     ""),
@@ -503,9 +510,7 @@ internal static class ChainChop
             [
                 DocLine.Hard,
                 chainSegment.LeadingComment,
-                LinkText(
-                    ChainDotIndentText,
-                    chainSegment),
+                new DocText($"{ChainDotIndentText}{chainSegment.Text}"),
                 LinkArguments(
                     chainSegment,
                     ChainDotIndentText),
@@ -535,20 +540,16 @@ internal static class ChainChop
         ? new DocConcat(
             [
                 chainLayout.Receiver,
-                LinkText(
-                    "",
-                    chainLayout.Segments[0]),
+                new DocText(
+                    chainLayout
+                        .Segments[0]
+                        .Text),
                 new DocText(
                     argumentList
                         .OpenParenToken
                         .Text),
             ])
         : null;
-
-    private static DocText LinkText(
-        string prefix,
-        ChainSegment chainSegment)
-        => new($"{prefix}{chainSegment.OperatorText}{chainSegment.NameText}");
 
     private readonly record struct ChainLayout(
         LinkEscape Escape,
@@ -562,9 +563,8 @@ internal static class ChainChop
         Doc InlinePostfixes,
         Doc JoinedPostfixes,
         Doc LeadingComment,
-        string NameText,
-        string OperatorText,
         Doc Postfixes,
+        string Text,
         Doc TrailingComment);
 
     // How a single link leaves its receiver's line: by the width of `receiver.Name(`, by the

@@ -66,12 +66,6 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArmList(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
     {
-        // Only the comma the tree holds is emitted: TrailingCommaRewriter adds the trailing
-        // comma (spec § 3) before layout, and adding a separator here would change the parsed
-        // tree and fail the round-trip check.
-        var hasTrailingComma
-            = arms.HasTrailingComma();
-
         List<Doc> docList
             = new(
                 arms.Count * 4);
@@ -80,16 +74,15 @@ internal static class SwitchExpressionVisitor
              index < arms.Count;
              index++)
         {
-            var isLast
-                = index
-                == arms.Count - 1;
-
             docList.Add(DocLine.Hard);
 
             docList.Add(
                 BuildArm(arms[index]));
 
-            if (!isLast || hasTrailingComma)
+            // Only the comma the tree holds is emitted: TrailingCommaRewriter adds the
+            // trailing comma (spec § 3) before layout, and adding a separator here would
+            // change the parsed tree and fail the round-trip check.
+            if (arms.HasCommaAfter(index))
             {
                 docList.Add(
                     new DocText(","));
@@ -300,7 +293,7 @@ internal static class SwitchExpressionVisitor
     {
         // Roslyn parks an arm's same-line comment on the separator comma's trailing trivia
         // when a comma follows, otherwise on the arm's last token.
-        if (index < arms.SeparatorCount)
+        if (arms.HasCommaAfter(index))
         {
             var doc
                 = CommentVisitor.BuildTrailing(
