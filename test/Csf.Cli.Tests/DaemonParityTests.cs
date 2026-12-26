@@ -200,6 +200,114 @@ public sealed class DaemonParityTests
             " refreshed ");
     }
 
+    // In a project the daemon's run reads each file for its memo of clean files and hands
+    // the formatter what it read: the diff is of that text, as in the client's own process.
+    [Fact]
+    public async Task A_Check_With_A_Diff_In_A_Project_Shows_The_Lines_Formatting_Would_Change()
+    {
+        var run
+            = await AssertParityAsync(
+                new Dictionary<string, string>
+                {
+                    ["P.csproj"] = Project,
+                    ["First.cs"] = Misindented,
+                },
+                [
+                    "--check",
+                    "--diff",
+                    "First.cs",
+                ]);
+
+        Assert.True(
+            run.ExitCode == 1,
+            run.ToString());
+
+        Assert.Equal(
+            "would format: <copy>/First.cs\ndiff --git a/First.cs b/First.cs\n--- a/First.cs\n+++ b/First.cs\n@@ -2,5 +2,6 @@\n \n public class B\n {\n-        public int F() => 1;\n+    public int F()\n+        => 1;\n }\n",
+            run.StandardOutput);
+    }
+
+    // `--check --diff` is a run like any other: the daemon prints the diff the client's own
+    // process would, named from the client's folder.
+    [Fact]
+    public async Task A_Check_With_A_Diff_Prints_The_Lines_That_Would_Change()
+    {
+        var run
+            = await AssertParityAsync(
+                new Dictionary<string, string>
+                {
+                    ["First.cs"] = Misindented,
+                    ["sub/Second.cs"] = BlockNamespace,
+                },
+                [
+                    "--check",
+                    "--diff",
+                    "First.cs",
+                    "sub",
+                ]);
+
+        Assert.True(
+            run.ExitCode == 1,
+            run.ToString());
+
+        Assert.Contains(
+            "would format: <copy>/First.cs\ndiff --git a/First.cs b/First.cs\n--- a/First.cs\n+++ b/First.cs\n@@ -2,5 +2,6 @@\n \n public class B\n {\n-        public int F() => 1;\n+    public int F()\n+        => 1;\n }\n",
+            run.StandardOutput,
+            StringComparison.Ordinal);
+
+        Assert.Contains(
+            "would format: <copy>/sub/Second.cs\ndiff --git a/sub/Second.cs b/sub/Second.cs\n",
+            run.StandardOutput,
+            StringComparison.Ordinal);
+    }
+
+    // The caller the reorder would rewrite is outside the files given, so it has no
+    // `would format:` line: its diff is printed all the same, from the file as it is.
+    [Fact]
+    public async Task A_Check_With_A_Diff_Shows_The_Caller_A_Reorder_Would_Rewrite_In_Another_File()
+    {
+        var run
+            = await AssertParityAsync(
+                new Dictionary<string, string>
+                {
+                    ["P.csproj"] = Project,
+                    ["Calc.cs"] = Calc,
+                    ["Use.cs"] = Use,
+                },
+                [
+                    "--check",
+                    "--diff",
+                    "Calc.cs",
+                ]);
+
+        Assert.True(
+            run.ExitCode == 1,
+            run.ToString());
+
+        Assert.Equal(
+            "would rewrite caller: <copy>/Use.cs\n",
+            run.StandardError);
+
+        Assert.Contains(
+            "would format: <copy>/Calc.cs\ndiff --git a/Calc.cs b/Calc.cs\n",
+            run.StandardOutput,
+            StringComparison.Ordinal);
+
+        Assert.Contains(
+            "diff --git a/Use.cs b/Use.cs\n--- a/Use.cs\n+++ b/Use.cs\n@@ -1,5 +1,5 @@\n namespace P;\n public static class Use\n {\n-    public static int Run() => Calc.Sub(1, 2);\n+    public static int Run() => Calc.Sub(2, 1);\n }\n",
+            run.StandardOutput,
+            StringComparison.Ordinal);
+
+        // A check writes nothing, with a diff as without.
+        Assert.Equal(
+            Use,
+            File.ReadAllText(
+                Path.Combine(
+                    _root,
+                    "in-process",
+                    "Use.cs")));
+    }
+
     [Fact]
     public Task A_Directory_Build_Props_Added_Between_Two_Runs_Is_Read()
         => AssertParityAcrossAChangeAsync(

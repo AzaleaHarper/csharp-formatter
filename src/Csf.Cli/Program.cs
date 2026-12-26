@@ -29,6 +29,41 @@ internal static class Program
             ?.InformationalVersion
         ?? "0.0.1";
 
+    // What `--check --diff` prints for a caller outside the files given: the lines between the
+    // file as it is and the text the reorder would write. The caller was not formatted, so
+    // its text is read here; a file that cannot be read any more gets a warning and no diff.
+    internal static async Task<string> CallerDiffAsync(
+        DiffBudget diffBudget,
+        string path,
+        string text)
+    {
+        string onDisk;
+
+        try
+        {
+            onDisk
+                = (await Csf.Io.SourceFileReader.ReadAsync(
+                    path,
+                    CancellationToken.None))
+                    .Text;
+        }
+        catch (Exception exception)
+        {
+            await Console.Error
+                .WriteLineAsync(
+                    $"warning: {path}: no diff, the file could not be read: {exception.Message}");
+
+            return "";
+        }
+
+        return diffBudget.BlockFor(
+            UnifiedDiff.LabelFor(
+                path,
+                Directory.GetCurrentDirectory()),
+            text,
+            onDisk);
+    }
+
     // The daemon's start line about its lifetime: how long without a run it stays up, or
     // that it stays up until stopped.
     internal static string DescribeIdleTimeout(
@@ -614,6 +649,12 @@ internal static class Program
         var changedCount
             = 0;
 
+        // The lines `--check --diff` may print over the whole run; null when no diff is asked.
+        var diffBudget
+            = commandLineOptions.Diff
+            ? new DiffBudget()
+            : null;
+
         var erroredCount
             = 0;
 
@@ -706,7 +747,9 @@ internal static class Program
                     = cleanFileGate is null || source is not null
                     ? await formatRunner.FormatAsync(
                         cancellationToken: ct,
-                        captureText: source is not null,
+                        // A diff is made from the two texts, so the run asks for them.
+                        captureText: source is not null
+                            || diffBudget is not null,
                         checkOnly: commandLineOptions.CheckOnly,
                         path: file,
                         presuppliedSource: reorderedSource,
@@ -714,6 +757,7 @@ internal static class Program
                         useWorkspace: commandLineOptions.UseWorkspace)
                     : await cleanFileGate.FormatAsync(
                         cancellationToken: ct,
+                        captureText: diffBudget is not null,
                         checkOnly: commandLineOptions.CheckOnly,
                         formatRunner: formatRunner,
                         path: file,
@@ -728,6 +772,7 @@ internal static class Program
 
                         await ReportChangedAsync(
                             commandLineOptions.CheckOnly,
+                            diffBudget,
                             formatResult,
                             source);
 
@@ -777,7 +822,13 @@ internal static class Program
         var outOfScopeCount
             = await ApplyOutOfScopeRewritesAsync(
                 commandLineOptions.CheckOnly,
+                diffBudget,
                 prePassResult.OutOfScope);
+
+        if (diffBudget?.ClosingNotice() is { } closingNotice)
+        {
+            Console.WriteLine(closingNotice);
+        }
 
         if (erroredCount > 0)
         {
@@ -825,6 +876,7 @@ internal static class Program
 
     private static async Task ReportChangedAsync(
         bool checkOnly,
+        DiffBudget? diffBudget,
         FormatResult result,
         string? source)
     {
@@ -835,12 +887,47 @@ internal static class Program
                 await Console.Out
                     .WriteAsync(result.FormattedText);
             }
+            else if (diffBudget is not null)
+            {
+                // A check of standard input prints nothing else, so the diff stands alone.
+                Console.Out
+                    .Write(
+                        DiffOf(
+                            diffBudget,
+                            result));
+            }
 
             return;
         }
 
-        Console.WriteLine($"{FormatActionVerb(checkOnly)}: {result.Path}");
+        if (diffBudget is null)
+        {
+            Console.WriteLine($"{FormatActionVerb(checkOnly)}: {result.Path}");
+
+            return;
+        }
+
+        // The file's line and its diff in one write: files are checked side by side, and the
+        // lines of two of them must not mix.
+        Console.Out
+            .Write(
+                $"{FormatActionVerb(checkOnly)}: {result.Path}{Environment.NewLine}{DiffOf(
+                    diffBudget,
+                    result)}");
     }
+
+    // What `--check --diff` prints for a file that would change: the lines that differ
+    // between the text read and the text csf would write, or nothing when the run has printed
+    // its share of diff lines.
+    private static string DiffOf(
+        DiffBudget diffBudget,
+        FormatResult result)
+        => diffBudget.BlockFor(
+            UnifiedDiff.LabelFor(
+                result.Path,
+                Directory.GetCurrentDirectory()),
+            result.FormattedText ?? "",
+            result.OriginalText ?? "");
 
     private static string FormatActionVerb(
         bool checkOnly)
@@ -886,12 +973,14 @@ internal static class Program
     // had to rewrite. Returns the count, which feeds the --check exit code.
     private static async Task<int> ApplyOutOfScopeRewritesAsync(
         bool checkOnly,
+        DiffBudget? diffBudget,
         IReadOnlyDictionary<string, string> outOfScope)
     {
         foreach (var (path, text) in outOfScope)
         {
             await ApplyOutOfScopeRewriteAsync(
                 checkOnly,
+                diffBudget,
                 path,
                 text);
         }
@@ -901,6 +990,7 @@ internal static class Program
 
     private static async Task ApplyOutOfScopeRewriteAsync(
         bool checkOnly,
+        DiffBudget? diffBudget,
         string path,
         string text)
     {
@@ -908,6 +998,16 @@ internal static class Program
         {
             await Console.Error
                 .WriteLineAsync($"would rewrite caller: {path}");
+
+            if (diffBudget is not null)
+            {
+                Console.Out
+                    .Write(
+                        await CallerDiffAsync(
+                            diffBudget,
+                            path,
+                            text));
+            }
 
             return;
         }

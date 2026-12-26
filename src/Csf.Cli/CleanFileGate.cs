@@ -52,9 +52,11 @@ internal sealed class CleanFileGate(
 
     /// <summary>
     /// Formats <paramref name="path"/> through <paramref name="formatRunner"/> unless the memo
-    /// knows it clean; records it when it comes out clean.
+    /// knows it clean; records it when it comes out clean. <paramref name="captureText"/> is
+    /// the formatter's: the texts of a file that would change come back in the result.
     /// </summary>
     public async Task<FormatResult> FormatAsync(
+        bool captureText,
         bool checkOnly,
         FormatRunner formatRunner,
         string path,
@@ -74,6 +76,7 @@ internal sealed class CleanFileGate(
             // Rewritten by the pre-pass, or not readable: the formatter reports it as it does.
             return await formatRunner.FormatAsync(
                 cancellationToken: cancellationToken,
+                captureText: captureText,
                 checkOnly: checkOnly,
                 path: path,
                 presuppliedSource: presuppliedSource,
@@ -102,6 +105,7 @@ internal sealed class CleanFileGate(
             = await formatRunner.FormatAsync(
                 alreadyRead: sourceFile,
                 cancellationToken: cancellationToken,
+                captureText: captureText,
                 checkOnly: checkOnly,
                 path: path,
                 useWorkspace: useWorkspace);

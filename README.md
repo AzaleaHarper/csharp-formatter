@@ -36,6 +36,9 @@ csf path/to/file.cs src/
 # Check mode, for CI: exits 1 if anything would change, and writes no source file
 csf --check src/
 
+# The same check, with the lines that would change printed as a diff
+csf --check --diff src/
+
 # Open the interactive dashboard
 csf tui
 
@@ -84,6 +87,7 @@ runs it in csf's own process.
 | Flag | Description |
 |------|-------------|
 | `-c`, `--check` | Write no source file; exit 1 if any file would be reformatted. CI-friendly. Loading a project still restores it when its assets are missing or stale, which writes `obj/`. |
+| `--diff` | With `--check`: print the lines that would change as a unified diff on standard output, under each file's `would format:` line. See [The lines a check would change](#the-lines-a-check-would-change). |
 | `--staged` | Format only the `.cs` files staged in the git repository that holds `PATH` (the current folder when none is given), as the pre-commit hooks do. See [Changed files](#changed-files). |
 | `--since <REV>` | Format only the tracked `.cs` files changed since `REV`, in commits or in the working tree. Untracked files are not included. See [Changed files](#changed-files). |
 | `--stdin` | Read the source from standard input and format it as the content of `PATH`, writing the result to standard output. The editor integration primitive; see [Editor integration](#editor-integration). |
@@ -118,6 +122,55 @@ a hook stays silent on a commit without C#. A path outside a git repository, or
 a revision git does not know, is an error (exit 3); git must be on the `PATH`.
 In a git hook csf reads the index the commit is made from (`GIT_INDEX_FILE`),
 so `git commit -a` and `git commit <path>` format what they commit.
+
+### The lines a check would change
+
+`csf --check` names the files that would change. With `--diff` it prints the
+lines too, so the log of a failed check shows what to fix:
+
+```console
+$ csf --check --diff src/
+would format: /home/me/app/src/Shape.cs
+diff --git a/src/Shape.cs b/src/Shape.cs
+--- a/src/Shape.cs
++++ b/src/Shape.cs
+@@ -1,4 +1,5 @@
+ public class Shape
+ {
+-        public int Sides() => 3;
++    public int Sides()
++        => 3;
+ }
+```
+
+The diff is in git's unified form with three lines of context, on standard
+output under the file's `would format:` line. The file is named from the folder
+csf runs in, with forward slashes (`a/src/Shape.cs`); a file outside that
+folder is named by its full path. The `would format:` lines and the exit codes
+are those of a check without `--diff`, and a check that finds nothing prints
+nothing.
+
+- It goes with every way of choosing the files: paths, `--staged`, `--since`,
+  and `--stdin`, where the diff is all that standard output holds. A run
+  through the background server prints what `--no-daemon` prints.
+- A caller that a parameter reorder would rewrite outside the files given is
+  named on stderr (`would rewrite caller:`), and its diff is printed as well.
+- Lines are compared with their line endings and printed without them, so a
+  CRLF file shows the lines that change and no others. A last line without a
+  newline is followed by `\ No newline at end of file`, as git writes it.
+- The diff is of the text. A file that would only gain its byte order mark
+  (`charset = utf-8-bom`) has no line to show, and its diff says so in one
+  sentence.
+- At most 200 lines of diff are printed for a file and 2000 for a run, so that
+  a check over an unformatted repository does not fill the log. A diff that is
+  cut ends with a line that counts what is left out (`csf: diff cut here; 403
+  more lines are not shown (at most 200 lines per file)`). Once the run's lines
+  are used, the files after that keep their `would format:` line, and the
+  run's last line counts them (`csf: the diffs of 3 more files are not shown
+  (at most 2000 lines per run)`).
+- `--diff` without `--check` is refused (exit 3). A run without `--check`
+  writes the files, so csf neither takes the option as a check nor prints a
+  diff beside the writes.
 
 ### Editor integration
 
@@ -502,6 +555,9 @@ mode — it exits non-zero if a file would change and never writes. Pass
 - name: csf --check
   run: csf --no-daemon --check $(git ls-files '*.cs')
 ```
+
+With `--diff` beside `--check`, the job's log also shows the lines that would
+change (see [The lines a check would change](#the-lines-a-check-would-change)).
 
 This repository's CI runs the same check (the Format Check job) as a hard gate,
 so unformatted code fails the build. The `.githooks/pre-commit` hook above and

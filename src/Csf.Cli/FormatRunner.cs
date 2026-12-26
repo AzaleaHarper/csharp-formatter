@@ -23,13 +23,16 @@ public enum FormatStatus
 /// file without failing it (a file left as written, a branch not formatted).
 /// <see cref="FormattedText"/> is the final text when the caller asked for it
 /// (<c>captureText</c> in <see cref="FormatRunner.FormatAsync"/>): a run over standard
-/// input writes it to standard output in place of the file.
+/// input writes it to standard output in place of the file. <see cref="OriginalText"/> comes
+/// with it for a file that would change: the text as it was read, which
+/// <c>--check --diff</c> prints the difference from.
 /// </summary>
 public sealed record FormatResult(
     string Path,
     FormatStatus Status,
     string? ErrorMessage = null,
     string? FormattedText = null,
+    string? OriginalText = null,
     IReadOnlyList<string>? Warnings = null,
     WhitespaceOptions? Whitespace = null)
 {
@@ -85,7 +88,8 @@ public sealed class FormatRunner
     /// text (a run over standard input): the path still chooses the project and the
     /// <c>.editorconfig</c>, the file need not exist, and change detection goes by the text
     /// alone (<see cref="IsAlreadyFinal"/>). <paramref name="captureText"/> returns the
-    /// final text in <see cref="FormatResult.FormattedText"/> instead of writing it.
+    /// final text in <see cref="FormatResult.FormattedText"/> instead of writing it, and for
+    /// a file that would change the text it was compared to as well.
     /// </summary>
     public async Task<FormatResult> FormatAsync(
         bool checkOnly,
@@ -1239,7 +1243,8 @@ public sealed class FormatRunner
     /// Reports <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
     /// against the text on disk and writes the file, unless <paramref name="checkOnly"/> or
     /// <paramref name="captureText"/>, which puts the text in
-    /// <see cref="FormatResult.FormattedText"/> instead.
+    /// <see cref="FormatResult.FormattedText"/> instead, and beside it the text on disk of a
+    /// file that would change.
     /// </summary>
     private static async Task<FormatResult> FinishAsync(
         bool captureText,
@@ -1282,6 +1287,9 @@ public sealed class FormatRunner
             FormatStatus.Changed,
             FormattedText: captureText
                 ? formatted
+                : null,
+            OriginalText: captureText
+                ? originalText
                 : null,
             Warnings: warnings,
             Whitespace: whitespace);
