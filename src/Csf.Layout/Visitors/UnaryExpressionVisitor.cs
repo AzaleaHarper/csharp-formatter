@@ -25,9 +25,6 @@ internal static class UnaryExpressionVisitor
         => new DocConcat(
             [
                 CommentVisitor.TokenThen(
-                    prefix
-                        .OperatorToken
-                        .Text,
                     prefix.OperatorToken,
                     ExpressionVisitor.Build(prefix.Operand)),
             ]);

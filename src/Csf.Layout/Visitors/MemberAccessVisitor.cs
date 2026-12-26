@@ -26,9 +26,6 @@ internal static class MemberAccessVisitor
                 ExpressionVisitor.Build(memberAccess.Expression),
                 DotComment(memberAccess.OperatorToken),
                 CommentVisitor.TokenThen(
-                    memberAccess
-                        .OperatorToken
-                        .Text,
                     memberAccess.OperatorToken,
                     new DocText(
                         SimpleNameRendering.TextWithoutTrivia(
