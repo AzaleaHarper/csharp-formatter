@@ -1,32 +1,12 @@
-﻿namespace Csf.Cli;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace Csf.Cli;
 
 /// <summary>
 /// The parsed command line: the CLI (<c>--check</c>, <c>--json</c>, the
 /// <c>daemon</c> verbs, etc.).
 /// </summary>
-public sealed record CommandLineOptions(
-    bool CheckOnly,
-    string? DaemonAddWorkspace,
-    string? DaemonLogPath,
-    string? DaemonRemoveWorkspace,
-    bool DaemonServer,
-    bool DaemonStatus,
-    bool DaemonStop,
-    bool Diff,
-    bool EmitJson,
-    TimeSpan? IdleTimeout,
-    int MaxSessions,
-    bool NoDaemon,
-    TimeSpan SessionIdle,
-    bool ShowHelp,
-    bool ShowTui,
-    bool ShowVersion,
-    string? Since,
-    bool Staged,
-    bool Stdin,
-    IReadOnlyList<string> Paths,
-    bool UseWorkspace,
-    IReadOnlyList<string> WorkspaceRoots)
+public sealed record CommandLineOptions
 {
     public const string HelpText
         = """
@@ -89,494 +69,296 @@ public sealed record CommandLineOptions(
     public bool ChangedFilesMode
         => Staged || Since is not null;
 
+    public bool CheckOnly { get; init; }
+
+    public string? DaemonAddWorkspace { get; init; }
+
+    /// <summary>
+    /// Where the daemon writes its own lines instead of stderr. The auto-started daemon is
+    /// given the file beside its socket (<see cref="DaemonLogFile"/>); a daemon started by
+    /// hand speaks on stderr unless told otherwise.
+    /// </summary>
+    public string? DaemonLogPath { get; init; }
+
+    public string? DaemonRemoveWorkspace { get; init; }
+
+    public bool DaemonServer { get; init; }
+
+    public bool DaemonStatus { get; init; }
+
+    public bool DaemonStop { get; init; }
+
+    public bool Diff { get; init; }
+
+    public bool EmitJson { get; init; }
+
+    public TimeSpan? IdleTimeout { get; init; }
+
+    public int MaxSessions { get; init; }
+        = 16;
+
+    public bool NoDaemon { get; init; }
+
+    public IReadOnlyList<string> Paths { get; init; }
+        = [];
+
+    /// <summary>
+    /// The daemon itself runs until stopped; its warm workspaces are what idle out, after
+    /// this time without a run. Zero turns the eviction off
+    /// (<c>Program.ResolvePoolSessionIdle</c> reads it as none).
+    /// </summary>
+    public TimeSpan SessionIdle { get; init; }
+        = TimeSpan.FromHours(1);
+
+    public bool ShowHelp { get; init; }
+
+    public bool ShowTui { get; init; }
+
+    public bool ShowVersion { get; init; }
+
+    public string? Since { get; init; }
+
+    public bool Staged { get; init; }
+
+    public bool Stdin { get; init; }
+
+    public bool UseWorkspace { get; init; }
+        = true;
+
+    /// <summary>
+    /// The folders whose sessions the daemon reserves: <c>--workspace &lt;root&gt;</c> is
+    /// repeatable there.
+    /// </summary>
+    public IReadOnlyList<string> WorkspaceRoots { get; init; }
+        = [];
+
     public static CommandLineOptions Parse(
         string[] args)
     {
-        var checkOnly
-            = false;
-
-        string? daemonAddWorkspace
-            = null;
-
-        string? daemonLogPath
-            = null;
-
-        string? daemonRemoveWorkspace
-            = null;
-
-        var daemonServer
-            = false;
-
-        var daemonStatus
-            = false;
-
-        var daemonStop
-            = false;
-
-        var diff
-            = false;
-
-        var emitJson
-            = false;
-
-        TimeSpan? idleTimeout
-            = null;
-
-        var maxSessions
-            = 16;
-
-        var noDaemon
-            = false;
-
-        // The daemon itself runs until stopped; its warm workspaces are what idle out, after
-        // an hour unless --session-idle says otherwise, and `--session-idle 0` turns the
-        // eviction off (Program.ResolvePoolSessionIdle reads zero as none).
-        var sessionIdle
-            = TimeSpan.FromHours(1);
-
-        var showHelp
-            = false;
-
-        var showTui
-            = false;
-
-        var showVersion
-            = false;
-
-        string? since
-            = null;
-
-        var staged
-            = false;
-
-        var stdin
-            = false;
-
-        var useWorkspace
-            = true;
+        Arguments arguments
+            = new(args);
 
         List<string> paths
-            = new();
-
-        List<string> workspaceRoots
-            = new();
-
-        var argList
-            = args.ToList();
+            = [];
 
         // The daemon is spawned to serve plain `csf <path>`, so the subcommand is kept out of
         // --help.
-        if (argList.Count > 0
-            && argList[0] == "daemon")
-        {
-            daemonServer
-                = true;
-
-            argList.RemoveAt(0);
-        }
+        var daemonServer
+            = arguments.TryTake("daemon");
 
         // `csf tui` is the one way to open the dashboard.
-        if (argList.Count > 0
-            && argList[0] == "tui")
-        {
-            showTui
-                = true;
+        var showTui
+            = arguments.TryTake("tui");
 
-            argList.RemoveAt(0);
-        }
-
-        for (var i = 0;
-             i < argList.Count;
-             i++)
-        {
-            var arg
-                = argList[i];
-
-            switch (arg)
+        CommandLineOptions options
+            = new()
             {
-                case "--add-workspace":
-                {
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--add-workspace");
+                DaemonServer = daemonServer,
+                Paths = paths,
+                ShowTui = showTui,
+            };
 
-                    var value
-                        = TakeValue(
-                            argList,
-                            "--add-workspace",
-                            ref i,
-                            "a workspace root path");
-
-                    daemonAddWorkspace
-                        = value;
-
-                    break;
-                }
-                case "--check":
-                case "-c":
-                {
-                    checkOnly
-                        = true;
-
-                    break;
-                }
-                case "--diff":
-                {
-                    diff
-                        = true;
-
-                    break;
-                }
-                case "--help":
-                case "-h":
-                case "-?":
-                {
-                    showHelp
-                        = true;
-
-                    break;
-                }
-                case "--idle-timeout":
-                {
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--idle-timeout");
-
-                    var value
-                        = TakeValue(
-                            argList,
-                            "--idle-timeout",
-                            ref i,
-                            "a value (e.g. 30s, 5m, 2h)");
-
-                    idleTimeout
-                        = ParseDuration(
-                            "--idle-timeout",
-                            value);
-
-                    break;
-                }
-                case "--json":
-                {
-                    // A format run has no JSON output, so there the flag is refused rather than
-                    // taken and ignored.
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--json");
-
-                    emitJson
-                        = true;
-
-                    break;
-                }
-                case "--log":
-                {
-                    // Where the daemon writes its own lines instead of stderr. The auto-started
-                    // daemon is given the file beside its socket (DaemonLogFile); a daemon
-                    // started by hand speaks on stderr unless told otherwise.
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--log");
-
-                    daemonLogPath
-                        = TakeValue(
-                            argList,
-                            "--log",
-                            ref i,
-                            "a file path");
-
-                    break;
-                }
-                case "--max-sessions":
-                {
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--max-sessions");
-
-                    var value
-                        = TakeValue(
-                            argList,
-                            "--max-sessions",
-                            ref i,
-                            "a non-negative integer (0 = unbounded)");
-
-                    maxSessions
-                        = ParseMaxSessions(value);
-
-                    break;
-                }
-                case "--no-daemon":
-                {
-                    noDaemon
-                        = true;
-
-                    break;
-                }
-                case "--no-workspace":
-                {
-                    useWorkspace
-                        = false;
-
-                    break;
-                }
-                case "--remove-workspace":
-                {
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--remove-workspace");
-
-                    var value
-                        = TakeValue(
-                            argList,
-                            "--remove-workspace",
-                            ref i,
-                            "a workspace root path");
-
-                    daemonRemoveWorkspace
-                        = value;
-
-                    break;
-                }
-                case "--session-idle":
-                {
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--session-idle");
-
-                    var value
-                        = TakeValue(
-                            argList,
-                            "--session-idle",
-                            ref i,
-                            "a value (e.g. 30s, 5m, 2h, or 0 to disable)");
-
-                    // `--session-idle 0` turns eviction off, so zero bypasses ParseDuration,
-                    // which refuses it for --idle-timeout (where it would trip the watchdog).
-                    sessionIdle
-                        = IsSessionIdleDisableToken(value)
-                        ? TimeSpan.Zero
-                        : ParseDuration(
-                            "--session-idle",
-                            value);
-
-                    break;
-                }
-                case "--since":
-                {
-                    since
-                        = TakeValue(
-                            argList,
-                            "--since",
-                            ref i,
-                            "a git revision (e.g. main, HEAD~3, a commit)");
-
-                    break;
-                }
-                case "--staged":
-                {
-                    staged
-                        = true;
-
-                    break;
-                }
-                case "--status":
-                {
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--status");
-
-                    daemonStatus
-                        = true;
-
-                    break;
-                }
-                case "--stdin":
-                {
-                    stdin
-                        = true;
-
-                    break;
-                }
-                case "--stop":
-                {
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--stop");
-
-                    daemonStop
-                        = true;
-
-                    break;
-                }
-                case "--version":
-                case "-V":
-                {
-                    showVersion
-                        = true;
-
-                    break;
-                }
-                case "--workspace":
-                {
-                    useWorkspace
-                        = true;
-
-                    // In daemon mode `--workspace <root>` is repeatable: each names a session to
-                    // reserve.
-                    if (daemonServer
-                        && HasNextValue(
-                            argList,
-                            i))
-                    {
-                        i++;
-
-                        workspaceRoots.Add(argList[i]);
-                    }
-
-                    break;
-                }
-                default:
-                {
-                    if (arg.StartsWith('-'))
-                    {
-                        throw new ArgumentException($"Unknown option: {arg}");
-                    }
-
-                    paths.Add(arg);
-
-                    break;
-                }
+        while (arguments.TryTakeNext(out var argument))
+        {
+            if (argument.StartsWith('-'))
+            {
+                options
+                    = options.WithOption(
+                        arguments,
+                        argument);
+            }
+            else
+            {
+                paths.Add(argument);
             }
         }
 
-        List<string> adminVerbs
-            = [];
+        options.RequireOneAdminVerb();
 
-        if (daemonStatus)
-        {
-            adminVerbs.Add("--status");
-        }
+        options.RequireOneSourceSelection();
 
-        if (daemonStop)
-        {
-            adminVerbs.Add("--stop");
-        }
-
-        if (daemonAddWorkspace is not null)
-        {
-            adminVerbs.Add("--add-workspace");
-        }
-
-        if (daemonRemoveWorkspace is not null)
-        {
-            adminVerbs.Add("--remove-workspace");
-        }
-
-        if (adminVerbs.Count > 1)
-        {
-            throw new ArgumentException(
-                $"Admin verbs are mutually exclusive; got: {string.Join(
-                    ", ",
-                    adminVerbs)}");
-        }
-
-        RequireOneSourceSelection(
-            paths,
-            since,
-            staged,
-            stdin);
-
-        // The diff is what a check would change. A run that formats writes the files, so a
-        // diff asked of one is refused rather than taken as a check or printed beside the
-        // writes.
-        if (diff && !checkOnly)
-        {
-            throw new ArgumentException(
-                "--diff needs --check: it prints what a check would change, and a run without --check writes the files");
-        }
+        options.RequireCheckForDiff();
 
         // CSF_NO_DAEMON=1 keeps a run off the daemon where the arguments cannot be changed (a
         // CI runner, the test suites).
-        if (IsCsfNoDaemonEnvSet())
-        {
-            noDaemon
-                = true;
-        }
-
-        return new CommandLineOptions(
-            checkOnly,
-            daemonAddWorkspace,
-            daemonLogPath,
-            daemonRemoveWorkspace,
-            daemonServer,
-            daemonStatus,
-            daemonStop,
-            diff,
-            emitJson,
-            idleTimeout,
-            maxSessions,
-            noDaemon,
-            sessionIdle,
-            showHelp,
-            showTui,
-            showVersion,
-            since,
-            staged,
-            stdin,
-            paths,
-            useWorkspace,
-            workspaceRoots);
+        return IsCsfNoDaemonEnvSet()
+            ? options with
+            {
+                NoDaemon = true,
+            }
+            : options;
     }
 
     /// <summary>
-    /// The 'daemon' subcommand is parsed off the front before the option loop runs, so
-    /// <paramref name="daemonServer"/> is known by the time a daemon-only flag is met. Outside
-    /// daemon mode such a flag would parse and be silently ignored, so it is refused by name.
+    /// These options with <paramref name="flag"/> read, its value taken from
+    /// <paramref name="arguments"/>.
     /// </summary>
-    private static void RequireDaemonMode(
-        bool daemonServer,
+    private CommandLineOptions WithOption(
+        Arguments arguments,
         string flag)
-    {
-        if (daemonServer)
+        => flag switch
         {
-            return;
-        }
-
-        throw new ArgumentException(
-            $"{flag} is only valid with the 'daemon' subcommand");
-    }
+            "--add-workspace" => RequireDaemonMode(flag) with
+            {
+                DaemonAddWorkspace
+                    = arguments.TakeValue(
+                        flag,
+                        "a workspace root path"),
+            },
+            "--check" or "-c" => this with
+            {
+                CheckOnly = true,
+            },
+            "--diff" => this with
+            {
+                Diff = true,
+            },
+            "--help"
+                or "-h"
+                or "-?" => this with
+                {
+                    ShowHelp = true,
+                },
+            "--idle-timeout" => RequireDaemonMode(flag) with
+            {
+                IdleTimeout
+                    = ParseDuration(
+                        flag,
+                        arguments.TakeValue(
+                            flag,
+                            "a value (e.g. 30s, 5m, 2h)")),
+            },
+            // A format run has no JSON output, so there the flag is refused rather than
+            // taken and ignored.
+            "--json" => RequireDaemonMode(flag) with
+            {
+                EmitJson = true,
+            },
+            "--log" => RequireDaemonMode(flag) with
+            {
+                DaemonLogPath
+                    = arguments.TakeValue(
+                        flag,
+                        "a file path"),
+            },
+            "--max-sessions" => RequireDaemonMode(flag) with
+            {
+                MaxSessions
+                    = ParseMaxSessions(
+                        flag,
+                        arguments.TakeValue(
+                            flag,
+                            "a non-negative integer (0 = unbounded)")),
+            },
+            "--no-daemon" => this with
+            {
+                NoDaemon = true,
+            },
+            "--no-workspace" => this with
+            {
+                UseWorkspace = false,
+            },
+            "--remove-workspace" => RequireDaemonMode(flag) with
+            {
+                DaemonRemoveWorkspace
+                    = arguments.TakeValue(
+                        flag,
+                        "a workspace root path"),
+            },
+            "--session-idle" => RequireDaemonMode(flag) with
+            {
+                SessionIdle
+                    = ParseSessionIdle(
+                        flag,
+                        arguments.TakeValue(
+                            flag,
+                            "a value (e.g. 30s, 5m, 2h, or 0 to disable)")),
+            },
+            "--since" => this with
+            {
+                Since
+                    = arguments.TakeValue(
+                        flag,
+                        "a git revision (e.g. main, HEAD~3, a commit)"),
+            },
+            "--staged" => this with
+            {
+                Staged = true,
+            },
+            "--status" => RequireDaemonMode(flag) with
+            {
+                DaemonStatus = true,
+            },
+            "--stdin" => this with
+            {
+                Stdin = true,
+            },
+            "--stop" => RequireDaemonMode(flag) with
+            {
+                DaemonStop = true,
+            },
+            "--version" or "-V" => this with
+            {
+                ShowVersion = true,
+            },
+            "--workspace" => this with
+            {
+                UseWorkspace = true,
+                WorkspaceRoots
+                    = DaemonServer
+                    && arguments.TryTakeValue(out var root)
+                    ? [
+                        ..WorkspaceRoots,
+                        root,
+                    ]
+                    : WorkspaceRoots,
+            },
+            _ => throw new ArgumentException($"Unknown option: {flag}"),
+        };
 
     /// <summary>
-    /// Takes <paramref name="flag"/>'s value from the next argument and moves
-    /// <paramref name="index"/> past it. The end of the list, or another option where the
-    /// value should be, is refused with what the flag <paramref name="requires"/>.
+    /// These options, when the run is the 'daemon' subcommand. Outside it a daemon-only flag
+    /// would parse and be silently ignored, so it is refused by name.
     /// </summary>
-    private static string TakeValue(
-        List<string> argList,
-        string flag,
-        ref int index,
-        string requires)
+    private CommandLineOptions RequireDaemonMode(
+        string flag)
+        => DaemonServer
+        ? this
+        : throw new ArgumentException(
+            $"{flag} is only valid with the 'daemon' subcommand");
+
+    /// <summary>The session pool's cap; <c>0</c> means unbounded.</summary>
+    private static int ParseMaxSessions(
+        string flagName,
+        string raw)
     {
-        if (!HasNextValue(
-            argList,
-            index))
+        if (!int.TryParse(
+            raw,
+            System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out var maxSessions)
+            || maxSessions < 0)
         {
-            throw new ArgumentException($"Option {flag} requires {requires}");
+            throw new ArgumentException(
+                $"Invalid {flagName} value: '{raw}'. Expected a non-negative integer (0 = unbounded).");
         }
 
-        index++;
-
-        return argList[index];
+        return maxSessions;
     }
 
-    private static bool HasNextValue(
-        List<string> argList,
-        int currentIndex)
-        => currentIndex + 1
-        < argList.Count
-        && !argList[
-            currentIndex + 1]
-            .StartsWith('-');
+    // `--session-idle 0` turns eviction off, so zero bypasses ParseDuration, which refuses it
+    // for --idle-timeout (where it would trip the watchdog).
+    private static TimeSpan ParseSessionIdle(
+        string flagName,
+        string raw)
+        => raw is "0"
+        or "0s"
+        or "0m"
+        or "0h"
+        ? TimeSpan.Zero
+        : ParseDuration(
+            flagName,
+            raw);
 
     /// <summary>
     /// A duration such as <c>30s</c>, <c>5m</c> or <c>2h</c>; a value without a unit is
@@ -629,47 +411,31 @@ public sealed record CommandLineOptions(
         => new(
             $"Invalid {flagName} value: '{raw}'. Expected a number followed by s, m, or h (e.g. 30s, 5m, 2h).");
 
-    /// <summary>The session pool's cap; <c>0</c> means unbounded.</summary>
-    private static int ParseMaxSessions(
-        string raw)
+    private void RequireOneAdminVerb()
     {
-        if (!int.TryParse(
-            raw,
-            System.Globalization.NumberStyles.Integer,
-            System.Globalization.CultureInfo.InvariantCulture,
-            out var maxSessions)
-            || maxSessions < 0)
+        var adminVerbs
+            = Given(
+                [
+                    ("--status",
+                     DaemonStatus),
+                    ("--stop",
+                     DaemonStop),
+                    ("--add-workspace",
+                     DaemonAddWorkspace is not null),
+                    ("--remove-workspace",
+                     DaemonRemoveWorkspace is not null),
+                ]);
+
+        if (!(adminVerbs.Count > 1))
         {
-            throw InvalidMaxSessions(raw);
+            return;
         }
 
-        return maxSessions;
+        throw new ArgumentException(
+            $"Admin verbs are mutually exclusive; got: {string.Join(
+                ", ",
+                adminVerbs)}");
     }
-
-    private static ArgumentException InvalidMaxSessions(
-        string raw)
-        => new(
-            $"Invalid --max-sessions value: '{raw}'. Expected a non-negative integer (0 = unbounded).");
-
-    // `0`, `0s`, `0m` or `0h`: eviction off.
-    private static bool IsSessionIdleDisableToken(
-        string raw)
-        => string.Equals(
-            raw,
-            "0",
-            StringComparison.Ordinal)
-        || string.Equals(
-            raw,
-            "0s",
-            StringComparison.Ordinal)
-        || string.Equals(
-            raw,
-            "0m",
-            StringComparison.Ordinal)
-        || string.Equals(
-            raw,
-            "0h",
-            StringComparison.Ordinal);
 
     /// <summary>
     /// <c>--staged</c>, <c>--since</c> and <c>--stdin</c> each choose what a run formats, so
@@ -677,29 +443,18 @@ public sealed record CommandLineOptions(
     /// to the files git reports, and <c>--stdin</c> needs exactly the path the input stands
     /// for.
     /// </summary>
-    private static void RequireOneSourceSelection(
-        List<string> paths,
-        string? since,
-        bool staged,
-        bool stdin)
+    private void RequireOneSourceSelection()
     {
-        List<string> selections
-            = [];
-
-        if (since is not null)
-        {
-            selections.Add("--since");
-        }
-
-        if (staged)
-        {
-            selections.Add("--staged");
-        }
-
-        if (stdin)
-        {
-            selections.Add("--stdin");
-        }
+        var selections
+            = Given(
+                [
+                    ("--since",
+                     Since is not null),
+                    ("--staged",
+                     Staged),
+                    ("--stdin",
+                     Stdin),
+                ]);
 
         if (selections.Count > 1)
         {
@@ -707,22 +462,53 @@ public sealed record CommandLineOptions(
                 $"{string.Join(", ", selections)} cannot be combined: each chooses what to format");
         }
 
-        if (stdin
-            && paths.Count != 1)
+        if (Stdin
+            && Paths.Count != 1)
         {
             throw new ArgumentException(
                 "--stdin takes exactly one path: the file the input stands for");
         }
 
-        if (!(selections.Count == 1
-            && !stdin
-            && paths.Count > 1))
+        if (!(ChangedFilesMode
+            && Paths.Count > 1))
         {
             return;
         }
 
         throw new ArgumentException(
             $"{selections[0]} takes at most one path: the folder or file to keep to");
+    }
+
+    private static List<string> Given(
+        ReadOnlySpan<(string Flag, bool IsGiven)> flags)
+    {
+        List<string> given
+            = [];
+
+        foreach (var (flag, isGiven) in flags)
+        {
+            if (isGiven)
+            {
+                given.Add(flag);
+            }
+        }
+
+        return given;
+    }
+
+    /// <summary>
+    /// The diff is what a check would change. A run that formats writes the files, so a diff
+    /// asked of one is refused rather than taken as a check or printed beside the writes.
+    /// </summary>
+    private void RequireCheckForDiff()
+    {
+        if (!(Diff && !CheckOnly))
+        {
+            return;
+        }
+
+        throw new ArgumentException(
+            "--diff needs --check: it prints what a check would change, and a run without --check writes the files");
     }
 
     // Empty, "0" and "false" read as unset, as a shell switch usually does.
@@ -744,5 +530,72 @@ public sealed record CommandLineOptions(
                 csfNoDaemon,
                 "false",
                 StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The arguments still to be read, front to back.
+    /// </summary>
+    private sealed class Arguments
+    {
+        private readonly IReadOnlyList<string> _arguments;
+
+        private int _next;
+
+        public Arguments(
+            IReadOnlyList<string> arguments)
+        {
+            _arguments
+                = arguments;
+        }
+
+        /// <summary>
+        /// Takes <paramref name="flag"/>'s value. The end of the list, or another option where
+        /// the value should be, is refused with what the flag <paramref name="requires"/>.
+        /// </summary>
+        public string TakeValue(
+            string flag,
+            string requires)
+            => TryTakeValue(out var value)
+            ? value
+            : throw new ArgumentException($"Option {flag} requires {requires}");
+
+        public bool TryTake(
+            string word)
+        {
+            if (_next == _arguments.Count
+                || _arguments[_next] != word)
+            {
+                return false;
+            }
+
+            _next++;
+
+            return true;
+        }
+
+        public bool TryTakeNext(
+            [NotNullWhen(true)] out string? argument)
+        {
+            argument
+                = _next < _arguments.Count
+                ? _arguments[_next++]
+                : null;
+
+            return argument is not null;
+        }
+
+        /// <summary>
+        /// Takes the next argument unless it is another option.
+        /// </summary>
+        public bool TryTakeValue(
+            [NotNullWhen(true)] out string? value)
+        {
+            value
+                = null;
+
+            return _next < _arguments.Count
+                && !_arguments[_next].StartsWith('-')
+                && TryTakeNext(out value);
+        }
     }
 }
