@@ -1,4 +1,5 @@
 ﻿using Csf.Domain;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -81,7 +82,7 @@ internal static class ElementAccessVisitor
 
             {
                 NameColon: null,
-                RefKindKeyword.RawKind: 0,
+                RefKindKeyword.RawKind: (int)SyntaxKind.None,
                 Expression: TupleExpressionSyntax tuple,
             },
         ]

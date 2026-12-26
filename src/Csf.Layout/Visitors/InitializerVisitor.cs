@@ -83,11 +83,6 @@ internal static class InitializerVisitor
     private static DocConcat BuildPopulated(
         InitializerExpressionSyntax initializer)
     {
-        var hasTrailingComma
-            = initializer
-                .Expressions
-                .HasTrailingComma();
-
         return new DocConcat(
             [
                 new DocText("{"),
@@ -95,9 +90,7 @@ internal static class InitializerVisitor
                     initializer.OpenBraceToken),
                 new DocIndent(
                     1,
-                    BuildInnerBody(
-                        hasTrailingComma,
-                        initializer)),
+                    BuildInnerBody(initializer)),
                 DocLine.Hard,
                 new DocText("}"),
             ]);
@@ -106,13 +99,10 @@ internal static class InitializerVisitor
     // A comment stranded before the close brace lives in that token's leading trivia;
     // dropping it fails the round-trip check.
     private static DocConcat BuildInnerBody(
-        bool hasTrailingComma,
         InitializerExpressionSyntax initializer)
     {
         var docConcat
-            = BuildElementList(
-                initializer.Expressions,
-                hasTrailingComma);
+            = BuildElementList(initializer.Expressions);
 
         var doc
             = CommentVisitor.BuildLeading(initializer.CloseBraceToken);
@@ -131,8 +121,7 @@ internal static class InitializerVisitor
     }
 
     private static DocConcat BuildElementList(
-        Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
-        bool hasTrailingComma)
+        Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions)
     {
         List<Doc> docList
             = new(
@@ -142,10 +131,6 @@ internal static class InitializerVisitor
              index < expressions.Count;
              index++)
         {
-            var isLast
-                = index
-                == expressions.Count - 1;
-
             docList.Add(DocLine.Hard);
 
             docList.Add(
@@ -154,7 +139,7 @@ internal static class InitializerVisitor
             docList.Add(
                 ExpressionVisitor.Build(expressions[index]));
 
-            if (!isLast || hasTrailingComma)
+            if (expressions.HasCommaAfter(index))
             {
                 docList.Add(
                     new DocText(","));
@@ -176,7 +161,7 @@ internal static class InitializerVisitor
         int index)
     {
         // Both render, the entry's first: `A = 1 /* x */, // y` has one in each.
-        if (index < expressions.SeparatorCount)
+        if (expressions.HasCommaAfter(index))
         {
             return new DocConcat(
                 [

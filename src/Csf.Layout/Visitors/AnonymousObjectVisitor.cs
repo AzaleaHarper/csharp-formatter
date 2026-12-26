@@ -43,9 +43,6 @@ internal static class AnonymousObjectVisitor
         var members
             = anonymousObject.Initializers;
 
-        var hasTrailingComma
-            = members.HasTrailingComma();
-
         List<Doc> docList
             = new(
                 members.Count * 3);
@@ -54,16 +51,12 @@ internal static class AnonymousObjectVisitor
              index < members.Count;
              index++)
         {
-            var isLast
-                = index
-                == members.Count - 1;
-
             docList.Add(DocLine.Hard);
 
             docList.Add(
                 BuildMember(members[index]));
 
-            if (!isLast || hasTrailingComma)
+            if (members.HasCommaAfter(index))
             {
                 docList.Add(
                     new DocText(","));

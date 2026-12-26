@@ -359,7 +359,7 @@ internal static class QueryExpressionVisitor
         var doc
             = ExpressionVisitor.Build(ordering.Expression);
 
-        if (direction.RawKind == 0)
+        if (direction.IsKind(SyntaxKind.None))
         {
             return doc;
         }

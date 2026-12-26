@@ -97,9 +97,6 @@ internal static class CollectionExpressionVisitor
         var elements
             = collection.Elements;
 
-        var hasTrailingComma
-            = elements.HasTrailingComma();
-
         List<Doc> docList
             = new(
                 elements.Count * 5
@@ -109,10 +106,6 @@ internal static class CollectionExpressionVisitor
              index < elements.Count;
              index++)
         {
-            var isLast
-                = index
-                == elements.Count - 1;
-
             docList.Add(DocLine.Hard);
 
             docList.Add(
@@ -121,7 +114,7 @@ internal static class CollectionExpressionVisitor
             docList.Add(
                 BuildElement(elements[index]));
 
-            if (!isLast || hasTrailingComma)
+            if (elements.HasCommaAfter(index))
             {
                 docList.Add(
                     new DocText(","));
@@ -165,7 +158,7 @@ internal static class CollectionExpressionVisitor
         Microsoft.CodeAnalysis.SeparatedSyntaxList<CollectionElementSyntax> elements,
         int index)
     {
-        if (index < elements.SeparatorCount)
+        if (elements.HasCommaAfter(index))
         {
             var doc
                 = CommentVisitor.BuildTrailing(

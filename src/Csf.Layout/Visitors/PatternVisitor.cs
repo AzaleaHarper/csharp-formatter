@@ -163,38 +163,23 @@ internal static class PatternVisitor
     private static DocConcat BuildListElements(
         ListPatternSyntax list)
     {
-        var hasTrailingComma
-            = list
-                .Patterns
-                .HasTrailingComma();
+        var patterns
+            = list.Patterns;
 
         List<Doc> docList
             = new(
-                list
-                    .Patterns
-                    .Count
-                    * 3);
+                patterns.Count * 3);
 
         for (var index = 0;
-             index
-                 < list
-                     .Patterns
-                     .Count;
+             index < patterns.Count;
              index++)
         {
-            var isLast
-                = index
-                == list
-                    .Patterns
-                    .Count
-                    - 1;
-
             docList.Add(DocLine.Hard);
 
             docList.Add(
-                Build(list.Patterns[index]));
+                Build(patterns[index]));
 
-            if (!isLast || hasTrailingComma)
+            if (patterns.HasCommaAfter(index))
             {
                 docList.Add(
                     new DocText(","));
@@ -299,11 +284,6 @@ internal static class PatternVisitor
         var separatorComments
             = ArgumentListVisitor.SeparatorComments(propertyClause.Subpatterns);
 
-        var hasTrailingComma
-            = propertyClause
-                .Subpatterns
-                .HasTrailingComma();
-
         var designationText
             = designation is null
             ? ""
@@ -319,9 +299,9 @@ internal static class PatternVisitor
                     new DocIndent(
                         1,
                         BuildSubpatternList(
-                            hasTrailingComma,
                             separatorComments,
-                            subpatternDocs)),
+                            subpatternDocs,
+                            propertyClause.Subpatterns)),
                     DocLine.Hard,
                     ArgumentListVisitor.CloseLeading(
                         propertyClause.CloseBraceToken),
@@ -336,9 +316,9 @@ internal static class PatternVisitor
     }
 
     private static DocConcat BuildSubpatternList(
-        bool hasTrailingComma,
         Doc[] separatorComments,
-        List<Doc> subpatternDocs)
+        List<Doc> subpatternDocs,
+        SeparatedSyntaxList<SubpatternSyntax> subpatterns)
     {
         List<Doc> docList
             = new(
@@ -348,15 +328,11 @@ internal static class PatternVisitor
              index < subpatternDocs.Count;
              index++)
         {
-            var isLast
-                = index
-                == subpatternDocs.Count - 1;
-
             docList.Add(DocLine.Hard);
 
             docList.Add(subpatternDocs[index]);
 
-            if (!isLast || hasTrailingComma)
+            if (subpatterns.HasCommaAfter(index))
             {
                 docList.Add(
                     new DocText(","));
