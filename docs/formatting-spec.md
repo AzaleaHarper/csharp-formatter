@@ -1336,7 +1336,7 @@ csf orders the members of a type (`csf_reorder_members = false` keeps the order 
     - **Initialization order.** Field, auto-property and event-field initializers run in the order written. An initializer that may run code (a call, a constructor, a property read, a user-defined operator or conversion, a read of another type's member) keeps its place in the sequence; the initializers between two such anchors sort among themselves. Literals, `default`, `typeof`, `sizeof`, `nameof`, `null!`, lambdas, constants, members of built-in types (`string.Empty`) and built-in operators over those run no code. With a project loaded csf decides this from the compiled code, under every target framework that builds the file; without one the test is syntactic and counts as code what it cannot see through (a conversion to a type that is not built in, a read of another type's member). `new()` and `[]` count as code in both. If keeping the order would put a member in another kind's group, the type is left as written.
     - **Layout.** A struct, and a class marked `[StructLayout(LayoutKind.Sequential)]`, lays its instance storage (fields, event fields, auto-properties, properties that use `field`) out in the order written; when the sort would move any of it, the type is left as written.
 3. **Within the methods group** csf applies the newspaper rule: methods that are not strictly `private` come first, alphabetically; a private helper follows the method that uses it (immediately after a sole user; after the lexically last of several users, a use through other helpers counting); a helper's own helpers follow it in turn; private methods no method uses come last, alphabetically, each followed by its helpers. A method uses a helper when it calls it or passes it as a method group (`items.Where(IsValid)`, `Changed += OnChanged`); a name inside `nameof` is not a use. A method that overrides or implements another orders like any other. A use the compilation cannot bind to one method, an overload it can tell apart only by a type it does not know, or a member of a receiver it cannot resolve, is beyond its judgement: every private method the use may mean keeps the place it was written in, and so does every helper those reach; the other methods order around them, as they would with everything resolved. With a project loaded this arises only in code that does not compile; without one (`--no-workspace`) it arises wherever the choice rests on a type outside the base class library.
-4. **Local functions** go inside their block in first-use order, each immediately before the statement that first uses it; unused ones go at the end of the block, alphabetically.
+4. **Local functions** go inside their block in first-use order, each immediately before the statement that first uses it; unused ones go at the end of the block, alphabetically. One whose place would be above a variable it mentions stays where it is (§ 12).
 
 ```csharp before id=7-1
 public class Ledger : IDisposable
@@ -2136,6 +2136,10 @@ public class Till
 
 csf moves each local function to just before the statement that first uses it; a local function nothing in the block uses goes to the end of the block, alphabetically (§ 7).
 
+A use is a mention that can mean the function: a member of the same name (`server.Load()`), a named argument, a member an initializer or a pattern names, a label, a type, and a name a lambda or another local function declares again are none.
+
+A local function cannot stand above a variable of the block that it mentions (CS0841), and code may well call it first: a `const` or a variable the function only assigns can be declared after the call. When the statement that first uses a local function stands above such a variable, the function's own or one of a local function it calls, csf leaves the function where it is.
+
 ```csharp before id=12-11
 public class Runner
 {
@@ -2164,6 +2168,52 @@ public class Runner
         Go();
 
         void Spare() { }
+    }
+}
+```
+
+```csharp before id=12-42
+public class Runner
+{
+    public int Run(Server server)
+    {
+        var loaded = server.Load();
+        var extra = 2;
+        var padded = Pad(loaded);
+        const int Width = 8;
+        return padded + Load();
+        int Load() => extra;
+        int Pad(int size) => size + Width;
+    }
+}
+```
+
+```csharp after id=12-42
+public class Runner
+{
+    public int Run(
+        Server server)
+    {
+        var loaded
+            = server.Load();
+
+        var extra
+            = 2;
+
+        var padded
+            = Pad(loaded);
+
+        const int Width
+            = 8;
+
+        int Load()
+            => extra;
+
+        return padded + Load();
+
+        int Pad(
+            int size)
+            => size + Width;
     }
 }
 ```
