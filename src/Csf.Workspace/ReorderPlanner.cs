@@ -211,7 +211,7 @@ internal sealed class ReorderPlanner
             = onlyHere;
     }
 
-    private IReadOnlyCollection<ISymbol> CollectedCandidates
+    internal IReadOnlyCollection<ISymbol> CollectedCandidates
         => _collectedCandidates
         ?? (IReadOnlyCollection<ISymbol>)_candidates.Keys;
 
@@ -730,7 +730,7 @@ internal sealed class ReorderPlanner
 
                 if (ReorderCausesAmbiguityWith(
                     reorderedTypes,
-                    sibling))
+                    sibling.Parameters))
                 {
                     return true;
                 }
@@ -776,29 +776,6 @@ internal sealed class ReorderPlanner
         return iTypeSymbols;
     }
 
-    // Only the family root's type reaches this walk, so a same-family override is never a
-    // false collision: the root's ancestors are outside the family.
-    private static IEnumerable<INamedTypeSymbol> SelfAndInheritedScopes(
-        INamedTypeSymbol type)
-    {
-        for (INamedTypeSymbol? current = type;
-             current is not null;
-             current = current.BaseType)
-        {
-            yield return current;
-        }
-
-        if (type.TypeKind != TypeKind.Interface)
-        {
-            yield break;
-        }
-
-        foreach (var inheritedInterface in type.AllInterfaces)
-        {
-            yield return inheritedInterface;
-        }
-    }
-
     private static bool HasSameParameterTypes(
         ITypeSymbol[] reorderedTypes,
         IMethodSymbol sibling)
@@ -826,202 +803,6 @@ internal sealed class ReorderPlanner
         }
 
         return true;
-    }
-
-    // The ambiguity the identity check misses: reordered to `(Policy, object)` next to a
-    // sibling `(object, params IRequirement[])`, a call passing `(policy, requirement)`
-    // fits both, and neither is better at every position (CS0121). Blocks when the
-    // reordered parameters are pairwise applicable against the sibling's, a params
-    // expansion included.
-    private static bool ReorderCausesAmbiguityWith(
-        ITypeSymbol[] reorderedTypes,
-        IMethodSymbol sibling)
-    {
-        if (sibling
-            .Parameters
-            .Length
-            == 0
-            || reorderedTypes.Length == 0)
-        {
-            return false;
-        }
-
-        var siblingIsParams
-            = sibling
-                .Parameters[^1]
-                .IsParams;
-
-        if (sibling
-            .Parameters
-            .Length
-            != reorderedTypes.Length
-            && !siblingIsParams)
-        {
-            return false;
-        }
-
-        // Both applicable is not yet ambiguous: `(string)` beats `(object)` by better
-        // conversion. It takes each side more specific at some position.
-        var anyMnewStrictlyBetter
-            = false;
-
-        var anySiblingStrictlyBetter
-            = false;
-
-        for (int index = 0;
-             index < reorderedTypes.Length;
-             index++)
-        {
-            var iTypeSymbol
-                = SiblingParamTypeAt(
-                    index,
-                    sibling,
-                    siblingIsParams);
-
-            if (iTypeSymbol is null
-                || !IsImplicitlyConvertibleOrBaseType(
-                    reorderedTypes[index],
-                    iTypeSymbol))
-            {
-                return false;
-            }
-
-            if (IsStrictlyMoreSpecific(
-                iTypeSymbol,
-                reorderedTypes[index]))
-            {
-                anyMnewStrictlyBetter
-                    = true;
-            }
-            else if (IsStrictlyMoreSpecific(
-                reorderedTypes[index],
-                iTypeSymbol))
-            {
-                anySiblingStrictlyBetter
-                    = true;
-            }
-        }
-
-        return anyMnewStrictlyBetter && anySiblingStrictlyBetter;
-    }
-
-    private static ITypeSymbol? SiblingParamTypeAt(
-        int index,
-        IMethodSymbol sibling,
-        bool siblingIsParams)
-    {
-        if (index
-            < sibling
-                .Parameters
-                .Length
-                - 1
-            || !siblingIsParams
-                && index
-                    < sibling
-                        .Parameters
-                        .Length)
-        {
-            return sibling
-                .Parameters[index]
-                .Type;
-        }
-
-        if (!siblingIsParams)
-        {
-            return null;
-        }
-
-        // At or past the sibling's params position either the array or an element fits.
-        if (sibling
-            .Parameters[^1]
-            .Type is not IArrayTypeSymbol arrayType)
-        {
-            return null;
-        }
-
-        return arrayType.ElementType;
-    }
-
-    // Whether one argument type could fit both `a` and `b`: identical, either `object`, or
-    // one a base or interface of the other. Symmetric, unlike assignability: the question
-    // is whether a call could bind either overload, not which way the conversion runs.
-    private static bool IsImplicitlyConvertibleOrBaseType(
-        ITypeSymbol a,
-        ITypeSymbol b)
-    {
-        if (TypesIdenticalUnderTypeParameterPositions(
-            a,
-            b))
-        {
-            return true;
-        }
-
-        if (a.SpecialType == SpecialType.System_Object
-            || b.SpecialType == SpecialType.System_Object)
-        {
-            return true;
-        }
-
-        return IsBaseOrInterfaceOf(
-            a,
-            b)
-            || IsBaseOrInterfaceOf(
-                b,
-                a);
-    }
-
-    // Better conversion's sense: a proper subtype, or anything against `object`.
-    private static bool IsStrictlyMoreSpecific(
-        ITypeSymbol baseline,
-        ITypeSymbol candidate)
-    {
-        if (TypesIdenticalUnderTypeParameterPositions(
-            candidate,
-            baseline))
-        {
-            return false;
-        }
-
-        if (baseline.SpecialType == SpecialType.System_Object
-            && candidate.SpecialType != SpecialType.System_Object)
-        {
-            return true;
-        }
-
-        return IsBaseOrInterfaceOf(
-            candidate,
-            baseline);
-    }
-
-    private static bool IsBaseOrInterfaceOf(
-        ITypeSymbol child,
-        ITypeSymbol parent)
-    {
-        for (INamedTypeSymbol? baseType = child.BaseType;
-             baseType is not null;
-             baseType = baseType.BaseType)
-        {
-            if (SymbolEqualityComparer.Default
-                .Equals(
-                    baseType,
-                    parent))
-            {
-                return true;
-            }
-        }
-
-        foreach (var iInterface in child.AllInterfaces)
-        {
-            if (SymbolEqualityComparer.Default
-                .Equals(
-                    iInterface,
-                    parent))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     // The ambiguity with optionals: reordered, the method's leading parameter types can
@@ -1075,154 +856,6 @@ internal sealed class ReorderPlanner
         }
 
         return reordered;
-    }
-
-    // Some k arguments bind both lists with no winner: k at least each list's required count,
-    // k under each list's total (a list needing no default would win the tie-break), and the
-    // first k types pairwise identical.
-    private static bool PrefixAmbiguous(
-        IReadOnlyList<IParameterSymbol> first,
-        IReadOnlyList<IParameterSymbol> second)
-    {
-        // A params tail is ReorderCausesAmbiguityWith's.
-        if (HasParamsTail(first)
-            || HasParamsTail(second))
-        {
-            return false;
-        }
-
-        var lowestAmbiguousArgCount
-            = Math.Max(
-                RequiredCount(first),
-                RequiredCount(second));
-
-        var highestAmbiguousArgCount
-            = Math.Min(
-                first.Count,
-                second.Count)
-            - 1;
-
-        for (int argCount = lowestAmbiguousArgCount;
-             argCount <= highestAmbiguousArgCount;
-             argCount++)
-        {
-            if (FirstTypesIdentical(
-                argCount,
-                first,
-                second))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool HasParamsTail(
-        IReadOnlyList<IParameterSymbol> parameters)
-        => parameters.Count > 0
-        && parameters[^1].IsParams;
-
-    private static int RequiredCount(
-        IReadOnlyList<IParameterSymbol> parameters)
-    {
-        var required
-            = 0;
-
-        foreach (var parameter in parameters)
-        {
-            if (parameter.IsOptional || parameter.HasExplicitDefaultValue)
-            {
-                break;
-            }
-
-            required++;
-        }
-
-        return required;
-    }
-
-    private static bool FirstTypesIdentical(
-        int count,
-        IReadOnlyList<IParameterSymbol> first,
-        IReadOnlyList<IParameterSymbol> second)
-    {
-        for (int index = 0;
-             index < count;
-             index++)
-        {
-            if (!TypesIdenticalUnderTypeParameterPositions(
-                first[index].Type,
-                second[index].Type))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    // Two generic methods declare distinct type-parameter symbols, so by symbol identity
-    // `M<T>(T)` and a sibling `M<T>(T)` differ. The compiler compares them by position, as
-    // here, through constructed generics and arrays. Across arities a positional match
-    // over-approximates, which only over-blocks.
-    private static bool TypesIdenticalUnderTypeParameterPositions(
-        ITypeSymbol first,
-        ITypeSymbol second)
-    {
-        if (first is ITypeParameterSymbol
-            {
-                TypeParameterKind: TypeParameterKind.Method,
-            } firstTypeParameter
-            && second is ITypeParameterSymbol
-            {
-                TypeParameterKind: TypeParameterKind.Method,
-            } secondTypeParameter)
-        {
-            return firstTypeParameter.Ordinal == secondTypeParameter.Ordinal;
-        }
-
-        if (first is INamedTypeSymbol
-            {
-                IsGenericType: true,
-            } firstNamed
-            && second is INamedTypeSymbol
-            {
-                IsGenericType: true,
-            } secondNamed)
-        {
-            return SymbolEqualityComparer.Default
-                .Equals(
-                    firstNamed.OriginalDefinition,
-                    secondNamed.OriginalDefinition)
-                && firstNamed
-                    .TypeArguments
-                    .Length
-                    == secondNamed
-                        .TypeArguments
-                        .Length
-                && firstNamed
-                    .TypeArguments
-                    .Zip(secondNamed.TypeArguments)
-                    .All(
-                        pair => TypesIdenticalUnderTypeParameterPositions(
-                            pair.First,
-                            pair.Second));
-        }
-
-        if (first is IArrayTypeSymbol firstArray
-            && second is IArrayTypeSymbol secondArray)
-        {
-            return firstArray.Rank == secondArray.Rank
-                && TypesIdenticalUnderTypeParameterPositions(
-                    firstArray.ElementType,
-                    secondArray.ElementType);
-        }
-
-        return SymbolEqualityComparer.Default
-            .Equals(
-                first,
-                second);
     }
 
     private void ConsiderIndexer(
@@ -3245,55 +2878,33 @@ internal sealed class ReorderPlanner
         }
     }
 
-    /// <summary>
-    /// Adds each pair of families a type of this compilation ties together: an interface
-    /// member, and the method or indexer the type implements it with, where that one is of
-    /// another family. So it is where the type inherits it from a base type that knows
-    /// nothing of the interface, or that implements the member explicitly beside it. The
-    /// type implements the interface through it only while the two read alike. Sorted by
-    /// the same names they stay alike; kept apart by an <see cref="OutsideCallerHold"/> they
-    /// would not, so a hold on one holds the other.
-    /// </summary>
-    public void ContributeTiedFamiliesTo(
-        ISet<(string InterfaceMember, string Implementation)> ties)
+    /// <summary>Whether <paramref name="text"/> contains a <see cref="DiagFilter"/> substring.</summary>
+    internal static bool DiagMatchesText(
+        string text)
     {
-        foreach (var namedTypeSymbol in InSourceNamedTypes())
+        if (DiagFilter is not { } filters)
         {
-            foreach (var interfaceMember in namedTypeSymbol
-                .AllInterfaces
-                .SelectMany(interfaceType => interfaceType.GetMembers()))
+            return false;
+        }
+
+        foreach (var filter in filters)
+        {
+            if (text.Contains(
+                filter,
+                StringComparison.Ordinal))
             {
-                if (ReorderFamilyRootOf(
-                    interfaceMember) is not { } interfaceRoot
-                    || namedTypeSymbol.FindImplementationForInterfaceMember(
-                        interfaceMember) is not { } implementation
-                    || ReorderFamilyRootOf(
-                        implementation) is not { } implementationRoot)
-                {
-                    continue;
-                }
-
-                var interfaceKey
-                    = FamilyKey.Of(interfaceRoot);
-
-                var implementationKey
-                    = FamilyKey.Of(implementationRoot);
-
-                if (interfaceKey != implementationKey)
-                {
-                    ties.Add(
-                        (interfaceKey,
-                         implementationKey));
-                }
+                return true;
             }
         }
+
+        return false;
     }
 
     // From the source assembly's namespace, not the compilation's merged one: a referenced
     // project's types are in source too, and a root that is a candidate there would pass
     // here for a half-included non-candidate. Each declaration is scanned by its own
     // compilation.
-    private IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
+    internal IEnumerable<INamedTypeSymbol> InSourceNamedTypes()
         => InSourceNamedTypesUnder(
             _compilation
                 .Assembly
@@ -3329,45 +2940,89 @@ internal sealed class ReorderPlanner
         }
     }
 
-    // The root of the family a method or indexer of two or more parameters belongs to; null
-    // for any other member, which the reorder never moves.
-    private static ISymbol? ReorderFamilyRootOf(
-        ISymbol member)
-        => member switch
-        {
-            IMethodSymbol
-            {
-                MethodKind: MethodKind.Ordinary,
-                Parameters.Length: >= 2,
-            } method => ParameterReorder.FamilyRootOf(method),
-            IPropertySymbol
-            {
-                IsIndexer: true,
-                Parameters.Length: >= 2,
-            } indexer => ParameterReorder.IndexerFamilyRootOf(indexer),
-            _ => null,
-        };
-
-    /// <summary>Whether <paramref name="text"/> contains a <see cref="DiagFilter"/> substring.</summary>
-    internal static bool DiagMatchesText(
-        string text)
+    // Some k arguments bind both lists with no winner: k at least each list's required count,
+    // k under each list's total (a list needing no default would win the tie-break), and the
+    // first k types pairwise identical.
+    internal static bool PrefixAmbiguous(
+        IReadOnlyList<IParameterSymbol> first,
+        IReadOnlyList<IParameterSymbol> second)
     {
-        if (DiagFilter is not { } filters)
+        // A params tail is ReorderCausesAmbiguityWith's.
+        if (HasParamsTail(first)
+            || HasParamsTail(second))
         {
             return false;
         }
 
-        foreach (var filter in filters)
+        var lowestAmbiguousArgCount
+            = Math.Max(
+                RequiredCount(first),
+                RequiredCount(second));
+
+        var highestAmbiguousArgCount
+            = Math.Min(
+                first.Count,
+                second.Count)
+            - 1;
+
+        for (int argCount = lowestAmbiguousArgCount;
+             argCount <= highestAmbiguousArgCount;
+             argCount++)
         {
-            if (text.Contains(
-                filter,
-                StringComparison.Ordinal))
+            if (FirstTypesIdentical(
+                argCount,
+                first,
+                second))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private static bool HasParamsTail(
+        IReadOnlyList<IParameterSymbol> parameters)
+        => parameters.Count > 0
+        && parameters[^1].IsParams;
+
+    private static int RequiredCount(
+        IReadOnlyList<IParameterSymbol> parameters)
+    {
+        var required
+            = 0;
+
+        foreach (var parameter in parameters)
+        {
+            if (parameter.IsOptional || parameter.HasExplicitDefaultValue)
+            {
+                break;
+            }
+
+            required++;
+        }
+
+        return required;
+    }
+
+    private static bool FirstTypesIdentical(
+        int count,
+        IReadOnlyList<IParameterSymbol> first,
+        IReadOnlyList<IParameterSymbol> second)
+    {
+        for (int index = 0;
+             index < count;
+             index++)
+        {
+            if (!TypesIdenticalUnderTypeParameterPositions(
+                first[index].Type,
+                second[index].Type))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -3432,6 +3087,270 @@ internal sealed class ReorderPlanner
                 _
                     = parameter.ExplicitDefaultValue;
             }
+        }
+    }
+
+    // The ambiguity the identity check misses: reordered to `(Policy, object)` next to a
+    // sibling `(object, params IRequirement[])`, a call passing `(policy, requirement)`
+    // fits both, and neither is better at every position (CS0121). Blocks when the
+    // reordered parameters are pairwise applicable against the sibling's, a params
+    // expansion included.
+    internal static bool ReorderCausesAmbiguityWith(
+        IReadOnlyList<ITypeSymbol> reorderedTypes,
+        IReadOnlyList<IParameterSymbol> sibling)
+    {
+        if (sibling.Count == 0
+            || reorderedTypes.Count == 0)
+        {
+            return false;
+        }
+
+        var siblingIsParams
+            = sibling[^1].IsParams;
+
+        if (sibling.Count != reorderedTypes.Count
+            && !siblingIsParams)
+        {
+            return false;
+        }
+
+        // Both applicable is not yet ambiguous: `(string)` beats `(object)` by better
+        // conversion. It takes each side more specific at some position.
+        var anyMnewStrictlyBetter
+            = false;
+
+        var anySiblingStrictlyBetter
+            = false;
+
+        for (int index = 0;
+             index < reorderedTypes.Count;
+             index++)
+        {
+            var iTypeSymbol
+                = SiblingParamTypeAt(
+                    index,
+                    sibling,
+                    siblingIsParams);
+
+            if (iTypeSymbol is null
+                || !IsImplicitlyConvertibleOrBaseType(
+                    reorderedTypes[index],
+                    iTypeSymbol))
+            {
+                return false;
+            }
+
+            if (IsStrictlyMoreSpecific(
+                iTypeSymbol,
+                reorderedTypes[index]))
+            {
+                anyMnewStrictlyBetter
+                    = true;
+            }
+            else if (IsStrictlyMoreSpecific(
+                reorderedTypes[index],
+                iTypeSymbol))
+            {
+                anySiblingStrictlyBetter
+                    = true;
+            }
+        }
+
+        return anyMnewStrictlyBetter && anySiblingStrictlyBetter;
+    }
+
+    private static ITypeSymbol? SiblingParamTypeAt(
+        int index,
+        IReadOnlyList<IParameterSymbol> sibling,
+        bool siblingIsParams)
+    {
+        if (index
+            < sibling.Count - 1
+            || !siblingIsParams
+                && index < sibling.Count)
+        {
+            return sibling[index].Type;
+        }
+
+        if (!siblingIsParams)
+        {
+            return null;
+        }
+
+        // At or past the sibling's params position either the array or an element fits.
+        if (sibling[^1].Type is not IArrayTypeSymbol arrayType)
+        {
+            return null;
+        }
+
+        return arrayType.ElementType;
+    }
+
+    // Whether one argument type could fit both `a` and `b`: identical, either `object`, or
+    // one a base or interface of the other. Symmetric, unlike assignability: the question
+    // is whether a call could bind either overload, not which way the conversion runs.
+    private static bool IsImplicitlyConvertibleOrBaseType(
+        ITypeSymbol a,
+        ITypeSymbol b)
+    {
+        if (TypesIdenticalUnderTypeParameterPositions(
+            a,
+            b))
+        {
+            return true;
+        }
+
+        if (a.SpecialType == SpecialType.System_Object
+            || b.SpecialType == SpecialType.System_Object)
+        {
+            return true;
+        }
+
+        return IsBaseOrInterfaceOf(
+            a,
+            b)
+            || IsBaseOrInterfaceOf(
+                b,
+                a);
+    }
+
+    // Better conversion's sense: a proper subtype, or anything against `object`.
+    private static bool IsStrictlyMoreSpecific(
+        ITypeSymbol baseline,
+        ITypeSymbol candidate)
+    {
+        if (TypesIdenticalUnderTypeParameterPositions(
+            candidate,
+            baseline))
+        {
+            return false;
+        }
+
+        if (baseline.SpecialType == SpecialType.System_Object
+            && candidate.SpecialType != SpecialType.System_Object)
+        {
+            return true;
+        }
+
+        return IsBaseOrInterfaceOf(
+            candidate,
+            baseline);
+    }
+
+    // Two generic methods declare distinct type-parameter symbols, so by symbol identity
+    // `M<T>(T)` and a sibling `M<T>(T)` differ. The compiler compares them by position, as
+    // here, through constructed generics and arrays. Across arities a positional match
+    // over-approximates, which only over-blocks.
+    private static bool TypesIdenticalUnderTypeParameterPositions(
+        ITypeSymbol first,
+        ITypeSymbol second)
+    {
+        if (first is ITypeParameterSymbol
+            {
+                TypeParameterKind: TypeParameterKind.Method,
+            } firstTypeParameter
+            && second is ITypeParameterSymbol
+            {
+                TypeParameterKind: TypeParameterKind.Method,
+            } secondTypeParameter)
+        {
+            return firstTypeParameter.Ordinal == secondTypeParameter.Ordinal;
+        }
+
+        if (first is INamedTypeSymbol
+            {
+                IsGenericType: true,
+            } firstNamed
+            && second is INamedTypeSymbol
+            {
+                IsGenericType: true,
+            } secondNamed)
+        {
+            return SymbolEqualityComparer.Default
+                .Equals(
+                    firstNamed.OriginalDefinition,
+                    secondNamed.OriginalDefinition)
+                && firstNamed
+                    .TypeArguments
+                    .Length
+                    == secondNamed
+                        .TypeArguments
+                        .Length
+                && firstNamed
+                    .TypeArguments
+                    .Zip(secondNamed.TypeArguments)
+                    .All(
+                        pair => TypesIdenticalUnderTypeParameterPositions(
+                            pair.First,
+                            pair.Second));
+        }
+
+        if (first is IArrayTypeSymbol firstArray
+            && second is IArrayTypeSymbol secondArray)
+        {
+            return firstArray.Rank == secondArray.Rank
+                && TypesIdenticalUnderTypeParameterPositions(
+                    firstArray.ElementType,
+                    secondArray.ElementType);
+        }
+
+        return SymbolEqualityComparer.Default
+            .Equals(
+                first,
+                second);
+    }
+
+    private static bool IsBaseOrInterfaceOf(
+        ITypeSymbol child,
+        ITypeSymbol parent)
+    {
+        for (INamedTypeSymbol? baseType = child.BaseType;
+             baseType is not null;
+             baseType = baseType.BaseType)
+        {
+            if (SymbolEqualityComparer.Default
+                .Equals(
+                    baseType,
+                    parent))
+            {
+                return true;
+            }
+        }
+
+        foreach (var iInterface in child.AllInterfaces)
+        {
+            if (SymbolEqualityComparer.Default
+                .Equals(
+                    iInterface,
+                    parent))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Only the family root's type reaches this walk, so a same-family override is never a
+    // false collision: the root's ancestors are outside the family.
+    internal static IEnumerable<INamedTypeSymbol> SelfAndInheritedScopes(
+        INamedTypeSymbol type)
+    {
+        for (INamedTypeSymbol? current = type;
+             current is not null;
+             current = current.BaseType)
+        {
+            yield return current;
+        }
+
+        if (type.TypeKind != TypeKind.Interface)
+        {
+            yield break;
+        }
+
+        foreach (var inheritedInterface in type.AllInterfaces)
+        {
+            yield return inheritedInterface;
         }
     }
 

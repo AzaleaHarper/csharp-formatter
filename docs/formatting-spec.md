@@ -2252,6 +2252,8 @@ csf orders a type's members as § 7 describes; the examples are there.
 
 This rule needs a loaded project. csf sorts a method's, constructor's or indexer's parameters alphabetically, required parameters before optional ones, a `CancellationToken` last within its group, a `this` receiver first and a `params` array last, and rewrites every call, in every project of the solution and of the repository that reaches the declaration, to match. A signature is reordered only when csf can rewrite every call to it: a method the compiler calls by pattern (`Slice`, `GetEnumerator`, the query operators, an interpolated string handler's members), a member of a type a `typeof` or a `[DynamicallyAccessedMembers]` type argument hands to reflection, a parameter an `[InterpolatedStringHandlerArgument]` reads, a call whose arguments would run in another order where that can matter (`Area(reader.Next(), reader.Next())`), code no compilation builds, a file csf leaves unchanged (a skip marker, a generated file, mixed line endings) and a reference that binds to nothing all keep their order, with their whole override family. So does every signature of a project whose callers csf could not all see, with every family it takes part in: a project outside the repositories csf scanned for consumers (another repository, or none while the formatted files have one; with no repository at all, a project that is in one), and every project such a project references, which its unseen neighbours can reference too. A caller outside the files being formatted is written with only its call-site edits.
 
+Nor is a signature sorted into code that would not compile or would call another method. Two overloads whose sorted parameters would be one signature both stay as written, on one type or on a type and its base, and so do two that a call could then fit equally well; and a method that a type inherits and implements an interface member with keeps its order together with that member when the two would sort differently.
+
 ```csharp before id=12-15 workspace
 namespace Orchard;
 
@@ -2292,6 +2294,60 @@ public class Scales
         CancellationToken token = default)
     {
         return apples + pears;
+    }
+}
+```
+
+Both `Send` would sort into `Send(bool, int, string)`, so they keep their order; `Pack` is sorted:
+
+```csharp before id=12-41 workspace
+namespace Orchard;
+
+public class Post
+{
+    public string Pack(int size, string name)
+    {
+        return name + size;
+    }
+
+    public string Send(int to, string what, bool now)
+    {
+        return what + to + now;
+    }
+
+    public string Send(string what, bool now, int to)
+    {
+        return what + now + to;
+    }
+}
+```
+
+```csharp after id=12-41
+namespace Orchard;
+
+public class Post
+{
+    public string Pack(
+        string name,
+        int size)
+    {
+        return $"{name}{size}";
+    }
+
+    public string Send(
+        int to,
+        string what,
+        bool now)
+    {
+        return $"{what}{to}{now}";
+    }
+
+    public string Send(
+        string what,
+        bool now,
+        int to)
+    {
+        return $"{what}{now}{to}";
     }
 }
 ```
