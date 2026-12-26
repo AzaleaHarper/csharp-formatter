@@ -594,6 +594,20 @@ internal static class CommentVisitor
             ]);
 
     /// <summary>
+    /// Builds the comments after the item at <paramref name="index"/>: those of the separator
+    /// that follows it, where the parser parks a comment after the comma, else its own.
+    /// </summary>
+    public static Doc BuildTrailingOfSeparatorElseItem<TNode>(
+        int index,
+        SeparatedSyntaxList<TNode> items)
+        where TNode : SyntaxNode
+        => items.HasCommaAfter(index)
+        && BuildTrailing(
+            items.GetSeparator(index)) is DocConcat comments
+        ? comments
+        : BuildTrailing(items[index]);
+
+    /// <summary>
     /// True when a <c>//</c> comment ends <paramref name="token"/>'s line, so that nothing
     /// may follow on it.
     /// </summary>

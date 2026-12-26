@@ -24,7 +24,11 @@ internal static class ReceiverClassifier
         ExpressionSyntax receiver)
         => !ReceiverIsType(receiver);
 
-    private static bool ReceiverIsType(
+    /// <summary>
+    /// True when <paramref name="receiver"/> is a type (or a namespace), so a link on it stays
+    /// on its line.
+    /// </summary>
+    public static bool ReceiverIsType(
         ExpressionSyntax receiver)
     {
         // A predefined-type keyword always binds to its special type, so the symbol query is

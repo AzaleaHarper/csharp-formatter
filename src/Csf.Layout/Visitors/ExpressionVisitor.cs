@@ -179,10 +179,7 @@ internal static class ExpressionVisitor
     public static Doc BuildReturnValue(
         ExpressionSyntax value)
     {
-        if (value is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collection)
+        if (CollectionExpressionVisitor.OpeningBelow(value) is { } collection)
         {
             return new DocIndent(
                 1,
@@ -207,10 +204,7 @@ internal static class ExpressionVisitor
         SyntaxToken operatorToken,
         ExpressionSyntax value)
     {
-        if (value is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collection)
+        if (CollectionExpressionVisitor.OpeningBelow(value) is { } collection)
         {
             return CollectionExpressionVisitor.BuildBlock(collection);
         }

@@ -26,9 +26,9 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     public static bool Breaks(
         BinaryExpressionSyntax binary)
-        => HoldsACommentOnlyTheBrokenFormPlaces(binary)
-        || !IsTypeTest(binary)
-            && !Pairs.IsPair(binary);
+        => !IsTypeTest(binary)
+        && !Pairs.IsPair(binary)
+        || HoldsACommentOnlyTheBrokenFormPlaces(binary);
 
     public static Doc Build(
         BinaryExpressionSyntax binary)
@@ -61,25 +61,18 @@ internal static class BinaryExpressionVisitor
                 ]);
         }
 
-        if (HoldsACommentOnlyTheBrokenFormPlaces(binary))
+        if (Breaks(binary))
         {
             return BuildBroken(
                 binary,
                 continuationIndent);
         }
 
-        if (IsTypeTest(binary))
-        {
-            return BuildTypeTest(
-                binary,
-                continuationIndent);
-        }
-
-        return Pairs.IsPair(binary)
-            ? PairWhileItFits(
+        return IsTypeTest(binary)
+            ? BuildTypeTest(
                 binary,
                 continuationIndent)
-            : BuildBroken(
+            : PairWhileItFits(
                 binary,
                 continuationIndent);
     }
@@ -154,10 +147,7 @@ internal static class BinaryExpressionVisitor
     // does after `=` (spec § 3); a block with a header (`new Order`) opens from its own doc.
     private static Doc BuildRightPairOperand(
         ExpressionSyntax right)
-        => right is CollectionExpressionSyntax
-        {
-            Elements.Count: > 0,
-        } collection
+        => CollectionExpressionVisitor.OpeningBelow(right) is { } collection
         ? CollectionExpressionVisitor.BuildBlock(collection)
         : ExpressionVisitor.Build(right);
 
@@ -269,17 +259,8 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     public static bool HasCommentBeforeAnOperator(
         BinaryExpressionSyntax binary)
-        => Joints(binary)
-            .Skip(1)
-            .Any(
-                static joint => CarriesComment(
-                    joint
-                        .Operator!
-                        .Value)
-                    || CarriesComment(
-                        joint
-                            .Operand
-                            .GetFirstToken()));
+        => TokensTheWrappedFormPlacesCommentsOf(binary)
+            .Any(CarriesComment);
 
     /// <summary>
     /// True when a token inside <paramref name="binary"/> carries a leading comment that
@@ -289,23 +270,28 @@ internal static class BinaryExpressionVisitor
     public static bool HasCommentTheWrappedFormCannotPlace(
         BinaryExpressionSyntax binary)
     {
-        HashSet<SyntaxToken> placed
-            = new();
-
-        foreach (var (operatorToken, operand) in Joints(binary)
-            .Skip(1))
-        {
-            placed.Add(
-                operatorToken!.Value);
-
-            placed.Add(operand.GetFirstToken());
-        }
+        var placed
+            = TokensTheWrappedFormPlacesCommentsOf(binary)
+                .ToHashSet();
 
         return binary
             .DescendantTokens()
             .Any(
                 token => !placed.Contains(token)
                     && CarriesComment(token));
+    }
+
+    // Each operator of the chain and the first token of the operand after it.
+    private static IEnumerable<SyntaxToken> TokensTheWrappedFormPlacesCommentsOf(
+        BinaryExpressionSyntax binary)
+    {
+        foreach (var (operatorToken, operand) in Joints(binary)
+            .Skip(1))
+        {
+            yield return operatorToken!.Value;
+
+            yield return operand.GetFirstToken();
+        }
     }
 
     // The chain's operands in source order, each with the operator before it (null for the

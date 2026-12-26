@@ -91,10 +91,8 @@ internal static class AnonymousObjectVisitor
             = EqualsClauseDoc.BuildWrapped(
                 "=",
                 name,
-                member.Expression is CollectionExpressionSyntax
-                {
-                    Elements.Count: > 0,
-                } collection
+                CollectionExpressionVisitor.OpeningBelow(
+                    member.Expression) is { } collection
                     ? CollectionExpressionVisitor.BuildBlock(collection)
                     : ExpressionVisitor.BuildOnContinuationLine(
                         member.Expression));
