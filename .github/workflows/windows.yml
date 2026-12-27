@@ -53,7 +53,7 @@ jobs:
           set +e +o pipefail
           os=$(cmd //c ver | tr -d '\r' | awk 'NF { print; exit }')
           stored=$(git ls-files --eol | awk '{ print $2 }' | sort | uniq -c | awk '{ printf "%s%s %s", sep, $1, $2; sep = ", " }')
-          echo "::notice title=The runner::$os; dotnet $(dotnet --version); $(git --version); working tree: $stored"
+          echo "::notice title=The runner::$os; image ${ImageOS:-?} ${ImageVersion:-?}; $(nproc) processors; dotnet $(dotnet --version); $(git --version); working tree: $stored"
 
       - name: Restore
         run: dotnet restore Csf.sln
@@ -85,7 +85,7 @@ jobs:
       - name: Write the test results on the run's page
         if: ${{ !cancelled() }}
         shell: bash
-        run: python scripts/test-results-annotations.py TestResults "Tests on Windows"
+        run: python scripts/test-results-annotations.py TestResults "Tests on Windows" test
 
       # Both pre-commit hooks end to end under Git for Windows' bash, which is what
       # runs a hook on a Windows machine.

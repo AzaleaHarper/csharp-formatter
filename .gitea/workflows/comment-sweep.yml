@@ -27,6 +27,7 @@ jobs:
           CSF_COMMENT_SWEEP: full
           DOTNET_PROCESSOR_COUNT: 8
           DOTNET_gcServer: 1
+          VSTEST_CONNECTION_TIMEOUT: 600
         run: >-
           dotnet test test/Csf.GoldenTests --no-build --configuration Release
           --filter "FullyQualifiedName~CommentSweepTests"
