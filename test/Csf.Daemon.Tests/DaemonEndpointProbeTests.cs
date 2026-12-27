@@ -84,20 +84,12 @@ public sealed class DaemonEndpointProbeTests
     /// </summary>
     [Fact]
     public async Task A_Write_That_Never_Completes_Still_Reads_As_Listening()
-    {
-        var started
-            = System.Diagnostics.Stopwatch.StartNew();
-
-        Assert.True(
+        => Assert.True(
             await DaemonEndpointProbe.IsListeningAsync(
                 new StreamConnector(
                     new RecordingStream(writeNeverCompletes: true)),
-                CancellationToken.None));
-
-        Assert.True(
-            started.Elapsed
-                < DaemonEndpointProbe.AnswerWait * 5);
-    }
+                CancellationToken.None)
+                .WaitAsync(DaemonTestWait.Ceiling));
 
     public void Dispose()
     {

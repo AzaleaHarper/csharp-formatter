@@ -93,7 +93,7 @@ runs it in csf's own process.
 | `--stdin` | Read the source from standard input and format it as the content of `PATH`, writing the result to standard output. The editor integration primitive; see [Editor integration](#editor-integration). |
 | `--no-daemon` | Run in csf's own process instead of through the background server. Also settable via the `CSF_NO_DAEMON` env var. Use it in CI and sandboxes. |
 | `--no-workspace` | Format without loading projects. The file binds against the BCL with the SDK's implicit usings (`System`, `System.Collections.Generic`, `System.IO`, `System.Linq`, `System.Net.Http`, `System.Threading`, `System.Threading.Tasks`) as global usings, at the newest C# (an older project's file may get syntax it cannot compile); a type of the project's own or of a package binds to nothing, and the chain layout reads such a name by its casing (spec § 4). There is no reorder across files and no unused-member removal, and a private method whose uses the BCL alone cannot bind keeps its place (spec § 7). Nothing is reported about what was left out. |
-| `-V`, `--version` | Print the version and the build's commit (`csf 0.3.0-dev+<git describe>`; `0.3.0-dev` alone when the build ran outside a clone) and exit. |
+| `-V`, `--version` | Print the version and the build's commit (`csf 0.4.0-dev+<git describe>`; `0.4.0-dev` alone when the build ran outside a clone) and exit. |
 | `-h`, `--help`, `-?` | Show the built-in help text and exit. |
 
 ### What a run prints
@@ -595,8 +595,8 @@ patch number in the key (`0.3.2`) is the one the install line names. A value
 that is not a version stops the run too, so a typing mistake cannot switch the
 check off. `csf --version` prints the version; a build from source reports the
 number in `src/Csf.Cli/Csf.Cli.csproj`, followed by `+<commit>`. Between two
-releases that number is the next release's with `-dev` (`0.3.0-dev`), so a build
-of main satisfies a pin on `0.3` before 0.3.0 is tagged, as a pre-release does.
+releases that number is the next release's with `-dev` (`0.4.0-dev`), so a build
+of main satisfies a pin on `0.4` before 0.4.0 is tagged, as a pre-release does.
 
 ### The pre-commit hook
 
