@@ -76,9 +76,12 @@ jobs:
       # stopped. The results call that a crash of the host and name the test as the
       # one that was running, so a hang on a pipe has a name and does not end as a
       # timeout of the whole job.
+      # One suite at a time (-m:1). Started together on the runner's four processors, the
+      # test host of Csf.Layout.Tests took between 14 and 142 seconds to start and was given
+      # up after 90; alone it takes half a second.
       - name: Test
         run: >-
-          dotnet test Csf.sln --no-build --configuration Release
+          dotnet test Csf.sln --no-build --configuration Release -m:1
           --logger trx --results-directory TestResults
           --blame-hang-timeout 10m --blame-hang-dump-type none
 

@@ -1,9 +1,8 @@
 name: Test hosts on Windows (a measurement)
 
-# Temporary. Twice the test host of Csf.Layout.Tests did not answer within the test
-# platform's 90 seconds, on a commit whose run had passed before. This measures why: the
-# suite as it was run then, with the platform's own logs; with a longer wait, which shows
-# whether the host answers at all; and with one test host at a time. Three runs of each.
+# Temporary. With all suites started together the test host of Csf.Layout.Tests sometimes did
+# not start within the test platform's 90 seconds. "Tests on Windows" runs one suite at a time
+# since; this repeats its test step three times to show that it holds.
 on:
   push:
     branches: [main]
@@ -21,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        way: [as-before, longer-wait, one-at-a-time]
+        way: [one-at-a-time]
         run: [1, 2, 3]
     steps:
       - name: Check out the files as they are stored
@@ -67,7 +66,6 @@ jobs:
         run: |
           one=()
           case "$WAY" in
-            longer-wait) export VSTEST_CONNECTION_TIMEOUT=600 ;;
             one-at-a-time) one=(-m:1) ;;
           esac
           dotnet test Csf.sln --no-build --configuration Release "${one[@]}" \
