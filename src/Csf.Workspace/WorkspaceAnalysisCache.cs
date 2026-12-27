@@ -108,6 +108,10 @@ public sealed record WorkspaceReorderAnalysis(
     /// (<see cref="OutsideCallerHold.KeptFamilyKeys"/>); zero under the other values.
     /// </summary>
     public int KeptForOutsideCallers { get; init; }
+
+    /// <summary>The signatures kept as written because a Razor view may call them.</summary>
+    public IReadOnlyList<KeptForView> KeptForViews { get; init; }
+        = [];
 }
 
 /// <summary>

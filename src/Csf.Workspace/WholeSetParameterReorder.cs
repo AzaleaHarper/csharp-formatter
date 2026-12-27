@@ -184,6 +184,8 @@ public static class WholeSetParameterReorder
     /// <paramref name="analysisCache"/> supplies the plan of every compilation instance it
     /// has seen. With an <paramref name="outsideCallerHold"/> (<c>csf_reorder_parameters =
     /// internal</c>), a signature that code outside the repository can call keeps its order.
+    /// So does, always, one a Razor view of the projects could call (<see cref="RazorViews"/>);
+    /// <paramref name="keptForViews"/> names each.
     /// </summary>
     /// <exception cref="ReorderConflictException">
     /// Two parses' edits of one file could not be composed; the caller disables the reorder
@@ -192,6 +194,7 @@ public static class WholeSetParameterReorder
     public static IReadOnlyDictionary<string, string> Run(
         WorkspaceModel workspaceModel,
         WorkspaceAnalysisCache? analysisCache = null,
+        ICollection<KeptForView>? keptForViews = null,
         OutsideCallerHold? outsideCallerHold = null,
         ICollection<InactiveCodeWarning>? warnings = null)
     {
@@ -218,7 +221,9 @@ public static class WholeSetParameterReorder
                 inactiveCode,
                 unboundReferences,
                 analysisCache?.Plans,
-                outsideCallerHold);
+                outsideCallerHold,
+                RazorViews.Of(workspaceModel),
+                keptForViews);
 
         if (wholeSetReorderPlan.IsEmpty)
         {

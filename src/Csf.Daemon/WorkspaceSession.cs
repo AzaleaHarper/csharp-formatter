@@ -732,7 +732,8 @@ public sealed class WorkspaceSession
         string file)
         => file.EndsWith(
             ".cs",
-            StringComparison.OrdinalIgnoreCase);
+            StringComparison.OrdinalIgnoreCase)
+        || RazorViews.IsView(file);
 
     // The project inputs with their stamps, null where absent: the project and solution
     // files, each project's assets and lock files, the inputs the walk found, and the
@@ -874,6 +875,10 @@ public sealed class WorkspaceSession
                                 .Select(syntaxTree => syntaxTree.FilePath)))
                 .Where(
                     path => path.Length > 0)
+                .Concat(
+                    walked
+                        .Keys
+                        .Where(RazorViews.IsView))
                 .Distinct(StringComparer.Ordinal);
 
         foreach (var path in paths)

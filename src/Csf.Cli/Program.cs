@@ -51,6 +51,30 @@ internal static class Program
             _ => "csf daemon: stopped",
         };
 
+    // Names the first few, each with the first view that may call it.
+    internal static string KeptForViewsLine(
+        IReadOnlyList<KeptForView> kept,
+        ShownPaths shownPaths)
+    {
+        const int named
+            = 5;
+
+        var names
+            = string.Join(
+                ", ",
+                kept
+                    .Take(named)
+                    .Select(
+                        signature => $"{signature.Member} ({shownPaths.Of(signature.ViewPath)})"));
+
+        var more
+            = kept.Count > named
+            ? $" and {kept.Count - named} more"
+            : "";
+
+        return $"csf: kept the parameter order of {kept.Count} signature(s) that a Razor view may call, since csf does not rewrite views: {names}{more}";
+    }
+
     public static async Task<int> Main(
         string[] args)
     {
@@ -622,13 +646,16 @@ internal static class Program
                 memberReorderEnabled: memberReorderEnabled,
                 resolver: csfConfigResolver);
 
+        var shownPaths
+            = ShownPaths.For(
+                commandLineOptions.Paths,
+                Directory.GetCurrentDirectory());
+
         RunReport runReport
             = new(
                 commandLineOptions.CheckOnly,
                 commandLineOptions.Diff,
-                ShownPaths.For(
-                    commandLineOptions.Paths,
-                    Directory.GetCurrentDirectory()),
+                shownPaths,
                 source);
 
         var prePassStopwatch
@@ -665,7 +692,9 @@ internal static class Program
                         .TotalSeconds:F2}s");
         }
 
-        await SayKeptOrdersAsync(prePassResult);
+        await SayKeptOrdersAsync(
+            prePassResult,
+            shownPaths);
 
         // Null in a run of its own, which formats every file.
         var cleanFileGate
@@ -804,7 +833,8 @@ internal static class Program
 
     // Says why the pre-pass left orders as they are: all of them, or some.
     private static async Task SayKeptOrdersAsync(
-        ParameterReorderPrePass.PrePassResult prePassResult)
+        ParameterReorderPrePass.PrePassResult prePassResult,
+        ShownPaths shownPaths)
     {
         if (prePassResult.ReorderDisabledReason is not null)
         {
@@ -817,6 +847,18 @@ internal static class Program
             await Console.Error
                 .WriteLineAsync(
                     $"csf: csf_reorder_parameters = internal kept the parameter order of {prePassResult.KeptForOutsideCallers} signature(s) that code outside this repository can call");
+        }
+
+        if (prePassResult
+            .KeptForViews
+            .Count
+            > 0)
+        {
+            await Console.Error
+                .WriteLineAsync(
+                    KeptForViewsLine(
+                        prePassResult.KeptForViews,
+                        shownPaths));
         }
     }
 

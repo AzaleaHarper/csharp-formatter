@@ -155,6 +155,8 @@ internal static class ParameterReorderPrePass
                     scope),
             KeptForOutsideCallers
                 = analysis?.KeptForOutsideCallers ?? 0,
+            KeptForViews
+                = analysis?.KeptForViews ?? [],
         };
     }
 
@@ -366,11 +368,15 @@ internal static class ParameterReorderPrePass
                 ? new OutsideCallerHold()
                 : null;
 
+            List<KeptForView> keptForViews
+                = new();
+
             var paramRewrites
                 = parameterReorder != ParameterReorderMode.Off
                 ? WholeSetParameterReorder.Run(
                     workspaceModel,
                     analyses,
+                    keptForViews,
                     outsideCallerHold,
                     inactiveCodeWarnings)
                 : EmptyRewrites;
@@ -426,6 +432,7 @@ internal static class ParameterReorderPrePass
                         ?.KeptFamilyKeys
                         .Count
                     ?? 0,
+                KeptForViews = keptForViews,
             };
         }
         catch (ReorderConflictException reorderConflictException)
@@ -650,5 +657,9 @@ internal static class ParameterReorderPrePass
         /// (<see cref="WorkspaceReorderAnalysis.KeptForOutsideCallers"/>), for the run to say.
         /// </summary>
         public int KeptForOutsideCallers { get; init; }
+
+        /// <summary>The signatures the reorder kept because a Razor view may call them.</summary>
+        public IReadOnlyList<KeptForView> KeptForViews { get; init; }
+            = [];
     }
 }

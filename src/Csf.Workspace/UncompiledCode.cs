@@ -289,6 +289,88 @@ internal sealed class UncompiledReferences
     private readonly HashSet<string> _reflectedTypeNames
         = new(StringComparer.Ordinal);
 
+    // The names in the type argument list that opens at index when it belongs to a call
+    // (`Use<Gate, Options>(…)`), or null when the `<` is not one: the list must hold only what a
+    // type can spell and close right before a `(`.
+    internal static List<string>? CallTypeArgumentNames(
+        int index,
+        SyntaxToken[] tokens)
+    {
+        List<string> names
+            = [];
+
+        var angles
+            = 1;
+
+        var parentheses
+            = 0;
+
+        for (var next = index + 1;
+             next < tokens.Length;
+             next++)
+        {
+            switch (tokens[next].Kind())
+            {
+                case SyntaxKind.IdentifierToken:
+                {
+                    names.Add(tokens[next].ValueText);
+
+                    break;
+                }
+                case SyntaxKind.LessThanToken:
+                {
+                    angles++;
+
+                    break;
+                }
+                case SyntaxKind.GreaterThanToken when --angles == 0:
+                {
+                    return NextIs(
+                        next,
+                        SyntaxKind.OpenParenToken,
+                        tokens)
+                        && parentheses == 0
+                        ? names
+                        : null;
+                }
+                case SyntaxKind.GreaterThanToken:
+                case SyntaxKind.DotToken:
+                case SyntaxKind.CommaToken:
+                case SyntaxKind.ColonColonToken:
+                case SyntaxKind.QuestionToken:
+                case SyntaxKind.AsteriskToken:
+                case SyntaxKind.OpenBracketToken:
+                case SyntaxKind.CloseBracketToken:
+                {
+                    break;
+                }
+                case SyntaxKind.OpenParenToken:
+                {
+                    parentheses++;
+
+                    break;
+                }
+                case SyntaxKind.CloseParenToken when parentheses > 0:
+                {
+                    parentheses--;
+
+                    break;
+                }
+                default:
+                {
+                    if (!SyntaxFacts.IsPredefinedType(tokens[next].Kind()))
+                    {
+                        return null;
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// True when code compiled nowhere could call <paramref name="member"/>, a family's
     /// representative: by its name, or by a shape that names no member. Anything else this
@@ -329,16 +411,6 @@ internal sealed class UncompiledReferences
             || CouldBeCalledByCollectionExpression(method)
             || IsNamedForReflection(method);
     }
-
-    // A method's name as a call spells it: an explicit interface implementation goes by
-    // the member it implements.
-    private static string SimpleName(
-        IMethodSymbol method)
-        => method
-            .ExplicitInterfaceImplementations
-            .FirstOrDefault()
-            ?.Name
-        ?? method.Name;
 
     // `{ a, b }` and `[a, b]` call Add with no token naming it.
     private bool CouldBeCalledByCollectionInitializer(
@@ -394,6 +466,26 @@ internal sealed class UncompiledReferences
             }
         }
     }
+
+    internal static bool NextIs(
+        int index,
+        SyntaxKind kind,
+        SyntaxToken[] tokens)
+        => index + 1
+        < tokens.Length
+        && tokens[
+            index + 1]
+            .IsKind(kind);
+
+    // `()`: an argument list that passes nothing.
+    internal static bool OpensAnEmptyCall(
+        int index,
+        SyntaxToken[] tokens)
+        => tokens[index].IsKind(SyntaxKind.OpenParenToken)
+        && NextIs(
+            index,
+            SyntaxKind.CloseParenToken,
+            tokens);
 
     /// <summary>Reads one stretch of uncompiled source text.</summary>
     public void Read(
@@ -494,19 +586,19 @@ internal sealed class UncompiledReferences
             SyntaxKind.ColonColonToken,
             tokens);
 
-    // `()`: an argument list that passes nothing.
-    private static bool OpensAnEmptyCall(
-        int index,
-        SyntaxToken[] tokens)
-        => tokens[index].IsKind(SyntaxKind.OpenParenToken)
-        && NextIs(
-            index,
-            SyntaxKind.CloseParenToken,
-            tokens);
+    // A method's name as a call spells it: an explicit interface implementation goes by
+    // the member it implements.
+    internal static string SimpleName(
+        IMethodSymbol method)
+        => method
+            .ExplicitInterfaceImplementations
+            .FirstOrDefault()
+            ?.Name
+        ?? method.Name;
 
     // The type a `typeof` at index names, or null for a keyword type (`typeof(int)`) or text
     // that ends first.
-    private static string? TypeOfName(
+    internal static string? TypeOfName(
         int index,
         SyntaxToken[] tokens)
     {
@@ -568,96 +660,4 @@ internal sealed class UncompiledReferences
 
         return null;
     }
-
-    // The names in the type argument list that opens at index when it belongs to a call
-    // (`Use<Gate, Options>(…)`), or null when the `<` is not one: the list must hold only what a
-    // type can spell and close right before a `(`.
-    private static List<string>? CallTypeArgumentNames(
-        int index,
-        SyntaxToken[] tokens)
-    {
-        List<string> names
-            = [];
-
-        var angles
-            = 1;
-
-        var parentheses
-            = 0;
-
-        for (var next = index + 1;
-             next < tokens.Length;
-             next++)
-        {
-            switch (tokens[next].Kind())
-            {
-                case SyntaxKind.IdentifierToken:
-                {
-                    names.Add(tokens[next].ValueText);
-
-                    break;
-                }
-                case SyntaxKind.LessThanToken:
-                {
-                    angles++;
-
-                    break;
-                }
-                case SyntaxKind.GreaterThanToken when --angles == 0:
-                {
-                    return NextIs(
-                        next,
-                        SyntaxKind.OpenParenToken,
-                        tokens)
-                        && parentheses == 0
-                        ? names
-                        : null;
-                }
-                case SyntaxKind.GreaterThanToken:
-                case SyntaxKind.DotToken:
-                case SyntaxKind.CommaToken:
-                case SyntaxKind.ColonColonToken:
-                case SyntaxKind.QuestionToken:
-                case SyntaxKind.AsteriskToken:
-                case SyntaxKind.OpenBracketToken:
-                case SyntaxKind.CloseBracketToken:
-                {
-                    break;
-                }
-                case SyntaxKind.OpenParenToken:
-                {
-                    parentheses++;
-
-                    break;
-                }
-                case SyntaxKind.CloseParenToken when parentheses > 0:
-                {
-                    parentheses--;
-
-                    break;
-                }
-                default:
-                {
-                    if (!SyntaxFacts.IsPredefinedType(tokens[next].Kind()))
-                    {
-                        return null;
-                    }
-
-                    break;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private static bool NextIs(
-        int index,
-        SyntaxKind kind,
-        SyntaxToken[] tokens)
-        => index + 1
-        < tokens.Length
-        && tokens[
-            index + 1]
-            .IsKind(kind);
 }
