@@ -343,9 +343,10 @@ public sealed class FormatRunner
             };
 
         var pipelineText
-            = LineEndings.ForPipeline(
-                lineEndingStyle,
-                inputText);
+            = WithTheLastDocCommentEnded(
+                LineEndings.ForPipeline(
+                    lineEndingStyle,
+                    inputText));
 
         var parsedFile
             = ParseAsItsBuildDoes(
@@ -357,16 +358,33 @@ public sealed class FormatRunner
         var syntaxTree
             = parsedFile.SyntaxTree;
 
-        if (parsedFile
-            .ParseErrors
-            .Count
-            > 0)
+        var branchConfigurations
+            = BranchConfigurations.For(
+                syntaxTree.GetRoot(cancellationToken));
+
+        // A construct closed inside an `#if` branch does not parse with the branch off, though
+        // every build that turns it on compiles the file.
+        var parsesInABranchOnly
+            = parsedFile
+                .ParseErrors
+                .Count
+            > 0;
+
+        if (parsesInABranchOnly
+            && !branchConfigurations.Any(
+                symbols => !MalformedTreeDiagnostics.AnyIn(
+                    CSharpSyntaxTree.ParseText(
+                        pipelineText,
+                        BranchParseOptions(
+                            parsedFile.ParseOptions,
+                            symbols),
+                        cancellationToken: cancellationToken),
+                    cancellationToken)))
         {
             return new FormattedText(
                 ParseErrorResult(
                     parsedFile.ParseErrors,
-                    path,
-                    syntaxTree));
+                    path));
         }
 
         // A whole-file `#if SYMBOL` wrap parses as an empty compilation unit plus disabled
@@ -375,10 +393,6 @@ public sealed class FormatRunner
         // left as written.
         var entirelyInactive
             = IsEntirelyInactiveFile(syntaxTree);
-
-        var branchConfigurations
-            = BranchConfigurations.For(
-                syntaxTree.GetRoot(cancellationToken));
 
         if (entirelyInactive
             && branchConfigurations.Count == 0)
@@ -411,12 +425,43 @@ public sealed class FormatRunner
 
         return new FormattedText(
             LeftAlone: null,
-            FormatEveryConfiguration(
-                entirelyInactive,
+            FormatKeepingEveryBranch(
+                entirelyInactive || parsesInABranchOnly,
                 inputs,
                 pipelineText),
             whitespace);
     }
+
+    /// <summary>
+    /// The file's text at a fixed point of the default configuration and then of every other
+    /// one (<see cref="WithEveryBranchFormatted"/>), or the round-trip failure that stopped it.
+    /// With <paramref name="nothingInTheDefault"/> the default configuration has nothing to format
+    /// (the whole file is inactive in it) or does not parse, and only the others are formatted.
+    /// </summary>
+    /// <remarks>
+    /// The per-file transform is not idempotent in one pass: a syntactic rewrite (a case body
+    /// braced) can enable a semantic rule that already ran in the same pass. So it runs until
+    /// the rendered text is stable, and one csf run leaves a file that --check accepts; a
+    /// conformant file renders to itself in one pass. The seed is the raw text, not
+    /// LF-normalized: the per-pass round-trip check compares the LF render to the pass's
+    /// rewritten tree, and on a CRLF file that tree's XML-doc newline token is <c>\r\n</c>
+    /// where the render has <c>\n</c>, which the check must see (normalizing the seed would
+    /// hide it and let a broken render through). Convergence is therefore compared
+    /// newline-insensitively, so a conformant CRLF file still settles in one.
+    /// </remarks>
+    // A `///` comment holds its line break: one that ends the file without a break would
+    // gain it in the output, a token the source does not have.
+    private static string WithTheLastDocCommentEnded(
+        string text)
+        => !text.EndsWith('\n')
+        && text[
+            (text.LastIndexOf('\n')
+                + 1)..]
+            .Contains(
+                "///",
+                StringComparison.Ordinal)
+        ? $"{text}\n"
+        : text;
 
     /// <summary>
     /// Parses the text at the language version the file's project compiles it at, or at
@@ -446,6 +491,29 @@ public sealed class FormatRunner
                 pipelineText,
                 cancellationToken);
 
+        // A program of one file (`dotnet run app.cs`) starts with `#!` or `#:` lines, which
+        // Roslyn takes only when told that the file is one. A project that holds such a file
+        // does not compile it, so there no semantic rule touches it.
+        if (parsedFile
+            .ParseErrors
+            .Any(IsAboutAFileBasedProgram))
+        {
+            return Parse(
+                (parseOptions ?? CSharpParseOptions.Default)
+                    .WithFeatures(
+                        [
+                            new(
+                                "FileBasedProgram",
+                                "true"),
+                        ]),
+                path,
+                pipelineText,
+                cancellationToken) with
+            {
+                ReadAsItsBuildDoes = parseOptions is null,
+            };
+        }
+
         if (parsedFile
             .ParseErrors
             .Count
@@ -470,8 +538,6 @@ public sealed class FormatRunner
         };
     }
 
-    // Parsed with the file's path, so SemanticModelProvider.ForSingleTree can find the
-    // workspace's compilation for it.
     private static ParsedFile Parse(
         CSharpParseOptions? parseOptions,
         string path,
@@ -494,29 +560,21 @@ public sealed class FormatRunner
             syntaxTree);
     }
 
+    // Parsed with the file's path, so SemanticModelProvider.ForSingleTree can find the
+    // workspace's compilation for it.
+    // CS9298: `#:` outside such a program; CS9314: `#!` outside one or a script.
+    private static bool IsAboutAFileBasedProgram(
+        Diagnostic diagnostic)
+        => diagnostic.Id is "CS9298" or "CS9314";
+
     /// <summary>
-    /// The result for a file whose default-configuration parse failed. csf parses one
-    /// preprocessor configuration (no symbols defined), so a construct whose closing
-    /// delimiter sits inside an <c>#if</c> branch (<c>Foo(a, b</c> / <c>#if DEBUG</c> /
-    /// <c>?? c);</c> / <c>#endif</c>) is unbalanced for it though every real build compiles
-    /// it. Such a file is left unchanged with a warning rather than reported as an error:
-    /// csf cannot reformat branch-dependent syntax, and must not corrupt it.
+    /// The result for a file that parses neither with no symbols defined nor with an
+    /// <c>#if</c> branch of its own turned on.
     /// </summary>
     private static FormatResult ParseErrorResult(
         List<Diagnostic> parseErrors,
-        string path,
-        SyntaxTree syntaxTree)
+        string path)
     {
-        if (BranchDependentSyntaxExplainsParseErrors(syntaxTree))
-        {
-            return new FormatResult(
-                path,
-                FormatStatus.NoChange,
-                Warnings: [
-                    """left unchanged: a construct's closing delimiter is inside an #if/#elif branch; csf parses one configuration and cannot safely reformat branch-dependent syntax""",
-                ]);
-        }
-
         var position
             = parseErrors[0]
                 .Location
@@ -532,84 +590,6 @@ public sealed class FormatRunner
     }
 
     /// <summary>
-    /// True when the parse errors disappear with one of the file's own <c>#if</c> symbols
-    /// defined: the failure is then branch-dependent syntax, not a genuine syntax error.
-    /// </summary>
-    private static bool BranchDependentSyntaxExplainsParseErrors(
-        SyntaxTree syntaxTree)
-    {
-        var conditionalSymbols
-            = ConditionalDirectiveSymbols(syntaxTree);
-
-        if (conditionalSymbols.Count == 0)
-        {
-            return false;
-        }
-
-        var sourceText
-            = syntaxTree.ToString();
-
-        return conditionalSymbols.Any(
-            symbol => ParsesCleanlyWith(
-                sourceText,
-                symbol));
-    }
-
-    private static HashSet<string> ConditionalDirectiveSymbols(
-        SyntaxTree syntaxTree)
-    {
-        HashSet<string> symbols
-            = new(StringComparer.Ordinal);
-
-        foreach (var trivia in syntaxTree
-            .GetRoot()
-            .DescendantTrivia())
-        {
-            CollectConditionDirectiveSymbols(
-                symbols,
-                trivia);
-        }
-
-        return symbols;
-    }
-
-    private static void CollectConditionDirectiveSymbols(
-        HashSet<string> symbols,
-        SyntaxTrivia trivia)
-    {
-        if (trivia
-            .GetStructure() is not ConditionalDirectiveTriviaSyntax conditionalDirective)
-        {
-            return;
-        }
-
-        foreach (var identifierName in conditionalDirective
-            .Condition
-            .DescendantNodesAndSelf()
-            .OfType<IdentifierNameSyntax>())
-        {
-            symbols.Add(
-                identifierName
-                    .Identifier
-                    .Text);
-        }
-    }
-
-    private static bool ParsesCleanlyWith(
-        string sourceText,
-        string symbol)
-    {
-        var cSharpParseOptions
-            = new CSharpParseOptions()
-                .WithPreprocessorSymbols(symbol);
-
-        return !MalformedTreeDiagnostics.AnyIn(
-            CSharpSyntaxTree.ParseText(
-                sourceText,
-                cSharpParseOptions));
-    }
-
-    /// <summary>
     /// True when the file parses to an empty compilation unit while its source carries
     /// disabled text: the whole-file <c>#if SYMBOL</c> wrap.
     /// </summary>
@@ -618,6 +598,7 @@ public sealed class FormatRunner
         => syntaxTree.GetRoot() is CompilationUnitSyntax
         {
             Members.Count: 0,
+            Externs.Count: 0,
             Usings.Count: 0,
             AttributeLists.Count: 0,
         } root
@@ -689,6 +670,7 @@ public sealed class FormatRunner
             ExtraTfmModels: extraTfmModels,
             FileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
             LanguageGates: languageGates,
+            LayoutOnly: false,
             MemberReorderAllowed: _isMemberReorderEnabled,
             Path: path,
             ProjectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
@@ -781,29 +763,112 @@ public sealed class FormatRunner
             > 0;
 
     /// <summary>
-    /// The file's text at a fixed point of the default configuration and then of every other
-    /// one (<see cref="WithEveryBranchFormatted"/>), or the round-trip failure that stopped it.
-    /// A file that is <paramref name="entirelyInactive"/> has nothing to format in the default
-    /// configuration.
+    /// A rewrite sees one configuration. Where an <c>#if</c> branch opens a brace the code
+    /// behind <c>#endif</c> closes, or ends a list that goes on there, a rewrite that is right
+    /// for the branch it sees can leave another branch without its brace or comma. The file is
+    /// then laid out with no rewrite at all, which keeps every token of every branch, and is
+    /// left as it is if even that breaks one.
     /// </summary>
-    /// <remarks>
-    /// The per-file transform is not idempotent in one pass: a syntactic rewrite (a case body
-    /// braced) can enable a semantic rule that already ran in the same pass. So it runs until
-    /// the rendered text is stable, and one csf run leaves a file that --check accepts; a
-    /// conformant file renders to itself in one pass. The seed is the raw text, not
-    /// LF-normalized: the per-pass round-trip check compares the LF render to the pass's
-    /// rewritten tree, and on a CRLF file that tree's XML-doc newline token is <c>\r\n</c>
-    /// where the render has <c>\n</c>, which the check must see (normalizing the seed would
-    /// hide it and let a broken render through). Convergence is therefore compared
-    /// newline-insensitively, so a conformant CRLF file still settles in one.
-    /// </remarks>
+    private static FixedPoint FormatKeepingEveryBranch(
+        bool nothingInTheDefault,
+        in PassInputs inputs,
+        string pipelineText)
+    {
+        var defaultParseOptions
+            = inputs.DefaultParseOptions;
+
+        var rewritten
+            = FormatEveryConfiguration(
+                nothingInTheDefault,
+                inputs,
+                pipelineText);
+
+        if (inputs
+            .BranchConfigurations
+            .Count
+            == 0)
+        {
+            return rewritten;
+        }
+
+        List<CSharpParseOptions> configurations
+            =
+            [
+                BranchParseOptions(
+                    defaultParseOptions,
+                    []),
+                ..inputs
+                    .BranchConfigurations
+                    .Select(
+                        symbols => BranchParseOptions(
+                            defaultParseOptions,
+                            symbols)),
+            ];
+
+        // A rewrite that carries an `#if` away from its `#endif` fails the round-trip check.
+        var broken
+            = rewritten.RoundTripFailed
+            ? "no symbols"
+            : BranchCheck.Broken(
+                rewritten.Formatted,
+                configurations,
+                pipelineText,
+                inputs.CancellationToken);
+
+        if (broken is null)
+        {
+            return rewritten;
+        }
+
+        var laidOut
+            = FormatEveryConfiguration(
+                nothingInTheDefault,
+                inputs with
+                {
+                    LayoutOnly = true,
+                },
+                pipelineText);
+
+        if (!laidOut.RoundTripFailed
+            && BranchCheck.Broken(
+                laidOut.Formatted,
+                configurations,
+                pipelineText,
+                inputs.CancellationToken) is null)
+        {
+            return laidOut with
+            {
+                Warnings
+                    =
+                    [
+                        ..laidOut.Warnings,
+                        $"changed the layout only: csf's rewrites would change what is compiled with {broken} defined",
+                    ],
+            };
+        }
+
+        if (rewritten.RoundTripFailed)
+        {
+            return rewritten;
+        }
+
+        return new FixedPoint(
+            Failure: null,
+            Formatted: pipelineText,
+            ReachedFixedPoint: true,
+            RewrittenRoot: null!,
+            Warnings: [
+                $"left unchanged: csf's changes would change what is compiled with {broken} defined",
+            ]);
+    }
+
     private static FixedPoint FormatEveryConfiguration(
-        bool entirelyInactive,
+        bool nothingInTheDefault,
         in PassInputs inputs,
         string pipelineText)
     {
         var defaultConfiguration
-            = entirelyInactive
+            = nothingInTheDefault
             ? new FixedPoint(
                 Failure: null,
                 Formatted: pipelineText,
@@ -839,7 +904,7 @@ public sealed class FormatRunner
         var (formatted,
              warnings)
             = WithEveryBranchFormatted(
-                checkDefault: !entirelyInactive,
+                checkDefault: !nothingInTheDefault,
                 defaultFormatted: defaultConfiguration.Formatted,
                 defaultWarnings: defaultConfiguration.Warnings,
                 inputs: inputs);
@@ -893,23 +958,20 @@ public sealed class FormatRunner
 
             foreach (var symbols in inputs.BranchConfigurations)
             {
-                // At Roslyn's newest version: a branch pass binds nothing, and a branch
-                // can hold code only a newer target compiles.
                 var parseOptions
-                    = CSharpParseOptions.Default
-                        .WithPreprocessorSymbols(symbols);
+                    = BranchParseOptions(
+                        inputs.DefaultParseOptions,
+                        symbols);
 
                 var shown
                     = string.Join(
                         ", ",
                         symbols);
 
-                if (MalformedTreeDiagnostics.AnyIn(
-                    CSharpSyntaxTree.ParseText(
-                        current,
-                        cancellationToken: inputs.CancellationToken,
-                        options: parseOptions),
-                    inputs.CancellationToken))
+                if (!Parses(
+                    inputs,
+                    parseOptions,
+                    current))
                 {
                     skipped.Add(
                         $"left the #if branches on under {shown} as written: the file does not parse with those symbols defined");
@@ -973,6 +1035,27 @@ public sealed class FormatRunner
                     """left the #if branches that are off with no symbols defined as written: formatting them did not settle""",
                 ]);
     }
+
+    // At Roslyn's newest version: a branch pass binds nothing, and a branch can hold code
+    // only a newer target compiles.
+    private static CSharpParseOptions BranchParseOptions(
+        CSharpParseOptions? defaultParseOptions,
+        IReadOnlyList<string> symbols)
+        => CSharpParseOptions.Default
+            .WithFeatures(
+                (defaultParseOptions ?? CSharpParseOptions.Default).Features)
+            .WithPreprocessorSymbols(symbols);
+
+    private static bool Parses(
+        in PassInputs inputs,
+        CSharpParseOptions parseOptions,
+        string text)
+        => !MalformedTreeDiagnostics.AnyIn(
+            CSharpSyntaxTree.ParseText(
+                text,
+                cancellationToken: inputs.CancellationToken,
+                options: parseOptions),
+            inputs.CancellationToken);
 
     /// <summary>
     /// Formats <paramref name="startText"/> in one preprocessor configuration until the
@@ -1090,7 +1173,8 @@ public sealed class FormatRunner
             // the new pieces out and checks them, and the run's value is kept.
             if (inputs
                 .CsfOptions
-                .RuleEnabled(StringPieceRecut.RuleId))
+                .RuleEnabled(StringPieceRecut.RuleId)
+                && !inputs.LayoutOnly)
             {
                 passFormatted
                     = StringPieceRecut.Apply(
@@ -1168,6 +1252,16 @@ public sealed class FormatRunner
         PerfTimers.Add(
             PerfPhase.BindPrimary,
             tsBindPrimary);
+
+        if (inputs.LayoutOnly)
+        {
+            return (LayOut(
+                        inputs: inputs,
+                        rewriteFinalModel: passModel,
+                        rewrittenRoot: passRoot),
+                    passRoot,
+                    []);
+        }
 
         var tsRewrite
             = PerfTimers.Now();
@@ -1535,7 +1629,8 @@ public sealed class FormatRunner
         }
 
         return !whitespace.Utf8Bom
-            || inputEncoding == SourceEncoding.Utf8Bom;
+            || inputEncoding == SourceEncoding.Utf8Bom
+            || SourceEncodingPolicy.RunsByItself(formatted);
     }
 
     private static async Task WriteFinalizedAsync(
@@ -1648,6 +1743,7 @@ public sealed class FormatRunner
         List<SemanticModel> ExtraTfmModels,
         bool FileHasDeadMemberCandidates,
         LanguageGates LanguageGates,
+        bool LayoutOnly,
         bool MemberReorderAllowed,
         string Path,
         bool ProjectHasApproximateTfmReferences,

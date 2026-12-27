@@ -1,5 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -19,54 +18,35 @@ public sealed class AttributeListSplitterRewriter
         => (T)new AttributeListSplitterRewriter()
             .Visit(node)!;
 
-    // MemberDeclarationSyntax covers every member kind in one arm. Attribute lists on a
-    // compilation unit, parameter, type parameter or accessor are not split and reach the
-    // layout as written.
+    // MemberDeclarationSyntax covers every member kind in one arm. The attribute lists of a
+    // parameter, a type parameter or a lambda stay on its line and are not split.
     public override SyntaxNode? Visit(
         SyntaxNode? node)
-    {
-        if (IsMemberWithGroupedAttributes(
-            out var member,
-            node))
-        {
-            node
-                = SplitMember(member);
-        }
-
-        return base.Visit(node);
-    }
-
-    private static bool IsMemberWithGroupedAttributes(
-        [NotNullWhen(true)] out MemberDeclarationSyntax? member,
-        SyntaxNode? node)
-    {
-        if (node is MemberDeclarationSyntax candidate
-            && HasMultiAttributeList(candidate.AttributeLists))
-        {
-            member
-                = candidate;
-
-            return true;
-        }
-
-        member
-            = null;
-
-        return false;
-    }
+        => base.Visit(
+            node switch
+            {
+                AccessorDeclarationSyntax accessor
+                    when HasMultiAttributeList(accessor.AttributeLists)
+                    => accessor.WithAttributeLists(
+                        SplitLists(accessor.AttributeLists)),
+                CompilationUnitSyntax unit
+                    when HasMultiAttributeList(unit.AttributeLists)
+                    => unit.WithAttributeLists(
+                        SplitLists(unit.AttributeLists)),
+                LocalFunctionStatementSyntax function
+                    when HasMultiAttributeList(function.AttributeLists)
+                    => function.WithAttributeLists(
+                        SplitLists(function.AttributeLists)),
+                MemberDeclarationSyntax member
+                    when HasMultiAttributeList(member.AttributeLists)
+                    => member.WithAttributeLists(
+                        SplitLists(member.AttributeLists)),
+                _ => node,
+            });
 
     private static bool HasMultiAttributeList(
         SyntaxList<AttributeListSyntax> lists)
-        => lists.Any(
-            static l => l
-                .Attributes
-                .Count
-                > 1);
-
-    private static MemberDeclarationSyntax SplitMember(
-        MemberDeclarationSyntax member)
-        => member.WithAttributeLists(
-            SplitLists(member.AttributeLists));
+        => lists.Any(IsSplit);
 
     private static SyntaxList<AttributeListSyntax> SplitLists(
         SyntaxList<AttributeListSyntax> lists)
@@ -93,10 +73,7 @@ public sealed class AttributeListSplitterRewriter
         AttributeListSyntax attributeList,
         List<AttributeListSyntax> attributeListSyntaxList)
     {
-        if (attributeList
-            .Attributes
-            .Count
-            <= 1)
+        if (!IsSplit(attributeList))
         {
             attributeListSyntaxList.Add(attributeList);
 
@@ -148,4 +125,12 @@ public sealed class AttributeListSplitterRewriter
                     closeBracket));
         }
     }
+
+    private static bool IsSplit(
+        AttributeListSyntax list)
+        => list
+            .Attributes
+            .Count
+        > 1
+        && !ConditionalDirectives.Cut(list.Attributes);
 }

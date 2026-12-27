@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for prefix and postfix unary expressions (spec § 9: no space after a unary
-/// operator).
+/// operator, except between two that would read as one: <c>- -x</c>).
 /// </summary>
 internal static class UnaryExpressionVisitor
 {
@@ -26,6 +26,33 @@ internal static class UnaryExpressionVisitor
             [
                 CommentVisitor.TokenThen(
                     prefix.OperatorToken,
-                    ExpressionVisitor.Build(prefix.Operand)),
+                    ReadsAsOneOperator(prefix)
+                        ? new DocConcat(
+                            [
+                                new DocText(" "),
+                                ExpressionVisitor.Build(prefix.Operand),
+                            ])
+                        : ExpressionVisitor.Build(prefix.Operand)),
             ]);
+
+    // `- -x`, `- --x`, `+ +x`, `& &x`: the operand's first token starts with the operator's
+    // last character, and without a space the two are another operator.
+    private static bool ReadsAsOneOperator(
+        PrefixUnaryExpressionSyntax prefix)
+        => prefix
+            .OperatorToken
+            .Text[^1] is '-'
+        or '+'
+        or '&'
+        && prefix
+            .Operand
+            .GetFirstToken()
+            .Text is
+        {
+            Length: > 0,
+        } first
+        && first[0]
+            == prefix
+                .OperatorToken
+                .Text[^1];
 }

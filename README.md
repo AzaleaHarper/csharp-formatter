@@ -104,9 +104,8 @@ them at the end:
 ```console
 $ csf --check src/ test/Totals.cs
 would format: src/Shape.cs
-error: src/Thing.cs:14: csf cannot place the comment "// only positive"; file left as it is
 error: test/Totals.cs:3:27: parse error: CS1525: Invalid expression term ';'
-1 would change, 2 refused
+1 would change, 1 refused
 ```
 
 | Line | Where | When |
@@ -125,6 +124,10 @@ error: test/Totals.cs:3:27: parse error: CS1525: Invalid expression term ';'
   the path that chose it. A file no path names (one git reports for `--staged`
   or `--since`, a caller a reorder rewrites elsewhere) is named from the folder
   csf runs in, unless every path given was absolute.
+- **What csf refuses.** A file that does not parse, or that csf cannot read as
+  text. Every file that parses is formatted; the errors about comments and the
+  round trip below are the check behind that promise, so one of them on a file
+  that compiles is a bug in csf, worth reporting, and the file is untouched.
 - **An error says where.** A syntax error has its line and column. A comment
   csf cannot keep is quoted with its line in the file as you have it: `csf
   cannot place the comment "..."` when the output would lack it, `csf would
@@ -547,6 +550,10 @@ newlines inside a multi-line verbatim or raw string, which are part of its
 value, come back byte for byte. A file that mixes CRLF and LF is left unchanged
 with a warning, since `csf` cannot tell which kind it means. `end_of_line` in
 `.editorconfig` decides only for a file with no line break yet.
+
+A file is read as UTF-8, or as UTF-16 with a byte-order mark. One saved in an
+older one-byte encoding with letters outside ASCII is refused: save it as UTF-8
+first.
 
 ## Using csf in a repository
 

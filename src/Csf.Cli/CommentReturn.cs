@@ -573,6 +573,29 @@ internal static class CommentReturn
                 ..(lastBreak + 1)]
             : "\n";
 
+        // A gap that starts by ending a branch: the blank line belongs below the `#endif`.
+        var blankBelow
+            = breaks.Count(
+                character => character == '\n')
+            > 1
+            && gap.Items is
+            [
+
+                {
+                    Trivia: var first,
+                },
+                ..,
+            ]
+            && first.Kind() is SyntaxKind.ElifDirectiveTrivia
+                or SyntaxKind.ElseDirectiveTrivia
+                or SyntaxKind.EndIfDirectiveTrivia;
+
+        if (blankBelow)
+        {
+            breaks
+                = "\n";
+        }
+
         var indent
             = tokenStartsLine
             ? between[
@@ -636,6 +659,15 @@ internal static class CommentReturn
                     trivia.IsDirective
                         ? verbatim.TrimEnd() + "\n"
                         : verbatim);
+
+                if (blankBelow
+                    && trivia.IsKind(SyntaxKind.EndIfDirectiveTrivia))
+                {
+                    text.Append('\n');
+
+                    blankBelow
+                        = false;
+                }
 
                 atLineStart
                     = true;

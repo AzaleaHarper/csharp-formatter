@@ -60,7 +60,9 @@ public static class CSharpDocBuilder
             = new();
 
         var doc
-            = UsingsVisitor.Build(compilationUnit.Usings);
+            = UsingsVisitor.Build(
+                compilationUnit.Externs,
+                compilationUnit.Usings);
 
         if (doc is not DocEmpty)
         {
@@ -181,8 +183,7 @@ public static class CSharpDocBuilder
                 @delegate),
             EnumDeclarationSyntax @enum => EnumVisitor.Build(@enum),
             TypeDeclarationSyntax type => TypeVisitor.Build(type),
-            _ => throw new NotImplementedException(
-                $"Top-level member kind {member.GetType().Name} is not supported."),
+            _ => TypeVisitor.BuildMember(member),
         };
 
     /// <summary>Parses C# source and builds its <see cref="Doc"/>, rewrites included.</summary>

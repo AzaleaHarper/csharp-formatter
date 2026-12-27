@@ -13,8 +13,10 @@ public static class SourceFileWriter
         string path,
         string text)
         => Encode(
-            SourceEncodingPolicy.CanonicalForExtension(
-                Path.GetExtension(path)),
+            SourceEncodingPolicy.RunsByItself(text)
+                ? SourceEncoding.Utf8NoBom
+                : SourceEncodingPolicy.CanonicalForExtension(
+                    Path.GetExtension(path)),
             NormalizeNewlines(text));
 
     private static string NormalizeNewlines(
@@ -102,7 +104,8 @@ public static class SourceFileWriter
     /// no final newline added, so the <c>end_of_line</c> the caller resolved reaches the
     /// disk. <paramref name="utf8Bom"/> forces a UTF-8 byte-order mark
     /// (<c>charset = utf-8-bom</c>); otherwise the extension's canonical encoding is kept,
-    /// so a <c>.cs</c> file routed here by a whitespace key keeps its mark.
+    /// so a <c>.cs</c> file routed here by a whitespace key keeps its mark. A file that starts
+    /// with <c>#!</c> gets none either way.
     /// </summary>
     public static async Task WriteFinalizedAsync(
         string finalizedText,
@@ -111,10 +114,12 @@ public static class SourceFileWriter
         CancellationToken cancellationToken = default)
     {
         var sourceEncoding
-            = utf8Bom
-            ? SourceEncoding.Utf8Bom
-            : SourceEncodingPolicy.CanonicalForExtension(
-                Path.GetExtension(path));
+            = SourceEncodingPolicy.RunsByItself(finalizedText)
+            ? SourceEncoding.Utf8NoBom
+            : utf8Bom
+                ? SourceEncoding.Utf8Bom
+                : SourceEncodingPolicy.CanonicalForExtension(
+                    Path.GetExtension(path));
 
         await File.WriteAllBytesAsync(
             path,

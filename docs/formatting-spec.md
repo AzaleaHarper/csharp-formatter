@@ -6,12 +6,14 @@ Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats ea
 
 ## 1. File-level
 
-- csf writes `.cs` and `.csx` files as UTF-8 with a byte-order mark.
+- csf writes `.cs` and `.csx` files as UTF-8 with a byte-order mark. A file that starts with `#!` gets none: the system does not find the line behind one, and `./app.cs` would no longer run.
 - csf keeps a file's own line endings: an all-LF file stays LF, an all-CRLF file stays CRLF. A file that mixes the two is left unchanged, with a warning. `end_of_line` in `.editorconfig` decides only for a file with no line break yet.
 - csf ends a file with exactly one newline; `insert_final_newline` in `.editorconfig` does not change that.
 - csf strips trailing whitespace from every line, blank lines included.
 - csf collapses a run of blank lines to one.
 - csf keeps every comment and never refuses a file over one. Where a construct has a place of its own for a comment, its section says so. Anywhere else a comment stays between the two tokens it was written between: behind the first when it was written there, above the second when it had a line of its own and csf starts a line with that token. Between two tokens csf writes on one line a `/* */` comment stays inline, and what follows a `//` comment goes on the next line, one level in (a `{` at the indent of the line it belongs to). A directive there keeps a line of its own at column 0.
+
+- csf formats a program of one file (`dotnet run app.cs`) with its `#!` and `#:` lines, which stay as written at the top.
 
 ```csharp before id=1-1
 namespace Demo;
@@ -1147,6 +1149,8 @@ public class Shelf
 
 - csf writes a file-scoped namespace (`namespace X;`) in place of a block namespace when the file has exactly one namespace, no type outside it and no nested namespace, and nothing (a `#region`, a comment) sits on the namespace's braces. The name stays on one line at any length; a name the source broke across lines is joined.
 - csf keeps `using` directives where they are, at the top of the file or inside the namespace, and orders each run of them: `global using` first, then `using`, then `using static`, then aliases; within each group `System` namespaces first, then the rest, alphabetically. No blank line separates the groups.
+- `extern alias` lines stand first, in the order they were written, one per line, with the `using` directives right below them.
+- An `enum` without members is written as any type without members is: `enum Kind { }`, and `enum Kind;` stays as it is.
 - A comment at the end of a `using` directive's line stays at the end of that line and moves with its directive when the run is ordered. A comment at the end of the `namespace X;` line stays at the end of that line.
 - A comment at the end of a type's header line, of its `{` line or of its `}` line stays at the end of that line. The same holds for an `enum`, for a block `namespace`, and for a type declared on one line (`record Row(int Number); // note`). An empty type keeps its braces on lines of their own when its header ends in a `//` comment or a comment follows its `{`.
 - A comment on a line of its own above a constructor initializer (`: base(...)`, `: this(...)`) stays above it, at the initializer's indent. A comment at the end of the initializer's line stays at the end of that line.
@@ -1381,6 +1385,27 @@ public class Shelf
             rows,
             width) { }
 }
+```
+
+```csharp before id=6-7
+extern alias NewLibrary;
+
+using System;
+[assembly: CLSCompliant(false), System.Reflection.AssemblyTitle("Shelves")]
+public enum Kind;
+public enum Wood { };
+```
+
+```csharp after id=6-7
+extern alias NewLibrary;
+using System;
+
+[assembly: CLSCompliant(false)]
+[assembly: System.Reflection.AssemblyTitle("Shelves")]
+
+public enum Kind;
+
+public enum Wood { }
 ```
 
 ## 7. Member ordering
@@ -1636,6 +1661,8 @@ public class Physics
 }
 ```
 
+- A sign before a value that starts with the same sign keeps one space between the two, `- -x`, `+ +x`, `- --x`: without it they would read as `--` or `++`.
+
 ## 10. Lambdas
 
 - csf drops the parentheses around a lambda's single parameter when they carry nothing, `(x) =>` becomes `x =>` (§ 12), and keeps every other parameter form and the body form, block or expression, as written.
@@ -1883,7 +1910,7 @@ public class Invoice { }
 
 ### One attribute per list
 
-csf splits an attribute list holding several attributes into one list per attribute, each keeping the target specifier (`field:`, `return:`).
+csf splits an attribute list holding several attributes into one list per attribute, each keeping the target specifier (`field:`, `return:`, `assembly:`), wherever the list stands: on a type, a member, an accessor, a local function, an assembly or a module.
 
 ```csharp before id=12-4
 [Serializable][Obsolete]
@@ -3415,6 +3442,8 @@ Razor (`.cshtml`, `.razor`) formatting is designed and not implemented: csf disc
 - csf formats the code of every branch, the ones the build leaves off included. After the default configuration (no symbols defined) it formats the file once per symbol set that turns on a branch no earlier pass formatted, the smallest sets first, then in name order, then the default configuration again, repeating until a whole round changes nothing, so the output is a fixed point of every configuration.
 - The passes for those sets lay the code out and apply the in-place rules only; the rules that move code (member reorder, the using, named-argument and switch-case sorts, local-function placement, the namespace form) and the semantic rules follow the default configuration alone.
 - A branch no symbol set can turn on (`#if false`, `#if A && !A`) stays as written, and so does a branch under which the file does not parse or whose pass fails the round-trip check; a warning says so.
+- A file that does not parse with no symbols defined, as when only the branches of an `#if` close a construct, is formatted under the symbol sets it does parse with.
+- An `#if` branch can open a brace that the code behind `#endif` closes. When a rewrite would then leave another branch without its brace, csf changes the layout of that file only and says so in a warning.
 
 ```csharp before id=14-1
 public class Settings
@@ -3441,6 +3470,47 @@ public class Settings
         return 2;
     }
 #endif
+}
+```
+
+```csharp before id=14-2
+public class Shelf
+{
+    public void Fill(bool wide, bool high)
+    {
+#if WIDE
+        if (wide)
+        {
+#else
+        if (high)
+        {
+#endif
+            Add(1);
+            Add( 2 );
+        }
+    }
+}
+```
+
+```csharp after id=14-2
+public class Shelf
+{
+    public void Fill(
+        bool wide,
+        bool high)
+    {
+#if WIDE
+        if (wide)
+        {
+#else
+        if (high)
+        {
+#endif
+            Add(1);
+
+            Add(2);
+        }
+    }
 }
 ```
 

@@ -50,10 +50,20 @@ public static class ImplicitUsings
         var imported
             = 0;
 
+        // A compilation takes only trees parsed with the same features.
+        var features
+            = CSharpParseOptions.Default
+                .Features;
+
         foreach (var syntaxTree in syntaxTrees)
         {
             imported
                 |= ImportedSet(syntaxTree);
+
+            features
+                = syntaxTree
+                    .Options
+                    .Features;
         }
 
         if (imported == EveryNamespace)
@@ -61,8 +71,14 @@ public static class ImplicitUsings
             return null;
         }
 
-        return TreesByImportedSet[imported]
-            ??= Parse(imported);
+        return features.Count > 0
+            ? Parse(
+                features,
+                imported)
+            : TreesByImportedSet[imported]
+                ??= Parse(
+                    features,
+                    imported);
     }
 
     // A plain `using N;` or `global using N;` at the top of the file or inside a namespace
@@ -109,6 +125,7 @@ public static class ImplicitUsings
     // The generated-code header keeps the reorder planners away from the tree; the default
     // parse options are the newest C#, which global usings need (C# 10).
     private static SyntaxTree Parse(
+        IReadOnlyDictionary<string, string> features,
         int imported)
     {
         StringBuilder text
@@ -131,6 +148,7 @@ public static class ImplicitUsings
 
         return CSharpSyntaxTree.ParseText(
             text.ToString(),
-            CSharpParseOptions.Default);
+            CSharpParseOptions.Default
+                .WithFeatures(features));
     }
 }

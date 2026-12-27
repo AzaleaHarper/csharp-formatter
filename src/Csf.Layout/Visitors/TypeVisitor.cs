@@ -284,7 +284,9 @@ internal static class TypeVisitor
         docList.Add(DocLine.Hard);
     }
 
-    private static Doc BuildMember(
+    // A namespace and the top level hand on what only a type may hold: it parses there, as in a
+    // file whose type header stands in an `#if` branch.
+    internal static Doc BuildMember(
         MemberDeclarationSyntax member)
         => member switch
         {

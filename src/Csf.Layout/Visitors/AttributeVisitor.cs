@@ -81,33 +81,48 @@ internal static class AttributeVisitor
         var attributes
             = attributeList.Attributes;
 
-        for (var index = 0;
+        docList.Add(
+            BuildAttribute(
+                attributes[0],
+                closing: attributes.Count == 1
+                    ? "]"
+                    : ",",
+                opening: $"[{target}"));
+
+        // Several attributes are left in one list only where an `#if` cuts it (spec § 12).
+        for (var index = 1;
              index < attributes.Count;
              index++)
         {
             docList.Add(
-                BuildAttribute(
-                    attributes[index],
-                    target));
-
-            // The `]` glues to the `)`, so a comment after the `)` follows the `]`.
-            if (attributes[index].ArgumentList is { } argumentList)
-            {
-                docList.Add(
-                    CommentVisitor.BuildSameLineTrailing(
-                        argumentList.CloseParenToken));
-            }
-
-            if (index
-                == attributes.Count - 1)
-            {
-                docList.Add(
-                    CommentVisitor.BuildSameLineTrailing(
-                        attributeList.CloseBracketToken));
-            }
-
-            docList.Add(DocLine.Hard);
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            DocLine.Hard,
+                            BuildAttribute(
+                                attributes[index],
+                                closing: index
+                                    == attributes.Count - 1
+                                    ? "]"
+                                    : ",",
+                                opening: ""),
+                        ])));
         }
+
+        // The `]` glues to the `)`, so a comment after the `)` follows the `]`.
+        if (attributes[^1].ArgumentList is { } argumentList)
+        {
+            docList.Add(
+                CommentVisitor.BuildSameLineTrailing(
+                    argumentList.CloseParenToken));
+        }
+
+        docList.Add(
+            CommentVisitor.BuildSameLineTrailing(
+                attributeList.CloseBracketToken));
+
+        docList.Add(DocLine.Hard);
 
         // The `]` glues to the `)`, so a comment on its own line before the `]` takes its
         // line after the list instead, keeping its order.
@@ -125,7 +140,8 @@ internal static class AttributeVisitor
 
     private static DocConcat BuildAttribute(
         AttributeSyntax attribute,
-        string target)
+        string closing,
+        string opening)
     {
         var nameText
             = NormalizedText.FlatText(attribute.Name);
@@ -133,7 +149,7 @@ internal static class AttributeVisitor
         List<Doc> docList
             = new(3)
             {
-                new DocText($"[{target}{nameText}"),
+                new DocText($"{opening}{nameText}"),
             };
 
         AppendAttributeArguments(
@@ -141,7 +157,7 @@ internal static class AttributeVisitor
             docList);
 
         docList.Add(
-            new DocText("]"));
+            new DocText(closing));
 
         return new DocConcat(docList);
     }

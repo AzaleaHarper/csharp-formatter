@@ -1,5 +1,6 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -20,11 +21,19 @@ internal static class SwitchStatementVisitor
         => new DocConcat(
             [
                 new DocText("switch "),
-                ConditionDoc.Build(
-                    @switch.OpenParenToken,
-                    @switch.Expression),
+                // `switch (a, b)`: the parentheses are the tuple's own.
+                @switch
+                    .OpenParenToken
+                    .IsKind(SyntaxKind.None)
+                    ? ConditionDoc.Content(@switch.Expression)
+                    : ConditionDoc.Build(
+                        @switch.OpenParenToken,
+                        @switch.Expression),
                 // The comment at the end of the `switch (...)` line stays there (spec § 5).
-                CommentVisitor.BuildSameLineTrailing(@switch.CloseParenToken),
+                CommentVisitor.BuildSameLineTrailing(
+                    @switch
+                        .OpenBraceToken
+                        .GetPreviousToken()),
                 DocLine.Hard,
                 // A comment on a line of its own above the `{` stays above it.
                 CommentVisitor.BuildLeading(@switch.OpenBraceToken),

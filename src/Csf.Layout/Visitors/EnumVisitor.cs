@@ -1,5 +1,6 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -43,7 +44,14 @@ internal static class EnumVisitor
             [
                 CommentVisitor.BuildLeading(@enum),
                 AttributeVisitor.Build(@enum.AttributeLists),
-                new DocText($"{HeaderText(@enum)} {{ }}"),
+                // `enum E;` has no braces at all.
+                new DocText(
+                    @enum
+                        .OpenBraceToken
+                        .IsKind(SyntaxKind.None)
+                        ? HeaderText(@enum)
+                        : $"{HeaderText(@enum)} {{ }}"),
+                TypeVisitor.StraySemicolon(@enum.SemicolonToken),
                 CommentVisitor.BuildTrailing(@enum),
             ]);
 
