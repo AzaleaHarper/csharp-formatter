@@ -58,6 +58,52 @@ public sealed class ExplicitAccessRewriterTests
             "private static int F",
             Rewrite(source));
 
+    // The controls stay as they are: `partial` (another part may say it), and an interface's
+    // nested type, which is public.
+    [Theory]
+    [InlineData(
+        "class C { class N { } }",
+        "private class N")]
+    [InlineData(
+        "struct C { struct N { } }",
+        "private struct N")]
+    [InlineData(
+        "record C { record N; }",
+        "private record N")]
+    [InlineData(
+        "class C { interface N { } }",
+        "private interface N")]
+    [InlineData(
+        "class C { enum N { One } }",
+        "private enum N")]
+    [InlineData(
+        "class C { delegate void N(); }",
+        "private delegate void N")]
+    [InlineData(
+        "class C { union N(int, string); }",
+        "private union N")]
+    [InlineData(
+        "class C { sealed class N { } }",
+        "private sealed class N")]
+    [InlineData(
+        "namespace X { class C { class D { class N { } } } }",
+        "private class D { private class N")]
+    [InlineData(
+        "class C { partial class N { } }",
+        "{ partial class N")]
+    [InlineData(
+        "interface C { class N { } }",
+        "{ class N")]
+    [InlineData(
+        "class C { internal class N { } }",
+        "{ internal class N")]
+    public void Adds_Private_To_A_Nested_Type(
+        string source,
+        string expected)
+        => Assert.Contains(
+            expected,
+            Rewrite(source));
+
     [Fact]
     public void Adds_Private_To_Class_Field()
     {
