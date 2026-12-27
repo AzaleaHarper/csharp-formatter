@@ -17,7 +17,7 @@ namespace Csf.Layout.Rewriters;
 /// no place once they are gone, so such a pattern is left as written.
 /// </remarks>
 public sealed class EmptyPropertyPatternRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private readonly bool _typePatternsAllowed;
 

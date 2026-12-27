@@ -310,7 +310,9 @@ public static class CSharpDocBuilder
             = new();
 
         var normalizedForSemantics
-            = (CompilationUnitSyntax)splitter.Visit(compilationUnit);
+            = (CompilationUnitSyntax)CommentConservation.Rewrite(
+                splitter,
+                compilationUnit);
 
         CommentConservation.Verify(
             compilationUnit,

@@ -15,7 +15,7 @@ namespace Csf.Layout.Rewriters;
 /// inside them, since the simple form has no place for it.
 /// </remarks>
 public sealed class RedundantLambdaParenthesesRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitParenthesizedLambdaExpression(
         ParenthesizedLambdaExpressionSyntax node)

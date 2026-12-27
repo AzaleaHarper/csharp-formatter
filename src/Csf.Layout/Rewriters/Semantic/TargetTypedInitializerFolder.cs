@@ -1,5 +1,4 @@
 ﻿using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
@@ -18,7 +17,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// incomplete, so an unresolved type is never taken as a match.
 /// </remarks>
 public abstract class TargetTypedInitializerFolder<TValue>
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
     where TValue : ExpressionSyntax
 {
     protected TargetTypedInitializerFolder(

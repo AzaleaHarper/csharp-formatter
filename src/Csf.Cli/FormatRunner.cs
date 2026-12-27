@@ -1048,6 +1048,32 @@ public sealed class FormatRunner
                 PerfPhase.RoundTrip,
                 tsRoundTrip);
 
+            // A comment or directive the layout has no place for goes back between the two
+            // tokens it stood between, and the result is checked in the same way.
+            if ((passFailure is not null
+                || CommentReturn.MayHoldAnIndentedDirective(passFormatted))
+                && CommentReturn.LayOut(
+                    passFormatted,
+                    LayoutOf(inputs),
+                    parseOptions,
+                    passRewrittenRoot) is { } withEveryComment)
+            {
+                var secondFailure
+                    = RoundTripCheck.Failure(
+                        withEveryComment,
+                        passRewrittenRoot.SyntaxTree,
+                        parseOptions);
+
+                if (secondFailure is null)
+                {
+                    passFormatted
+                        = withEveryComment;
+
+                    passFailure
+                        = null;
+                }
+            }
+
             if (passFailure is not null)
             {
                 return new FixedPoint(
@@ -1204,6 +1230,31 @@ public sealed class FormatRunner
             PerfPhase.Rewrite,
             tsRewrite);
 
+        var passFormatted
+            = LayOut(
+                inputs: inputs,
+                rewriteFinalModel: passRewriteFinalModel,
+                rewrittenRoot: passRewrittenRoot);
+
+        return (passFormatted,
+                passRewrittenRoot,
+                passWarnings);
+    }
+
+    // The layout of a rewritten tree that differs from the pass's own only in its comments.
+    private static Func<CompilationUnitSyntax, string> LayoutOf(
+        PassInputs inputs)
+        => root => LayOut(
+            inputs: inputs,
+            rewriteFinalModel: null,
+            rewrittenRoot: root);
+
+    // Builds the doc of an already rewritten tree and renders it to LF text.
+    private static string LayOut(
+        in PassInputs inputs,
+        SemanticModel? rewriteFinalModel,
+        CompilationUnitSyntax rewrittenRoot)
+    {
         var tsBindRender
             = PerfTimers.Now();
 
@@ -1212,8 +1263,8 @@ public sealed class FormatRunner
         // changed it.
         var passRenderModel
             = RenderModelFor(
-                rewriteFinalModel: passRewriteFinalModel,
-                rewrittenRoot: passRewrittenRoot);
+                rewriteFinalModel: rewriteFinalModel,
+                rewrittenRoot: rewrittenRoot);
 
         PerfTimers.Add(
             PerfPhase.BindRender,
@@ -1224,7 +1275,7 @@ public sealed class FormatRunner
 
         var passDoc
             = CSharpDocBuilder.Build(
-                passRewrittenRoot,
+                rewrittenRoot,
                 passRenderModel,
                 inputs
                     .LanguageGates
@@ -1246,7 +1297,7 @@ public sealed class FormatRunner
         var tsRender
             = PerfTimers.Now();
 
-        var passFormatted
+        var formatted
             = NormalizeNewlines(
                 passDocRenderer.Render(passDoc));
 
@@ -1254,9 +1305,7 @@ public sealed class FormatRunner
             PerfPhase.Render,
             tsRender);
 
-        return (passFormatted,
-                passRewrittenRoot,
-                passWarnings);
+        return formatted;
     }
 
     /// <summary>

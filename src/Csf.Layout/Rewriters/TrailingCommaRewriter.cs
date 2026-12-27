@@ -10,7 +10,7 @@ namespace Csf.Layout.Rewriters;
 /// arms, property patterns and list patterns (spec § 12).
 /// </summary>
 public sealed class TrailingCommaRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitAnonymousObjectCreationExpression(
         AnonymousObjectCreationExpressionSyntax node)

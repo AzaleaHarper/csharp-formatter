@@ -185,6 +185,8 @@ internal static class LocalDeclarationVisitor
         var localDeclarationStatementSyntax
             = local
                 .WithDeclaration(variableDeclarationSyntax)
+                .WithSemicolonToken(
+                    SyntaxFactory.Token(SyntaxKind.SemicolonToken))
                 .WithoutTrivia();
 
         var withoutInitializer

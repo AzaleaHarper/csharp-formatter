@@ -92,6 +92,26 @@ public sealed class RewriterPipelineTests
     }
 
     [Fact]
+    public void Run_Leaves_The_Code_Where_A_Rewrite_Would_Drop_A_Comment()
+    {
+        const string source
+            = "class C\n{\n    // keep me\n    int _x;\n}\n";
+
+        var rewritten
+            = new RewriterPipeline(
+                [
+                    new CommentDroppingRewriter(),
+                ])
+                .Run(
+                    (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
+                        .GetRoot());
+
+        Assert.Equal(
+            source,
+            rewritten.ToFullString());
+    }
+
+    [Fact]
     public void Run_Places_Local_Functions_In_An_Unbraced_Switch_Case_Idempotently()
     {
         // A local function in a brace-less switch case. CaseBodyBraceRewriter
@@ -116,40 +136,6 @@ public sealed class RewriterPipelineTests
         Assert.Equal(
             firstPass.ToFullString(),
             secondPass.ToFullString());
-    }
-
-    [Fact]
-    public void Run_Refuses_A_Rewrite_That_Drops_A_Comment()
-    {
-        var compilationUnit
-            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                "class C\n{\n    // keep me\n    int _x;\n}\n")
-                .GetRoot();
-
-        var exception
-            = Assert.Throws<CommentCheckException>(
-                () => new RewriterPipeline(
-                    [
-                        new CommentDroppingRewriter(),
-                    ])
-                    .Run(compilationUnit));
-
-        Assert.Contains(
-            "CommentDroppingRewriter would drop 1 ('// keep me')",
-            exception.Message);
-
-        // The exception carries what a message about the file needs: who, how many, which.
-        Assert.Equal(
-            ("CommentDroppingRewriter",
-             1,
-             0,
-             "// keep me"),
-            (exception.Culprit,
-             exception.DroppedCount,
-             exception.RepeatedCount,
-             exception
-                 .Trivia
-                 .ToString()));
     }
 
     [Fact]
@@ -236,6 +222,76 @@ public sealed class RewriterPipelineTests
         Assert.Contains(
             rewriterPipeline.Rewriters,
             rewriter => rewriter is ExplicitAccessRewriter);
+    }
+
+    [Fact]
+    public void The_Comment_Check_Refuses_A_Step_That_Drops_A_Comment()
+    {
+        var compilationUnit
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                "class C\n{\n    // keep me\n    int _x;\n}\n")
+                .GetRoot();
+
+        var exception
+            = Assert.Throws<CommentCheckException>(
+                () => CommentConservation.Verify(
+                    compilationUnit,
+                    [
+                        new CommentConservation.RewriteStep(
+                            MayDropComments: false,
+                            Name: nameof(CommentDroppingRewriter),
+                            Output: new CommentDroppingRewriter()
+                                .Visit(compilationUnit)),
+                    ]));
+
+        Assert.Contains(
+            "CommentDroppingRewriter would drop 1 ('// keep me')",
+            exception.Message);
+
+        // The exception carries what a message about the file needs: who, how many, which.
+        Assert.Equal(
+            ("CommentDroppingRewriter",
+             1,
+             0,
+             "// keep me"),
+            (exception.Culprit,
+             exception.DroppedCount,
+             exception.RepeatedCount,
+             exception
+                 .Trivia
+                 .ToString()));
+    }
+
+    // The control for code an `#if` switches off: a step that deletes it is refused too.
+    [Theory]
+    [InlineData("class A\n{\n#if X\n    int b;\n#endif\n}\n")]
+    [InlineData("class A\n{\n#pragma warning disable CS1\n}\n")]
+    public void The_Comment_Check_Refuses_A_Step_That_Drops_A_Directive_Or_The_Code_Behind_It(
+        string source)
+    {
+        var compilationUnit
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
+                .GetRoot();
+
+        var bare
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                "class A\n{\n}\n")
+                .GetRoot();
+
+        Assert.False(
+            CommentConservation.Holds(
+                compilationUnit,
+                bare));
+
+        Assert.Throws<CommentCheckException>(
+            () => CommentConservation.Verify(
+                compilationUnit,
+                [
+                    new CommentConservation.RewriteStep(
+                        MayDropComments: false,
+                        Name: "Dropping",
+                        Output: bare),
+                ]));
     }
 
     private sealed class CommentDroppingRewriter

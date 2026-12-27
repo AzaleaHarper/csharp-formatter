@@ -15,7 +15,7 @@ namespace Csf.Layout.Rewriters;
 /// body at the end of either chain.
 /// </remarks>
 public sealed class BareEmbeddedStatementBraceRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitDoStatement(
         DoStatementSyntax node)

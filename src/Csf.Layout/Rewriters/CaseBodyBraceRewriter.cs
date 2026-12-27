@@ -30,7 +30,7 @@ namespace Csf.Layout.Rewriters;
 /// </para>
 /// </remarks>
 public sealed class CaseBodyBraceRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     /// <summary>
     /// The annotation the semantic pipeline puts on a local declared directly in a switch

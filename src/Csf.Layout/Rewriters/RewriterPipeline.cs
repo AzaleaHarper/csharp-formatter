@@ -183,7 +183,8 @@ public sealed class RewriterPipeline
 
     /// <summary>
     /// Runs every rewriter in order, then checks that no comment was dropped or duplicated:
-    /// the round-trip check compares against the rewritten tree and cannot see such a loss.
+    /// the round-trip check compares against the rewritten tree and cannot see such a loss. A
+    /// rewrite that would lose a comment leaves that place as it is written.
     /// </summary>
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
@@ -195,6 +196,23 @@ public sealed class RewriterPipeline
         {
             syntaxNode
                 = rewriter.Visit(syntaxNode);
+        }
+
+        // One at a time, each kept from losing a comment: paid only when one was lost.
+        if (!CommentConservation.Holds(
+            compilationUnit,
+            syntaxNode))
+        {
+            syntaxNode
+                = compilationUnit;
+
+            foreach (CSharpSyntaxRewriter rewriter in _rewriters)
+            {
+                syntaxNode
+                    = CommentConservation.Rewrite(
+                        rewriter,
+                        syntaxNode);
+            }
         }
 
         var rewritten

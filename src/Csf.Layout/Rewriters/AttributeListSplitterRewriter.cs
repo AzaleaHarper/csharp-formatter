@@ -11,7 +11,7 @@ namespace Csf.Layout.Rewriters;
 /// pair per line (spec § 6).
 /// </summary>
 public sealed class AttributeListSplitterRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public static T Split<T>(
         T node)

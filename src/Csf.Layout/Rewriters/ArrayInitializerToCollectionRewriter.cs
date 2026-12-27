@@ -17,7 +17,7 @@ namespace Csf.Layout.Rewriters;
 /// outer initializer is a single-dimension list and converts.
 /// </remarks>
 public sealed class ArrayInitializerToCollectionRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitEqualsValueClause(
         EqualsValueClauseSyntax node)

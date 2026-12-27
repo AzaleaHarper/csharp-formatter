@@ -538,14 +538,22 @@ public sealed class RefusedFileTests
     // What the rewriters' own check throws for a rewriter that drops the comment of `source`.
     private static CommentCheckException DroppedComment(
         string source)
-        => Assert.Throws<CommentCheckException>(
-            () => new RewriterPipeline(
+    {
+        var root
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
+                .GetRoot();
+
+        return Assert.Throws<CommentCheckException>(
+            () => CommentConservation.Verify(
+                root,
                 [
-                    new CommentDropper(),
-                ])
-                .Run(
-                    (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
-                        .GetRoot()));
+                    new CommentConservation.RewriteStep(
+                        MayDropComments: false,
+                        Name: nameof(CommentDropper),
+                        Output: new CommentDropper()
+                            .Visit(root)),
+                ]));
+    }
 
     private sealed class CommentDropper
         : CSharpSyntaxRewriter

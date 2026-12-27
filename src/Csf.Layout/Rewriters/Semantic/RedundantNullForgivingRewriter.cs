@@ -31,7 +31,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </para>
 /// </remarks>
 public sealed class RedundantNullForgivingRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     // The baseline is the same for every `!` in the file under a given model, so it is bound once
     // per model rather than once per `!`. The rewriter is built per file and visited on one

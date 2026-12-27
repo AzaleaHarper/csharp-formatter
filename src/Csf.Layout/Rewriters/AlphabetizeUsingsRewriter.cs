@@ -11,7 +11,7 @@ namespace Csf.Layout.Rewriters;
 /// </summary>
 public sealed class AlphabetizeUsingsRewriter(
     bool sortSystemDirectivesFirst = true)
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     // Shared with UsingsVisitor, whose directive groups key on the same kind.
     internal static int BlockKindOf(

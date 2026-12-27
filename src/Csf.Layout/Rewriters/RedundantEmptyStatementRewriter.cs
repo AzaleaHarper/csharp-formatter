@@ -14,7 +14,7 @@ namespace Csf.Layout.Rewriters;
 /// statement the grammar requires. One carrying a comment stays, so no comment is lost.
 /// </remarks>
 public sealed class RedundantEmptyStatementRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)

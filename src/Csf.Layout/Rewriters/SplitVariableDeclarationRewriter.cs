@@ -10,7 +10,7 @@ namespace Csf.Layout.Rewriters;
 /// type (spec § 6).
 /// </summary>
 public sealed class SplitVariableDeclarationRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitBlock(
         BlockSyntax node)

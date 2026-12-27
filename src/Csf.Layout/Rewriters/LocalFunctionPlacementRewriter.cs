@@ -16,7 +16,7 @@ namespace Csf.Layout.Rewriters;
 /// declared after the statement that first calls it.
 /// </remarks>
 public sealed class LocalFunctionPlacementRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitBlock(
         BlockSyntax node)

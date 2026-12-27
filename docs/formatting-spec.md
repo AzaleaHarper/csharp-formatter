@@ -11,6 +11,7 @@ Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats ea
 - csf ends a file with exactly one newline; `insert_final_newline` in `.editorconfig` does not change that.
 - csf strips trailing whitespace from every line, blank lines included.
 - csf collapses a run of blank lines to one.
+- csf keeps every comment and never refuses a file over one. Where a construct has a place of its own for a comment, its section says so. Anywhere else a comment stays between the two tokens it was written between: behind the first when it was written there, above the second when it had a line of its own and csf starts a line with that token. Between two tokens csf writes on one line a `/* */` comment stays inline, and what follows a `//` comment goes on the next line, one level in (a `{` at the indent of the line it belongs to). A directive there keeps a line of its own at column 0.
 
 ```csharp before id=1-1
 namespace Demo;
@@ -34,6 +35,61 @@ public class Note
     public int Count;
 
     public int Size;
+}
+```
+
+```csharp before id=1-2
+public class Order
+{
+    public int Size // in crates
+    {
+        get;
+        set;
+    }
+
+    public string Label(int books, int free)
+    {
+        var state = books > free // more taken than free
+            ? "full"
+            : "open";
+        var kind = free switch // by room left
+        {
+            0 => "none",
+            _ => "some",
+        };
+
+        return Join(/* first */ state, kind /* last */) /* no blank */ + Size;
+    }
+}
+```
+
+```csharp after id=1-2
+public class Order
+{
+    public int Size // in crates
+    { get; set; }
+
+    public string Label(
+        int books,
+        int free)
+    {
+        var state
+            = books > free // more taken than free
+            ? "full"
+            : "open";
+
+        var kind
+            = free switch // by room left
+            {
+                0 => "none",
+                _ => "some",
+            };
+
+        return Join(
+            /* first */ state,
+            kind /* last */) /* no blank */
+            + Size;
+    }
 }
 ```
 
@@ -125,7 +181,7 @@ The constructs and their shapes:
 4. A `foreach` header's deconstruction stays inline: `foreach (var (a, b) in pairs)`; the source after `in` lays out as any value.
 5. A `for`, `using (...)` or `fixed (...)` header's declaration, and a `using var` statement, keep a value written whole (an atom or a pair) beside its `=` while the line fits in 80 columns: `var i = 0`, `var i = list.Count`, `var i = n - 1`, `using (var r = Open())`, `using var s = Stream;`. Past 80 columns, and for any other value, the value splits at `=` as a declaration's does (`for (var i` / `         = Compute(n);`; `using var stream` / `    = OpenTheStream();`), the clauses staying hugged; but where a header's value written whole would pass 80 columns, and with `(` ending the line the clauses fit, they move one level in and the value stays beside `=` (`for (` / `    var i = list.Count;`; § 2: atoms break last). A `using var` whose type and name are too long together puts the name below the type (§ 6), and there the value stays beside the name while that line fits (`using Runner<Context>` / `    runner = Create();`).
 6. A `using` directive and a namespace name never wrap (§ 6).
-7. A construct holding a comment or a directive that its broken form has no place for keeps the text it had (the comment is never dropped: the round-trip check would refuse the file).
+7. A construct holding a comment or a directive that its broken form has no place for keeps the text it had, or breaks as it does without the comment, which then stays between its two tokens (§ 1).
 8. An interpolation hole that the language version keeps on one line (below C# 11) keeps every list inside it inline (CS8967).
 9. An argument list (a call, an object creation, `base(...)`, `this(...)`, a base type's arguments, a collection expression's `with(...)`) whose only argument is an atom (`index`, `nameof(order)`, `initialState: false`, `ref value`, `out var parsed`) or an expression-bodied lambda with at most one parameter and an atom body (`x => x.Name`, `_ => Default`, `() => value`, `(int x) => x.Id`, `async o => await o.RunAsync()`) keeps it beside `(` while that line, what follows `)` included, fits in 80 columns: `Directory.CreateDirectory(_root)`, `throw new ArgumentNullException(nameof(order))`, `.Select(x => x.Name)`, `new Lazy<Clock>(() => Clock.Default)`. Past 80 it chops as any argument does, the atom on its own line, where it breaks as § 3 says only if that line too passes 80 columns (`.AddSingleton<IFoo>(` / `    sp => sp.GetRequiredService<Foo>())`). A pair or any argument with parts (`Use(` / `    Make(1))`), a second argument, a comment in the list, a token spanning lines (a verbatim or raw string), and a lambda with attributes, an explicit return type or a parameter default all chop as before.
 10. A dictionary entry `{ key, value }` whose two items are both atoms stays on its element line, `{ "Accept", accept },`, while that line fits in 80 columns; past 80, with an item that has parts, with a comment or a directive inside its braces, or with a token spanning lines, it takes the block form as any element initializer does. An entry of three or more items and a row of a multi-dimensional array keep the block form.
@@ -1732,6 +1788,28 @@ internal class Timer
 
 Beyond layout, csf changes the code itself with the rewrites below. Each rule that has an id can be switched off for the files an `.editorconfig` section matches with `csf_rule_<id> = false` (and back on with `= true`); `csf_reorder_members` and `csf_reorder_parameters` switch the two reorders off for the whole run, and `csf_reorder_parameters = internal` keeps the signatures that code outside the repository can call. A rule that needs a loaded project says so; every other rule runs on a lone file too, which csf binds against the base class library with the SDK's implicit usings (`System`, `System.Collections.Generic`, `System.IO`, `System.Linq`, `System.Net.Http`, `System.Threading`, `System.Threading.Tasks`) as global usings, a namespace the file imports itself left out, so every framework name resolves and only a name that binds to nothing there (a type of the project's own, or one from a package) is read by its casing where the chain layout asks what a receiver is (§ 4), and where that binding falls short of a decision the rule leaves as written what it cannot judge rather than guess (member ordering, § 7 step 3). csf never writes syntax the project's language version lacks (collection expressions need C# 12, raw strings C# 11, `new()` and a bare type pattern C# 9, switch expressions and `default` C# 8); a project that targets several frameworks gets only what the oldest of them compiles.
 
+A rewrite that has no place for a comment, a directive or the code an `#if` switches off inside the code it replaces leaves that one place as it is written, and rewrites the others.
+
+```csharp before id=12-0
+public class Shelf
+{
+    private readonly List<int> _rows = new /* empty at first */ List<int>();
+
+    private readonly List<int> _taken = new List<int>();
+}
+```
+
+```csharp after id=12-0
+public class Shelf
+{
+    private readonly List<int> _rows
+        = new /* empty at first */ List<int>();
+
+    private readonly List<int> _taken
+        = new();
+}
+```
+
 ### Explicit access modifier (`csf_rule_explicit_access`)
 
 csf writes the implicit access modifier: `internal` on a top-level type, `private` on a member. Interface members, enum members, static constructors, finalizers, operators and explicit interface implementations have no access slot and are left alone.
@@ -1763,6 +1841,8 @@ internal class Widget
 ### Modifier order (`csf_rule_modifier_order`)
 
 csf writes modifiers in this order: `public`, `internal`, `protected`, `private`, `virtual`, `extern`, `override`, `abstract`, `closed`, `new`, `static`, `async`, `sealed`, `unsafe`, `volatile`, `readonly`, `file`, `required`. Any other keyword (`partial`) keeps its place at the end.
+
+A comment between two modifiers moves with the one it stands beside. Modifiers with a directive between them keep their order.
 
 ```csharp before id=12-2
 public class Config

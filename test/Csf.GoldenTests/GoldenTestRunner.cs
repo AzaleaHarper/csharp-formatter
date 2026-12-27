@@ -3,9 +3,8 @@
 namespace Csf.GoldenTests;
 
 /// <summary>
-/// Discovers every directory under <c>Cases/</c> with an <c>input.cs</c> and an
-/// <c>expected.cs</c>, formats <c>input.cs</c>, and asserts byte-equal with
-/// <c>expected.cs</c>.
+/// Discovers every directory under <c>Cases/</c> with an <c>input.cs</c>, formats it, and
+/// asserts byte-equal with the <c>expected.cs</c> beside it. A case without one fails.
 /// </summary>
 /// <remarks>
 /// Each case is formatted by the CLI's own in-process run (<see cref="CliRun"/>). A case
@@ -34,13 +33,7 @@ public class GoldenTestRunner
                     dir,
                     "input.cs");
 
-            var expected
-                = Path.Combine(
-                    dir,
-                    "expected.cs");
-
-            if (File.Exists(input)
-                && File.Exists(expected))
+            if (File.Exists(input))
             {
                 yield return
                     [
@@ -76,11 +69,6 @@ public class GoldenTestRunner
                 caseDir,
                 inputPath);
 
-        // Read with encoding awareness so the BOM doesn't cause spurious diffs.
-        var expected
-            = CliRun.StripBom(
-                await File.ReadAllTextAsync(expectedPath));
-
         // Dev-only golden regeneration: `CSF_UPDATE_GOLDENS=1 dotnet test` rewrites each
         // expected.cs from the ACTUAL output of the CLI's run (CliRun), so a regenerated
         // golden can never drift from what the test asserts. No-op in CI (the variable is
@@ -103,7 +91,8 @@ public class GoldenTestRunner
             // content changes, never BOM churn (the harness strips the BOM before asserting
             // either way, so the fixtures are mixed; don't normalise them here).
             var hadBom
-                = (await File.ReadAllBytesAsync(repoExpectedPath)) is
+                = !File.Exists(repoExpectedPath)
+                || (await File.ReadAllBytesAsync(repoExpectedPath)) is
                 [
                     0xEF,
                     0xBB,
@@ -128,6 +117,15 @@ public class GoldenTestRunner
 
             return;
         }
+
+        Assert.True(
+            File.Exists(expectedPath),
+            $"{caseName} has no expected.cs: CSF_UPDATE_GOLDENS=1 writes it");
+
+        // Read with encoding awareness so the BOM doesn't cause spurious diffs.
+        var expected
+            = CliRun.StripBom(
+                await File.ReadAllTextAsync(expectedPath));
 
         Assert.Equal(
             expected,

@@ -11,9 +11,8 @@ jobs:
   sweep:
     name: Comment-placement sweep (every gap of every golden input)
     runs-on: ubuntu-latest
-    # Not a merge gate: it runs on main after the fact. A failure means the list of known
-    # refusals (test/Csf.GoldenTests/comment-sweep-known-refusals.txt) and csf disagree
-    # on a placement the sample does not hold.
+    # Not a merge gate: it runs on main after the fact. A failure means csf refuses, or spoils,
+    # a placement the sample does not hold.
     steps:
       - uses: actions/checkout@v4
 

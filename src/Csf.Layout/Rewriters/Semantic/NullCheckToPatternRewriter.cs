@@ -18,7 +18,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// constraints all resolve and none is a partial type of a one-file compilation.
 /// </remarks>
 public sealed class NullCheckToPatternRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private readonly bool _isNotPatternAllowed;
 

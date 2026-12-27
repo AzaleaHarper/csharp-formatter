@@ -312,14 +312,23 @@ public sealed class RefusalTests
     private static CommentCheckException CheckOf(
         CSharpSyntaxRewriter rewriter,
         string source = Fields)
-        => Assert.Throws<CommentCheckException>(
-            () => new RewriterPipeline(
+    {
+        var root
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
+                .GetRoot();
+
+        return Assert.Throws<CommentCheckException>(
+            () => CommentConservation.Verify(
+                root,
                 [
-                    rewriter,
-                ])
-                .Run(
-                    (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(source)
-                        .GetRoot()));
+                    new CommentConservation.RewriteStep(
+                        MayDropComments: false,
+                        Name: rewriter
+                            .GetType()
+                            .Name,
+                        Output: rewriter.Visit(root)),
+                ]));
+    }
 
     // Writes the comment `// twice` a second time behind itself.
     private sealed class CommentCopier
