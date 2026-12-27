@@ -68,7 +68,11 @@ internal static class PropertyVisitor
         PropertyDeclarationSyntax property)
     {
         return WithInitializer(
-            ExpressionBodyDoc.IndentedArrowLine(property.ExpressionBody!),
+            ExpressionBodyDoc.Behind(
+                property.AccessorList is { } accessorList
+                    ? AccessorListVisitor.Build(accessorList)
+                    : DocEmpty.Instance,
+                property.ExpressionBody!),
             property);
     }
 

@@ -31,7 +31,9 @@ internal static class NamespaceVisitor
             = new()
             {
                 CommentVisitor.BuildLeading(fileScoped),
-                new DocText($"namespace {NameText(fileScoped)};"),
+                AttributeVisitor.Build(fileScoped.AttributeLists),
+                new DocText(
+                    $"{ModifierText(fileScoped)}namespace {NameText(fileScoped)};"),
                 // The comment at the end of the `namespace X;` line stays there (spec § 6).
                 CommentVisitor.BuildTrailing(fileScoped.SemicolonToken),
                 DocLine.Hard,
@@ -115,7 +117,8 @@ internal static class NamespaceVisitor
             = new()
             {
                 CommentVisitor.BuildLeading(ns),
-                new DocText($"namespace {NameText(ns)}"),
+                AttributeVisitor.Build(ns.AttributeLists),
+                new DocText($"{ModifierText(ns)}namespace {NameText(ns)}"),
                 // The comments at the end of the header's line, of the `{` line and of the
                 // `}` line stay there (spec § 6).
                 CommentVisitor.BuildSameLineTrailing(
@@ -140,6 +143,14 @@ internal static class NamespaceVisitor
 
         return new DocConcat(items);
     }
+
+    // Neither modifiers nor attributes compile on a namespace (CS1671), but both parse.
+    private static string ModifierText(
+        BaseNamespaceDeclarationSyntax ns)
+        => string.Concat(
+            ns
+                .Modifiers
+                .Select(modifier => $"{modifier.ValueText} "));
 
     /// <summary>
     /// The name on one line (spec § 6): <c>Name.ToString()</c> would keep a break the source

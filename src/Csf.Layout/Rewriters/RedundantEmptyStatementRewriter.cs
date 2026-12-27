@@ -35,6 +35,10 @@ public sealed class RedundantEmptyStatementRewriter
     private static bool IsRemovable(
         EmptyStatementSyntax node)
         => node.Parent is BlockSyntax
+        && node
+            .AttributeLists
+            .Count
+            == 0
         && !HasComment(node.GetLeadingTrivia())
         && !HasComment(node.GetTrailingTrivia());
 

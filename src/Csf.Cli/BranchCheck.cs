@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using Csf.Workspace;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -172,5 +173,31 @@ internal static class BranchCheck
                                 .Second
                                 .FullSpan
                                 .Start]));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="rewritten"/> is <paramref name="source"/>'s code still under every
+    /// symbol set that turns one of its branches on.
+    /// </summary>
+    public static bool KeepsEveryBranch(
+        string rewritten,
+        string source)
+    {
+        var branchConfigurations
+            = BranchConfigurations.For(
+                CSharpSyntaxTree.ParseText(source)
+                    .GetRoot());
+
+        return branchConfigurations.Count == 0
+            || Broken(
+                rewritten,
+                [
+                    CSharpParseOptions.Default,
+                    ..branchConfigurations.Select(
+                        symbols => CSharpParseOptions.Default
+                            .WithPreprocessorSymbols(symbols)),
+                ],
+                source,
+                CancellationToken.None) is null;
     }
 }

@@ -75,7 +75,10 @@ internal static class IfStatementVisitor
     private static DocConcat BuildElseClause(
         ElseClauseSyntax @else)
     {
-        if (@else.Statement is IfStatementSyntax nestedIf)
+        if (@else.Statement is IfStatementSyntax
+            {
+                AttributeLists.Count: 0,
+            } nestedIf)
         {
             // A `//` comment after `else` ends that line, so the `if` starts the next one.
             return new DocConcat(
