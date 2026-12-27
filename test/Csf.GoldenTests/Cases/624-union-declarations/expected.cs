@@ -95,7 +95,7 @@ public class Shelter
             => this is Pet;
     }
 
-    internal union Slot(
+    private union Slot(
         Pet,
         int);
 }

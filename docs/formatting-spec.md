@@ -1471,7 +1471,7 @@ public class Ledger
 
     public void Dispose() { }
 
-    internal class Inner { }
+    private class Inner { }
 }
 ```
 
@@ -1839,7 +1839,7 @@ public class Shelf
 
 ### Explicit access modifier (`csf_rule_explicit_access`)
 
-csf writes the implicit access modifier: `internal` on a top-level type, `private` on a member. Interface members, enum members, static constructors, finalizers, operators and explicit interface implementations have no access slot and are left alone.
+csf writes the implicit access modifier: `internal` on a top-level type, `private` on a member, a nested type included. Interface members, enum members, static constructors, finalizers, operators and explicit interface implementations have no access slot and are left alone.
 
 ```csharp before id=12-1
 class Widget
@@ -1857,7 +1857,7 @@ internal class Widget
 
     private void Resize() { }
 
-    internal enum Kind
+    private enum Kind
     {
         Small,
         Large,

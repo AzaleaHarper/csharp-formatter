@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Makes the implicit access modifier explicit: <c>internal</c> on a type, <c>private</c> on
-/// a member (spec § 12).
+/// Makes the implicit access modifier explicit: <c>internal</c> on a top-level type,
+/// <c>private</c> on a member, a nested type included (spec § 12).
 /// </summary>
 /// <remarks>
 /// Interface members, enum members, static constructors, finalizers, operators and explicit
@@ -28,7 +28,7 @@ public sealed class ExplicitAccessRewriter
         ClassDeclarationSyntax node)
         => base.VisitClassDeclaration(
             WithExplicitAccess(
-                SyntaxKind.InternalKeyword,
+                ImplicitTypeAccess(node),
                 node));
 
     public override SyntaxNode? VisitConstructorDeclaration(
@@ -52,7 +52,7 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitDelegateDeclaration(
         DelegateDeclarationSyntax node)
         => WithExplicitAccess(
-            SyntaxKind.InternalKeyword,
+            ImplicitTypeAccess(node),
             node);
 
     public override SyntaxNode? VisitDestructorDeclaration(
@@ -62,7 +62,7 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
         => WithExplicitAccess(
-            SyntaxKind.InternalKeyword,
+            ImplicitTypeAccess(node),
             node); // enum members keep no access
 
     public override SyntaxNode? VisitEventDeclaration(
@@ -101,7 +101,7 @@ public sealed class ExplicitAccessRewriter
         InterfaceDeclarationSyntax node)
         // Interface members keep their implicit public, so there is no descent.
         => WithExplicitAccess(
-            SyntaxKind.InternalKeyword,
+            ImplicitTypeAccess(node),
             node);
 
     public override SyntaxNode? VisitMethodDeclaration(
@@ -145,21 +145,21 @@ public sealed class ExplicitAccessRewriter
         RecordDeclarationSyntax node)
         => base.VisitRecordDeclaration(
             WithExplicitAccess(
-                SyntaxKind.InternalKeyword,
+                ImplicitTypeAccess(node),
                 node));
 
     public override SyntaxNode? VisitStructDeclaration(
         StructDeclarationSyntax node)
         => base.VisitStructDeclaration(
             WithExplicitAccess(
-                SyntaxKind.InternalKeyword,
+                ImplicitTypeAccess(node),
                 node));
 
     public override SyntaxNode? VisitUnionDeclaration(
         UnionDeclarationSyntax node)
         => base.VisitUnionDeclaration(
             WithExplicitAccess(
-                SyntaxKind.InternalKeyword,
+                ImplicitTypeAccess(node),
                 node));
 
     private static T WithExplicitAccess<T>(
@@ -260,4 +260,12 @@ public sealed class ExplicitAccessRewriter
             .Any(
                 token => AccessKinds.Contains(token.Kind())
                     || token.Text is "partial" or "file");
+
+    // `internal` on a nested type would widen it, and a private type in one of its public
+    // members would then no longer compile (CS0050 to CS0061).
+    private static SyntaxKind ImplicitTypeAccess(
+        MemberDeclarationSyntax type)
+        => type.Parent is TypeDeclarationSyntax
+        ? SyntaxKind.PrivateKeyword
+        : SyntaxKind.InternalKeyword;
 }
