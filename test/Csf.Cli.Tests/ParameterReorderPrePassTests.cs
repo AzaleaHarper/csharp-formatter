@@ -191,4 +191,54 @@ public sealed class ParameterReorderPrePassTests
             directoryInfo.Delete(recursive: true);
         }
     }
+
+    // The order is made with no symbols defined: the field would leave the `#if X` branch, or the
+    // property the brace one opens.
+    [Theory]
+    [InlineData(
+        "class O\n{\n    int Q{get;set;\n#if X\n}\n    int R;\n#else\n}\n    int R;\n#endif\n}\n",
+        false)]
+    [InlineData(
+        "class O\n{\n    int Q{get;set;\n#if X\n}\n    int\n#else\n}\n    int\n#endif\n R;\n}\n",
+        false)]
+    [InlineData(
+        "class O\n{\n    void M() { }\n    int R;\n#if X\n    int S;\n#endif\n}\n",
+        true)]
+    public async Task The_Member_Order_Takes_Nothing_Out_Of_An_If_Branch(
+        string source,
+        bool isOrdered)
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory(prefix: "csf-branch-order-");
+
+        try
+        {
+            var path
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "O.cs");
+
+            File.WriteAllText(
+                path,
+                source);
+
+            var prePassResult
+                = await ParameterReorderPrePass.RunAsync(
+                    [
+                        path,
+                    ],
+                    memberReorderEnabled: true,
+                    parameterReorder: ParameterReorderMode.All);
+
+            Assert.Equal(
+                isOrdered,
+                prePassResult
+                    .InScope
+                    .ContainsKey(path));
+        }
+        finally
+        {
+            directoryInfo.Delete(recursive: true);
+        }
+    }
 }

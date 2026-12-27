@@ -30,7 +30,11 @@ internal static class MethodBodyDoc
     {
         if (expressionBody is { } arrow)
         {
-            return BuildExpressionBody(arrow);
+            return ExpressionBodyDoc.Behind(
+                body is null
+                    ? DocEmpty.Instance
+                    : BlockVisitor.BuildFunctionBody(body),
+                arrow);
         }
 
         if (body is null
@@ -41,8 +45,4 @@ internal static class MethodBodyDoc
 
         return BlockVisitor.BuildFunctionBody(body!);
     }
-
-    private static DocIndent BuildExpressionBody(
-        ArrowExpressionClauseSyntax expressionBody)
-        => ExpressionBodyDoc.IndentedArrowLine(expressionBody);
 }

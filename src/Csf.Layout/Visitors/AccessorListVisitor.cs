@@ -147,7 +147,10 @@ internal static class AccessorListVisitor
             = new(
                 [
                     new DocText(prefix),
-                    ExpressionBodyDoc.IndentedArrowLine(
+                    ExpressionBodyDoc.Behind(
+                        accessor.Body is { } block
+                            ? BlockVisitor.BuildAfterHeader(block)
+                            : DocEmpty.Instance,
                         accessor.ExpressionBody!),
                 ]);
 
@@ -173,7 +176,8 @@ internal static class AccessorListVisitor
     // from the keyword to the `;` and no token spanning lines.
     private static bool HasOneLineBody(
         AccessorDeclarationSyntax accessor)
-        => accessor.ExpressionBody is
+        => accessor.Body is null
+        && accessor.ExpressionBody is
         {
             Expression: var body,
         }

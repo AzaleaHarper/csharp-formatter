@@ -555,6 +555,9 @@ internal static class ParameterReorderPrePass
                 workspaceModel is null
                     ? null
                     : new InitializerProofs(workspaceModel))
+                .Zip(
+                    memberInputs,
+                    OrderedOrAsItWas)
             : memberInputs;
 
         Dictionary<string, string> inScope
@@ -584,6 +587,21 @@ internal static class ParameterReorderPrePass
             out string? rewritten)
         ? rewritten
         : originalText[file];
+
+    // The new order was made with no symbols defined. Where it takes a member out of an `#if`
+    // branch, or a brace away from the one a branch opens, the file keeps the order it has.
+    private static WholeSetMemberReorder.FileText OrderedOrAsItWas(
+        WholeSetMemberReorder.FileText ordered,
+        WholeSetMemberReorder.FileText asItWas)
+        => ReferenceEquals(
+            ordered,
+            asItWas)
+        || ordered.Source == asItWas.Source
+        || BranchCheck.KeepsEveryBranch(
+            ordered.Source,
+            asItWas.Source)
+        ? ordered
+        : asItWas;
 
     /// <summary>The split outcome of the whole-set pre-passes.</summary>
     /// <param name="InScope">Formatting-scope files whose text the pre-pass changed.</param>

@@ -125,7 +125,9 @@ internal static class EnumVisitor
             docList.Add(DocLine.Hard);
 
             docList.Add(
-                BuildMember(members[index]));
+                BuildMember(
+                    index < members.SeparatorCount,
+                    members[index]));
 
             // A comment between the member and its comma is the member's trailing trivia;
             // one after the comma is the separator's. Both go after the emitted `,`, the
@@ -143,14 +145,18 @@ internal static class EnumVisitor
         return new DocConcat(docList);
     }
 
+    // The last member has its comma from the rewriters; a layout without them adds no token.
     private static DocConcat BuildMember(
+        bool hasSeparator,
         EnumMemberDeclarationSyntax member)
         => new DocConcat(
             [
                 CommentVisitor.BuildLeading(member),
                 AttributeVisitor.Build(member.AttributeLists),
                 MemberDoc(member),
-                new DocText(","),
+                hasSeparator
+                    ? new DocText(",")
+                    : DocEmpty.Instance,
             ]);
 
     /// <summary>

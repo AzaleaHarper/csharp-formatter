@@ -115,9 +115,34 @@ internal static class BlockVisitor
         => new(
             [
                 CommentVisitor.BuildLeading(statement),
+                WritesItsAttributes(statement)
+                    ? DocEmpty.Instance
+                    : AttributeVisitor.Build(statement.AttributeLists),
                 BuildStatementBody(statement),
                 CommentVisitor.BuildTrailing(statement),
             ]);
+
+    // Attributes compile on a local function only (CS7014), but every statement parses with
+    // them, and a file under edit may hold them.
+    private static bool WritesItsAttributes(
+        StatementSyntax statement)
+        => statement is LocalFunctionStatementSyntax
+        or LocalDeclarationStatementSyntax
+        or BreakStatementSyntax
+        or ContinueStatementSyntax
+        or GotoStatementSyntax
+        or ReturnStatementSyntax
+        {
+            Expression: null,
+        }
+        or ThrowStatementSyntax
+        {
+            Expression: null,
+        }
+        or YieldStatementSyntax
+        {
+            Expression: null,
+        };
 
     private static Doc BuildStatementBody(
         StatementSyntax statement)

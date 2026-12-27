@@ -19,7 +19,10 @@ internal static class EmbeddedStatementDoc
     public static Doc Build(
         StatementSyntax body)
     {
-        if (body is BlockSyntax block)
+        if (body is BlockSyntax
+            {
+                AttributeLists.Count: 0,
+            } block)
         {
             return BlockVisitor.BuildAfterHeader(block);
         }

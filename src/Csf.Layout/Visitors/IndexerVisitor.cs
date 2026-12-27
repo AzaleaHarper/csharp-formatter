@@ -57,7 +57,11 @@ internal static class IndexerVisitor
     {
         if (HasExpressionBody(indexer))
         {
-            return ExpressionBodyDoc.IndentedArrowLine(indexer.ExpressionBody!);
+            return ExpressionBodyDoc.Behind(
+                indexer.AccessorList is { } accessorList
+                    ? AccessorListVisitor.Build(accessorList)
+                    : DocEmpty.Instance,
+                indexer.ExpressionBody!);
         }
 
         if (indexer.AccessorList is null)
