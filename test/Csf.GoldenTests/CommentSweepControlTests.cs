@@ -4,7 +4,7 @@ namespace Csf.GoldenTests;
 
 /// <summary>
 /// The sweep's own controls: <see cref="CommentSweepTests"/> passes on csf as it stands, so
-/// these show that it can fail. Each hands the sweep's parts a formatter or a list that is
+/// these show that it can fail. Each hands the sweep's parts a formatter or a result that is
 /// wrong in one way and requires the sweep to say so.
 /// </summary>
 public sealed class CommentSweepControlTests
@@ -169,83 +169,38 @@ public sealed class CommentSweepControlTests
             verdict.Outcome);
     }
 
-    [Theory]
-    [InlineData("010-attributes-single block 2 2\n")]
-    [InlineData("010-attributes-single block 2-4 3\n")]
-    [InlineData("010-attributes-single both 2\n")]
-    [InlineData("010-attributes-single block 4-2\n")]
-    [InlineData("010-attributes-single block 2x\n")]
-    [InlineData("010-attributes-single block\n")]
-    public void AListThatCannotBeReadIsNotRead(
-        string text)
-        => Assert.Throws<FormatException>(
-            () => CommentSweepKnownRefusals.Parse(text));
-
-    [Fact]
-    public void AListedPlacementThatFormatsIsAProblem()
-    {
-        var problems
-            = CommentSweep.Problems(
-                full: false,
-                known: ListOf(
-                    Result(SweepOutcome.Formatted)),
-                results: [
-                    Result(SweepOutcome.Formatted),
-                ]);
-
-        Assert.Single(problems);
-
-        Assert.Contains(
-            "is on the list and formats now",
-            problems[0],
-            StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void AListedRefusalIsNoProblem()
-        => Assert.Empty(
-            CommentSweep.Problems(
-                full: true,
-                known: ListOf(
-                    Result(SweepOutcome.Refused)),
-                results: [
-                    Result(SweepOutcome.Refused),
-                ]));
-
     // The outcome by name: the enum is internal, and a public test cannot take it.
     [Theory]
     [InlineData(nameof(SweepOutcome.CommentCountChanged))]
     [InlineData(nameof(SweepOutcome.OutputDoesNotParse))]
+    [InlineData(nameof(SweepOutcome.Refused))]
     [InlineData(nameof(SweepOutcome.SecondPassChanged))]
     [InlineData(nameof(SweepOutcome.SecondPassRefused))]
-    public void ALostCommentOrUnstableOutputIsAProblemTheListCannotExcuse(
+    public void APlacementThatIsNotFormattedIsAProblem(
         string outcomeName)
     {
-        var result
-            = Result(
-                Enum.Parse<SweepOutcome>(outcomeName));
+        var problems
+            = CommentSweep.Problems(
+                [
+                    Result(
+                        Enum.Parse<SweepOutcome>(outcomeName)),
+                    Result(SweepOutcome.Formatted),
+                ]);
 
-        Assert.Single(
-            CommentSweep.Problems(
-                full: false,
-                known: ListOf(result),
-                results: [
-                    result,
-                ]));
+        Assert.EndsWith(
+            $" {outcomeName}: why",
+            Assert.Single(problems),
+            StringComparison.Ordinal);
     }
 
-    private static CommentSweepKnownRefusals ListOf(
-        SweepResult result)
-        => CommentSweepKnownRefusals.Of(
-            [
-                (result.Case,
-                 result
-                     .Placement
-                     .Comment,
-                 result
-                     .Placement
-                     .Gap),
-            ]);
+    private static SweepResult Result(
+        SweepOutcome outcome)
+        => new(
+            "010-attributes-single",
+            AnyPlacement(),
+            new SweepVerdict(
+                "why",
+                outcome));
 
     [Fact]
     public void ARefusalIsARefusalWithItsReason()
@@ -264,6 +219,13 @@ public sealed class CommentSweepControlTests
             verdict);
     }
 
+    private static SweepPlacement AnyPlacement()
+        => CommentSweep.PlacementsIn(
+            (comment,
+             _,
+             _) => comment == SweepComment.Block,
+            Source)[3];
+
     [Fact]
     public void ASourceThatDoesNotParseHasNoPlacement()
         => Assert.Empty(
@@ -274,72 +236,7 @@ public sealed class CommentSweepControlTests
                 "class Shelf {"));
 
     [Fact]
-    public void AnEntryForNoPlacementIsAProblemOfTheFullSweepOnly()
-    {
-        var known
-            = CommentSweepKnownRefusals.Of(
-                [
-                    ("no-such-case",
-                     SweepComment.Line,
-                     3),
-                ]);
-
-        Assert.Empty(
-            CommentSweep.Problems(
-                full: false,
-                known: known,
-                results: []));
-
-        var problems
-            = CommentSweep.Problems(
-                full: true,
-                known: known,
-                results: []);
-
-        Assert.Equal(
-            [
-                "no-such-case line gap 3 is on the list and is no placement of that case",
-            ],
-            problems);
-    }
-
-    [Fact]
-    public void AnUnlistedRefusalIsAProblem()
-    {
-        var problems
-            = CommentSweep.Problems(
-                full: false,
-                known: CommentSweepKnownRefusals.Of([]),
-                results: [
-                    Result(SweepOutcome.Refused),
-                ]);
-
-        Assert.Single(problems);
-
-        Assert.Contains(
-            "is refused and not on the list",
-            problems[0],
-            StringComparison.Ordinal);
-    }
-
-    private static SweepResult Result(
-        SweepOutcome outcome)
-        => new(
-            "010-attributes-single",
-            AnyPlacement(),
-            new SweepVerdict(
-                "why",
-                outcome));
-
-    private static SweepPlacement AnyPlacement()
-        => CommentSweep.PlacementsIn(
-            (comment,
-             _,
-             _) => comment == SweepComment.Block,
-            Source)[3];
-
-    [Fact]
-    public void EveryGapTakesBothComments()
+    public void EveryGapTakesEachComment()
     {
         var placements
             = CommentSweep.PlacementsIn(
@@ -348,82 +245,44 @@ public sealed class CommentSweepControlTests
                  _) => true,
                 "class Shelf\n{\n    int count;\n}\n");
 
-        // Seven tokens before the end of the file: a gap after each, each with both comments.
+        // Seven tokens before the end of the file: a gap after each, each with the four of them.
         Assert.Equal(
-            14,
+            28,
             placements.Count);
 
         Assert.Equal(
             [
                 "class /* c */ Shelf\n{\n    int count;\n}\n",
                 "class // c\n    Shelf\n{\n    int count;\n}\n",
+                "class\n    // c\n    Shelf\n{\n    int count;\n}\n",
+                "class\n#pragma warning disable c\n    Shelf\n{\n    int count;\n}\n",
                 "class Shelf /* c */\n{\n    int count;\n}\n",
                 "class Shelf // c\n{\n    int count;\n}\n",
+                "class Shelf\n    // c\n{\n    int count;\n}\n",
+                "class Shelf\n#pragma warning disable c\n{\n    int count;\n}\n",
             ],
             placements
-                .Take(4)
+                .Take(8)
                 .Select(placement => placement.Text));
 
         Assert.Equal(
             [
                 false,
                 false,
+                false,
+                false,
+                true,
+                true,
                 true,
                 true,
             ],
             placements
-                .Take(4)
+                .Take(8)
                 .Select(placement => placement.EndsItsLine));
 
         Assert.Equal(
-            "class Shelf\n{\n    int count;\n} // c\n",
+            "class Shelf\n{\n    int count;\n}\n#pragma warning disable c\n",
             placements[^1].Text);
-    }
-
-    [Fact]
-    public void TheListReadsBackWhatItWrites()
-    {
-        var known
-            = CommentSweepKnownRefusals.Of(
-                [
-                    ("020-method-empty",
-                     SweepComment.Line,
-                     9),
-                    ("010-attributes-single",
-                     SweepComment.Line,
-                     4),
-                    ("010-attributes-single",
-                     SweepComment.Block,
-                     7),
-                    ("010-attributes-single",
-                     SweepComment.Block,
-                     2),
-                    ("010-attributes-single",
-                     SweepComment.Block,
-                     3),
-                    ("010-attributes-single",
-                     SweepComment.Block,
-                     4),
-                ]);
-
-        var text
-            = known.Format();
-
-        Assert.EndsWith(
-            """
-                010-attributes-single block 2-4 7
-                010-attributes-single line 4
-                020-method-empty line 9
-
-                """
-                .ReplaceLineEndings("\n"),
-            text,
-            StringComparison.Ordinal);
-
-        Assert.Equal(
-            known.Entries,
-            CommentSweepKnownRefusals.Parse(text)
-                .Entries);
     }
 
     [Fact]

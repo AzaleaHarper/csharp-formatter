@@ -11,7 +11,7 @@ namespace Csf.Layout.Rewriters;
 /// order would be observable.
 /// </summary>
 public sealed class AlphabetizeSwitchCasesRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitSwitchExpression(
         SwitchExpressionSyntax node)

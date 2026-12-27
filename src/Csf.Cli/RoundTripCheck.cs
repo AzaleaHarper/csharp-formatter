@@ -37,6 +37,27 @@ public static partial class RoundTripCheck
         = new();
 
     /// <summary>
+    /// The text a comment or directive is compared by.
+    /// </summary>
+    internal static string BodyOf(
+        SyntaxTrivia trivia)
+        => trivia.IsKind(SyntaxKind.DisabledTextTrivia)
+        ? trivia.ToFullString()
+        : CollapseWhitespace(trivia.ToFullString());
+
+    // So a re-indented continuation line or a stripped trailing space (spec § 1) passes.
+    private static string CollapseWhitespace(
+        string text)
+        => AllWhitespace()
+            .Replace(
+                text,
+                " ")
+            .Trim();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex AllWhitespace();
+
+    /// <summary>
     /// What makes <paramref name="formattedSource"/> unsafe to write in place of
     /// <paramref name="originalTree"/>; null when it parses without errors with that tree's
     /// token stream and every comment and directive of it.
@@ -188,30 +209,9 @@ public static partial class RoundTripCheck
             .DescendantTrivia(descendIntoTrivia: true)
             .Where(IsSignificant)
             .Select(
-                static trivia => (
-                    trivia.IsKind(SyntaxKind.DisabledTextTrivia)
-                        ? trivia.ToFullString()
-                        : CollapseWhitespace(trivia.ToFullString()),
-                    trivia))
+                static trivia => (BodyOf(trivia),
+                                  trivia))
             .ToList();
-
-    // What csf must preserve: everything but the whitespace and line breaks it lays out.
-    private static bool IsSignificant(
-        SyntaxTrivia trivia)
-        => trivia.Kind() is not (SyntaxKind.WhitespaceTrivia
-        or SyntaxKind.EndOfLineTrivia);
-
-    // So a re-indented continuation line or a stripped trailing space (spec § 1) passes.
-    private static string CollapseWhitespace(
-        string text)
-        => AllWhitespace()
-            .Replace(
-                text,
-                " ")
-            .Trim();
-
-    [GeneratedRegex(@"\s+")]
-    private static partial Regex AllWhitespace();
 
     private static string? CommentFailureReason(
         List<(string Body, SyntaxTrivia Trivia)> formatted,
@@ -420,4 +420,10 @@ public static partial class RoundTripCheck
             out failureReason,
             formattedSource,
             CSharpSyntaxTree.ParseText(originalSource));
+
+    // What csf must preserve: everything but the whitespace and line breaks it lays out.
+    internal static bool IsSignificant(
+        SyntaxTrivia trivia)
+        => trivia.Kind() is not (SyntaxKind.WhitespaceTrivia
+        or SyntaxKind.EndOfLineTrivia);
 }

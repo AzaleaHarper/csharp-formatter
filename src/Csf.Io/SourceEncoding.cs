@@ -33,4 +33,15 @@ public static class SourceEncodingPolicy
         => BomExtensions.Contains(extension)
         ? SourceEncoding.Utf8Bom
         : SourceEncoding.Utf8NoBom;
+
+    /// <summary>
+    /// Whether <paramref name="text"/> starts with a <c>#!</c> line, which the system reads to
+    /// run the file itself. It is not found behind a byte-order mark, so such a file never
+    /// gets one.
+    /// </summary>
+    public static bool RunsByItself(
+        string text)
+        => text.StartsWith(
+            "#!",
+            StringComparison.Ordinal);
 }

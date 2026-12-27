@@ -13,7 +13,7 @@ namespace Csf.Layout.Rewriters;
 /// interface implementations have no access slot and are left alone.
 /// </remarks>
 public sealed class ExplicitAccessRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private static readonly SyntaxKind[] AccessKinds
         =
@@ -168,7 +168,8 @@ public sealed class ExplicitAccessRewriter
         where T : MemberDeclarationSyntax
     {
         if (HasAccessModifier(node.Modifiers)
-            || ForbidsExplicitAccess(node.Modifiers))
+            || ForbidsExplicitAccess(node.Modifiers)
+            || HasSwitchedOffAccess(node))
         {
             return node;
         }
@@ -210,6 +211,29 @@ public sealed class ExplicitAccessRewriter
             t => t.IsKind(SyntaxKind.FileKeyword)
                 || t.IsKind(SyntaxKind.PartialKeyword));
 
+    // `#if X` / `public` / `#endif` / `static int F()`: with X on the member has its access
+    // already (or is `file` or `partial`), and a second modifier would break it.
+    private static bool HasSwitchedOffAccess(
+        MemberDeclarationSyntax node)
+        => node
+            .Modifiers
+            .Append(
+                FirstNonAttributeToken(node))
+            .Append(
+                node
+                    .Modifiers
+                    .Count
+                    == 0
+                    ? default
+                    : node
+                        .Modifiers[^1]
+                        .GetNextToken())
+            .SelectMany(token => token.LeadingTrivia)
+            .Where(
+                trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia))
+            .Any(
+                trivia => EndsInModifiersWithAccess(trivia.ToString()));
+
     // Modifiers follow the attribute lists; anchoring on GetFirstToken() would move the
     // `[`'s leading trivia (the doc comment) past the attribute.
     private static SyntaxToken FirstNonAttributeToken(
@@ -223,4 +247,17 @@ public sealed class ExplicitAccessRewriter
             .AttributeLists[^1]
             .GetLastToken()
             .GetNextToken();
+
+    private static bool EndsInModifiersWithAccess(
+        string disabledText)
+        => SyntaxFactory.ParseTokens(disabledText)
+            .Where(
+                token => !token.IsKind(SyntaxKind.EndOfFileToken))
+            .Reverse()
+            .TakeWhile(
+                token => token.Text is "partial" or "file"
+                    || ModifierOrderRewriter.IsModifier(token.Kind()))
+            .Any(
+                token => AccessKinds.Contains(token.Kind())
+                    || token.Text is "partial" or "file");
 }

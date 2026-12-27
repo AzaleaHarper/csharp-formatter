@@ -17,7 +17,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// on either side, including a method group used as a delegate value) keeps it.
 /// </remarks>
 public sealed class RedundantBaseQualifierRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private readonly SemanticModel _model;
 

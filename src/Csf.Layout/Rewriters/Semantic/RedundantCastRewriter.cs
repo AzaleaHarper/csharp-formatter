@@ -27,7 +27,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </para>
 /// </remarks>
 public sealed class RedundantCastRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private readonly bool _isReferencesAreApproximate;
 

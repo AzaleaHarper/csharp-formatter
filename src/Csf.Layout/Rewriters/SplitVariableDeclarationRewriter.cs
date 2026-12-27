@@ -10,7 +10,7 @@ namespace Csf.Layout.Rewriters;
 /// type (spec § 6).
 /// </summary>
 public sealed class SplitVariableDeclarationRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitBlock(
         BlockSyntax node)
@@ -198,7 +198,8 @@ public sealed class SplitVariableDeclarationRewriter
         => declaration
             .Variables
             .Count
-        > 1;
+        > 1
+        && !ConditionalDirectives.Cut(declaration.Variables);
 
     // Each comment survives once and in order, placed as SplitTrivia describes; the last
     // piece keeps the original `;` and the comment after it.

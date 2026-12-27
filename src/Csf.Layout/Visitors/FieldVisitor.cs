@@ -161,6 +161,8 @@ internal static class FieldVisitor
             = field
                 .WithAttributeLists(default)
                 .WithDeclaration(variableDeclarationSyntax)
+                .WithSemicolonToken(
+                    SyntaxFactory.Token(SyntaxKind.SemicolonToken))
                 .WithoutTrivia();
 
         var withoutInitializer

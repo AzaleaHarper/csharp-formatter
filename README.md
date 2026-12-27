@@ -104,9 +104,8 @@ them at the end:
 ```console
 $ csf --check src/ test/Totals.cs
 would format: src/Shape.cs
-error: src/Thing.cs:14: csf cannot place the comment "// only positive"; file left as it is
 error: test/Totals.cs:3:27: parse error: CS1525: Invalid expression term ';'
-1 would change, 2 refused
+1 would change, 1 refused
 ```
 
 | Line | Where | When |
@@ -125,6 +124,10 @@ error: test/Totals.cs:3:27: parse error: CS1525: Invalid expression term ';'
   the path that chose it. A file no path names (one git reports for `--staged`
   or `--since`, a caller a reorder rewrites elsewhere) is named from the folder
   csf runs in, unless every path given was absolute.
+- **What csf refuses.** A file that does not parse, or that csf cannot read as
+  text. Every file that parses is formatted; the errors about comments and the
+  round trip below are the check behind that promise, so one of them on a file
+  that compiles is a bug in csf, worth reporting, and the file is untouched.
 - **An error says where.** A syntax error has its line and column. A comment
   csf cannot keep is quoted with its line in the file as you have it: `csf
   cannot place the comment "..."` when the output would lack it, `csf would
@@ -548,6 +551,10 @@ value, come back byte for byte. A file that mixes CRLF and LF is left unchanged
 with a warning, since `csf` cannot tell which kind it means. `end_of_line` in
 `.editorconfig` decides only for a file with no line break yet.
 
+A file is read as UTF-8, or as UTF-16 with a byte-order mark. One saved in an
+older one-byte encoding with letters outside ASCII is refused: save it as UTF-8
+first.
+
 ## Using csf in a repository
 
 ### Adopt it
@@ -767,31 +774,25 @@ test/
 1. Create `test/Csf.GoldenTests/Cases/NNN-name/input.cs` and `expected.cs` (input is what you have, expected is what you want).
 2. Run `dotnet test test/Csf.GoldenTests`.
 3. If it fails, the formatter has a bug — fix the code, not the expected.
-4. List the new case's comment placements csf refuses (see the next section):
-   `CSF_COMMENT_SWEEP=full CSF_COMMENT_SWEEP_CASES=NNN-name CSF_COMMENT_SWEEP_UPDATE=grow dotnet test test/Csf.GoldenTests --filter FullyQualifiedName~CommentSweepTests`,
-   then build and test again.
 
 ## The comment sweep
 
-csf never loses a comment: where its layout would, the round-trip check refuses the file.
-`CommentSweepTests` (in `test/Csf.GoldenTests`) holds csf to that for every place a comment
-can stand. It writes one comment into every gap between two tokens of every golden input,
-once as `/* c */` and once as `// c` with the rest of the line moved down, and requires
-that csf formats the text, keeps the comment exactly once, and leaves its own output alone
-on a second pass.
+csf never loses a comment and refuses no file that compiles over one: a comment no layout
+rule places goes back between the two tokens it stood between, and the round-trip check
+then compares the whole output with the source. `CommentSweepTests` (in
+`test/Csf.GoldenTests`) holds csf to that for every place a comment can stand. It writes
+into every gap between two tokens of every golden input, once each, `/* c */`, `// c` with
+the rest of the line moved down, `// c` on a line of its own, and a directive, and requires
+that csf formats the text, keeps what was written exactly once, and leaves its own output
+alone on a second pass.
 
-- The placements csf refuses today are listed in
-  `test/Csf.GoldenTests/comment-sweep-known-refusals.txt`. The list may only shrink: a
-  refusal that is not on it fails the test, and so does an entry that formats now.
 - A plain `dotnet test` judges a fixed sample of the placements (one in twenty at the end
   of a line, one in two hundred in the middle of one). The scheduled workflow
   `.gitea/workflows/comment-sweep.yml` judges every placement each night; locally that is
   `CSF_COMMENT_SWEEP=full DOTNET_gcServer=1 dotnet test test/Csf.GoldenTests --filter FullyQualifiedName~CommentSweepTests`.
-- After a fix that makes csf format more placements, take them off the list with
-  `CSF_COMMENT_SWEEP=full CSF_COMMENT_SWEEP_UPDATE=shrink` on that command; the run
-  rewrites the list and fails, so build and run again without it.
+- `CSF_COMMENT_SWEEP_CASES=NNN-name,...` judges those cases only.
 - `CSF_COMMENT_SWEEP_REPORT=<file>` writes every judged placement, the tokens around it
-  and its outcome to a tab-separated file: the place to look for what csf still refuses.
+  and its outcome to a tab-separated file.
 
 ## Spec
 

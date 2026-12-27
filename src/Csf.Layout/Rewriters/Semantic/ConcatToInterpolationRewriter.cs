@@ -28,7 +28,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </para>
 /// </remarks>
 public sealed class ConcatToInterpolationRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     // Null merges every rewritable chain.
     private readonly ConcatMergeLedger? _ledger;

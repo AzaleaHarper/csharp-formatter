@@ -17,6 +17,56 @@ namespace Csf.Layout.Rewriters;
 internal static class CommentConservation
 {
     /// <summary>
+    /// True when <paramref name="rewritten"/> holds the comments of <paramref name="node"/>,
+    /// each as often as it does.
+    /// </summary>
+    public static bool Holds(
+        SyntaxNode node,
+        SyntaxNode? rewritten)
+        => ReferenceEquals(
+            node,
+            rewritten)
+        || (rewritten is null
+            ? Comments(node).Count
+                == 0
+            : Same(
+                Comments(node),
+                Comments(rewritten)));
+
+    /// <summary>
+    /// What <paramref name="rewriter"/> makes of <paramref name="node"/> with every comment
+    /// kept: where a plain run loses one, a careful run that leaves that place alone, and
+    /// <paramref name="node"/> itself when even that does not keep them all.
+    /// </summary>
+    public static SyntaxNode Rewrite(
+        CSharpSyntaxRewriter rewriter,
+        SyntaxNode node)
+    {
+        var rewritten
+            = rewriter.Visit(node);
+
+        if (Holds(
+            node,
+            rewritten))
+        {
+            return rewritten;
+        }
+
+        var careful
+            = rewriter is CommentKeepingRewriter keeping
+            ? keeping
+                .LeavingWhatWouldLoseAComment()
+                .Visit(node)
+            : node;
+
+        return Holds(
+            node,
+            careful)
+            ? careful
+            : node;
+    }
+
+    /// <summary>
     /// Throws when <paramref name="output"/> holds a different multiset of comments than
     /// <paramref name="input"/>, naming the first rewriter that changed it; the caller reports
     /// the message and leaves the file unchanged.
@@ -155,6 +205,9 @@ internal static class CommentConservation
         }
     }
 
+    // Directives and the code they switch off count as comments do: a rewrite that builds new
+    // nodes over `"a" + #if X "x" + #endif b` would delete that branch's code, unseen by the
+    // round-trip check, which compares the output with the rewritten tree.
     private static Dictionary<string, (int Count, string Text)> Comments(
         SyntaxNode root)
     {
@@ -163,7 +216,7 @@ internal static class CommentConservation
 
         foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: true))
         {
-            if (!CommentTrivia.IsAny(trivia))
+            if (!CommentTrivia.IsAnyOrDirective(trivia))
             {
                 continue;
             }
@@ -353,7 +406,7 @@ internal static class CommentConservation
         SyntaxNode root)
         => root
             .DescendantTrivia(descendIntoTrivia: true)
-            .Where(CommentTrivia.IsAny);
+            .Where(CommentTrivia.IsAnyOrDirective);
 
     private static string Key(
         string text)

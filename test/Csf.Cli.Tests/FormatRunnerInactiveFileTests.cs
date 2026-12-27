@@ -42,6 +42,72 @@ public sealed class FormatRunnerInactiveFileTests
                 "left the #if branches on under NEVER as written"));
     }
 
+    // The guard clause would take the brace of the branch it sees and leave the other's open.
+    [Fact]
+    public async Task A_Branch_That_Opens_A_Brace_Closed_Behind_It_Keeps_The_File_Compiling()
+    {
+        var result
+            = await FormatAsync(
+                OpensABrace("if (high)\n        {"));
+
+        foreach (var symbols in new string[][]
+            {
+                [],
+                [
+                    "WIDE",
+                ],
+            })
+        {
+            Assert.DoesNotContain(
+                Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(
+                    result.FormattedText!,
+                    Microsoft.CodeAnalysis.CSharp.CSharpParseOptions.Default
+                        .WithPreprocessorSymbols(symbols))
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Severity
+                    == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
+        }
+
+        Assert.Contains(
+            "Add(\n                1,\n                2);",
+            result.FormattedText);
+
+        Assert.Contains(
+            result.Warnings,
+            warning => warning.Contains("changed the layout only"));
+    }
+
+    private static string OpensABrace(
+        string otherBranch)
+        => "class A\n{\n    void Fill(bool wide, bool high)\n    {\n#if WIDE\n"
+        + "        if (wide)\n        {\n#else\n        "
+        + otherBranch
+        + "\n#endif\n            Add( 1,2 );\n            Add( 2,3 );\n        }\n    }\n}\n";
+
+    [Theory]
+    [InlineData("class A;\n/// the end")]
+    [InlineData("class A\n{\n}\n/// <summary>x</summary>")]
+    [InlineData("class A;\r\n/// the end")]
+    public async Task A_Doc_Comment_That_Ends_The_File_Without_A_Line_Break_Is_Kept(
+        string source)
+    {
+        var result
+            = await FormatAsync(source);
+
+        Assert.NotEqual(
+            FormatStatus.Errored,
+            result.Status);
+
+        Assert.EndsWith(
+            source[
+                source.IndexOf(
+                    "///",
+                    StringComparison.Ordinal)..],
+            result
+                .FormattedText!
+                .TrimEnd());
+    }
+
     [Fact]
     public async Task An_Inactive_Branch_Is_Formatted_And_A_Second_Run_Changes_Nothing()
     {
@@ -76,6 +142,26 @@ public sealed class FormatRunnerInactiveFileTests
         Assert.Equal(
             FormatStatus.NoChange,
             second.Status);
+    }
+
+    // The control: branches that hold whole statements get the guard clause as before.
+    [Fact]
+    public async Task Branches_Of_Whole_Statements_Are_Rewritten_As_Ever()
+    {
+        var result
+            = await FormatAsync(
+                "class A\n{\n    void Fill(bool high)\n    {\n#if WIDE\n"
+                    + "        Add(3);\n#endif\n"
+                    + "        if (high)\n        {\n            Add(1);\n"
+                    + "            Add(2);\n        }\n    }\n}\n");
+
+        Assert.Contains(
+            "if (!high)",
+            result.FormattedText);
+
+        Assert.DoesNotContain(
+            result.Warnings,
+            warning => warning.Contains("changed the layout only"));
     }
 
     [Fact]

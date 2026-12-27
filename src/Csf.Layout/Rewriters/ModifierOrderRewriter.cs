@@ -10,7 +10,7 @@ namespace Csf.Layout.Rewriters;
 /// which it implies.
 /// </summary>
 public sealed class ModifierOrderRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private static readonly Dictionary<SyntaxKind, int> Rank
         = BuildRank();
@@ -146,6 +146,10 @@ public sealed class ModifierOrderRewriter
                 pair => pair.index);
     }
 
+    internal static bool IsModifier(
+        SyntaxKind kind)
+        => Rank.ContainsKey(kind);
+
     private static int RankOf(
         SyntaxToken modifier)
         => Rank.TryGetValue(
@@ -157,20 +161,16 @@ public sealed class ModifierOrderRewriter
     private static SyntaxTokenList Sort(
         SyntaxTokenList modifiers)
     {
-        if (modifiers.Count < 2)
+        // A modifier an `#if` switches must not leave its branch.
+        if (modifiers.Count < 2
+            || modifiers
+                .Skip(1)
+                .Any(HasDirectiveAbove))
         {
             return modifiers;
         }
 
-        // Each token carries its own trivia, so a bare reorder would drag the list's
-        // leading trivia into the middle and double the spaces between modifiers.
-        var leading
-            = modifiers[0].LeadingTrivia;
-
-        var trailing
-            = modifiers[^1].TrailingTrivia;
-
-        var sorted
+        var inOrder
             = modifiers
                 .Select(
                     (token,
@@ -179,19 +179,59 @@ public sealed class ModifierOrderRewriter
                 .OrderBy(
                     pair => RankOf(pair.token))
                 .ThenBy(pair => pair.index)
-                .Select(
-                    pair => pair
-                        .token
-                        .WithLeadingTrivia()
-                        .WithTrailingTrivia(SyntaxFactory.Space))
+                .Select(pair => pair.index)
                 .ToArray();
 
-        sorted[0]
-            = sorted[0].WithLeadingTrivia(leading);
+        if (inOrder.SequenceEqual(
+            Enumerable.Range(
+                0,
+                modifiers.Count)))
+        {
+            return modifiers;
+        }
 
-        sorted[^1]
-            = sorted[^1].WithTrailingTrivia(trailing);
+        // Each token carries its own trivia, so a bare reorder would drag the list's
+        // leading trivia into the middle and double the spaces between modifiers. A comment
+        // goes with the modifier it was written beside; what stands above the list and after
+        // it stays there.
+        var last
+            = modifiers.Count - 1;
+
+        var sorted
+            = inOrder.Select(
+                (from,
+                 to) => modifiers[from]
+                     .WithLeadingTrivia(
+                         (to == 0
+                             ? modifiers[0].LeadingTrivia
+                             : default)
+                             .AddRange(
+                                 from == 0
+                                     ? default
+                                     : WithComments(
+                                         modifiers[from].LeadingTrivia)))
+                     .WithTrailingTrivia(
+                         (from == last
+                             ? default
+                             : WithComments(modifiers[from].TrailingTrivia))
+                             .AddRange(
+                                 to == last
+                                     ? modifiers[last].TrailingTrivia
+                                     : SyntaxFactory.TriviaList(
+                                         SyntaxFactory.Space))));
 
         return SyntaxFactory.TokenList(sorted);
     }
+
+    private static bool HasDirectiveAbove(
+        SyntaxToken modifier)
+        => modifier
+            .LeadingTrivia
+            .Any(trivia => trivia.IsDirective);
+
+    private static SyntaxTriviaList WithComments(
+        SyntaxTriviaList triviaList)
+        => triviaList.Any(CommentTrivia.IsAny)
+        ? triviaList
+        : default;
 }

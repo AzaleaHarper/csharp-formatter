@@ -10,7 +10,7 @@ namespace Csf.Layout.Rewriters;
 /// sits on its braces (spec § 6).
 /// </summary>
 public sealed class FileScopedNamespaceRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitCompilationUnit(
         CompilationUnitSyntax node)

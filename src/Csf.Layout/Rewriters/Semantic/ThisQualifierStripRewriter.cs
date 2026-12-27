@@ -16,7 +16,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// binds to.
 /// </remarks>
 public sealed class ThisQualifierStripRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private readonly SemanticModel _model;
 

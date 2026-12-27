@@ -27,7 +27,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </para>
 /// </remarks>
 public sealed class InvertIfRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private readonly SemanticModel _model;
 

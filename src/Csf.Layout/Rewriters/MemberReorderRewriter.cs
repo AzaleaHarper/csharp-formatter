@@ -16,7 +16,7 @@ namespace Csf.Layout.Rewriters;
 /// sorts as a nameless nested type.
 /// </remarks>
 public sealed class MemberReorderRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     /// <summary>
     /// Carries a method's index among its type's methods as written, so that the newspaper

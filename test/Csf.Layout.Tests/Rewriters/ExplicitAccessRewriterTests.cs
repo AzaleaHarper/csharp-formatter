@@ -22,6 +22,21 @@ public sealed class ExplicitAccessRewriterTests
             Rewrite("union Pet(Dog, Cat) { bool F() => true; }"));
     }
 
+    [Theory]
+    [InlineData("class C\n{\n#if X\n    public\n#endif\n    static int F;\n}")]
+    [InlineData(
+        "class C\n{\n#if X\n    int a; [B] public // why\n#endif\n    int F;\n}")]
+    [InlineData(
+        "class C\n{\n#if X\n    public\n#elif Y\n    static\n#endif\n    int F;\n}")]
+    [InlineData(
+        "class C\n{\n    static\n#if X\n    public\n#endif\n    int F;\n}")]
+    [InlineData("class C\n{\n#if X\n    partial\n#endif\n    class F { }\n}")]
+    public void Adds_Nothing_Where_A_Branch_That_Is_Off_Holds_The_Access(
+        string source)
+        => Assert.DoesNotContain(
+            "private",
+            Rewrite(source));
+
     [Fact]
     public void Adds_Private_Before_Existing_Non_Access_Modifier()
     {
@@ -31,6 +46,17 @@ public sealed class ExplicitAccessRewriterTests
             "private static void F()",
             Rewrite("""class C { static void F() { } }"""));
     }
+
+    // The controls: a branch that holds other modifiers, or whole members, is not in the way.
+    [Theory]
+    [InlineData("class C\n{\n#if X\n    unsafe\n#endif\n    static int F;\n}")]
+    [InlineData(
+        "class C\n{\n#if X\n    public int G;\n#endif\n    static int F;\n}")]
+    public void Adds_Private_Below_Another_Branch(
+        string source)
+        => Assert.Contains(
+            "private static int F",
+            Rewrite(source));
 
     [Fact]
     public void Adds_Private_To_Class_Field()

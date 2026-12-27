@@ -27,7 +27,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </para>
 /// </remarks>
 public sealed class CompoundAssignmentRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private static readonly Dictionary<
         SyntaxKind,

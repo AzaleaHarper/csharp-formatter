@@ -4,12 +4,15 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.GoldenTests;
 
 /// <summary>
-/// The two comments the sweep writes: <c>/* c */</c> and <c>// c</c>.
+/// What the sweep writes: <c>/* c */</c> or <c>// c</c> behind a token, <c>// c</c> on a line of
+/// its own, or a directive.
 /// </summary>
 internal enum SweepComment
 {
     Block,
     Line,
+    OwnLine,
+    Directive,
 }
 
 /// <summary>
@@ -73,6 +76,9 @@ internal static class CommentSweep
 {
     public const string BlockText
         = "/* c */";
+
+    private const string DirectiveText
+        = "#pragma warning disable c";
 
     // Of a thousand placements at the end of a line, how many a plain test run judges. The
     // end of a line is where a comment is ordinarily written, so there the sample is dense.
@@ -178,7 +184,7 @@ internal static class CommentSweep
     /// <summary>
     /// The placements of <paramref name="source"/> that <paramref name="include"/> takes:
     /// after each token of Roslyn's token list but the last (the end of the file), once as
-    /// a block comment and once as a line comment with the rest of the line moved down. A
+    /// each <see cref="SweepComment"/>, with the rest of the line moved down where it has to. A
     /// gap where the comment would not be a comment (inside a string's text) or would
     /// change a token is no placement. A source Roslyn reports an error in (a syntax error,
     /// an <c>#error</c> directive, a construct only an <c>#if</c> branch closes) has none.
@@ -234,10 +240,7 @@ internal static class CommentSweep
                 continue;
             }
 
-            foreach (var comment in (SweepComment[])[
-                SweepComment.Block,
-                SweepComment.Line,
-            ])
+            foreach (var comment in Enum.GetValues<SweepComment>())
             {
                 var commentText
                     = TextOf(comment);
@@ -337,6 +340,7 @@ internal static class CommentSweep
             .Count(
                 trivia => trivia.Kind() is SyntaxKind.SingleLineCommentTrivia
                     or SyntaxKind.MultiLineCommentTrivia
+                    or SyntaxKind.PragmaWarningDirectiveTrivia
                     && trivia.ToString() == commentText);
 
     private static bool EndsItsLine(
@@ -363,7 +367,8 @@ internal static class CommentSweep
 
     // The block comment goes between the two tokens where they stand. The line comment ends
     // the line: where the token ended its line already nothing else moves; elsewhere the
-    // rest of the line goes down, one level in from its line.
+    // rest of the line goes down, one level in from its line. A comment on its own line and a
+    // directive stand between the two lines, the directive from column 0.
     private static string WithComment(
         SweepComment comment,
         int position,
@@ -377,14 +382,27 @@ internal static class CommentSweep
         var after
             = source[position..];
 
+        var indent
+            = IndentOfLineAt(
+                position,
+                source);
+
+        var beforeTheComment
+            = comment switch
+            {
+                SweepComment.Directive => $"{before}{newline}",
+                SweepComment.OwnLine => $"{before}{newline}{indent}    ",
+                _ => $"{before} ",
+            };
+
         if (endsItsLine)
         {
-            return $"{before} {TextOf(comment)}{after}";
+            return $"{beforeTheComment}{TextOf(comment)}{after}";
         }
 
         return comment == SweepComment.Block
             ? $"{before} {BlockText} {after.TrimStart(' ', '\t')}"
-            : $"{before} {LineText}{newline}{IndentOfLineAt(position, source)}    {after.TrimStart(' ', '\t')}";
+            : $"{beforeTheComment}{TextOf(comment)}{newline}{indent}    {after.TrimStart(' ', '\t')}";
     }
 
     private static string IndentOfLineAt(
@@ -412,95 +430,31 @@ internal static class CommentSweep
     }
 
     /// <summary>
-    /// Where <paramref name="results"/> and the list <paramref name="known"/> disagree,
-    /// one line each: a refusal that is not listed, a listed placement that formats, and a
-    /// placement that is neither formatted nor refused (a comment lost or copied, output
-    /// that does not parse or changes on a second pass), which no list excuses. When
-    /// <paramref name="full"/>, the results are every placement, so an entry none of them
-    /// matches names a placement that does not exist.
+    /// One line for each of <paramref name="results"/> that is not formatted: refused, the
+    /// comment lost or copied, or output that does not parse or changes on a second pass.
     /// </summary>
     public static IReadOnlyList<string> Problems(
-        bool full,
-        CommentSweepKnownRefusals known,
         IReadOnlyList<SweepResult> results)
-    {
-        List<string> problems
-            = [];
-
-        foreach (var result in results)
-        {
-            var listed
-                = known.Contains(
-                    result.Case,
-                    result
-                        .Placement
-                        .Comment,
-                    result
-                        .Placement
-                        .Gap);
-
-            var problem
-                = result
+        => results
+            .Where(
+                result => result
                     .Verdict
-                    .Outcome switch
-                {
-                    SweepOutcome.Formatted => listed
-                        ? "is on the list and formats now"
-                        : null,
-                    SweepOutcome.Refused => listed
-                        ? null
-                        : $"is refused and not on the list: {result.Verdict.Detail}",
-                    _ => $"{result.Verdict.Outcome}: {result.Verdict.Detail}",
-                };
-
-            if (problem is not null)
-            {
-                problems.Add($"{Describe(result)} {problem}");
-            }
-        }
-
-        if (!full)
-        {
-            return problems;
-        }
-
-        var judged
-            = results
-                .Select(
-                    result => (result.Case,
-                               result
-                                   .Placement
-                                   .Comment,
-                               result
-                                   .Placement
-                                   .Gap))
-                .ToHashSet();
-
-        foreach (var entry in known.Entries)
-        {
-            if (!judged.Contains(entry))
-            {
-                problems.Add(
-                    $"{entry.Case} {NameOf(entry.Comment)} gap {entry.Gap} is on the list and is no placement of that case");
-            }
-        }
-
-        return problems;
-    }
+                    .Outcome
+                    != SweepOutcome.Formatted)
+            .Select(
+                result => $"{Describe(result)} {result.Verdict.Outcome}: {result.Verdict.Detail}")
+            .ToList();
 
     private static string Describe(
         SweepResult result)
-        => $"{result.Case} {NameOf(result.Placement.Comment)} gap {result.Placement.Gap} (line {result.Placement.Line}, {(result.Placement.EndsItsLine ? "the end of the line" : "mid-line")}, {result.Placement.Context})";
-
-    private static string NameOf(
-        SweepComment comment)
-        => comment == SweepComment.Block
-        ? "block"
-        : "line";
+        => $"{result.Case} {result.Placement.Comment} gap {result.Placement.Gap} (line {result.Placement.Line}, {(result.Placement.EndsItsLine ? "the end of the line" : "mid-line")}, {result.Placement.Context})";
 
     public static string TextOf(
         SweepComment comment)
-        => comment == SweepComment.Block
-        ? BlockText
-        : LineText;
+        => comment switch
+        {
+            SweepComment.Block => BlockText,
+            SweepComment.Directive => DirectiveText,
+            _ => LineText,
+        };
 }

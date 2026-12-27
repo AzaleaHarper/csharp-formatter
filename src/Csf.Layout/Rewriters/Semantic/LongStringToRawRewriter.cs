@@ -28,7 +28,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </para>
 /// </remarks>
 public sealed class LongStringToRawRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private const int ColumnBudget
         = 80;

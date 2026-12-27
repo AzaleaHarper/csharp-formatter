@@ -67,11 +67,11 @@ public class FormatRunnerTests
     }
 
     [Fact]
-    public async Task Branch_Dependent_Syntax_Is_Left_Unchanged_Not_Errored()
+    public async Task Branch_Dependent_Syntax_Is_Formatted_With_Both_Branches_Kept()
     {
         // A call whose closing `)` and `;` live inside an `#if DEBUG` / `#elif RELEASE` branch does
-        // not parse under csf's symbol-agnostic configuration, but compiles cleanly under any real
-        // build config. csf must leave it UNCHANGED (a non-fatal advisory), never ERROR or corrupt it.
+        // not parse with no symbols defined, but compiles in either build: csf formats it under
+        // the sets it parses with (spec § 14).
         const string original
             = "public class C\n{\n    public string M(string a, string b)\n    {\n        var p = System.IO.Path.Combine(\n            a,\n            b\n#if DEBUG\n            ?? \"debug\");\n#elif RELEASE\n            ?? \"release\");\n#endif\n\n        return p;\n    }\n}\n";
 
@@ -86,13 +86,13 @@ public class FormatRunnerTests
                 path: path);
 
         Assert.Equal(
-            FormatStatus.NoChange,
+            FormatStatus.Changed,
             formatResult.Status);
 
-        Assert.NotEmpty(formatResult.Warnings);
+        Assert.Empty(formatResult.Warnings);
 
-        Assert.Equal(
-            original,
+        Assert.EndsWith(
+            "                b\n#if DEBUG\n                    ?? \"debug\");\n#elif RELEASE\n                    ?? \"release\");\n#endif\n\n        return p;\n    }\n}\n",
             await File.ReadAllTextAsync(path));
     }
 

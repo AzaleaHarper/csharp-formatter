@@ -19,7 +19,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// bodies reuse the original expression nodes so their tokens keep parser-supplied trivia.
 /// </remarks>
 public sealed class SwitchToExpressionRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     private readonly SemanticModel _model;
 

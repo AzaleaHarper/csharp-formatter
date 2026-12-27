@@ -356,8 +356,13 @@ public sealed class SemanticRewriterPipeline
             var cSharpSyntaxRewriter
                 = ruleFactory.Create(semanticModel);
 
+            // A rule that may delete code may delete the comments on it.
             var rewritten
-                = cSharpSyntaxRewriter.Visit(syntaxNode);
+                = CommentDroppingRuleIds.Contains(ruleFactory.Id)
+                ? cSharpSyntaxRewriter.Visit(syntaxNode)
+                : CommentConservation.Rewrite(
+                    cSharpSyntaxRewriter,
+                    syntaxNode);
 
             if (!ReferenceEquals(
                 rewritten,
@@ -475,8 +480,9 @@ public sealed class SemanticRewriterPipeline
         finalModel
             = semanticModel;
 
-        return (CompilationUnitSyntax)new NewspaperOrderRewriter(semanticModel)
-            .Visit(root);
+        return (CompilationUnitSyntax)CommentConservation.Rewrite(
+            new NewspaperOrderRewriter(semanticModel),
+            root);
     }
 
     private static bool HasReorderableMethodSection(
@@ -531,8 +537,9 @@ public sealed class SemanticRewriterPipeline
         finalModel
             = semanticModel;
 
-        return (CompilationUnitSyntax)new VarVsExplicitRewriter(semanticModel)
-            .Visit(root);
+        return (CompilationUnitSyntax)CommentConservation.Rewrite(
+            new VarVsExplicitRewriter(semanticModel),
+            root);
     }
 
     private static bool HasSwitchStatement(

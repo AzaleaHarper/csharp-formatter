@@ -13,7 +13,7 @@ namespace Csf.Layout.Rewriters;
 /// <c>new Coordinate { }</c> is left alone.
 /// </remarks>
 public sealed class EmptyObjectInitializerRewriter
-    : CSharpSyntaxRewriter
+    : CommentKeepingRewriter
 {
     public override SyntaxNode? VisitImplicitObjectCreationExpression(
         ImplicitObjectCreationExpressionSyntax node)

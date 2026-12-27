@@ -61,34 +61,31 @@ public sealed class RunOutputProcessTests
              run.StandardError));
     }
 
-    // The comment between two modifiers is one csf's modifier order cannot keep today, so the
-    // rewriters' own check refuses the file. Should csf learn to keep it, this test needs
-    // another comment a rewriter drops, or goes: RefusalTests holds the wording without one.
+    // No rule places a comment between two modifiers it has to swap: it stays beside the
+    // modifier it was written behind, and the file is formatted like any other.
     [Fact]
-    public async Task A_Comment_A_Rewriter_Would_Drop_Is_Named_With_Its_Line_And_The_File_Stays()
+    public async Task A_Comment_Between_Two_Modifiers_Is_Kept_And_The_File_Formatted()
     {
-        const string Calc
-            = "public class Calc\n{\n    static /* keep */ public int Twice(int x)\n        => x * 2;\n}\n";
-
         _repository.Write(
             "Calc.cs",
-            Calc);
+            "public class Calc\n{\n    static /* keep */ public int Twice(int x)\n        => x * 2;\n}\n");
 
         var run
             = await RunAsync("Calc.cs");
 
         Assert.Equal(
-            (2,
-             "1 refused\n",
-             "error: Calc.cs:3: csf cannot place the comment \"/* keep */\" (ModifierOrderRewriter would drop it); file left as it is\n"),
+            (0,
+             "formatted: Calc.cs\n1 changed\n",
+             string.Empty),
             (run.ExitCode,
              run.StandardOutput,
              run.StandardError));
 
-        Assert.Equal(
-            Calc,
+        Assert.Contains(
+            "    public static /* keep */ int Twice(",
             File.ReadAllText(
-                _repository.Path("Calc.cs")));
+                _repository.Path("Calc.cs")),
+            StringComparison.Ordinal);
     }
 
     [Fact]

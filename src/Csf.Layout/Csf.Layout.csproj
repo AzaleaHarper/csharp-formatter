@@ -4,6 +4,7 @@
     <AssemblyName>Csf.Layout</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Csf.Cli.Tests" />
     <InternalsVisibleTo Include="Csf.Layout.Tests" />
     <InternalsVisibleTo Include="Csf.Workspace" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />

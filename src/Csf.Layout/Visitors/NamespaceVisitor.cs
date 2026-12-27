@@ -40,14 +40,19 @@ internal static class NamespaceVisitor
         // A using inside a file-scoped namespace binds in that namespace; moving it to the
         // compilation unit would rebind it at global scope.
         if (fileScoped
-            .Usings
+            .Externs
             .Count
+            + fileScoped
+                .Usings
+                .Count
             > 0)
         {
             items.Add(DocLine.Hard);
 
             items.Add(
-                UsingsVisitor.Build(fileScoped.Usings));
+                UsingsVisitor.Build(
+                    fileScoped.Externs,
+                    fileScoped.Usings));
         }
 
         if (fileScoped
@@ -87,8 +92,7 @@ internal static class NamespaceVisitor
                 @delegate),
             EnumDeclarationSyntax @enum => EnumVisitor.Build(@enum),
             TypeDeclarationSyntax type => TypeVisitor.Build(type),
-            _ => throw new NotImplementedException(
-                $"Member kind {member.GetType().Name} is not supported."),
+            _ => TypeVisitor.BuildMember(member),
         };
 
     private static DocConcat BuildBlockScoped(
@@ -161,14 +165,19 @@ internal static class NamespaceVisitor
                     * 2);
 
         if (ns
-            .Usings
+            .Externs
             .Count
+            + ns
+                .Usings
+                .Count
             > 0)
         {
             items.Add(DocLine.Hard);
 
             items.Add(
-                UsingsVisitor.Build(ns.Usings));
+                UsingsVisitor.Build(
+                    ns.Externs,
+                    ns.Usings));
         }
 
         for (var index = 0;
@@ -202,7 +211,6 @@ internal static class NamespaceVisitor
             NamespaceDeclarationSyntax nested => BuildBlockScopedAsMember(
                 nested),
             TypeDeclarationSyntax type => TypeVisitor.BuildAsMember(type),
-            _ => throw new NotImplementedException(
-                $"Member kind {member.GetType().Name} is not supported."),
+            _ => TypeVisitor.BuildMember(member),
         };
 }

@@ -9,26 +9,19 @@ namespace Csf.GoldenTests;
 
 /// <summary>
 /// The comment-placement sweep: one comment is written into every gap between two tokens of
-/// every golden case's <c>input.cs</c> (as <c>/* c */</c>, and as <c>// c</c> with the rest
-/// of the line moved down), and csf must format each such text, keep the comment exactly
-/// once, and leave its own output alone on a second pass. csf never loses a comment: where
-/// its layout would, its round-trip check refuses the file. Those placements are the list
-/// in <c>comment-sweep-known-refusals.txt</c>, which may only shrink: a refusal that is not
-/// listed fails, and so does a listed placement that formats.
+/// every golden case's <c>input.cs</c> (as <c>/* c */</c>, as <c>// c</c> with the rest of the
+/// line moved down, as <c>// c</c> on a line of its own, and as a directive), and csf must
+/// format each such text, keep the comment exactly once, and leave its own output alone on a
+/// second pass. No placement is refused: a refusal of code that compiles is a defect.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every placement is some 74,000 texts and takes minutes, so a plain test run judges a
+/// Every placement is some 150,000 texts and takes minutes, so a plain test run judges a
 /// fixed sample (<see cref="CommentSweep.IsInSample"/>) and the scheduled workflow
 /// <c>comment-sweep.yml</c> runs them all, with <c>CSF_COMMENT_SWEEP=full</c>.
 /// </para>
 /// <para>
-/// <c>CSF_COMMENT_SWEEP_UPDATE=shrink</c> (with the full sweep) takes the entries that no
-/// longer refuse out of the list in the repository; <c>grow</c> also adds the refusals that
-/// are not listed, which is for a new golden case alone. Either run then fails, naming what
-/// it rewrote, so a run that rewrites the list never passes.
-/// <c>CSF_COMMENT_SWEEP_CASES=name,name</c> sweeps those cases only and leaves the other
-/// cases' entries as they are: a new case's refusals are listed in seconds.
+/// <c>CSF_COMMENT_SWEEP_CASES=name,name</c> sweeps those cases only.
 /// <c>CSF_COMMENT_SWEEP_REPORT=file</c> writes every judged placement and its outcome to
 /// that file, tab-separated.
 /// </para>
@@ -56,9 +49,6 @@ public sealed class CommentSweepTests
     private const string ScopeVariable
         = "CSF_COMMENT_SWEEP";
 
-    private const string UpdateVariable
-        = "CSF_COMMENT_SWEEP_UPDATE";
-
     private readonly ITestOutputHelper _output;
 
     public CommentSweepTests(
@@ -68,43 +58,12 @@ public sealed class CommentSweepTests
             = output;
     }
 
-    private static string BuiltListPath
-        => Path.Combine(
-            AppContext.BaseDirectory,
-            CommentSweepKnownRefusals.FileName);
-
-    private static string RepositoryListPath
-        => Path.GetFullPath(
-            Path.Combine(
-                AppContext.BaseDirectory,
-                "..",
-                "..",
-                "..",
-                CommentSweepKnownRefusals.FileName));
-
     [Fact]
-    public async Task EveryPlacementFormatsOrIsAKnownRefusal()
+    public async Task EveryPlacementFormats()
     {
         var full
             = Environment.GetEnvironmentVariable(ScopeVariable)
             == "full";
-
-        var update
-            = Environment.GetEnvironmentVariable(UpdateVariable);
-
-        Assert.True(
-            update is null
-                or "shrink"
-                or "grow",
-            $"{UpdateVariable} is 'shrink' or 'grow', not '{update}'");
-
-        Assert.True(
-            update is null || full,
-            $"{UpdateVariable} needs every placement: set {ScopeVariable}=full");
-
-        var known
-            = CommentSweepKnownRefusals.Parse(
-                await File.ReadAllTextAsync(BuiltListPath));
 
         var cases
             = CasesToSweep();
@@ -118,7 +77,7 @@ public sealed class CommentSweepTests
                 full);
 
         _output.WriteLine(
-            $"{(full ? "every placement" : "the sample")}: {results.Count} placements judged in {clock.Elapsed.TotalSeconds:F0} s, {results.Count(result => result.Verdict.Outcome == SweepOutcome.Refused)} refused, {known.Count} on the list");
+            $"{(full ? "every placement" : "the sample")}: {results.Count} placements judged in {clock.Elapsed.TotalSeconds:F0} s, {results.Count(result => result.Verdict.Outcome == SweepOutcome.Refused)} refused");
 
         if (Environment.GetEnvironmentVariable(ReportVariable) is
             {
@@ -131,41 +90,14 @@ public sealed class CommentSweepTests
                 Encoding.UTF8);
         }
 
-        // Against the whole list, so that an entry of a case that is gone is found; a run
-        // over named cases answers for those cases' entries alone.
         var problems
-            = CommentSweep.Problems(
-                full,
-                Environment.GetEnvironmentVariable(CasesVariable) is
-                {
-                    Length: > 0,
-                }
-                    ? known.OfCases(cases)
-                    : known,
-                results);
-
-        if (update is not null)
-        {
-            Assert.Fail(
-                await RewriteListAsync(
-                    cases: cases,
-                    grow: update == "grow",
-                    known: known,
-                    results: results));
-        }
+            = CommentSweep.Problems(results);
 
         Assert.True(
             problems.Count == 0,
             $"""
-                {problems.Count} placements are not as {CommentSweepKnownRefusals.FileName} says (the first {Math.Min(problems.Count, MostProblemsShown)}):
+                {problems.Count} placements are not formatted (the first {Math.Min(problems.Count, MostProblemsShown)}):
                 {string.Join('\n', problems.Take(MostProblemsShown))}
-
-                A refusal that is not on the list, in a case that was there before: csf formatted that comment and now cannot. Fix the layout.
-                A new golden case: list its refusals with
-                  {ScopeVariable}=full {CasesVariable}=<case> {UpdateVariable}=grow dotnet test test/Csf.GoldenTests --filter FullyQualifiedName~CommentSweepTests
-                A listed placement that formats now: take it off the list with
-                  {ScopeVariable}=full {UpdateVariable}=shrink dotnet test test/Csf.GoldenTests --filter FullyQualifiedName~CommentSweepTests
-                Either command rewrites the list and fails; build and run the tests again.
                 """);
     }
 
@@ -310,9 +242,8 @@ public sealed class CommentSweepTests
             result
                 .Placement
                 .Comment
-                == SweepComment.Block
-                ? "block"
-                : "line",
+                .ToString()
+                .ToLowerInvariant(),
             result
                 .Placement
                 .Gap,
@@ -334,81 +265,4 @@ public sealed class CommentSweepTests
                 .Verdict
                 .Detail
                 .ReplaceLineEndings(" "));
-
-    // Writes the list in the repository from a full sweep and says what changed; the caller
-    // fails with that text.
-    private static async Task<string> RewriteListAsync(
-        IReadOnlyList<string> cases,
-        bool grow,
-        CommentSweepKnownRefusals known,
-        IReadOnlyList<SweepResult> results)
-    {
-        var refused
-            = results
-                .Where(
-                    result => result
-                        .Verdict
-                        .Outcome
-                        == SweepOutcome.Refused)
-                .Select(
-                    result => (result.Case,
-                               result
-                                   .Placement
-                                   .Comment,
-                               result
-                                   .Placement
-                                   .Gap))
-                .ToHashSet();
-
-        // An entry of a case this run did not sweep stays as it is.
-        var kept
-            = known
-                .Entries
-                .Where(
-                    entry => refused.Contains(entry)
-                        || !cases.Contains(entry.Case))
-                .ToList();
-
-        var added
-            = grow
-            ? refused
-                .Where(
-                    entry => !known.Contains(
-                        entry.Case,
-                        entry.Comment,
-                        entry.Gap))
-                .ToList()
-            : [];
-
-        var rewritten
-            = CommentSweepKnownRefusals.Of(
-                [
-                    ..kept,
-                    ..added,
-                ]);
-
-        await File.WriteAllTextAsync(
-            RepositoryListPath,
-            rewritten.Format());
-
-        var notRefusals
-            = results.Count(
-                result => result
-                    .Verdict
-                    .Outcome is not (SweepOutcome.Formatted
-                    or SweepOutcome.Refused));
-
-        var stillUnlisted
-            = refused.Count(
-                entry => !rewritten.Contains(
-                    entry.Case,
-                    entry.Comment,
-                    entry.Gap));
-
-        return $"""
-            {UpdateVariable}: rewrote {RepositoryListPath}: {known.Count} entries before, {known.Count - kept.Count} taken out, {added.Count} added, {rewritten.Count} now.
-            Refusals still not listed: {stillUnlisted}. Placements that lose or copy the comment, break the output or change on a second pass: {notRefusals}.
-            Build again and run the sweep without {UpdateVariable}.
-            """;
-    }
 }
