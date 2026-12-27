@@ -301,6 +301,12 @@ public sealed class RazorViewCallerTests
     [Fact]
     public void The_Line_Names_Five_And_Counts_The_Rest()
     {
+        // Nothing here touches the disk; under the temp folder the path is a full one on Windows too.
+        var work
+            = Path.Combine(
+                Path.GetTempPath(),
+                "csf-view-line");
+
         var kept
             = Enumerable.Range(
                 1,
@@ -308,7 +314,9 @@ public sealed class RazorViewCallerTests
                 .Select(
                     number => new KeptForView(
                         $"Labels.M{number}",
-                        $"/w/V{number}.razor"))
+                        Path.Combine(
+                            work,
+                            $"V{number}.razor")))
                 .ToList();
 
         Assert.Equal(
@@ -319,7 +327,7 @@ public sealed class RazorViewCallerTests
                     [
                         ".",
                     ],
-                    "/w")));
+                    work)));
     }
 
     [Theory]
