@@ -23,7 +23,8 @@ internal static class WholeSetReorderPlanBuilder
     /// planned and stored (a warm session: the refresh of one file rebuilds its reverse cone and
     /// no other compilation). With an <paramref name="outsideCallerHold"/>, the families that
     /// code outside the repository can call leave the finished plan, which a cached plan
-    /// therefore serves as well.
+    /// therefore serves as well. So do the families one of <paramref name="views"/> could
+    /// call, each named in <paramref name="keptForViews"/>.
     /// </summary>
     public static WholeSetReorderPlan Build(
         IReadOnlyList<ProjectCompilation> compilations,
@@ -31,7 +32,9 @@ internal static class WholeSetReorderPlanBuilder
         InactiveCode? inactiveCode = null,
         ICollection<UnboundReference>? unboundReferences = null,
         ReorderPlanCache? planCache = null,
-        OutsideCallerHold? outsideCallerHold = null)
+        OutsideCallerHold? outsideCallerHold = null,
+        IReadOnlyList<RazorView>? views = null,
+        ICollection<KeptForView>? keptForViews = null)
     {
         // Which trees come from generated files (spec § 15), one test for the whole set:
         // only the safety gate asks, and GeneratedTrees reads nothing until it does.
@@ -161,7 +164,9 @@ internal static class WholeSetReorderPlanBuilder
             everyPlanner,
             loadOutcomes,
             outsideCallerHold,
-            perCompilationPlans);
+            perCompilationPlans,
+            views ?? [],
+            keptForViews);
     }
 
     // Collects the candidates of every compilation, or takes the planner the cache holds.
@@ -390,7 +395,9 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ReorderPlanner> everyPlanner,
         IReadOnlyList<ProjectLoadOutcome> loadOutcomes,
         OutsideCallerHold? outsideCallerHold,
-        ReorderPlan[] perCompilationPlans)
+        ReorderPlan[] perCompilationPlans,
+        IReadOnlyList<RazorView> views,
+        ICollection<KeptForView>? keptForViews)
     {
         // Everything that takes families out comes before the verifier, whose shadow then
         // holds the rewrites this run applies and no other.
@@ -405,6 +412,17 @@ internal static class WholeSetReorderPlanBuilder
                             .Compilation
                             .SyntaxTrees)),
                 everyPlanner);
+
+        wholeSetReorderPlan
+            = WithoutFamiliesAViewCouldCall(
+                keptForViews,
+                everyPlan,
+                wholeSetReorderPlan,
+                compilations
+                    .Select(
+                        projectCompilation => projectCompilation.Compilation)
+                    .ToList(),
+                views);
 
         var reorderSafeProjectPaths
             = ReorderEligibility.ReorderSafeProjectPaths(loadOutcomes);
@@ -452,6 +470,98 @@ internal static class WholeSetReorderPlanBuilder
 
         return wholeSetReorderPlan;
     }
+
+    // Drops every family that a Razor view could call (RazorViews), which csf does not rewrite.
+    // The views are read only when there is something to reorder.
+    private static WholeSetReorderPlan WithoutFamiliesAViewCouldCall(
+        ICollection<KeptForView>? keptForViews,
+        IReadOnlyList<ReorderPlan> perCompilationPlans,
+        WholeSetReorderPlan plan,
+        IReadOnlyList<CSharpCompilation> projects,
+        IReadOnlyList<RazorView> views)
+    {
+        if (plan.IsEmpty)
+        {
+            return plan;
+        }
+
+        var viewReferences
+            = RazorViews.Read(
+                projects,
+                views);
+
+        // Every member of a family: a view may see an implementation and not the interface
+        // that stands for it.
+        var membersOf
+            = perCompilationPlans
+                .SelectMany(
+                    perCompilationPlan => perCompilationPlan.FamilyKeyOf)
+                .ToLookup(
+                    member => member.Value,
+                    member => member.Key,
+                    StringComparer.Ordinal);
+
+        HashSet<string> called
+            = new(StringComparer.Ordinal);
+
+        foreach (var familyKey in plan
+            .FamilyKeys
+            .Order(StringComparer.Ordinal))
+        {
+            // No plan says what the family is, so nothing says that no view calls it.
+            if (!membersOf.Contains(familyKey)
+                && viewReferences.Count > 0)
+            {
+                called.Add(familyKey);
+
+                continue;
+            }
+
+            foreach (var (path, references) in viewReferences)
+            {
+                if (membersOf[familyKey].FirstOrDefault(
+                    references.CouldReach) is not { } member)
+                {
+                    continue;
+                }
+
+                called.Add(familyKey);
+
+                keptForViews?.Add(
+                    new KeptForView(
+                        NameOf(member),
+                        path));
+
+                break;
+            }
+        }
+
+        return called.Count == 0
+            ? plan
+            : PrunePlanBy(
+                called,
+                plan);
+    }
+
+    // `Labels.Between`, a constructor as `new Box`, an indexer as `Grid[]`.
+    private static string NameOf(
+        ISymbol member)
+        => member switch
+        {
+            IMethodSymbol
+            {
+                MethodKind: MethodKind.Constructor,
+            } => $"new {member.ContainingType.Name}",
+            IPropertySymbol
+            {
+                IsIndexer: true,
+            } => $"{member.ContainingType.Name}[]",
+
+            {
+                ContainingType: { } type,
+            } => $"{type.Name}.{member.Name}",
+            _ => member.Name,
+        };
 
     // A family's representative member, source or metadata symbol, names its declaring
     // assembly; the loaded compilations map that name to a project path.
@@ -825,12 +935,9 @@ internal static class WholeSetReorderPlanBuilder
         foreach (var familyKey in plan.FamilyKeys)
         {
             var representative
-                = perCompilationPlans
-                    .Select(
-                        perCompilationPlan => perCompilationPlan
-                            .MemberByFamilyKey
-                            .GetValueOrDefault(familyKey))
-                    .FirstOrDefault(member => member is not null);
+                = Representative(
+                    familyKey,
+                    perCompilationPlans);
 
             if (representative is null
                 || references.CouldReach(representative))
@@ -845,6 +952,17 @@ internal static class WholeSetReorderPlanBuilder
                 called,
                 plan);
     }
+
+    // The member that stands for a family in the first plan that names it.
+    private static ISymbol? Representative(
+        string familyKey,
+        IReadOnlyList<ReorderPlan> perCompilationPlans)
+        => perCompilationPlans
+            .Select(
+                perCompilationPlan => perCompilationPlan
+                    .MemberByFamilyKey
+                    .GetValueOrDefault(familyKey))
+            .FirstOrDefault(member => member is not null);
 
     private static WholeSetReorderPlan PrunePlanBy(
         HashSet<string> blockedFamilyKeys,
