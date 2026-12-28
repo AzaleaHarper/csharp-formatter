@@ -4,7 +4,8 @@ name: Release
 # binaries, which scripts/install.sh and scripts/install.ps1 download, so a
 # developer installs csf without the .NET SDK. Each platform builds its own
 # NativeAOT binary (NativeAOT does not cross-compile): the release carries
-#   csf-linux-x64, csf-win-x64.exe, csf-osx-arm64, LICENSE.md, COMMERCIAL-LICENSE.md and SHA256SUMS.
+#   csf-linux-x64, csf-win-x64.exe, csf-osx-arm64, LICENSE.md, COMMERCIAL-LICENSE.md,
+#   LICENSE-roslyn.txt and SHA256SUMS.
 # The tag names the version, so `csf --version` reports the release it came
 # from. The tag has to carry the three numbers of <Version> in the project
 # file, which is what a build from source reports and what a repository's
@@ -267,15 +268,16 @@ jobs:
           path: notes
 
       # The licence travels with the binaries (its Notices clause asks for the terms
-      # beside every copy), and the commercial terms sit next to it.
+      # beside every copy), and the commercial terms sit next to it. So does the licence of
+      # the Razor parser csf carries a copy of, which asks for the same.
       - name: Add the licence texts
-        run: cp LICENSE.md COMMERCIAL-LICENSE.md dist/
+        run: cp LICENSE.md COMMERCIAL-LICENSE.md src/Csf.RazorParser/LICENSE-roslyn.txt dist/
 
       - name: Write SHA256SUMS
         run: |
           set -euo pipefail
           cd dist
-          sha256sum csf-linux-x64 csf-win-x64.exe csf-osx-arm64 LICENSE.md COMMERCIAL-LICENSE.md > SHA256SUMS
+          sha256sum csf-linux-x64 csf-win-x64.exe csf-osx-arm64 LICENSE.md COMMERCIAL-LICENSE.md LICENSE-roslyn.txt > SHA256SUMS
           ls -l
           cat SHA256SUMS
 
