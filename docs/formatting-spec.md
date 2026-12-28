@@ -8,8 +8,8 @@ Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats ea
 
 - csf writes `.cs`, `.csx` and `.cshtml` files as UTF-8 with a byte-order mark. A file that starts with `#!` gets none: the system does not find the line behind one, and `./app.cs` would no longer run.
 - csf keeps a file's own line endings: an all-LF file stays LF, an all-CRLF file stays CRLF. A file that mixes the two is left unchanged, with a warning. `end_of_line` in `.editorconfig` decides only for a file with no line break yet.
-- csf ends a file with exactly one newline (§ 13 has the one exception, for a view); `insert_final_newline` in `.editorconfig` does not change that.
-- csf strips trailing whitespace from every line, blank lines included.
+- csf ends a file with exactly one newline (§ 13 has the one exception, for a view); `insert_final_newline` in `.editorconfig` does not change that. A file with nothing in it but blank lines, or usings it does not need, becomes empty.
+- csf strips trailing whitespace from every line, blank lines and the lines of a comment included.
 - csf collapses a run of blank lines to one.
 - csf keeps every comment and never refuses a file over one. Where a construct has a place of its own for a comment, its section says so. Anywhere else a comment stays between the two tokens it was written between: behind the first when it was written there, above the second when it had a line of its own and csf starts a line with that token. Between two tokens csf writes on one line a `/* */` comment stays inline, and what follows a `//` comment goes on the next line, one level in (a `{` at the indent of the line it belongs to). A directive there keeps a line of its own at column 0.
 
@@ -1575,6 +1575,7 @@ public struct Point
 - csf puts one blank line between a declaration or an expression statement and the statement that follows it.
 - csf keeps a line comment with the statement below it and puts one blank line above the comment.
 - csf writes no two consecutive blank lines anywhere, and none after an opening brace or before a closing one.
+- csf keeps a blank line between two `///` comments above the same construct: without it the two would be one comment.
 
 ```csharp before id=8-1
 public abstract class Shape
@@ -1582,6 +1583,9 @@ public abstract class Shape
     private int _a;
     private int _b;
     public abstract int Area();
+    /// <summary>The length of the outline.</summary>
+
+    /// <returns>Never less than zero.</returns>
     public abstract int Perimeter();
     public int Both()
     {
@@ -1608,6 +1612,9 @@ public abstract class Shape
         return total;
     }
 
+    /// <summary>The length of the outline.</summary>
+
+    /// <returns>Never less than zero.</returns>
     public abstract int Perimeter();
 }
 ```
@@ -2455,7 +2462,7 @@ csf orders a type's members as § 7 describes; the examples are there.
 
 ### Parameter reorder (`csf_reorder_parameters`)
 
-This rule needs a loaded project. csf sorts a method's, constructor's or indexer's parameters alphabetically, required parameters before optional ones, a `CancellationToken` last within its group, a `this` receiver first and a `params` array last, and rewrites every call, in every project of the solution and of the repository that reaches the declaration, to match. A signature is reordered only when csf can rewrite every call to it: a method the compiler calls by pattern (`Slice`, `GetEnumerator`, the query operators, an interpolated string handler's members), a member of a type a `typeof` or a `[DynamicallyAccessedMembers]` type argument hands to reflection, a parameter an `[InterpolatedStringHandlerArgument]` reads, a call whose arguments would run in another order where that can matter (`Area(reader.Next(), reader.Next())`), code no compilation builds, a file csf leaves unchanged (a skip marker, a generated file, mixed line endings) and a reference that binds to nothing all keep their order, with their whole override family. So does every signature of a project whose callers csf could not all see, with every family it takes part in: a project outside the repositories csf scanned for consumers (another repository, or none while the formatted files have one; with no repository at all, a project that is in one), and every project such a project references, which its unseen neighbours can reference too. A caller outside the files being formatted is written with only its call-site edits.
+This rule needs a loaded project. csf sorts a method's, constructor's or indexer's parameters alphabetically, required parameters before optional ones, a `CancellationToken` last within its group, a `this` receiver first and a `params` array last, and rewrites every call, in every project of the solution and of the repository that reaches the declaration, to match. A signature is reordered only when csf can rewrite every call to it: a method the compiler calls by pattern (`Slice`, `GetEnumerator`, the query operators, an interpolated string handler's members), a member of a type a `typeof` or a `[DynamicallyAccessedMembers]` type argument hands to reflection, a parameter an `[InterpolatedStringHandlerArgument]` reads, a call whose arguments would run in another order where that can matter (`Area(reader.Next(), reader.Next())`), code no compilation builds, a file csf leaves unchanged (a skip marker, a generated file, mixed line endings) and a reference that binds to nothing all keep their order, with their whole override family. So does every signature of a project whose callers csf could not all see, with every family it takes part in: a project outside the repositories csf scanned for consumers (another repository, a submodule of a scanned one included, or none while the formatted files have one; with no repository at all, a project that is in one), and every project such a project references, which its unseen neighbours can reference too. A caller outside the files being formatted is written with only its call-site edits.
 
 csf does not rewrite Razor views, so a method, constructor or indexer that a `.cshtml` or `.razor` file in a project's folder could call keeps its order too, and the run says how many and names the first five, each with a view that could call it. A view is not bound: a call counts by its name and its number of arguments, against what the view's project references. The word on a button, a name in a `nameof` and a call that passes nothing (`Between()`) or names every argument hold nothing. A view that a project links from outside every project's folder is not read.
 
@@ -3988,7 +3995,7 @@ public class Shelf
 
 - `// @csformat-skip` before a file's first token, among its header comments, leaves the file byte for byte, even when it does not parse; a note may follow the marker (`// @csformat-skip: vendored`). The marker does not count below the first token, in a block comment or inside a branch that is off. The parameter reorder (§ 12) changes no signature such a file declares or reaches, so no other file changes for its sake.
 - A generated file is left byte for byte in the same way: one `.editorconfig` marks with `generated_code = true`, or, when no such key applies, one whose name ends in `.designer.cs`, `.generated.cs`, `.g.cs` or `.g.i.cs` or starts with `TemporaryGeneratedFile_`, or that has `<auto-generated` or `<autogenerated` in a comment before its first token (case ignored). `generated_code = false` formats a file whatever its name or header says.
-- A directory walk enters no `bin`, `obj` or `node_modules` folder, follows no symbolic link, skips the files git ignores (one `git check-ignore` per repository; a tracked file is never ignored; when git cannot answer, every file is taken and a warning says so), never enters `.git`, and formats each real file once however many paths reach it. A file named on the command line is always taken.
+- A directory walk enters no `bin`, `obj` or `node_modules` folder, follows no symbolic link, skips the files git ignores (one `git check-ignore` per repository; a tracked file is never ignored; when git cannot answer, every file is taken and a warning says so), never enters `.git`, and formats each real file once however many paths reach it. It skips a git submodule, which is another repository with rules of its own; a walk that starts in the submodule takes its files. A clone the repository around it does not record as a submodule is walked, unless its folder is ignored. A file named on the command line is always taken.
 - `// @csformat-skip-rule(...)` is not implemented; `.editorconfig` keys (`csf_rule_<id>`, `csf_reorder_members`, `csf_reorder_parameters`, § 12) switch rules off per directory instead.
 
 ```csharp before id=15-1

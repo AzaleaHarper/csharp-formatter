@@ -63,6 +63,93 @@ public sealed class ReorderOutsideTheScannedRepositoriesTests
     }
 
     [Fact]
+    public async Task A_Project_In_A_Submodule_Keeps_Its_Signatures()
+    {
+        // The walk skips the submodule, and the reorder writes nothing in it either.
+        Library("repo/parts/lib");
+
+        GitIgnoredWalkTests.Git(
+            Path.Combine(
+                _root,
+                "repo"),
+            "init",
+            "--quiet");
+
+        Submodule(
+            "parts",
+            "repo");
+
+        Project(
+            reference: "../parts/lib/Lib.csproj",
+            relativeFolder: "repo/app",
+            ("Use.cs",
+             "public class Use\n{\n    public int Run() => Calc.Sub(10, 3);\n\n    public static int Own(int minuend, int amount) => minuend - amount;\n}\n"));
+
+        Assert.Equal(
+            0,
+            await FormatAsync("repo"));
+
+        Assert.Contains(
+            "public static int Sub(int minuend, int amount) => minuend - amount;",
+            await File.ReadAllTextAsync(
+                Path.Combine(
+                    _root,
+                    "repo/parts/lib/Calc.cs")));
+
+        Assert.Contains(
+            "Calc.Sub(10,3)",
+            Squeezed("repo/app/Use.cs"));
+
+        Assert.Contains(
+            "Own(intamount,intminuend)",
+            Squeezed("repo/app/Use.cs"));
+    }
+
+    // Makes a folder of a repository a repository of its own that the one around it records.
+    private void Submodule(
+        string name,
+        string relativeFolder)
+    {
+        var repository
+            = Path.Combine(
+                _root,
+                relativeFolder);
+
+        var submodule
+            = Path.Combine(
+                repository,
+                name);
+
+        GitIgnoredWalkTests.Git(
+            submodule,
+            "init",
+            "--quiet");
+
+        GitIgnoredWalkTests.Git(
+            submodule,
+            "add",
+            ".");
+
+        GitIgnoredWalkTests.Git(
+            submodule,
+            "-c",
+            "user.name=Orchard",
+            "-c",
+            "user.email=orchard@example.invalid",
+            "commit",
+            "--quiet",
+            "-m",
+            "plant");
+
+        GitIgnoredWalkTests.Git(
+            repository,
+            "-c",
+            "advice.addEmbeddedRepo=false",
+            "add",
+            name);
+    }
+
+    [Fact]
     public async Task A_Project_In_Another_Repository_Keeps_Its_Signatures()
     {
         // The scratch project has no repository of its own; the library's repository holds a

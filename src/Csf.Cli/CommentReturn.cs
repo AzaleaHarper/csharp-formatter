@@ -620,6 +620,9 @@ internal static class CommentReturn
         var endsInline
             = false;
 
+        var previousKind
+            = SyntaxKind.None;
+
         void Break()
         {
             if (!atLineStart)
@@ -645,6 +648,9 @@ internal static class CommentReturn
             if (trivia.IsDirective
                 || trivia.IsKind(SyntaxKind.DisabledTextTrivia))
             {
+                previousKind
+                    = SyntaxKind.None;
+
                 Break();
 
                 var verbatim
@@ -687,6 +693,16 @@ internal static class CommentReturn
             {
                 Break();
             }
+
+            // Two `///` comments in a row are two only with the blank line between them.
+            if (previousKind == SyntaxKind.SingleLineDocumentationCommentTrivia
+                && trivia.IsKind(previousKind))
+            {
+                text.Append('\n');
+            }
+
+            previousKind
+                = trivia.Kind();
 
             if (atLineStart)
             {

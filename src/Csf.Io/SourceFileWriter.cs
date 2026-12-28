@@ -4,8 +4,8 @@ namespace Csf.Io;
 
 /// <summary>
 /// Writes formatted text to disk in the canonical encoding for the extension (spec § 1),
-/// with LF line endings and one final newline; <see cref="WriteFinalizedAsync"/> writes
-/// text as it is.
+/// with LF line endings and one final newline (an empty text stays empty);
+/// <see cref="WriteFinalizedAsync"/> writes text as it is.
 /// </summary>
 public static class SourceFileWriter
 {
@@ -31,7 +31,10 @@ public static class SourceFileWriter
                     "\r",
                     "\n");
 
-        if (!lf.EndsWith('\n'))
+        // An empty text stays empty: the caller compares the file to the text it handed over,
+        // and a line break added here would make the two differ on every run.
+        if (lf.Length > 0
+            && !lf.EndsWith('\n'))
         {
             lf
                 += "\n";
