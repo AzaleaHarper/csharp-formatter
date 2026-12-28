@@ -97,7 +97,7 @@ jobs:
       - name: Build the formatter CLI
         run: dotnet build src/Csf.Cli -c Release --nologo
 
-      - name: Run csf --check over all tracked C# source
+      - name: Run csf --check over all tracked C# source and project files
         run: |
           set -euo pipefail
           mapfile -t files < <(
@@ -109,6 +109,9 @@ jobs:
               -not -name '*.AssemblyInfo.cs' \
             | sort
           )
+          # The golden cases among them are marked generated_code: csf leaves them.
+          mapfile -t projects < <(git ls-files '*.csproj' '*.props' '*.targets')
+          files+=("${projects[@]}")
           echo "checking ${#files[@]} files"
           # --no-daemon: a CI one-shot must not auto-spawn the daemon.
           dotnet src/Csf.Cli/bin/Release/net11.0/csf.dll --no-daemon --check "${files[@]}"

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Csf.Daemon</RootNamespace>
     <AssemblyName>Csf.Daemon</AssemblyName>
@@ -10,10 +10,12 @@
     <IsAotCompatible>true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
+
   <ItemGroup>
-    <InternalsVisibleTo Include="Csf.Daemon.Tests" />
+    <InternalsVisibleTo Include="Csf.Daemon.Tests"/>
   </ItemGroup>
+
   <ItemGroup>
-    <ProjectReference Include="..\Csf.Workspace\Csf.Workspace.csproj" />
+    <ProjectReference Include="..\Csf.Workspace\Csf.Workspace.csproj"/>
   </ItemGroup>
 </Project>

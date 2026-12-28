@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Csf.GoldenTests</RootNamespace>
     <AssemblyName>Csf.GoldenTests</AssemblyName>
@@ -8,27 +8,31 @@
     <!-- IL...: RazorCompiler reaches the SDK's compiler by reflection; the tests are never trimmed. -->
     <NoWarn>$(NoWarn);CA1707;IL2026;IL2060;IL2075;IL2090;IL3050</NoWarn>
   </PropertyGroup>
+
   <ItemGroup>
     <!-- The SDK whose Razor compiler ViewCompilerTests loads. -->
-    <AssemblyMetadata Include="SdksPath" Value="$(MSBuildSDKsPath)" />
+    <AssemblyMetadata Include="SdksPath" Value="$(MSBuildSDKsPath)"/>
   </ItemGroup>
+
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
-    <PackageReference Include="xunit.runner.visualstudio" />
-    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="coverlet.collector"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit"/>
+    <PackageReference Include="xunit.runner.visualstudio"/>
   </ItemGroup>
+
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Csf.Cli\Csf.Cli.csproj" />
-    <ProjectReference Include="..\..\src\Csf.Workspace\Csf.Workspace.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Cli\Csf.Cli.csproj"/>
+    <ProjectReference Include="..\..\src\Csf.Workspace\Csf.Workspace.csproj"/>
   </ItemGroup>
+
   <ItemGroup>
-    <Compile Remove="Cases\**\*.cs" />
-    <None Include="Cases\**\*.cs" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Cases\**\*.cshtml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Cases\**\input.*proj;Cases\**\expected.*proj" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Cases\**\*.props;Cases\**\*.targets;Cases\**\*.slnx" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Cases\**\Case.csproj" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\docs\formatting-spec.md" Link="formatting-spec.md" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Remove="Cases\**\*.cs"/>
+    <None Include="Cases\**\*.cs" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="Cases\**\*.cshtml" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="Cases\**\input.*proj;Cases\**\expected.*proj" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="Cases\**\*.props;Cases\**\*.targets;Cases\**\*.slnx" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="Cases\**\Case.csproj" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="..\..\docs\formatting-spec.md" Link="formatting-spec.md" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

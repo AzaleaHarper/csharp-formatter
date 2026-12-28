@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Csf.Cli</RootNamespace>
@@ -27,36 +27,38 @@
     -->
     <NoWarn>$(NoWarn);IL2026;IL2075;IL2091;IL2104</NoWarn>
   </PropertyGroup>
+
   <ItemGroup>
     <!-- The opt-in corpus idempotency test drives the full CLI via Program.Main. -->
-    <InternalsVisibleTo Include="Csf.Cli.Tests" />
-    <InternalsVisibleTo Include="Csf.CorpusTests" />
-    <InternalsVisibleTo Include="Csf.Daemon.Tests" />
-    <InternalsVisibleTo Include="Csf.GoldenTests" />
+    <InternalsVisibleTo Include="Csf.Cli.Tests"/>
+    <InternalsVisibleTo Include="Csf.CorpusTests"/>
+    <InternalsVisibleTo Include="Csf.Daemon.Tests"/>
+    <InternalsVisibleTo Include="Csf.GoldenTests"/>
   </ItemGroup>
+
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-    <PackageReference Include="Spectre.Console" />
-    <ProjectReference Include="..\Csf.Daemon\Csf.Daemon.csproj" />
-    <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
-    <ProjectReference Include="..\Csf.ProjectFiles\Csf.ProjectFiles.csproj" />
-    <ProjectReference Include="..\Csf.Razor\Csf.Razor.csproj" />
-    <ProjectReference Include="..\Csf.Render\Csf.Render.csproj" />
-    <ProjectReference Include="..\Csf.Io\Csf.Io.csproj" />
-    <ProjectReference Include="..\Csf.Layout\Csf.Layout.csproj" />
-    <ProjectReference Include="..\Csf.Workspace\Csf.Workspace.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+    <PackageReference Include="Spectre.Console"/>
+    <ProjectReference Include="..\Csf.Daemon\Csf.Daemon.csproj"/>
+    <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj"/>
+    <ProjectReference Include="..\Csf.ProjectFiles\Csf.ProjectFiles.csproj"/>
+    <ProjectReference Include="..\Csf.Razor\Csf.Razor.csproj"/>
+    <ProjectReference Include="..\Csf.Render\Csf.Render.csproj"/>
+    <ProjectReference Include="..\Csf.Io\Csf.Io.csproj"/>
+    <ProjectReference Include="..\Csf.Layout\Csf.Layout.csproj"/>
+    <ProjectReference Include="..\Csf.Workspace\Csf.Workspace.csproj"/>
   </ItemGroup>
+
   <!-- The version option names the build: the short commit sha, -dirty when the tree had uncommitted changes,
        goes into the informational version after the number above, as 0.6.0-dev+<commit>.
        Without git, or outside a clone, the version is the number alone. -->
   <Target Name="CsfSourceRevision" BeforeTargets="GetAssemblyVersion" Condition="'$(SourceRevisionId)' == ''">
     <Exec Command="git describe --always --dirty --abbrev=9 --exclude=*" ConsoleToMSBuild="true" ContinueOnError="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
-      <Output TaskParameter="ConsoleOutput" PropertyName="CsfGitDescribe" />
-      <Output TaskParameter="ExitCode" PropertyName="CsfGitExitCode" />
+      <Output TaskParameter="ConsoleOutput" PropertyName="CsfGitDescribe"/>
+      <Output TaskParameter="ExitCode" PropertyName="CsfGitExitCode"/>
     </Exec>
     <PropertyGroup>
       <SourceRevisionId Condition="'$(CsfGitExitCode)' == '0' and '$(CsfGitDescribe)' != ''">$(CsfGitDescribe)</SourceRevisionId>
     </PropertyGroup>
   </Target>
-
 </Project>
