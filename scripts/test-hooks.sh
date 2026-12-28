@@ -140,6 +140,15 @@ for hook in repo work-repo; do
   check "nothing is left unstaged" is_clean
   check "the committed view is formatted" test "$(git show HEAD:Page.cshtml | wc -l)" -eq 4
 
+  echo "== $hook hook: a staged project file is formatted, with no C# staged beside it"
+  sandbox "$hook" "$hook-project"
+  printf '<Project>\n    <ItemGroup><PackageReference Include="Seeds" /></ItemGroup>\n</Project>\n' > Extra.props
+  git add Extra.props
+  commit project
+  check "the commit succeeds" test "$rc" -eq 0
+  check "nothing is left unstaged" is_clean
+  check "the committed project file is formatted" test "$(git show HEAD:Extra.props | wc -l)" -eq 5
+
   echo "== $hook hook: a caller with your own unstaged changes aborts, index untouched"
   sandbox "$hook" "$hook-dirty-caller"
   printf '// my unstaged note\n' >> Lib/Use.cs
