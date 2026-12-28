@@ -311,6 +311,41 @@ public class FormatRunnerTests
             formatResult.ErrorMessage);
     }
 
+    // In strings, not in a golden case, where an editor would trim the spaces unseen.
+    [Theory]
+    [InlineData(
+        "/// <summary>\n/// One\n/// \n/// two  \n/// </summary> \npublic class Basket { }\n",
+        "/// <summary>\n/// One\n///\n/// two\n/// </summary>\npublic class Basket { }\n")]
+    [InlineData(
+        "/// One \r\n/// \r\npublic class Basket { }\r\n",
+        "/// One\r\n///\r\npublic class Basket { }\r\n")]
+    [InlineData(
+        "/** One  \n two */\npublic class Basket { }\n",
+        "/** One\n two */\npublic class Basket { }\n")]
+    [InlineData(
+        "#if ORCHARD\n/// One \npublic class Basket { }\n#else\n/// Two \npublic class Basket { }\n#endif\n",
+        "#if ORCHARD\n/// One\npublic class Basket { }\n#else\n/// Two\npublic class Basket { }\n#endif\n")]
+    public async Task Spaces_At_The_End_Of_A_Doc_Comment_Line_Are_Stripped(
+        string content,
+        string expected)
+    {
+        var path
+            = Write(
+                content,
+                "X.cs");
+
+        var formatResult
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
+
+        Assert.Null(formatResult.ErrorMessage);
+
+        Assert.Equal(
+            expected,
+            await File.ReadAllTextAsync(path));
+    }
+
     private string Write(
         string content,
         string name)

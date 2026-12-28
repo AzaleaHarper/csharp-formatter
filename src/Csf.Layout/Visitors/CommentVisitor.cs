@@ -326,10 +326,25 @@ internal static class CommentVisitor
         List<Doc> items
             = new();
 
+        var previousKind
+            = SyntaxKind.None;
+
         foreach (var trivia in triviaList)
         {
             if (CommentTrivia.IsAny(trivia))
             {
+                // Consecutive `///` lines are one comment to Roslyn, so two in a row had a
+                // blank line between them, and stay two only with it. It goes before the
+                // first one's line break, which indents the second.
+                if (previousKind
+                    == SyntaxKind.SingleLineDocumentationCommentTrivia
+                    && trivia.IsKind(previousKind))
+                {
+                    items.Insert(
+                        items.Count - 1,
+                        LayoutConstants.BlankLine());
+                }
+
                 AppendCommentLines(
                     items,
                     trivia);
@@ -345,6 +360,12 @@ internal static class CommentVisitor
                 AppendDisabledText(
                     items,
                     trivia);
+            }
+
+            if (CommentTrivia.IsAnyOrDirective(trivia))
+            {
+                previousKind
+                    = trivia.Kind();
             }
         }
 

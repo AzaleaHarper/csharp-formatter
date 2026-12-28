@@ -9,7 +9,7 @@ Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats ea
 - csf writes `.cs`, `.csx` and `.cshtml` files as UTF-8 with a byte-order mark. A file that starts with `#!` gets none: the system does not find the line behind one, and `./app.cs` would no longer run.
 - csf keeps a file's own line endings: an all-LF file stays LF, an all-CRLF file stays CRLF. A file that mixes the two is left unchanged, with a warning. `end_of_line` in `.editorconfig` decides only for a file with no line break yet.
 - csf ends a file with exactly one newline (§ 13 has the one exception, for a view); `insert_final_newline` in `.editorconfig` does not change that.
-- csf strips trailing whitespace from every line, blank lines included.
+- csf strips trailing whitespace from every line, blank lines and the lines of a comment included.
 - csf collapses a run of blank lines to one.
 - csf keeps every comment and never refuses a file over one. Where a construct has a place of its own for a comment, its section says so. Anywhere else a comment stays between the two tokens it was written between: behind the first when it was written there, above the second when it had a line of its own and csf starts a line with that token. Between two tokens csf writes on one line a `/* */` comment stays inline, and what follows a `//` comment goes on the next line, one level in (a `{` at the indent of the line it belongs to). A directive there keeps a line of its own at column 0.
 
@@ -1575,6 +1575,7 @@ public struct Point
 - csf puts one blank line between a declaration or an expression statement and the statement that follows it.
 - csf keeps a line comment with the statement below it and puts one blank line above the comment.
 - csf writes no two consecutive blank lines anywhere, and none after an opening brace or before a closing one.
+- csf keeps a blank line between two `///` comments above the same construct: without it the two would be one comment.
 
 ```csharp before id=8-1
 public abstract class Shape
@@ -1582,6 +1583,9 @@ public abstract class Shape
     private int _a;
     private int _b;
     public abstract int Area();
+    /// <summary>The length of the outline.</summary>
+
+    /// <returns>Never less than zero.</returns>
     public abstract int Perimeter();
     public int Both()
     {
@@ -1608,6 +1612,9 @@ public abstract class Shape
         return total;
     }
 
+    /// <summary>The length of the outline.</summary>
+
+    /// <returns>Never less than zero.</returns>
     public abstract int Perimeter();
 }
 ```

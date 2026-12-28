@@ -77,6 +77,66 @@ public class RoundTripCheckTests
         Assert.Null(reason);
     }
 
+    // The control for the spaces at a line's end: any other change of a doc comment's text,
+    // other spaces included, is still a loss.
+    [Theory]
+    [InlineData(
+        "/// one two  \n///  three\n",
+        "/// one\n///  three\n")]
+    [InlineData(
+        "/// one two  \n///  three\n",
+        "/// one tw\n///  three\n")]
+    [InlineData(
+        "/// one two  \n///  three\n",
+        "/// onetwo\n///  three\n")]
+    [InlineData(
+        "/// one two  \n///  three\n",
+        "/// one two\n/// three\n")]
+    [InlineData(
+        "/// one two  \n///  three\n",
+        "/// one two\n")]
+    [InlineData(
+        "/// one two  \n///  three\n",
+        "/// one two  three\n")]
+    [InlineData(
+        "/// one  \n///  \n/// two\n",
+        "/// one\n/// two\n")]
+    [InlineData(
+        "/// <b>one</b>  \n",
+        "/// <b></b>\n")]
+    [InlineData(
+        "/// <b>one</b> two \n",
+        "/// <b>one</b>\n")]
+    [InlineData(
+        "/// one &amp; \n",
+        "/// one\n")]
+    [InlineData(
+        "/// <a b=\"one  \n/// two\"/> \n",
+        "/// <a b=\"one\n/// \"/>\n")]
+    [InlineData(
+        "/// one\n\n/// two\n",
+        "/// one\n/// two\n")]
+    [InlineData(
+        "/** one  \n two */\n",
+        "/** one\n */\n")]
+    [InlineData(
+        "/// one\t\n",
+        "/// one\n")]
+    public void Lost_Text_Of_A_Doc_Comment_Fails_The_Check(
+        string comment,
+        string changed)
+    {
+        var safe
+            = RoundTripCheck.IsSafe(
+                out var reason,
+                $"{changed}public class Basket;\n",
+                $"{comment}public class Basket;\n");
+
+        Assert.False(safe);
+
+        Assert.NotNull(reason);
+    }
+
     [Fact]
     public void Output_With_An_Error_Directive_Is_Safe()
     {
@@ -141,6 +201,40 @@ public class RoundTripCheckTests
         Assert.True(safe);
 
         Assert.Null(reason);
+    }
+
+    [Theory]
+    [InlineData(
+        "/// one  \n/// two \n",
+        "/// one\n/// two\n")]
+    [InlineData(
+        "/// one\n///  \n/// two\n",
+        "/// one\n///\n/// two\n")]
+    [InlineData(
+        "/// <b>one</b>   \n",
+        "/// <b>one</b>\n")]
+    [InlineData(
+        "/// &amp; \n",
+        "/// &amp;\n")]
+    [InlineData(
+        "/// <![CDATA[ one  \n/// two ]]> \n",
+        "/// <![CDATA[ one\n/// two ]]>\n")]
+    [InlineData(
+        "/** one  \n two */\n",
+        "/** one\n two */\n")]
+    public void Spaces_At_The_End_Of_A_Doc_Comment_Line_Do_Not_Fail_The_Check(
+        string comment,
+        string stripped)
+    {
+        var safe
+            = RoundTripCheck.IsSafe(
+                out var reason,
+                $"{stripped}public class Basket;\n",
+                $"{comment}public class Basket;\n");
+
+        Assert.True(
+            safe,
+            reason);
     }
 
     [Fact]

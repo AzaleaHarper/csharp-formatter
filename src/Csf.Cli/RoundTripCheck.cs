@@ -13,9 +13,11 @@ namespace Csf.Cli;
 /// C# parses are unambiguous, so an identical token stream means identical semantics; a
 /// reorder that rewrote a declaration but missed a call site fails here. A comment or
 /// directive is compared with its whitespace collapsed, since the renderer may re-indent it
-/// and strips trailing whitespace (spec § 1). Disabled text (an inactive <c>#if</c> branch)
-/// must match byte for byte: csf never reformats it (spec § 14), and it may hold a string
-/// literal whose value would change in the build where the branch is active.
+/// and strips trailing whitespace (spec § 1). The text of a doc comment is made of tokens,
+/// compared without the spaces that end its lines and otherwise as written. Disabled text
+/// (an inactive <c>#if</c> branch) must match byte for byte: csf never reformats it (spec
+/// § 14), and it may hold a string literal whose value would change in the build where the
+/// branch is active.
 /// </remarks>
 public static partial class RoundTripCheck
 {
@@ -148,25 +150,76 @@ public static partial class RoundTripCheck
             var formattedToken
                 = formattedTokens[index];
 
-            if (!formattedToken.IsKind(originalToken.Kind())
+            if (formattedToken.Kind != originalToken.Kind
                 || originalToken.Text != formattedToken.Text)
             {
                 return new RoundTripFailure(
-                    $"token #{index} changed: {originalToken.Kind()}/'{originalToken.Text}' → {formattedToken.Kind()}/'{formattedToken.Text}'");
+                    $"token #{index} changed: {originalToken.Kind}/'{originalToken.Text}' → {formattedToken.Kind}/'{formattedToken.Text}'");
             }
         }
 
         return null;
     }
 
-    private static List<SyntaxToken> SignificantTokens(
+    private static List<(SyntaxKind Kind, string Text)> SignificantTokens(
         SyntaxTree syntaxTree)
-        => syntaxTree
+    {
+        List<(SyntaxKind Kind, string Text)> tokens
+            = [];
+
+        foreach (var token in syntaxTree
             .GetRoot()
-            .DescendantTokens(descendIntoTrivia: true)
-            .Where(
-                token => !token.IsKind(SyntaxKind.EndOfFileToken))
-            .ToList();
+            .DescendantTokens(descendIntoTrivia: true))
+        {
+            var kind
+                = token.Kind();
+
+            if (kind == SyntaxKind.EndOfFileToken)
+            {
+                continue;
+            }
+
+            if (kind == SyntaxKind.XmlTextLiteralNewLineToken)
+            {
+                DropTheSpacesThatEndADocCommentLine(tokens);
+            }
+
+            tokens.Add(
+                (kind,
+                 token.Text));
+        }
+
+        return tokens;
+    }
+
+    // A doc comment's text is made of tokens, one or more to a line, and the renderer strips
+    // the spaces at the end of a line (spec § 1): they go from the last token of the line, and
+    // a token that held nothing else goes with them. Only the character the renderer strips
+    // counts, and only there, so any other change of the text is still seen.
+    private static void DropTheSpacesThatEndADocCommentLine(
+        List<(SyntaxKind Kind, string Text)> tokens)
+    {
+        while (tokens.Count > 0
+            && tokens[^1].Kind == SyntaxKind.XmlTextLiteralToken)
+        {
+            var text
+                = tokens[^1]
+                    .Text
+                    .TrimEnd(' ');
+
+            if (text.Length > 0)
+            {
+                tokens[^1]
+                    = (SyntaxKind.XmlTextLiteralToken,
+                       text);
+
+                return;
+            }
+
+            tokens.RemoveAt(
+                tokens.Count - 1);
+        }
+    }
 
     // Bodies are compared with their whitespace collapsed: the renderer may re-indent a
     // comment, never drop one.
