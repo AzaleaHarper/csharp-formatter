@@ -3,8 +3,8 @@
 namespace Csf.GoldenTests;
 
 /// <summary>
-/// Discovers every directory under <c>Cases/</c> with an <c>input.cs</c>, formats it, and
-/// asserts byte-equal with the <c>expected.cs</c> beside it. A case without one fails.
+/// Discovers every directory under <c>Cases/</c> with an <c>input.cs</c> or <c>input.cshtml</c>,
+/// formats it, and asserts byte-equal with the <c>expected</c> file beside it. A case without one fails.
 /// </summary>
 /// <remarks>
 /// Each case is formatted by the CLI's own in-process run (<see cref="CliRun"/>). A case
@@ -28,12 +28,14 @@ public class GoldenTestRunner
 
         foreach (var dir in Directory.EnumerateDirectories(casesDir))
         {
-            var input
-                = Path.Combine(
+            if (File.Exists(
+                Path.Combine(
                     dir,
-                    "input.cs");
-
-            if (File.Exists(input))
+                    "input.cs"))
+                || File.Exists(
+                    Path.Combine(
+                        dir,
+                        "input.cshtml")))
             {
                 yield return
                     [
@@ -42,6 +44,19 @@ public class GoldenTestRunner
             }
         }
     }
+
+    /// <summary>
+    /// What a case's files are called behind <c>input</c> and <c>expected</c>: <c>.cshtml</c>
+    /// for a view, else <c>.cs</c>.
+    /// </summary>
+    public static string ExtensionOf(
+        string caseDir)
+        => File.Exists(
+            Path.Combine(
+                caseDir,
+                "input.cshtml"))
+        ? ".cshtml"
+        : ".cs";
 
     [Theory]
     [MemberData(nameof(EnumerateCases))]
@@ -54,15 +69,18 @@ public class GoldenTestRunner
                 "Cases",
                 caseName);
 
+        var extension
+            = ExtensionOf(caseDir);
+
         var inputPath
             = Path.Combine(
                 caseDir,
-                "input.cs");
+                $"input{extension}");
 
         var expectedPath
             = Path.Combine(
                 caseDir,
-                "expected.cs");
+                $"expected{extension}");
 
         var actual
             = await CliRun.FormatAsync(
@@ -85,7 +103,7 @@ public class GoldenTestRunner
                         "..",
                         "Cases",
                         caseName,
-                        "expected.cs"));
+                        $"expected{extension}"));
 
             // Preserve the fixture's existing BOM presence so regeneration shows only real
             // content changes, never BOM churn (the harness strips the BOM before asserting
@@ -120,7 +138,7 @@ public class GoldenTestRunner
 
         Assert.True(
             File.Exists(expectedPath),
-            $"{caseName} has no expected.cs: CSF_UPDATE_GOLDENS=1 writes it");
+            $"{caseName} has no expected{extension}: CSF_UPDATE_GOLDENS=1 writes it");
 
         // Read with encoding awareness so the BOM doesn't cause spurious diffs.
         var expected

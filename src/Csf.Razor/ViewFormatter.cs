@@ -8,8 +8,10 @@ namespace Csf.Razor;
 
 /// <summary>What a view's <c>.editorconfig</c> asks of its layout.</summary>
 /// <param name="SortAttributes">The <c>sort_attributes</c> rewrite is on.</param>
+/// <param name="SortSystemDirectivesFirst">As for a <c>.cs</c> file's directives.</param>
 public sealed record ViewOptions(
-    bool SortAttributes = true);
+    bool SortAttributes = true,
+    bool SortSystemDirectivesFirst = true);
 
 /// <summary>
 /// A formatted view. <see cref="Text"/> is null when csf left the whole view as it is, and

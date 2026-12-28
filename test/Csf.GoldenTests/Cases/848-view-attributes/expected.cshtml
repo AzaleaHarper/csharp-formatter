@@ -1,0 +1,59 @@
+<a>none</a>
+<a href="/one">one</a>
+
+<a
+  href="/two"
+  title="t">two</a>
+
+<A
+  HREF='/quotes'
+  Title=plain>quotes</A>
+
+<a
+  title="t"
+  @(Model.Open ? "open" : "")
+  href="/code">code</a>
+
+<a
+  title="t"
+  @* note *@
+  href="/comment">comment</a>
+
+<a
+  class="a"
+  id="b"
+  class="c">twice</a>
+
+<a
+  href="@Model.Link"
+  title="@Model.Title">values</a>
+
+<a
+  title="@Next()"
+  href="@Next()">calls</a>
+
+<a
+  href="/a"
+  title="@Next()">one call</a>
+
+<option
+  selected="@(Model.Size == 1)"
+  value="1">1</option>
+
+<input
+  :key="k"
+  @@click="go"
+  data-a='{"x": "y"}'
+  data-b="1"/>
+
+<img
+  alt="A picture of a very long subject, described in a very long sentence, which is wide"/>
+
+<div
+  class="a-class another-class a-third-class a-fourth-class a-fifth-class a-sixth">
+  <p>x</p>
+</div>
+
+<a
+  class="x @(Model.On ? "on" : "off") y"
+  href="/@Model.Area/@(Model.Id)?a=1&amp;b=2">mixed</a>

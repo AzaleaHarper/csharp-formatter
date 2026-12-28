@@ -486,6 +486,35 @@ public sealed class ViewFormatterTests
 
     [Theory]
     [InlineData(
+        "@* @csformat-skip *@\n<b>1</b>",
+        true)]
+    [InlineData(
+        "@model A\n@* @csformat-skip: sent as mail *@\n<b>1</b>",
+        true)]
+    [InlineData(
+        "<b>1</b>\n@* @csformat-skip *@",
+        false)]
+    [InlineData(
+        "<!-- @csformat-skip -->\n<b>1</b>",
+        false)]
+    [InlineData(
+        "@* @csformat-skip-rule(a) *@\n<b>1</b>",
+        false)]
+    [InlineData(
+        "@* not @csformat-skip *@\n<b>1</b>",
+        false)]
+    [InlineData(
+        "<b>@@csformat-skip</b>",
+        false)]
+    public void TheSkipMarkerStandsInFrontOfTheFirstMarkup(
+        string view,
+        bool isPresent)
+        => Assert.Equal(
+            isPresent,
+            ViewSkipMarker.IsPresent(view));
+
+    [Theory]
+    [InlineData(
         "",
         "")]
     [InlineData(

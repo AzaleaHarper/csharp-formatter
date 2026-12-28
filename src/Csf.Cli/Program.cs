@@ -608,6 +608,13 @@ internal static class Program
                     .Select(Path.GetFullPath)
                     .ToList());
 
+        // A view needs no project, and says nothing about what the reorders may do.
+        var codeFiles
+            = files
+                .Where(
+                    file => !FormatRunner.IsView(file))
+                .ToList();
+
         // Lazy, and For is memoized, so each file is resolved once, which also warms the
         // per-file loop's cache.
         var optionsOfFiles
@@ -627,16 +634,21 @@ internal static class Program
             return RequiredVersion.ExitCode;
         }
 
+        var optionsOfCode
+            = codeFiles.Select(
+                file => csfConfigResolver.For(
+                    Path.GetFullPath(file)));
+
         // A reorder is on for the run only when every in-scope file leaves it on.
         var memberReorderEnabled
-            = optionsOfFiles.All(csfOptions => csfOptions.ReorderMembers);
+            = optionsOfCode.All(csfOptions => csfOptions.ReorderMembers);
 
         // Of the parameter reorder, the value that holds back most decides for the run: one
         // file that says `false` switches it off, else one that says `internal` keeps every
         // signature code outside the repository can call (a signature and its callers are
         // in different files, so no file can decide for itself).
         var parameterReorder
-            = optionsOfFiles
+            = optionsOfCode
                 .Select(csfOptions => csfOptions.ReorderParameters)
                 .DefaultIfEmpty(ParameterReorderMode.All)
                 .Min();
@@ -663,8 +675,9 @@ internal static class Program
 
         var prePassResult
             = await PrePassAsync(
-                commandLineOptions.UseWorkspace,
-                files,
+                commandLineOptions.UseWorkspace
+                    && codeFiles.Count > 0,
+                codeFiles,
                 memberReorderEnabled,
                 parameterReorder,
                 source,
@@ -731,7 +744,9 @@ internal static class Program
                     // A run over standard input formats bytes that are not the file's,
                     // so the clean-file memo must neither answer for it nor learn from
                     // it: it goes past the gate.
-                    = cleanFileGate is null || source is not null
+                    = cleanFileGate is null
+                    || source is not null
+                    || FormatRunner.IsView(file)
                     ? await formatRunner.FormatAsync(
                         cancellationToken: ct,
                         captureText: runReport.NeedsTexts,

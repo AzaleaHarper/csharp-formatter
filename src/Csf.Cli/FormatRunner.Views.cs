@@ -74,4 +74,66 @@ public sealed partial class FormatRunner
         return (output.Formatted,
                 (CompilationUnitSyntax)tree.GetRoot());
     }
+
+    /// <summary>Whether csf formats the file as a view: a <c>.cshtml</c> file.</summary>
+    internal static bool IsView(
+        string path)
+        => path.EndsWith(
+            ".cshtml",
+            StringComparison.OrdinalIgnoreCase);
+
+    // A view needs no project: its layout reads its own text alone.
+    private static FormattedText FormatView(
+        CsfOptions csfOptions,
+        string path,
+        string pipelineText,
+        WhitespaceOptions whitespace,
+        CancellationToken cancellationToken)
+    {
+        var view
+            = ViewFormatter.Format(
+                pipelineText,
+                new ViewOptions(
+                    SortAttributes: csfOptions.RuleEnabled(
+                        AttributeOrder.RuleId),
+                    SortSystemDirectivesFirst: csfOptions
+                        .SortSystemDirectivesFirst),
+                valueNames => new ViewPieces(
+                    csfOptions,
+                    valueNames),
+                cancellationToken);
+
+        if (view.Text is { } formatted)
+        {
+            return new FormattedText(
+                LeftAlone: null,
+                new FixedPoint(
+                    Failure: null,
+                    Formatted: formatted,
+                    ReachedFixedPoint: true,
+                    RewrittenRoot: null!,
+                    Warnings: []),
+                whitespace);
+        }
+
+        if (view.IsError)
+        {
+            return new FormattedText(
+                new FormatResult(
+                    path,
+                    FormatStatus.Errored,
+                    ErrorLine: view.Line,
+                    ErrorMessage: view.Message));
+        }
+
+        return new FormattedText(
+            new FormatResult(
+                path,
+                FormatStatus.NoChange,
+                Warnings: [
+                    view.Line is { } line
+                        ? $"left unchanged: line {line}: {view.Message}"
+                        : $"left unchanged: {view.Message}",
+                ]));
+    }
 }

@@ -4,7 +4,7 @@ namespace Csf.GoldenTests;
 
 /// <summary>
 /// Idempotency guard: a formatter MUST satisfy <c>format(format(x)) == format(x)</c> —
-/// formatting an already-formatted file is a no-op. Every <c>expected.cs</c> under
+/// formatting an already-formatted file is a no-op. Every <c>expected</c> file under
 /// <c>Cases/</c> IS canonical formatter output, so feeding it back through the same CLI
 /// run <see cref="GoldenTestRunner"/> uses (<see cref="CliRun"/>) must reproduce it
 /// byte-for-byte.
@@ -21,12 +21,16 @@ public sealed class GoldenIdempotencyTests
     public async Task FormattingExpectedIsANoOp(
         string caseName)
     {
-        var expectedPath
+        var caseDir
             = Path.Combine(
                 AppContext.BaseDirectory,
                 "Cases",
-                caseName,
-                "expected.cs");
+                caseName);
+
+        var expectedPath
+            = Path.Combine(
+                caseDir,
+                $"expected{GoldenTestRunner.ExtensionOf(caseDir)}");
 
         var canonical
             = StripBom(
@@ -34,10 +38,7 @@ public sealed class GoldenIdempotencyTests
 
         var formatted
             = await CliRun.FormatAsync(
-                Path.Combine(
-                    AppContext.BaseDirectory,
-                    "Cases",
-                    caseName),
+                caseDir,
                 expectedPath);
 
         Assert.Equal(

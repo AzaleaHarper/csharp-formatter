@@ -1,0 +1,35 @@
+@{ var one = 1; }
+@{
+}
+@{
+    var text = @"first
+  second";
+    var raw = """
+        first
+          second
+        """;
+    /* first
+         second */
+    string Local(int count, string name) { return name; }
+    var list = new List<string> { "a", "b" };
+    if (one == 1) return;
+}
+<div>
+@{ var two = 2; var three = 3; }
+@foreach (var (key, value) in Model.Pairs) { if (value == null) { continue; } <p>@key</p> <p>@value</p> }
+@foreach (var line in Model.Lines.Where(line => line.IsOpen).OrderBy(line => line.Name)) { <p>@line</p> }
+@Html.TextBoxFor(model => model.Name, new { @class = "field", placeholder = "Name" })
+@Html.Raw(Model.Text)
+@Model.Name
+@Model.Order.Customer.Name
+@(Model.Order.Customer.Name)
+@await Component.InvokeAsync("Cart", new { id = 1 })
+@await Model.Orders.Open.CountAsync()
+@Model.Orders?.First()?.Name
+@Model.Lines[0].Name
+@(Model.IsOpen ? "Open until the end of the month of December" : "Closed until the spring")
+@Html.LabelFor(model => model.Name) @Html.EditorFor(model => model.Name)
+(optional)
+@Model.First @Model.Last wrote:
+<b>@Model.Order.Customer.Name</b> and <b>more</b>
+</div>

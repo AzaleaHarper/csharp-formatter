@@ -3,6 +3,7 @@ using Csf.Io;
 using Csf.Layout;
 using Csf.Layout.Rewriters;
 using Csf.Layout.Rewriters.Semantic;
+using Csf.Razor;
 using Csf.Render;
 using Csf.Workspace;
 using Csf.Workspace.Loading;
@@ -285,7 +286,9 @@ public sealed partial class FormatRunner
         // token leaves the whole file untouched. The parameter reorder already left it
         // alone (ReorderPlanner blocks whatever a skipped file declares or calls), so any
         // text the pre-pass supplied for it is the member reorder's and is dropped too.
-        if (FormatSkipMarker.IsPresent(originalText))
+        if (IsView(path)
+            ? ViewSkipMarker.IsPresent(originalText)
+            : FormatSkipMarker.IsPresent(originalText))
         {
             return new FormattedText(
                 new FormatResult(
@@ -341,6 +344,18 @@ public sealed partial class FormatRunner
                             .LineEnding,
                         lineEndingStyle),
             };
+
+        if (IsView(path))
+        {
+            return FormatView(
+                csfOptions,
+                path,
+                LineEndings.ForPipeline(
+                    lineEndingStyle,
+                    inputText),
+                whitespace,
+                cancellationToken);
+        }
 
         var pipelineText
             = WithTheLastDocCommentEnded(
@@ -1651,7 +1666,9 @@ public sealed partial class FormatRunner
         WhitespaceOptions whitespace,
         CancellationToken cancellationToken)
     {
-        if (UsesDefaultSerialization(whitespace))
+        // A view may end without a line break, which would be output of the page.
+        if (UsesDefaultSerialization(whitespace)
+            && !IsView(path))
         {
             await SourceFileWriter.WriteAsync(
                 path,

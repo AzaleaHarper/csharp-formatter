@@ -22,5 +22,5 @@ indent_size = 2
 
 # Golden test cases are the formatter's inputs and expected outputs, never formatted in
 # place: csf leaves a file this key marks alone, so `csf --staged` and a walk of test/ skip them.
-[test/Csf.GoldenTests/Cases/**.cs]
+[test/Csf.GoldenTests/Cases/**.{cs,cshtml}]
 generated_code = true

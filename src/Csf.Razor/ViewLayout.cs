@@ -40,9 +40,19 @@ internal sealed class ViewLayout(
         _isText
             = isText;
 
+        var written
+            = page;
+
+        page
+            = DirectiveOrder.Sorted(
+                page,
+                options.SortSystemDirectivesFirst);
+
         if (isText)
         {
-            return PlainText(page);
+            return PlainText(
+                page,
+                written);
         }
 
         var text
@@ -110,9 +120,11 @@ internal sealed class ViewLayout(
             : $"{start}{text}\n";
     }
 
-    // The whitespace between two nodes stays as it is, blank lines and all.
+    // The whitespace between two nodes stays in its place, whichever directive goes there: the
+    // blank lines among them are part of the text as well.
     private string PlainText(
-        ViewContent page)
+        ViewContent page,
+        ViewContent written)
     {
         StringBuilder text
             = new();
@@ -120,11 +132,13 @@ internal sealed class ViewLayout(
         var position
             = 0;
 
-        foreach (var item in page.Items)
+        foreach (var (item, place) in page
+            .Items
+            .Zip(written.Items))
         {
             var gap
                 = source[
-                    position..item
+                    position..place
                         .Node
                         .Span
                         .Start];
@@ -136,7 +150,7 @@ internal sealed class ViewLayout(
                 - 1;
 
             var end
-                = item
+                = place
                     .Node
                     .Span
                     .End;

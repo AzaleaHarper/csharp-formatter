@@ -9,6 +9,7 @@
 internal sealed record SpecExample(
     string After,
     string Before,
+    string Extension,
     string Id,
     bool IsManual,
     bool NeedsWorkspace,
@@ -17,8 +18,8 @@ internal sealed record SpecExample(
 /// <summary>
 /// Reads the examples out of <c>docs/formatting-spec.md</c> and writes an example's
 /// after block back. The convention: a pair of fenced blocks whose info strings are
-/// <c>```csharp before id=&lt;id&gt;</c> and <c>```csharp after id=&lt;id&gt;</c>, the
-/// same id on both, each id once in the document; the before fence may also carry
+/// <c>```csharp before id=&lt;id&gt;</c> and <c>```csharp after id=&lt;id&gt;</c>, or
+/// <c>```cshtml</c> for a view, the same id on both, each id once in the document; the before fence may also carry
 /// <c>workspace</c>, <c>manual</c> and <c>.editorconfig</c> lines written <c>key=value</c>.
 /// </summary>
 internal static class SpecExamples
@@ -29,14 +30,17 @@ internal static class SpecExamples
     private const string BeforeKind
         = "before";
 
+    private const string CSharpFencePrefix
+        = "```csharp ";
+
     private const string Fence
         = "```";
 
-    private const string FencePrefix
-        = "```csharp ";
-
     private const string IdPrefix
         = "id=";
+
+    private const string ViewFencePrefix
+        = "```cshtml ";
 
     /// <summary>
     /// The document as the tests read it: copied beside the test assembly by the project.
@@ -78,6 +82,9 @@ internal static class SpecExamples
             = new(StringComparer.Ordinal);
 
         Dictionary<string, List<string>> settings
+            = new(StringComparer.Ordinal);
+
+        HashSet<string> views
             = new(StringComparer.Ordinal);
 
         HashSet<string> workspace
@@ -138,6 +145,13 @@ internal static class SpecExamples
             if (kind == BeforeKind)
             {
                 order.Add(id);
+
+                if (lines[index].StartsWith(
+                    ViewFencePrefix,
+                    StringComparison.Ordinal))
+                {
+                    views.Add(id);
+                }
 
                 foreach (var word in words)
                 {
@@ -200,6 +214,9 @@ internal static class SpecExamples
                         : throw new InvalidDataException(
                             $"example {id} has a before block and no after block"),
                     Before: befores[id],
+                    Extension: views.Contains(id)
+                        ? ".cshtml"
+                        : ".cs",
                     Id: id,
                     IsManual: manual.Contains(id),
                     NeedsWorkspace: workspace.Contains(id),
@@ -270,7 +287,7 @@ internal static class SpecExamples
             .Split('\n')
             .ToList();
 
-    // An example fence: ```csharp <before|after> id=<id> [word ...], a word with `=` in it a
+    // An example fence: ```csharp or ```cshtml <before|after> id=<id> [word ...], a word with `=` in it a
     // line of the example's .editorconfig. Any other line, a plain ```csharp fence included,
     // is not one.
     private static bool TryParseFence(
@@ -289,14 +306,17 @@ internal static class SpecExamples
             = [];
 
         if (!line.StartsWith(
-            FencePrefix,
-            StringComparison.Ordinal))
+            CSharpFencePrefix,
+            StringComparison.Ordinal)
+            && !line.StartsWith(
+                ViewFencePrefix,
+                StringComparison.Ordinal))
         {
             return false;
         }
 
         var parts
-            = line[FencePrefix.Length..].Split(
+            = line[CSharpFencePrefix.Length..].Split(
                 ' ',
                 StringSplitOptions.RemoveEmptyEntries);
 

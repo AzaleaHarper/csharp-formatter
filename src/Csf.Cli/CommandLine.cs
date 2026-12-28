@@ -10,13 +10,13 @@ public sealed record CommandLineOptions
 {
     public const string HelpText
         = """
-        csf — opinionated C# formatter
+        csf — opinionated formatter for C# (.cs) and Razor views (.cshtml)
 
         USAGE:
           csf [OPTIONS] <PATH>...     Format the given files/directories in place
           csf --check <PATH>...       Report what would change; write no source file
-          csf --staged [PATH]         Format the .cs files staged in git under PATH
-          csf --since <REV> [PATH]    Format the tracked .cs files changed since REV
+          csf --staged [PATH]         Format the files staged in git under PATH
+          csf --since <REV> [PATH]    Format the tracked files changed since REV
           csf --stdin <PATH>          Format standard input as PATH; result on stdout
           csf tui                     Open the interactive dashboard
 
@@ -25,10 +25,10 @@ public sealed record CommandLineOptions
               --diff         With --check: print the lines that would change, as a
                              unified diff on standard output; at most 200 lines of
                              it for a file and 2000 for the run, the rest counted
-              --staged       Format only the .cs files staged in the git repository
+              --staged       Format only the files staged in the git repository
                              that holds PATH (the current folder when none is given);
                              a staged file deleted from the working tree is skipped
-              --since <REV>  Format only the tracked .cs files changed since REV, in
+              --since <REV>  Format only the tracked files changed since REV, in
                              commits or in the working tree; untracked files are not
                              included
               --stdin        Read the source from standard input and format it as the

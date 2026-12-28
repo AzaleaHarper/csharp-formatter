@@ -44,13 +44,14 @@ internal static class CliRun
         string caseDir,
         string sourcePath)
         => FormatInOwnFolderAsync(
+            extension: Path.GetExtension(sourcePath),
             populate: tempDir =>
             {
                 File.Copy(
                     sourcePath,
                     Path.Combine(
                         tempDir,
-                        "Case.cs"));
+                        $"Case{Path.GetExtension(sourcePath)}"));
 
                 var project
                     = Path.Combine(
@@ -69,22 +70,24 @@ internal static class CliRun
             settings: []);
 
     /// <summary>
-    /// Writes <paramref name="source"/> as a file in a folder of its own, with a project
+    /// Writes <paramref name="source"/> as a file with <paramref name="extension"/> in a folder of its own, with a project
     /// around it when <paramref name="inProject"/> is set and <paramref name="settings"/>
     /// (<c>key=value</c> lines) in its <c>.editorconfig</c>, runs csf over it, and returns
     /// the formatted text without a BOM.
     /// </summary>
     public static Task<string> FormatTextAsync(
+        string extension,
         bool inProject,
         IReadOnlyList<string> settings,
         string source)
         => FormatInOwnFolderAsync(
+            extension: extension,
             populate: tempDir =>
             {
                 File.WriteAllText(
                     Path.Combine(
                         tempDir,
-                        "Case.cs"),
+                        $"Case{extension}"),
                     source);
 
                 if (inProject)
@@ -98,10 +101,11 @@ internal static class CliRun
             },
             settings: settings);
 
-    // The shared run: populate fills the temp folder with Case.cs (and Case.csproj when the
-    // run is a project's), csf formats Case.cs as the CLI would under the settings, and the
+    // The shared run: populate fills the temp folder with the file (and Case.csproj when the
+    // run is a project's), csf formats the file as the CLI would under the settings, and the
     // folder is deleted.
     private static async Task<string> FormatInOwnFolderAsync(
+        string extension,
         Action<string> populate,
         IReadOnlyList<string> settings)
     {
@@ -114,7 +118,7 @@ internal static class CliRun
             var tempPath
                 = Path.Combine(
                     tempDir,
-                    "Case.cs");
+                    $"Case{extension}");
 
             populate(tempDir);
 
@@ -125,7 +129,7 @@ internal static class CliRun
                     ".editorconfig"),
                 settings.Count == 0
                     ? "root = true\n"
-                    : $"root = true\n\n[*.cs]\n{string.Join('\n', settings)}\n");
+                    : $"root = true\n\n[*{extension}]\n{string.Join('\n', settings)}\n");
 
             StringWriter error
                 = new();
