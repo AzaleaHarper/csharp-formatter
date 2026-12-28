@@ -760,6 +760,8 @@ src/
   Csf.Render/     ← Wadler/Hughes pretty-printer
   Csf.Io/         ← read/write with BOM-aware encoding, running git
   Csf.Layout/     ← SyntaxTree → Doc IR (per the spec), the rewriters
+  Csf.Razor/      ← views: the check that the page is the same (not formatted yet)
+  Csf.RazorParser/ ← Microsoft's Razor parser, copied (its own licence, README.md there)
   Csf.Workspace/  ← project loader (.sln/.slnx + msbuild eval), semantic models
   Csf.Daemon/     ← the background server: runs, workspace sessions, the TUI's protocol
   Csf.Cli/        ← entry point, file discovery, parallelism, round-trip safety
@@ -807,3 +809,6 @@ purposes. Use by or for a business requires a [commercial licence](COMMERCIAL-LI
 one flat annual fee per organisation, no seats, no keys, and a free 60-day
 evaluation. Contributions are accepted under the terms in
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+csf reads views with a copy of Microsoft's Razor parser, `src/Csf.RazorParser/Vendor`,
+which is under the [MIT License](src/Csf.RazorParser/LICENSE-roslyn.txt).

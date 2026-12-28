@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Microsoft's Razor parser, copied (README.md beside this file). The code under Vendor is
+    not csf's: it is built with the settings it was written for, without csf's analyzers, and
+    csf does not format it (each file starts with its skip marker).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Csf.RazorParser</RootNamespace>
+    <AssemblyName>Csf.RazorParser</AssemblyName>
+    <LangVersion>preview</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AnalysisLevel>none</AnalysisLevel>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <!-- RSEXPERIMENTAL003: Roslyn's token parser, which the Razor parser reads C# with. -->
+    <NoWarn>$(NoWarn);RSEXPERIMENTAL003</NoWarn>
+    <PackageLicenseExpression></PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Csf.Razor" />
+    <InternalsVisibleTo Include="Csf.Cli.Tests" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+</Project>
