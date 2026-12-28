@@ -760,7 +760,7 @@ src/
   Csf.Render/     ← Wadler/Hughes pretty-printer
   Csf.Io/         ← read/write with BOM-aware encoding, running git
   Csf.Layout/     ← SyntaxTree → Doc IR (per the spec), the rewriters
-  Csf.Razor/      ← views: the check that the page is the same (not formatted yet)
+  Csf.Razor/      ← views: the parts of a page, their layout, the check that the page is the same (no command uses it yet)
   Csf.RazorParser/ ← Microsoft's Razor parser, copied (its own licence, README.md there)
   Csf.Workspace/  ← project loader (.sln/.slnx + msbuild eval), semantic models
   Csf.Daemon/     ← the background server: runs, workspace sessions, the TUI's protocol
