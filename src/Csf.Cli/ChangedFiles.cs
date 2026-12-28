@@ -3,8 +3,8 @@
 namespace Csf.Cli;
 
 /// <summary>
-/// The files a run over git's changes formats: with <c>--staged</c>, the <c>.cs</c> files
-/// staged in the index; with <c>--since &lt;rev&gt;</c>, the tracked <c>.cs</c> files that
+/// The files a run over git's changes formats: with <c>--staged</c>, those
+/// staged in the index; with <c>--since &lt;rev&gt;</c>, the tracked ones that
 /// differ from <c>rev</c>, in commits since it or in the working tree. Both keep to the one
 /// path given (the current folder when none is): a changed file outside it, or without a
 /// formattable extension, is left out, and so is a file git lists that is no longer in the

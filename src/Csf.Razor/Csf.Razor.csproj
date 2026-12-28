@@ -1,13 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Csf.Razor</RootNamespace>
     <AssemblyName>Csf.Razor</AssemblyName>
   </PropertyGroup>
+
   <ItemGroup>
-    <InternalsVisibleTo Include="csf" />
-    <InternalsVisibleTo Include="Csf.Cli.Tests" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-    <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
-    <ProjectReference Include="..\Csf.RazorParser\Csf.RazorParser.csproj" />
+    <InternalsVisibleTo Include="csf"/>
+    <InternalsVisibleTo Include="Csf.Cli.Tests"/>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+    <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj"/>
+    <ProjectReference Include="..\Csf.RazorParser\Csf.RazorParser.csproj"/>
   </ItemGroup>
 </Project>

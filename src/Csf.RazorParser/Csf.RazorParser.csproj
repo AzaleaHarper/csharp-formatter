@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <!--
     Microsoft's Razor parser, copied (README.md beside this file). The code under Vendor is
     not csf's: it is built with the settings it was written for, without csf's analyzers, and
@@ -16,9 +16,10 @@
     <NoWarn>$(NoWarn);RSEXPERIMENTAL003</NoWarn>
     <PackageLicenseExpression></PackageLicenseExpression>
   </PropertyGroup>
+
   <ItemGroup>
-    <InternalsVisibleTo Include="Csf.Razor" />
-    <InternalsVisibleTo Include="Csf.Cli.Tests" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <InternalsVisibleTo Include="Csf.Razor"/>
+    <InternalsVisibleTo Include="Csf.Cli.Tests"/>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
   </ItemGroup>
 </Project>

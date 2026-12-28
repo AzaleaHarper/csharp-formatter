@@ -263,6 +263,8 @@ internal sealed class PooledWorkspaceLoader(
                 ],
                 warning => Console.Error
                     .WriteLine(warning))
+                .Where(
+                    file => !FormatRunner.IsProjectFile(file))
                 .Select(Path.GetFullPath)
                 .ToList();
 

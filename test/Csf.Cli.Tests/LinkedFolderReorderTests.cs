@@ -119,8 +119,9 @@ public sealed class LinkedFolderReorderTests
                     project,
                     "Picker.cs"));
 
+            // The three and their project file, each once.
             Assert.Equal(
-                3,
+                4,
                 files.Count);
         }
         finally

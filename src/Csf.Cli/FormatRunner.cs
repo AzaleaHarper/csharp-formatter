@@ -3,7 +3,6 @@ using Csf.Io;
 using Csf.Layout;
 using Csf.Layout.Rewriters;
 using Csf.Layout.Rewriters.Semantic;
-using Csf.Razor;
 using Csf.Render;
 using Csf.Workspace;
 using Csf.Workspace.Loading;
@@ -286,9 +285,9 @@ public sealed partial class FormatRunner
         // token leaves the whole file untouched. The parameter reorder already left it
         // alone (ReorderPlanner blocks whatever a skipped file declares or calls), so any
         // text the pre-pass supplied for it is the member reorder's and is dropped too.
-        if (IsView(path)
-            ? ViewSkipMarker.IsPresent(originalText)
-            : FormatSkipMarker.IsPresent(originalText))
+        if (IsSkipped(
+            originalText,
+            path))
         {
             return new FormattedText(
                 new FormatResult(
@@ -305,10 +304,15 @@ public sealed partial class FormatRunner
         // does (GeneratedCode). As for a skipped file, the parameter reorder already left
         // it alone (ReorderPlanner blocks whatever a generated file declares or calls), so
         // any text the pre-pass supplied for it is dropped too.
-        if (GeneratedCode.IsGenerated(
-            csfOptions.RawKeys,
-            path,
-            originalText))
+        if (IsProjectFile(path)
+            ? IsGeneratedProjectFile(
+                csfOptions,
+                originalText,
+                path)
+            : GeneratedCode.IsGenerated(
+                csfOptions.RawKeys,
+                path,
+                originalText))
         {
             return new FormattedText(
                 new FormatResult(
@@ -344,6 +348,18 @@ public sealed partial class FormatRunner
                             .LineEnding,
                         lineEndingStyle),
             };
+
+        if (IsProjectFile(path))
+        {
+            return FormatProjectFile(
+                csfOptions,
+                originalText,
+                path,
+                LineEndings.ForPipeline(
+                    lineEndingStyle,
+                    inputText),
+                whitespace);
+        }
 
         if (IsView(path))
         {
@@ -1666,9 +1682,11 @@ public sealed partial class FormatRunner
         WhitespaceOptions whitespace,
         CancellationToken cancellationToken)
     {
-        // A view may end without a line break, which would be output of the page.
+        // A view may end without a line break, which would be output of the page; a project
+        // file's bytes are the ones its check has read.
         if (UsesDefaultSerialization(whitespace)
-            && !IsView(path))
+            && !IsView(path)
+            && !IsProjectFile(path))
         {
             await SourceFileWriter.WriteAsync(
                 path,

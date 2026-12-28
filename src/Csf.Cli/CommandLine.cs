@@ -10,7 +10,7 @@ public sealed record CommandLineOptions
 {
     public const string HelpText
         = """
-        csf — opinionated formatter for C# (.cs) and Razor views (.cshtml)
+        csf — opinionated formatter for C# (.cs), Razor views (.cshtml) and project files
 
         USAGE:
           csf [OPTIONS] <PATH>...     Format the given files/directories in place

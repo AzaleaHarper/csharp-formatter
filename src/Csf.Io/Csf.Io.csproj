@@ -1,9 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Csf.Io</RootNamespace>
     <AssemblyName>Csf.Io</AssemblyName>
   </PropertyGroup>
+
   <ItemGroup>
-    <InternalsVisibleTo Include="Csf.Io.Tests" />
+    <InternalsVisibleTo Include="Csf.Io.Tests"/>
   </ItemGroup>
 </Project>

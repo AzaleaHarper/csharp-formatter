@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <UsingTask TaskName="CountSeeds" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll"><ParameterGroup><Path ParameterType="System.String" Required="true" /></ParameterGroup><Task><Code Type="Fragment" Language="cs"><![CDATA[
+      if (Path.Length < 3)
+          Log.LogMessage("short");
+]]></Code></Task></UsingTask>
+    <Target Name="Pack" AfterTargets="Build"
+            Condition=" '$(Pack)' == 'true'
+              and '$(Seeds)' != '' ">
+        <Message Text='He said "hi"' /><Exec Command="count &gt; seeds.txt&#xD;&#xA;done"><Output TaskParameter="ExitCode" PropertyName="Count" /></Exec>
+        <PropertyGroup><Done>true</Done></PropertyGroup>
+        <ItemGroup><Packed Include="@(Seed)" /><Packed Remove="b;a" /></ItemGroup>
+        <OnError ExecuteTargets="Clean" />
+    </Target>
+    <Target Name="Clean"></Target>
+    <ItemGroup xml:space="preserve">  <Seed Include="b" />
+ <Seed Include="a" /></ItemGroup>
+</Project>

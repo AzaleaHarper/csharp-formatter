@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# csf pre-commit hook — formats staged C# files and views with the repo's own formatter.
+# csf pre-commit hook — formats staged C# files, views and project files with the repo's own formatter.
 #
 # Activate once per clone:  git config core.hooksPath .githooks
 #
 # Behaviour: builds csf, runs `csf --staged` over the clone, and stages the
-# result. csf itself picks the staged .cs and .cshtml files (added, copied, modified,
+# result. csf itself picks the staged .cs, .cshtml and project files (added, copied, modified,
 # renamed), read from the index the commit is made from; the paths the repo
 # never self-formats are kept out by the repo's own rules, not by this hook:
 # golden test cases are marked generated_code in .editorconfig, benchmark
@@ -47,8 +47,11 @@ if [[ "$mode" != format && "$mode" != check ]]; then
   exit 1
 fi
 
+# What csf formats, as git patterns: C# files, views and project files.
+formatted=('*.cs' '*.cshtml' '*.csproj' '*.proj' '*.props' '*.slnx' '*.sqlproj' '*.targets' '*.vbproj')
+
 # Nothing staged that csf formats: most commits. Out before the build.
-if git diff --cached --quiet --diff-filter=ACMR -- '*.cs' '*.cshtml'; then
+if git diff --cached --quiet --diff-filter=ACMR -- "${formatted[@]}"; then
   exit 0
 fi
 
@@ -99,7 +102,7 @@ fi
 declare -A is_staged=()
 while IFS= read -r -d '' path; do
   is_staged["$path"]=1
-done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs' '*.cshtml')
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- "${formatted[@]}")
 
 # Files with unstaged changes before csf runs.
 mapfile -d '' -t dirty_before < <(git diff --name-only -z)

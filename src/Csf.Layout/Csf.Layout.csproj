@@ -1,13 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Csf.Layout</RootNamespace>
     <AssemblyName>Csf.Layout</AssemblyName>
   </PropertyGroup>
+
   <ItemGroup>
-    <InternalsVisibleTo Include="Csf.Cli.Tests" />
-    <InternalsVisibleTo Include="Csf.Layout.Tests" />
-    <InternalsVisibleTo Include="Csf.Workspace" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-    <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
+    <InternalsVisibleTo Include="Csf.Cli.Tests"/>
+    <InternalsVisibleTo Include="Csf.Layout.Tests"/>
+    <InternalsVisibleTo Include="Csf.Workspace"/>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+    <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj"/>
   </ItemGroup>
 </Project>

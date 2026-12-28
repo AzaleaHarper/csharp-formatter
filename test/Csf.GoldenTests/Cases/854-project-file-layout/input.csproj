@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+
+
+        <Suffix>beta</Suffix>
+        <Label>$(Suffix)-1</Label>
+        <Notes>
+          one
+            two
+        </Notes>
+        <Blank>  </Blank><Empty></Empty>
+    </PropertyGroup> <!-- behind the group -->
+    <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+
+        <Optimize   >false</Optimize   >
+
+    </PropertyGroup>
+    <!-- Watering
+         and seeds -->
+
+
+    <!-- a second comment -->
+    <ItemGroup>
+        <PackageReference Include="Orchard.Seeds" />
+        <!-- needed by the tests -->
+        <PackageReference Include="Orchard.Labels"
+                          Version='1.0.0'
+                          PrivateAssets = "all" />
+        <Compile Remove="Old\**" /> <!-- moved --> <Compile Include="New\**" />
+    </ItemGroup>
+    <ItemGroup>
+    </ItemGroup>
+    <Import Project="a.targets" /><Import Project="b.targets" />
+    <ProjectExtensions><VisualStudio>  <Settings a="1"   b="2" />  </VisualStudio></ProjectExtensions>
+
+</Project>

@@ -6,6 +6,70 @@ namespace Csf.Workspace.Tests.Loading;
 [Collection("RunScope")]
 public sealed class RestoreInvokerTests
 {
+    // A restore with nothing to do writes nothing: without the mark, a project file csf has
+    // formatted would be restored again by every later run.
+    [Fact]
+    public void A_Project_Saved_Before_Its_Restore_Is_Fresh_After_It_And_One_Saved_During_It_Is_Not()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                "<Project />");
+
+            var assetsPath
+                = RestoreInvoker.AssetsPathFor(projectPath);
+
+            Directory.CreateDirectory(
+                Path.GetDirectoryName(assetsPath)!);
+
+            File.WriteAllText(
+                assetsPath,
+                "{}");
+
+            var saved
+                = DateTime.UtcNow
+                    .AddMinutes(-10);
+
+            File.SetLastWriteTimeUtc(
+                projectPath,
+                saved);
+
+            File.SetLastWriteTimeUtc(
+                assetsPath,
+                saved.AddMinutes(-10));
+
+            Assert.True(
+                RestoreInvoker.IsAssetsStaleNow(projectPath));
+
+            RestoreInvoker.MarkRestored(
+                projectPath,
+                startedUtc: saved.AddMinutes(-1));
+
+            Assert.True(
+                RestoreInvoker.IsAssetsStaleNow(projectPath));
+
+            RestoreInvoker.MarkRestored(
+                projectPath,
+                startedUtc: saved.AddMinutes(1));
+
+            Assert.False(
+                RestoreInvoker.IsAssetsStaleNow(projectPath));
+        }
+        finally
+        {
+            directoryInfo.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void FirstErrorLine_Reads_Standard_Error_After_Standard_Output_And_Falls_Back_To_The_Last_Line()
     {
@@ -208,6 +272,37 @@ public sealed class RestoreInvokerTests
 
             Assert.True(
                 RestoreInvoker.IsAssetsStale(projectPath));
+        }
+        finally
+        {
+            directoryInfo.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void MarkRestored_Makes_No_Assets_File()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                "<Project />");
+
+            RestoreInvoker.MarkRestored(
+                projectPath,
+                DateTime.UtcNow);
+
+            Assert.False(
+                File.Exists(
+                    RestoreInvoker.AssetsPathFor(projectPath)));
         }
         finally
         {

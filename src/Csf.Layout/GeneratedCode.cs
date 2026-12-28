@@ -55,10 +55,7 @@ public static class GeneratedCode
     /// <summary>True when a comment before the text's first token marks it generated.</summary>
     public static bool HasGeneratedHeader(
         string text)
-        => HeaderMarkers.Any(
-            marker => text.Contains(
-                marker,
-                StringComparison.OrdinalIgnoreCase))
+        => HasMarker(text)
         && SyntaxFactory.ParseLeadingTrivia(text)
             .Any(IsHeaderComment);
 
@@ -96,6 +93,17 @@ public static class GeneratedCode
     }
 
     /// <summary>
+    /// True when <paramref name="comment"/>, a comment at the top of a file, says that a tool
+    /// wrote the file.
+    /// </summary>
+    public static bool HasMarker(
+        string comment)
+        => HeaderMarkers.Any(
+            marker => comment.Contains(
+                marker,
+                StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// True when the file at <paramref name="path"/>, whose text is
     /// <paramref name="text"/>, is generated. <paramref name="editorConfig"/> holds the
     /// file's <c>.editorconfig</c> keys (null or empty when none apply).
@@ -126,10 +134,5 @@ public static class GeneratedCode
     private static bool IsHeaderComment(
         SyntaxTrivia trivia)
         => CommentTrivia.IsAny(trivia)
-        && HeaderMarkers.Any(
-            marker => trivia
-                .ToString()
-                .Contains(
-                    marker,
-                    StringComparison.OrdinalIgnoreCase));
+        && HasMarker(trivia.ToString());
 }

@@ -447,11 +447,23 @@ public static class ProjectLoader
         var restoreTarget
             = solutionScope.SolutionPath ?? solutionScope.ProjectPaths[0];
 
+        var startedUtc
+            = DateTime.UtcNow;
+
         var restoreResult
             = RestoreInvoker.Restore(restoreTarget);
 
         if (restoreResult.Succeeded)
         {
+            // Not after a solution's restore: it passes over a project the solution lists and
+            // its configuration does not build, and says nothing.
+            if (solutionScope.SolutionPath is null)
+            {
+                RestoreInvoker.MarkRestored(
+                    restoreTarget,
+                    startedUtc);
+            }
+
             // The target's restore reaches its own graph only: the projects a solution lists,
             // or the first project and its references. A second root with no solution above
             // (an outer project, when a nested repository's project sorts first), or a
@@ -513,10 +525,19 @@ public static class ProjectLoader
             },
             projectPath =>
             {
+                var startedUtc
+                    = DateTime.UtcNow;
+
                 var restoreResult
                     = RestoreInvoker.Restore(projectPath);
 
-                if (!restoreResult.Succeeded)
+                if (restoreResult.Succeeded)
+                {
+                    RestoreInvoker.MarkRestored(
+                        projectPath,
+                        startedUtc);
+                }
+                else
                 {
                     failedRestores[projectPath]
                         = restoreResult;

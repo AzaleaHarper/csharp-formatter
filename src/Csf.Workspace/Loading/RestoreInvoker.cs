@@ -169,6 +169,41 @@ public static partial class RestoreInvoker
     }
 
     /// <summary>
+    /// Gives the project's assets file the time a restore of the project started, once that
+    /// succeeded. A restore that finds nothing to do leaves the file and its time alone, so a
+    /// project file saved without a change that matters, as csf saves one it formats, would be
+    /// newer than its assets for good, and every later run would restore it again. A project
+    /// file saved while the restore ran stays the newer one.
+    /// </summary>
+    public static void MarkRestored(
+        string projectPath,
+        DateTime startedUtc)
+    {
+        if (!IsAssetsStaleNow(projectPath))
+        {
+            return;
+        }
+
+        var assetsPath
+            = AssetsPathFor(projectPath);
+
+        try
+        {
+            if (File.Exists(assetsPath))
+            {
+                File.SetLastWriteTimeUtc(
+                    assetsPath,
+                    startedUtc);
+            }
+        }
+        catch (Exception exception)
+        when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The next run restores again, as it would have.
+        }
+    }
+
+    /// <summary>
     /// Runs <c>dotnet restore</c> on a <c>.sln</c> or <c>.csproj</c>. A failed restore
     /// changes the output, so the result carries its first error line, for the run to say.
     /// </summary>

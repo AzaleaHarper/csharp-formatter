@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Csf.Layout.Tests</RootNamespace>
     <AssemblyName>Csf.Layout.Tests</AssemblyName>
@@ -7,15 +7,17 @@
     <IsAotCompatible>false</IsAotCompatible>
     <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
+
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
-    <PackageReference Include="xunit.runner.visualstudio" />
-    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="coverlet.collector"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit"/>
+    <PackageReference Include="xunit.runner.visualstudio"/>
   </ItemGroup>
+
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Csf.Layout\Csf.Layout.csproj" />
-    <ProjectReference Include="..\..\src\Csf.Render\Csf.Render.csproj" />
-    <ProjectReference Include="..\..\src\Csf.Workspace\Csf.Workspace.csproj" />
+    <ProjectReference Include="..\..\src\Csf.Layout\Csf.Layout.csproj"/>
+    <ProjectReference Include="..\..\src\Csf.Render\Csf.Render.csproj"/>
+    <ProjectReference Include="..\..\src\Csf.Workspace\Csf.Workspace.csproj"/>
   </ItemGroup>
 </Project>

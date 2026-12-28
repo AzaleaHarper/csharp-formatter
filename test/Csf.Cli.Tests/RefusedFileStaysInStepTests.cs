@@ -53,6 +53,7 @@ public sealed class RefusedFileStaysInStepTests
                 <TargetFramework>net11.0</TargetFramework>
               </PropertyGroup>
             </Project>
+
             """);
 
         Write(

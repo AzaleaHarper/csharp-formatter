@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# csf pre-commit hook for a repository that uses csf — formats staged C# files and views (daemon-backed).
+# csf pre-commit hook for a repository that uses csf — formats staged C# files, views and project files (daemon-backed).
 #
 # LOCAL ONLY: lives at <repo>/.git/hooks/pre-commit, never committed to that repository.
 # Source of truth: the csf repo, scripts/csf-pre-commit.sh. Reinstall after
 # edits with:  cp scripts/csf-pre-commit.sh <repo>/.git/hooks/pre-commit
 #
 # Design notes:
-# - `csf --staged` picks the files: the .cs and .cshtml files staged in this repository,
+# - `csf --staged` picks the files: the .cs, .cshtml and project files staged in this repository,
 #   read from the index the commit is made from (git commit -a and
 #   git commit <path> stage into a temporary one), a staged file deleted from
 #   the working tree skipped. The hook itself lists no files for csf.
@@ -49,8 +49,11 @@ if [[ "$mode" != format && "$mode" != check ]]; then
   exit 1
 fi
 
+# What csf formats, as git patterns: C# files, views and project files.
+formatted=('*.cs' '*.cshtml' '*.csproj' '*.proj' '*.props' '*.slnx' '*.sqlproj' '*.targets' '*.vbproj')
+
 # Nothing staged that csf formats: most commits. Out before anything else runs.
-if git diff --cached --quiet --diff-filter=ACMR -- '*.cs' '*.cshtml'; then
+if git diff --cached --quiet --diff-filter=ACMR -- "${formatted[@]}"; then
   exit 0
 fi
 
@@ -91,7 +94,7 @@ fi
 declare -A is_staged=()
 while IFS= read -r -d '' path; do
   is_staged["$path"]=1
-done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs' '*.cshtml')
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- "${formatted[@]}")
 
 # Files with unstaged edits BEFORE the hook runs (usually a handful).
 mapfile -d '' -t dirty_before < <(git diff --name-only -z)
