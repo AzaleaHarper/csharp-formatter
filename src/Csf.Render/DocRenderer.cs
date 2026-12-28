@@ -31,11 +31,17 @@ public sealed class DocRenderer
     // string allocation. Grown by Array.Resize during Render; never used concurrently.
     private string[] _indentCache;
 
+    private readonly int _indentWidth;
+
     private readonly int _maxLineLength;
 
     public DocRenderer(
+        int indentWidth = SpecConstants.IndentWidthCSharp,
         int maxLineLength = SpecConstants.MaxLineLength)
     {
+        _indentWidth
+            = indentWidth;
+
         _maxLineLength
             = maxLineLength;
 
@@ -96,11 +102,11 @@ public sealed class DocRenderer
         }
     }
 
-    private static string BuildIndentString(
+    private string BuildIndentString(
         int level)
         => new(
             ' ',
-            level * SpecConstants.IndentWidthCSharp);
+            level * _indentWidth);
 
     public string Render(
         Doc doc)
@@ -1709,7 +1715,7 @@ public sealed class DocRenderer
         return stringBuilder.ToString();
     }
 
-    private static string[] BuildInitialIndentCache()
+    private string[] BuildInitialIndentCache()
     {
         var indentCache
             = new string[InitialIndentCacheCount];

@@ -186,6 +186,20 @@ public static class CSharpDocBuilder
             _ => TypeVisitor.BuildMember(member),
         };
 
+    /// <summary>
+    /// The text of an expression in a view's text or attribute: one line, as in the hole of an
+    /// interpolated string.
+    /// </summary>
+    public static Doc BuildFlatInView(
+        ExpressionSyntax expression,
+        IReadOnlySet<string> valueNames)
+    {
+        using var viewScope
+            = SemanticContext.EnterView(valueNames);
+
+        return InterpolatedStringVisitor.BuildFlat(expression);
+    }
+
     /// <summary>Parses C# source and builds its <see cref="Doc"/>, rewrites included.</summary>
     public static Doc BuildFromSource(
         string source)
@@ -198,6 +212,49 @@ public static class CSharpDocBuilder
 
         return Build(
             Rewrite(compilationUnitSyntax));
+    }
+
+    /// <summary>
+    /// Builds the <see cref="Doc"/> of a whole unit of a view's C#, without a model:
+    /// <paramref name="valueNames"/> are the names that are values there, however they are
+    /// capitalised.
+    /// </summary>
+    public static Doc BuildInView(
+        CompilationUnitSyntax compilationUnit,
+        IReadOnlySet<string> valueNames)
+    {
+        using var scope
+            = SemanticContext.Enter(model: null);
+
+        using var viewScope
+            = SemanticContext.EnterView(valueNames);
+
+        return Build(compilationUnit);
+    }
+
+    /// <summary>
+    /// As <see cref="BuildInView(CompilationUnitSyntax, IReadOnlySet{string})"/>, for one
+    /// expression or one statement of the unit, to be written behind a view's <c>@</c>.
+    /// </summary>
+    public static Doc BuildInView(
+        SyntaxNode expressionOrStatement,
+        IReadOnlySet<string> valueNames)
+    {
+        using var scope
+            = SemanticContext.Enter(model: null);
+
+        using var viewScope
+            = SemanticContext.EnterView(valueNames);
+
+        return expressionOrStatement switch
+        {
+            ExpressionSyntax expression => ExpressionVisitor.BuildReturnValue(
+                expression),
+            StatementSyntax statement => BlockVisitor.BuildTopLevelStatement(
+                statement),
+            _ => throw new NotImplementedException(
+                $"no piece of a view: {expressionOrStatement.Kind()}"),
+        };
     }
 
     /// <summary>

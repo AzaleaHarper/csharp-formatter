@@ -5,8 +5,13 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <IsAotCompatible>false</IsAotCompatible>
-    <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <!-- IL...: RazorCompiler reaches the SDK's compiler by reflection; the tests are never trimmed. -->
+    <NoWarn>$(NoWarn);CA1707;IL2026;IL2060;IL2075;IL2090;IL3050</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The SDK whose Razor compiler ViewCompilerTests loads. -->
+    <AssemblyMetadata Include="SdksPath" Value="$(MSBuildSDKsPath)" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />

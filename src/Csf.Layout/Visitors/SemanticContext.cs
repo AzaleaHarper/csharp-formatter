@@ -30,6 +30,9 @@ internal static class SemanticContext
     private static readonly AsyncLocal<SemanticModel?> Slot
         = new();
 
+    private static readonly AsyncLocal<IReadOnlySet<string>?> ValueNamesSlot
+        = new();
+
     /// <summary>Gets the model for the tree being rendered, or null.</summary>
     public static SemanticModel? Current
         => Slot.Value;
@@ -42,6 +45,12 @@ internal static class SemanticContext
     /// </summary>
     public static bool InFlatInterpolationHole
         => InFlatInterpolationHoleSlot.Value;
+
+    /// <summary>
+    /// True while the C# of a view is laid out, two spaces a level (spec § 13).
+    /// </summary>
+    public static bool IsInView
+        => ValueNamesSlot.Value is not null;
 
     /// <summary>
     /// Gets whether the tree being rendered may carry a newline inside an interpolation hole
@@ -77,6 +86,23 @@ internal static class SemanticContext
     /// </summary>
     public static FlatHoleScope EnterFlatInterpolationHole()
         => new();
+
+    /// <summary>
+    /// Opens the scope of a view, in which <see cref="IsKnownValue"/> goes by <paramref name="names"/>;
+    /// disposing it restores the previous names.
+    /// </summary>
+    public static ViewScope EnterView(
+        IReadOnlySet<string> names)
+        => new(names);
+
+    /// <summary>
+    /// Whether <paramref name="name"/>, however it is capitalised, is known to name a value:
+    /// <c>Model</c> and <c>Html</c> in a view.
+    /// </summary>
+    public static bool IsKnownValue(
+        string name)
+        => ValueNamesSlot.Value is { } names
+        && names.Contains(name);
 
     internal readonly struct FlatHoleScope
         : IDisposable
@@ -140,5 +166,24 @@ internal static class SemanticContext
             Slot.Value
                 = _previousModel;
         }
+    }
+
+    internal readonly struct ViewScope
+        : IDisposable
+    {
+        private readonly IReadOnlySet<string>? _previous;
+
+        public ViewScope(
+            IReadOnlySet<string> names)
+        {
+            _previous
+                = ValueNamesSlot.Value;
+
+            ValueNamesSlot.Value
+                = names;
+        }
+
+        public void Dispose()
+            => ValueNamesSlot.Value = _previous;
     }
 }

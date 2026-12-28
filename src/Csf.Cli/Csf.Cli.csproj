@@ -39,6 +39,7 @@
     <PackageReference Include="Spectre.Console" />
     <ProjectReference Include="..\Csf.Daemon\Csf.Daemon.csproj" />
     <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
+    <ProjectReference Include="..\Csf.Razor\Csf.Razor.csproj" />
     <ProjectReference Include="..\Csf.Render\Csf.Render.csproj" />
     <ProjectReference Include="..\Csf.Io\Csf.Io.csproj" />
     <ProjectReference Include="..\Csf.Layout\Csf.Layout.csproj" />

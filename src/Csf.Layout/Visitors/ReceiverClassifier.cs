@@ -47,6 +47,15 @@ internal static class ReceiverClassifier
             return false;
         }
 
+        if (receiver is IdentifierNameSyntax identifierName
+            && SemanticContext.IsKnownValue(
+                identifierName
+                    .Identifier
+                    .ValueText))
+        {
+            return false;
+        }
+
         if (TrySemanticClassification(receiver) is { } semanticResult)
         {
             return semanticResult;

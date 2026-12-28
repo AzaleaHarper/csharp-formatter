@@ -49,7 +49,7 @@ public sealed record FormatResult(
 /// Orchestrates a single file through the pipeline:
 ///   read → parse → CSharpDocBuilder → DocRenderer → round-trip-check → write/check.
 /// </summary>
-public sealed class FormatRunner
+public sealed partial class FormatRunner
 {
     // What a refusal ends with when csf wrote nothing.
     private const string LeftAsItIs
@@ -1116,7 +1116,7 @@ public sealed class FormatRunner
             }
             while (concatMergeLedger.ExcludeMergesPastTheLimit(
                 passFormatted,
-                SpecConstants.MaxLineLength));
+                inputs.MaxLineLength));
 
             var tsRoundTrip
                 = PerfTimers.Now();
@@ -1178,7 +1178,7 @@ public sealed class FormatRunner
             {
                 passFormatted
                     = StringPieceRecut.Apply(
-                        SpecConstants.MaxLineLength,
+                        inputs.MaxLineLength,
                         parseOptions,
                         passFormatted);
             }
@@ -1352,6 +1352,18 @@ public sealed class FormatRunner
         var tsBindRender
             = PerfTimers.Now();
 
+        if (inputs.ViewValueNames is { } viewValueNames)
+        {
+            return NormalizeNewlines(
+                new DocRenderer(
+                    SpecConstants.IndentWidthRazor,
+                    inputs.MaxLineLength)
+                    .Render(
+                        CSharpDocBuilder.BuildInView(
+                            rewrittenRoot,
+                            viewValueNames)));
+        }
+
         // The chain layout (spec § 4) tells a type receiver from a value one through a model
         // bound to the rewritten tree, which the rewrite-time model is not once a rewrite
         // changed it.
@@ -1402,6 +1414,17 @@ public sealed class FormatRunner
         return formatted;
     }
 
+    // As SourceFileWriter normalizes on write, so the text compared is the text written.
+    private static string NormalizeNewlines(
+        string text)
+        => text
+            .Replace(
+                "\r\n",
+                "\n")
+            .Replace(
+                "\r",
+                "\n");
+
     /// <summary>
     /// The model for the render phase: <paramref name="rewriteFinalModel"/> when its tree is
     /// the rewritten tree itself (the syntactic pipeline changed nothing), else a fresh bind,
@@ -1425,17 +1448,6 @@ public sealed class FormatRunner
 
         return SemanticModelProvider.ForSingleTree(rewrittenRoot.SyntaxTree);
     }
-
-    // As SourceFileWriter normalizes on write, so the text compared is the text written.
-    private static string NormalizeNewlines(
-        string text)
-        => text
-            .Replace(
-                "\r\n",
-                "\n")
-            .Replace(
-                "\r",
-                "\n");
 
     /// <summary>
     /// When the diagnostic flag <c>CSF_DEBUG_DUMP_BROKEN=1</c> is set, writes four
@@ -1748,5 +1760,7 @@ public sealed class FormatRunner
         string Path,
         bool ProjectHasApproximateTfmReferences,
         bool SemanticModelNeeded,
-        CancellationToken CancellationToken);
+        CancellationToken CancellationToken,
+        int MaxLineLength = SpecConstants.MaxLineLength,
+        IReadOnlySet<string>? ViewValueNames = null);
 }

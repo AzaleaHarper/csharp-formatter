@@ -26,10 +26,13 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ChainChop
 {
-    // The dot indent is literal text, the four spaces of one level (spec § 2), not a
-    // DocIndent, so that DocShape.LastLineIndent reads it as one level at the start of a line.
-    internal const string ChainDotIndentText
-        = "    ";
+    // The dot indent is literal text, the spaces of one level (spec § 2; two in a view,
+    // § 13), not a DocIndent, so that DocShape.LastLineIndent reads it as one level at the
+    // start of a line.
+    internal static string ChainDotIndentText
+        => SemanticContext.IsInView
+        ? "  "
+        : "    ";
 
     // The link under the indexes and `!` that follow it: `o.Items[i]!` has the core
     // `o.Items`. The postfixes are built only once the core proves to be a link, since an
