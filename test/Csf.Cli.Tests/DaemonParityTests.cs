@@ -71,6 +71,8 @@ public sealed class DaemonParityTests
     private const string OrderedCalc
         = "namespace P;\npublic static class Calc\n{\n    public static int Sub(int a, int b) => a - b;\n}\n";
 
+    // As csf writes it, like the one below: a run that formats a project file reloads the
+    // workspace for the next one.
     private const string Project
         = """
         <Project Sdk="Microsoft.NET.Sdk">
@@ -78,6 +80,7 @@ public sealed class DaemonParityTests
             <TargetFramework>net11.0</TargetFramework>
           </PropertyGroup>
         </Project>
+
         """;
 
     private const string ProjectReferencingLib
@@ -86,10 +89,12 @@ public sealed class DaemonParityTests
           <PropertyGroup>
             <TargetFramework>net11.0</TargetFramework>
           </PropertyGroup>
+
           <ItemGroup>
-            <ProjectReference Include="../Lib/Lib.csproj" />
+            <ProjectReference Include="../Lib/Lib.csproj"/>
           </ItemGroup>
         </Project>
+
         """;
 
     private const string Use

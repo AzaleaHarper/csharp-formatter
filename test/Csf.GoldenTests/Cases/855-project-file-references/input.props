@@ -1,0 +1,50 @@
+<Project>
+  <ItemGroup>
+    <PackageVersion Include="orchard.water" Version="3.0.0" />
+    <PackageVersion Include="Orchard.Seeds" Version="2.0.0" />
+    <PackageVersion Include="Orchard.Soil" Version="2.0.0"><PrivateAssets>all</PrivateAssets></PackageVersion>
+
+    <PackageVersion Include="Tools.Test" Version="1.0.0" />
+    <PackageVersion Include="Tools.Bench" Version="1.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Seeds\Seeds.csproj" />
+    <ProjectReference Include="../Prices/Prices.csproj" />
+    <ProjectReference Include="..\Labels\Labels.csproj" />
+  </ItemGroup>
+  <ItemGroup Label="With a comment">
+    <!-- the parser -->
+    <PackageVersion Include="B" Version="1.0.0" />
+    <PackageVersion Include="A" Version="1.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseB)' == 'true'">
+    <PackageReference Include="B" />
+    <PackageReference Include="A" />
+  </ItemGroup>
+  <ItemGroup Label="A condition inside">
+    <PackageReference Include="B" />
+    <PackageReference Include="A" Condition="'$(UseA)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup Label="Two kinds">
+    <PackageReference Include="B" />
+    <PackageReference Include="A" />
+    <Compile Include="a.cs" />
+  </ItemGroup>
+  <ItemGroup Label="An update">
+    <PackageReference Include="B" />
+    <PackageReference Update="A" Version="1.0.0" />
+  </ItemGroup>
+  <ItemGroup Label="A name twice">
+    <PackageReference Include="B" />
+    <PackageReference Include="A" Version="1.0.0" />
+    <PackageReference Include="a" Version="2.0.0" />
+  </ItemGroup>
+  <ItemGroup Label="A name to work out">
+    <PackageReference Include="$(Prefix).B" />
+    <PackageReference Include="A" />
+  </ItemGroup>
+  <Choose><When Condition="'$(UseB)' == 'true'"><ItemGroup>
+    <PackageReference Include="B" />
+    <PackageReference Include="A" />
+  </ItemGroup></When></Choose>
+</Project>

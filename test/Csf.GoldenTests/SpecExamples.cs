@@ -19,7 +19,7 @@ internal sealed record SpecExample(
 /// Reads the examples out of <c>docs/formatting-spec.md</c> and writes an example's
 /// after block back. The convention: a pair of fenced blocks whose info strings are
 /// <c>```csharp before id=&lt;id&gt;</c> and <c>```csharp after id=&lt;id&gt;</c>, or
-/// <c>```cshtml</c> for a view, the same id on both, each id once in the document; the before fence may also carry
+/// <c>```cshtml</c> for a view, <c>```csproj</c>, <c>```props</c> and so on for a project file, the same id on both, each id once in the document; the before fence may also carry
 /// <c>workspace</c>, <c>manual</c> and <c>.editorconfig</c> lines written <c>key=value</c>.
 /// </summary>
 internal static class SpecExamples
@@ -30,17 +30,23 @@ internal static class SpecExamples
     private const string BeforeKind
         = "before";
 
-    private const string CSharpFencePrefix
-        = "```csharp ";
-
     private const string Fence
         = "```";
 
     private const string IdPrefix
         = "id=";
 
-    private const string ViewFencePrefix
-        = "```cshtml ";
+    // The language of an example's fence, and the extension of the file it is formatted as.
+    private static readonly Dictionary<string, string> Extensions
+        = new(StringComparer.Ordinal)
+        {
+            ["csharp"] = ".cs",
+            ["cshtml"] = ".cshtml",
+            ["csproj"] = ".csproj",
+            ["props"] = ".props",
+            ["slnx"] = ".slnx",
+            ["targets"] = ".targets",
+        };
 
     /// <summary>
     /// The document as the tests read it: copied beside the test assembly by the project.
@@ -84,7 +90,7 @@ internal static class SpecExamples
         Dictionary<string, List<string>> settings
             = new(StringComparer.Ordinal);
 
-        HashSet<string> views
+        Dictionary<string, string> extensions
             = new(StringComparer.Ordinal);
 
         HashSet<string> workspace
@@ -101,6 +107,7 @@ internal static class SpecExamples
              index++)
         {
             if (!TryParseFence(
+                out var extension,
                 out var id,
                 out var kind,
                 lines[index],
@@ -146,12 +153,9 @@ internal static class SpecExamples
             {
                 order.Add(id);
 
-                if (lines[index].StartsWith(
-                    ViewFencePrefix,
-                    StringComparison.Ordinal))
-                {
-                    views.Add(id);
-                }
+                extensions.Add(
+                    id,
+                    extension);
 
                 foreach (var word in words)
                 {
@@ -214,9 +218,7 @@ internal static class SpecExamples
                         : throw new InvalidDataException(
                             $"example {id} has a before block and no after block"),
                     Before: befores[id],
-                    Extension: views.Contains(id)
-                        ? ".cshtml"
-                        : ".cs",
+                    Extension: extensions[id],
                     Id: id,
                     IsManual: manual.Contains(id),
                     NeedsWorkspace: workspace.Contains(id),
@@ -243,6 +245,7 @@ internal static class SpecExamples
         var start
             = lines.FindIndex(
                 line => TryParseFence(
+                    out _,
                     out var fenceId,
                     out var kind,
                     line,
@@ -287,15 +290,19 @@ internal static class SpecExamples
             .Split('\n')
             .ToList();
 
-    // An example fence: ```csharp or ```cshtml <before|after> id=<id> [word ...], a word with `=` in it a
+    // An example fence: ```csharp, ```cshtml, ```csproj ... <before|after> id=<id> [word ...], a word with `=` in it a
     // line of the example's .editorconfig. Any other line, a plain ```csharp fence included,
     // is not one.
     private static bool TryParseFence(
+        out string extension,
         out string id,
         out string kind,
         string line,
         out IReadOnlyList<string> words)
     {
+        extension
+            = "";
+
         kind
             = "";
 
@@ -306,19 +313,28 @@ internal static class SpecExamples
             = [];
 
         if (!line.StartsWith(
-            CSharpFencePrefix,
-            StringComparison.Ordinal)
-            && !line.StartsWith(
-                ViewFencePrefix,
-                StringComparison.Ordinal))
+            Fence,
+            StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var language
+            = line[Fence.Length..].Split(' ')[0];
+
+        if (!Extensions.TryGetValue(
+            language,
+            out var known))
         {
             return false;
         }
 
         var parts
-            = line[CSharpFencePrefix.Length..].Split(
-                ' ',
-                StringSplitOptions.RemoveEmptyEntries);
+            = line[
+                (Fence.Length + language.Length)..]
+                .Split(
+                    ' ',
+                    StringSplitOptions.RemoveEmptyEntries);
 
         if (parts.Length < 2
             || parts[0] is not (BeforeKind or AfterKind)
@@ -328,6 +344,9 @@ internal static class SpecExamples
         {
             return false;
         }
+
+        extension
+            = known;
 
         kind
             = parts[0];

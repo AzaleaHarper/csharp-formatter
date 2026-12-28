@@ -43,6 +43,59 @@ public static class SourceFileWriter
         return lf;
     }
 
+    /// <summary>
+    /// The bytes <see cref="WriteFinalizedAsync"/> writes, for a check of what is about to be
+    /// written.
+    /// </summary>
+    public static byte[] FinalizedBytes(
+        string finalizedText,
+        string path,
+        bool utf8Bom)
+    {
+        var sourceEncoding
+            = SourceEncodingPolicy.RunsByItself(finalizedText)
+            ? SourceEncoding.Utf8NoBom
+            : utf8Bom
+                ? SourceEncoding.Utf8Bom
+                : SourceEncodingPolicy.CanonicalForExtension(
+                    Path.GetExtension(path));
+
+        return Encode(
+            sourceEncoding,
+            finalizedText);
+    }
+
+    // The one place a SourceEncoding becomes bytes and a preamble; touches no newline.
+    private static byte[] Encode(
+        SourceEncoding sourceEncoding,
+        string text)
+        => sourceEncoding switch
+        {
+            SourceEncoding.Utf16Be => PrependBytes(
+                Encoding.BigEndianUnicode
+                    .GetBytes(text),
+                Encoding.BigEndianUnicode
+                    .GetPreamble()),
+            SourceEncoding.Utf16Le => PrependBytes(
+                Encoding.Unicode
+                    .GetBytes(text),
+                Encoding.Unicode
+                    .GetPreamble()),
+            SourceEncoding.Utf8Bom => PrependBytes(
+                Encoding.UTF8
+                    .GetBytes(text),
+                new byte[]
+                {
+                    0xEF,
+                    0xBB,
+                    0xBF,
+                }),
+            SourceEncoding.Utf8NoBom => Encoding.UTF8
+                .GetBytes(text),
+            _ => throw new InvalidOperationException(
+                $"Unsupported encoding: {sourceEncoding}"),
+        };
+
     internal static byte[] PrependBytes(
         byte[] body,
         byte[] prefix)
@@ -115,51 +168,11 @@ public static class SourceFileWriter
         string path,
         bool utf8Bom,
         CancellationToken cancellationToken = default)
-    {
-        var sourceEncoding
-            = SourceEncodingPolicy.RunsByItself(finalizedText)
-            ? SourceEncoding.Utf8NoBom
-            : utf8Bom
-                ? SourceEncoding.Utf8Bom
-                : SourceEncodingPolicy.CanonicalForExtension(
-                    Path.GetExtension(path));
-
-        await File.WriteAllBytesAsync(
+        => await File.WriteAllBytesAsync(
             path,
-            Encode(
-                sourceEncoding,
-                finalizedText),
+            FinalizedBytes(
+                finalizedText,
+                path,
+                utf8Bom),
             cancellationToken);
-    }
-
-    // The one place a SourceEncoding becomes bytes and a preamble; touches no newline.
-    private static byte[] Encode(
-        SourceEncoding sourceEncoding,
-        string text)
-        => sourceEncoding switch
-        {
-            SourceEncoding.Utf16Be => PrependBytes(
-                Encoding.BigEndianUnicode
-                    .GetBytes(text),
-                Encoding.BigEndianUnicode
-                    .GetPreamble()),
-            SourceEncoding.Utf16Le => PrependBytes(
-                Encoding.Unicode
-                    .GetBytes(text),
-                Encoding.Unicode
-                    .GetPreamble()),
-            SourceEncoding.Utf8Bom => PrependBytes(
-                Encoding.UTF8
-                    .GetBytes(text),
-                new byte[]
-                {
-                    0xEF,
-                    0xBB,
-                    0xBF,
-                }),
-            SourceEncoding.Utf8NoBom => Encoding.UTF8
-                .GetBytes(text),
-            _ => throw new InvalidOperationException(
-                $"Unsupported encoding: {sourceEncoding}"),
-        };
 }

@@ -17,10 +17,10 @@ csharp_using_directive_placement = outside_namespace:warning
 [*.{json,yml,yaml}]
 indent_size = 2
 
-[*.csproj]
+[*.{csproj,props,slnx,targets}]
 indent_size = 2
 
 # Golden test cases are the formatter's inputs and expected outputs, never formatted in
 # place: csf leaves a file this key marks alone, so `csf --staged` and a walk of test/ skip them.
-[test/Csf.GoldenTests/Cases/**.{cs,cshtml}]
+[test/Csf.GoldenTests/Cases/**.{cs,cshtml,csproj,props,slnx,targets}]
 generated_code = true

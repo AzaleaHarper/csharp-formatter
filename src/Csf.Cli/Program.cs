@@ -608,11 +608,11 @@ internal static class Program
                     .Select(Path.GetFullPath)
                     .ToList());
 
-        // A view needs no project, and says nothing about what the reorders may do.
+        // A view and a project file need no project loaded, and say nothing about what the
+        // reorders may do.
         var codeFiles
             = files
-                .Where(
-                    file => !FormatRunner.IsView(file))
+                .Where(FormatRunner.NeedsItsProject)
                 .ToList();
 
         // Lazy, and For is memoized, so each file is resolved once, which also warms the
@@ -746,7 +746,7 @@ internal static class Program
                     // it: it goes past the gate.
                     = cleanFileGate is null
                     || source is not null
-                    || FormatRunner.IsView(file)
+                    || !FormatRunner.NeedsItsProject(file)
                     ? await formatRunner.FormatAsync(
                         cancellationToken: ct,
                         captureText: runReport.NeedsTexts,

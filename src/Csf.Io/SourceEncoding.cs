@@ -23,8 +23,12 @@ public static class SourceEncodingPolicy
             ".razor",
             ".resx",
             ".csproj",
+            ".proj",
             ".props",
+            ".slnx",
+            ".sqlproj",
             ".targets",
+            ".vbproj",
             """.cshtml""",
         };
 

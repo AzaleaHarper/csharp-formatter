@@ -3,8 +3,8 @@
 namespace Csf.GoldenTests;
 
 /// <summary>
-/// Discovers every directory under <c>Cases/</c> with an <c>input.cs</c> or <c>input.cshtml</c>,
-/// formats it, and asserts byte-equal with the <c>expected</c> file beside it. A case without one fails.
+/// Discovers every directory under <c>Cases/</c> with an <c>input</c> file (<c>input.cs</c>,
+/// <c>input.cshtml</c>, <c>input.csproj</c> and so on), formats it, and asserts byte-equal with the <c>expected</c> file beside it. A case without one fails.
 /// </summary>
 /// <remarks>
 /// Each case is formatted by the CLI's own in-process run (<see cref="CliRun"/>). A case
@@ -28,14 +28,10 @@ public class GoldenTestRunner
 
         foreach (var dir in Directory.EnumerateDirectories(casesDir))
         {
-            if (File.Exists(
-                Path.Combine(
-                    dir,
-                    "input.cs"))
-                || File.Exists(
-                    Path.Combine(
-                        dir,
-                        "input.cshtml")))
+            if (Directory.EnumerateFiles(
+                dir,
+                "input.*")
+                .Any())
             {
                 yield return
                     [
@@ -46,17 +42,16 @@ public class GoldenTestRunner
     }
 
     /// <summary>
-    /// What a case's files are called behind <c>input</c> and <c>expected</c>: <c>.cshtml</c>
-    /// for a view, else <c>.cs</c>.
+    /// What a case's files are called behind <c>input</c> and <c>expected</c>: <c>.cs</c>,
+    /// <c>.cshtml</c> for a view, <c>.csproj</c> and its like for a project file.
     /// </summary>
     public static string ExtensionOf(
         string caseDir)
-        => File.Exists(
-            Path.Combine(
+        => Path.GetExtension(
+            Directory.EnumerateFiles(
                 caseDir,
-                "input.cshtml"))
-        ? ".cshtml"
-        : ".cs";
+                "input.*")
+                .Single());
 
     [Theory]
     [MemberData(nameof(EnumerateCases))]

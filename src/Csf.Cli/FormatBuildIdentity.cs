@@ -32,6 +32,7 @@ public static class FormatBuildIdentity
             typeof(Csf.Domain.Doc).Assembly,
             typeof(Csf.Io.SourceFileReader).Assembly,
             typeof(Csf.Layout.CSharpDocBuilder).Assembly,
+            typeof(Csf.ProjectFiles.ProjectFormatter).Assembly,
             typeof(Csf.Razor.ViewFormatter).Assembly,
             typeof(Csf.Render.DocRenderer).Assembly,
             typeof(Csf.Workspace.Loading.WorkspaceModel).Assembly,

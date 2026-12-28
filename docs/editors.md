@@ -1,6 +1,6 @@
 # csf in an editor
 
-`csf --stdin <path>` formats one buffer, C# or a Razor view by the path's extension. The editor writes the buffer's text to
+`csf --stdin <path>` formats one buffer, C#, a Razor view or a project file by the path's extension. The editor writes the buffer's text to
 csf's standard input and names the file the buffer holds; csf writes the
 formatted text to standard output. When it cannot format the text it exits with
 2, writes nothing to standard output and says why on standard error, so the
