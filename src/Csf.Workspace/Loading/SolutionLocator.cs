@@ -15,8 +15,9 @@ public sealed record SolutionScope(
 
     /// <summary>
     /// The projects of <see cref="ProjectPaths"/> whose consumers the repository scan did not
-    /// cover: those outside every folder it scanned (another repository, or none while the
-    /// formatted files have one), or, when there was none to scan, those in a repository.
+    /// cover: those outside every folder it scanned (another repository, a submodule of a
+    /// scanned one included, or none while the formatted files have one), or, when there was
+    /// none to scan, those in a repository.
     /// A project could call into one of them from where csf never looked, so the reorder
     /// leaves the signatures they declare, and the families they implement, as they are.
     /// </summary>
@@ -399,10 +400,10 @@ public static class SolutionLocator
             WithConsumersUnseen
                 = projectPaths
                     .Where(
-                        project => !roots.Any(
-                            root => IsUnder(
-                                root,
-                                project)))
+                        project => !IsInOneOf(
+                            folders,
+                            project,
+                            roots))
                     .ToHashSet(StringComparer.Ordinal),
         };
     }
@@ -603,13 +604,29 @@ public static class SolutionLocator
         return list;
     }
 
-    private static bool IsUnder(
-        string folder,
-        string path)
-        => path.StartsWith(
-            Path.TrimEndingDirectorySeparator(folder)
-                + Path.DirectorySeparatorChar,
-            StringComparison.Ordinal);
+    // Whether the first of the scanned folders or repositories above the project is a scanned
+    // one: a repository inside a scanned folder, such as a submodule, is another repository.
+    private static bool IsInOneOf(
+        FolderLookups folders,
+        string project,
+        List<string> roots)
+    {
+        foreach (var directory in DirectoryWalk.Ancestors(
+            Path.GetDirectoryName(project)!))
+        {
+            if (roots.Contains(directory))
+            {
+                return true;
+            }
+
+            if (folders.HoldsGit(directory))
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
 
     private static string? FirstCsprojIn(
         string directory)

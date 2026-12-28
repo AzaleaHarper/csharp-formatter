@@ -74,9 +74,11 @@ csf formats `.cs` files and Razor views, `.cshtml`. `PATH` arguments are files, 
 kept to the files whose path under them matches, with a walk's skips; a shell
 expands an unquoted glob itself, PowerShell and cmd hand it to csf as written.
 A directory walk skips `bin`, `obj`, `node_modules` and `.git`, skips the files
-git ignores (never a file git tracks), and follows no symbolic link; each file is
-formatted once, however many of the paths reach it. A file named on the command
-line is always formatted, and a walk of a folder git ignores takes its files.
+git ignores (never a file git tracks), skips git submodules, and follows no
+symbolic link; each file is formatted once, however many of the paths reach it. A
+file named on the command line is always formatted, and a walk of a folder git
+ignores, or of a submodule or a folder in one (`csf vendor/parts`), takes its
+files.
 Multiple paths are accepted. A run goes through the background server by
 default (see [The background server](#the-background-server)); `--no-daemon`
 runs it in csf's own process.

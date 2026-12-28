@@ -125,6 +125,69 @@ public sealed class GitIgnoredWalkTests
     }
 
     [Fact]
+    public void A_Path_In_A_Submodule_Is_Taken_By_The_Submodules_Own_Rules()
+    {
+        var orchard
+            = Repository("orchard");
+
+        var submodule
+            = Submodule(
+                "vendor/pruning",
+                orchard);
+
+        var pruning
+            = Path.Combine(
+                submodule,
+                "Pruning.cs");
+
+        var shears
+            = Write(
+                submodule,
+                "tools/Shears.cs");
+
+        var trial
+            = Write(
+                submodule,
+                "tmp/Trial.cs");
+
+        Assert.Equal(
+            new[]
+            {
+                pruning,
+                shears,
+            }
+                .Order(),
+            Walk(submodule)
+                .Order());
+
+        Assert.Equal(
+            [
+                shears,
+            ],
+            Walk(
+                Path.Combine(
+                    submodule,
+                    "tools")));
+
+        Assert.Equal(
+            [
+                pruning,
+            ],
+            Walk(
+                Path.Combine(
+                    submodule,
+                    "*.cs")));
+
+        Assert.Equal(
+            [
+                trial,
+            ],
+            Walk(trial));
+
+        Assert.Empty(_warnings);
+    }
+
+    [Fact]
     public void A_Repository_Git_Cannot_Read_Leaves_Every_File_Found_There_And_Says_So()
     {
         var orchard
@@ -174,89 +237,6 @@ public sealed class GitIgnoredWalkTests
             orchard,
             warning);
     }
-
-    [Fact]
-    public void A_Submodule_Answers_For_Its_Own_Files_And_Its_Repository_For_The_Rest()
-    {
-        var library
-            = Repository("pruning");
-
-        Write(
-            library,
-            ".gitignore",
-            "tmp/\n");
-
-        Write(
-            library,
-            "Pruning.cs");
-
-        Git(
-            library,
-            "add",
-            ".");
-
-        Commit(library);
-
-        var orchard
-            = Repository("orchard");
-
-        Write(
-            orchard,
-            ".gitignore",
-            "scratch/\n");
-
-        Git(
-            orchard,
-            "-c",
-            "protocol.file.allow=always",
-            "submodule",
-            "add",
-            "--quiet",
-            library,
-            "vendor/pruning");
-
-        var harvest
-            = Write(
-                orchard,
-                "src/Harvest.cs");
-
-        Write(
-            orchard,
-            "scratch/Draft.cs");
-
-        Write(
-            orchard,
-            "vendor/pruning/tmp/Trial.cs");
-
-        Assert.Equal(
-            new[]
-            {
-                harvest,
-                Path.Combine(
-                    orchard,
-                    "vendor",
-                    "pruning",
-                    "Pruning.cs"),
-            }
-                .Order(),
-            Walk(orchard)
-                .Order());
-
-        Assert.Empty(_warnings);
-    }
-
-    private static void Commit(
-        string repository)
-        => Git(
-            repository,
-            "-c",
-            "user.name=Orchard",
-            "-c",
-            "user.email=orchard@example.invalid",
-            "commit",
-            "--quiet",
-            "-m",
-            "plant");
 
     [Fact]
     public void A_Walk_Never_Enters_The_Git_Folder()
@@ -403,6 +383,129 @@ public sealed class GitIgnoredWalkTests
 
         Assert.Empty(_warnings);
     }
+
+    [Fact]
+    public void A_Walk_Skips_A_Submodule_And_Every_Repository_In_It()
+    {
+        var orchard
+            = Repository("orchard");
+
+        var submodule
+            = Submodule(
+                "vendor/pruning",
+                orchard);
+
+        Write(
+            Repository("orchard/vendor/pruning/clone"),
+            "Clone.cs");
+
+        var harvest
+            = Write(
+                orchard,
+                "src/Harvest.cs");
+
+        // Beside the submodule, a file of the repository's own and a clone it does not record.
+        var vendored
+            = Write(
+                orchard,
+                "vendor/Vendored.cs");
+
+        var grafting
+            = Write(
+                Repository("orchard/vendor/grafting"),
+                "Grafting.cs");
+
+        string[] expected
+            =
+            [
+                harvest,
+                grafting,
+                vendored,
+            ];
+
+        Assert.True(
+            File.Exists(
+                Path.Combine(
+                    submodule,
+                    "Pruning.cs")));
+
+        foreach (var start in new[]
+            {
+                orchard,
+                _root,
+                Path.Combine(
+                    orchard,
+                    "**",
+                    "*.cs"),
+            })
+        {
+            Assert.Equal(
+                expected.Order(),
+                Walk(start)
+                    .Where(
+                        file => !file.StartsWith(
+                            Path.Combine(
+                                _root,
+                                "library"),
+                            StringComparison.Ordinal))
+                    .Order());
+        }
+
+        Assert.Empty(_warnings);
+    }
+
+    // A repository with one tracked file and one ignored folder, `tmp`, added to `repository`
+    // as a submodule.
+    private string Submodule(
+        string relative,
+        string repository)
+    {
+        var library
+            = Repository("library");
+
+        Write(
+            library,
+            ".gitignore",
+            "tmp/\n");
+
+        Write(
+            library,
+            "Pruning.cs");
+
+        Git(
+            library,
+            "add",
+            ".");
+
+        Commit(library);
+
+        Git(
+            repository,
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            library,
+            relative);
+
+        return Path.GetFullPath(
+            relative,
+            repository);
+    }
+
+    private static void Commit(
+        string repository)
+        => Git(
+            repository,
+            "-c",
+            "user.name=Orchard",
+            "-c",
+            "user.email=orchard@example.invalid",
+            "commit",
+            "--quiet",
+            "-m",
+            "plant");
 
     [Fact]
     public void A_Walk_Takes_A_File_Git_Tracks_Though_An_Ignore_Pattern_Matches_It()

@@ -133,6 +133,51 @@ public sealed class SolutionLocatorConsumerTests
             scope.ProjectPaths);
     }
 
+    // A submodule has a `.git` of its own, and its other consumers are in repositories csf
+    // never scans. The control: with a file of its own in the run, it is scanned.
+    [Fact]
+    public void A_Project_In_A_Submodule_Has_Its_Consumers_Unseen_Unless_The_Run_Is_In_It()
+    {
+        Directory.CreateDirectory(
+            Path.Combine(
+                _root,
+                ".git"));
+
+        var lib
+            = Project("parts/lib/Lib.csproj");
+
+        File.WriteAllText(
+            Path.Combine(
+                _root,
+                "parts/.git"),
+            "gitdir: ../.git/modules/parts\n");
+
+        Project(
+            "app/App.csproj",
+            "../parts/lib/Lib.csproj");
+
+        var use
+            = Source("app/Use.cs");
+
+        Assert.Equal(
+            [
+                lib,
+            ],
+            SolutionLocator.Locate(
+                [
+                    use,
+                ])
+                .WithConsumersUnseen);
+
+        Assert.Empty(
+            SolutionLocator.Locate(
+                [
+                    use,
+                    Source("parts/lib/Calc.cs"),
+                ])
+                .WithConsumersUnseen);
+    }
+
     [Fact]
     public void A_Project_Outside_The_Repository_Has_Its_Consumers_Unseen()
     {
