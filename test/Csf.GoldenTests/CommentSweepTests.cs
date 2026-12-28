@@ -107,6 +107,13 @@ public sealed class CommentSweepTests
         var all
             = GoldenTestRunner.EnumerateCases()
                 .Select(row => (string)row[0])
+                .Where(
+                    name => File.Exists(
+                        Path.Combine(
+                            AppContext.BaseDirectory,
+                            "Cases",
+                            name,
+                            "input.cs")))
                 .Order(StringComparer.Ordinal)
                 .ToList();
 

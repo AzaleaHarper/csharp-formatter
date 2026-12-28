@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# csf pre-commit hook for a repository that uses csf — formats staged C# files (daemon-backed).
+# csf pre-commit hook for a repository that uses csf — formats staged C# files and views (daemon-backed).
 #
 # LOCAL ONLY: lives at <repo>/.git/hooks/pre-commit, never committed to that repository.
 # Source of truth: the csf repo, scripts/csf-pre-commit.sh. Reinstall after
 # edits with:  cp scripts/csf-pre-commit.sh <repo>/.git/hooks/pre-commit
 #
 # Design notes:
-# - `csf --staged` picks the files: the .cs files staged in this repository,
+# - `csf --staged` picks the files: the .cs and .cshtml files staged in this repository,
 #   read from the index the commit is made from (git commit -a and
 #   git commit <path> stage into a temporary one), a staged file deleted from
 #   the working tree skipped. The hook itself lists no files for csf.
@@ -15,8 +15,8 @@
 #   first commit after a boot or a rebuild starts the server and loads it.
 # - Partial staging (git add -p) is ABORTED, not silently absorbed: csf
 #   formats the working-tree file, so re-staging would sweep your unstaged
-#   hunks into the commit. This is the one place the hook asks git which .cs
-#   files are staged: to refuse one that is also changed in the working tree.
+#   hunks into the commit. This is the one place the hook asks git which of
+#   these files are staged: to refuse one that is also changed in the working tree.
 # - Ripple guard: whole-set parameter reorder can edit call sites OUTSIDE the
 #   staged set. csf-caused edits to previously-clean files are staged too;
 #   csf edits to files you had already dirtied abort the commit for manual
@@ -50,7 +50,7 @@ if [[ "$mode" != format && "$mode" != check ]]; then
 fi
 
 # Nothing staged that csf formats: most commits. Out before anything else runs.
-if git diff --cached --quiet --diff-filter=ACMR -- '*.cs'; then
+if git diff --cached --quiet --diff-filter=ACMR -- '*.cs' '*.cshtml'; then
   exit 0
 fi
 
@@ -87,11 +87,11 @@ if [[ "$mode" == check ]]; then
   exit 0
 fi
 
-# Guard 1: a staged .cs file that also has unstaged edits (partial staging).
+# Guard 1: a staged file that also has unstaged edits (partial staging).
 declare -A is_staged=()
 while IFS= read -r -d '' path; do
   is_staged["$path"]=1
-done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs')
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs' '*.cshtml')
 
 # Files with unstaged edits BEFORE the hook runs (usually a handful).
 mapfile -d '' -t dirty_before < <(git diff --name-only -z)

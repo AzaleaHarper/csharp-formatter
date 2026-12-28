@@ -6,7 +6,7 @@ namespace Csf.Cli;
 
 /// <summary>
 /// Resolves command-line paths into the set of formattable files: a file, a directory (walked),
-/// or a glob. Only `.cs` files are formattable.
+/// or a glob. Only `.cs` and `.cshtml` files are formattable.
 /// </summary>
 /// <remarks>
 /// Each file is in the set once. A directory walk follows no symbolic link, to a directory
@@ -62,6 +62,7 @@ public static class FileDiscovery
         =
         [
             ".cs",
+            ".cshtml",
         ];
 
     // Hidden entries included, an inaccessible directory an error. The predicates in

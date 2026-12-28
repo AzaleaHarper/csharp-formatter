@@ -2,10 +2,10 @@
 # aot-parity-check.sh — the NativeAOT binary must format as the tested JIT build does, and the same whether a
 # file's lines end in LF or in CRLF.
 #
-#   scripts/aot-parity-check.sh <aot-csf> <jit-csf.dll> <folder-with-.cs-files> [more folders...]
+#   scripts/aot-parity-check.sh <aot-csf> <jit-csf.dll> <folder-with-files> [more folders...]
 #
-# 1. Parity. Copies every .cs file under the folders (a golden case's input.cs and expected.cs, named after
-#    the case) into two fresh folders, formats one with the AOT binary and one with the JIT build
+# 1. Parity. Copies every .cs and .cshtml file under the folders (a golden case's input and expected file,
+#    named after the case) into two fresh folders, formats one with the AOT binary and one with the JIT build
 #    (--no-daemon --no-workspace, so the files stand alone and bind the host BCL), and compares them byte
 #    for byte.
 # 2. Line endings. Formats a third copy, every line ending turned into CRLF, with the AOT binary. Each line
@@ -66,9 +66,9 @@ for folder in "$@"; do
     name=${rel//\//_}
     cp "$file" "$work/aot/$name" && to_crlf < "$file" > "$work/crlf/$name" \
       && printf '%s\n' "$name" >> "$work/names" && count=$((count + 1))
-  done < <(find "$folder" -name '*.cs' -not -path '*/bin/*' -not -path '*/obj/*' -print0 | sort -z)
+  done < <(find "$folder" \( -name '*.cs' -o -name '*.cshtml' \) -not -path '*/bin/*' -not -path '*/obj/*' -print0 | sort -z)
 done
-[ "$count" -gt 0 ] || { echo "aot-parity-check: no .cs files under: $*" >&2; exit 2; }
+[ "$count" -gt 0 ] || { echo "aot-parity-check: no .cs or .cshtml files under: $*" >&2; exit 2; }
 cp -R "$work/aot/." "$work/jit"
 (cd "$work/aot" && "$aot" --no-daemon --no-workspace . > "$work/aot.log" 2>&1); rc_aot=$?
 (cd "$work/jit" && dotnet "$jit" --no-daemon --no-workspace . > "$work/jit.log" 2>&1); rc_jit=$?

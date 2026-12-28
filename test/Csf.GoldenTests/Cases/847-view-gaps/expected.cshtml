@@ -1,0 +1,49 @@
+<p>
+  <a href="/1">1</a><a href="/2">2</a>
+</p>
+
+<p>
+  Text
+  <b>bold</b><i>italic</i>,
+  (<em>more</em>)
+  <img src="a.png"/><img src="b.png"/>
+</p>
+
+<span>
+  <b>x</b></span><span><b>y</b>
+</span>
+
+@if (Model.A) {<b>glued</b>}
+@if (Model.A)
+{
+  <b>open</b>
+}
+<p>
+  @if (Model.A) {<b>1</b>}else{<b>2</b>}
+</p>
+
+<span>@foreach (var x in Model.All) {<i>@x</i>}</span>
+
+<div>
+  text
+  <div>block</div>
+  text
+</div>
+
+<label><input
+  name="a"
+  type="checkbox"/>
+  Accept</label>
+
+<my-tag><b>1</b></my-tag>
+
+<td>
+  <my-tag>1</my-tag><my-tag>2</my-tag>
+</td>
+
+<button><i class="icon"></i></button><button><i class="icon"></i> Name</button>
+
+<p>
+  日本
+  語
+</p>

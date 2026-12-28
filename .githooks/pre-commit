@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# csf pre-commit hook — formats staged C# files with the repo's own formatter.
+# csf pre-commit hook — formats staged C# files and views with the repo's own formatter.
 #
 # Activate once per clone:  git config core.hooksPath .githooks
 #
 # Behaviour: builds csf, runs `csf --staged` over the clone, and stages the
-# result. csf itself picks the staged .cs files (added, copied, modified,
+# result. csf itself picks the staged .cs and .cshtml files (added, copied, modified,
 # renamed), read from the index the commit is made from; the paths the repo
 # never self-formats are kept out by the repo's own rules, not by this hook:
 # golden test cases are marked generated_code in .editorconfig, benchmark
@@ -14,7 +14,7 @@
 # What it stages, and when it refuses:
 # - csf formats whole files, so a staged file that also has unstaged changes
 #   aborts the commit: staging csf's result would commit those changes too.
-#   This is the one place the hook asks git which .cs files are staged.
+#   This is the one place the hook asks git which of these files are staged.
 # - A parameter reorder rewrites the method's callers, which may lie outside
 #   the staged set. A caller that had no changes of yours is staged with the
 #   commit, so the commit stays consistent. A caller that has changes of yours
@@ -48,7 +48,7 @@ if [[ "$mode" != format && "$mode" != check ]]; then
 fi
 
 # Nothing staged that csf formats: most commits. Out before the build.
-if git diff --cached --quiet --diff-filter=ACMR -- '*.cs'; then
+if git diff --cached --quiet --diff-filter=ACMR -- '*.cs' '*.cshtml'; then
   exit 0
 fi
 
@@ -99,7 +99,7 @@ fi
 declare -A is_staged=()
 while IFS= read -r -d '' path; do
   is_staged["$path"]=1
-done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs')
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs' '*.cshtml')
 
 # Files with unstaged changes before csf runs.
 mapfile -d '' -t dirty_before < <(git diff --name-only -z)

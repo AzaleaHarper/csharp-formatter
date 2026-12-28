@@ -40,6 +40,7 @@ public sealed class SpecExamplesTests
         var actual
             = WithoutTrailingNewlines(
                 await CliRun.FormatTextAsync(
+                    extension: example.Extension,
                     inProject: example.NeedsWorkspace,
                     settings: example.Settings,
                     source: $"{example.Before}\n"));

@@ -1,0 +1,184 @@
+@page "/orders/{id:int}"
+
+@using Orchard
+@using Orchard.Prices
+
+@inject IClock Clock
+
+@model OrderPage
+
+@addTagHelper *, Orchard.Web
+
+@* the whole order *@
+@{
+  ViewData["Title"]
+    = "Order";
+
+  var total
+    = Model
+      .Lines
+      .Sum(line => line.Price); // without tax
+
+  <p>Opened</p>
+  @:kept as @total it is
+
+  if (total > 100)
+  {
+    <text>Free</text>
+  }
+}
+<!-- the header -->
+<h1
+  class="title @Model.Kind"
+  hidden
+  id=top>Order @Model.Id</h1>
+
+<form
+  asp-page-handler="Save"
+  method="post"
+  @* posts back *@>
+  <input
+    asp-for="Name"
+    class="field"
+    type="text"/>
+
+  <input
+    type="checkbox"
+    name="gift"
+    @(Model.IsGift ? "checked" : "")/>
+
+  <br/>
+  <button type="submit">Save</button>
+</form>
+
+<ul>
+  @foreach (var line in Model.Lines)
+  {
+    @* one a line *@
+    <li>@line.Name (@line.Count) at 5&nbsp;% a@@b</li>
+  }
+
+  @for (var index = 0;
+        index < 3;
+        index++)
+  {
+    <li>@index</li>
+  }
+</ul>
+
+@if (Model.IsOpen)
+{
+  <p>Open</p>
+}
+else if (Model.IsLate)
+{
+  <p>Late</p>
+}
+else
+{
+  <p>Closed</p>
+}
+
+@switch (Model.State)
+{
+  case State.New:
+  {
+    <b>New</b>
+
+    break;
+  }
+  case State.Sent:
+  case State.Paid:
+  {
+    <b>Done</b>
+
+    break;
+  }
+  default:
+  {
+    break;
+  }
+}
+
+@while (Model.Next())
+{
+  <hr/>
+}
+
+@do
+{
+  <hr/>
+}
+while (Model.Next());
+
+@using (Html.BeginForm(
+  "Find",
+  "Shop"))
+{
+  <input name="q"/>
+}
+
+@lock (Model.Gate)
+{
+  <p>One</p>
+}
+
+@try
+{
+  <p>@Model.Read()</p>
+}
+catch (IOException)
+{
+  <p>None</p>
+}
+finally
+{
+  Model.Close();
+}
+@Html.Raw("<b>")
+
+@await Html.PartialAsync("_Total", total) @(total)%
+@Html.Grid(Model.Lines, @<b>@item.Name</b>)
+
+@Html.Editor("note")
+
+<pre>
+  as   it
+is @total
+</pre>
+
+<textarea name="note">
+ a</textarea>
+
+<script>
+  var total = @total;
+    if (total < 3 && total > 1) { go("</p>"); }
+</script>
+
+<style>
+ p { margin: 0 }
+</style>
+
+<div/>
+<my-tag/>
+
+@if (Model.IsWide)
+{
+  @:<div class="wide">
+}
+
+<li>left open
+
+@section Scripts
+{
+  <script src="/order.js"></script>
+}
+
+@functions
+{
+  public string Name { get; set; }
+
+  private int Double(
+    int count)
+    => count * 2;
+}

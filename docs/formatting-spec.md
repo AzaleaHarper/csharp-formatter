@@ -1,14 +1,14 @@
-﻿# csf formatting spec
+# csf formatting spec
 
-`csf` is an opinionated formatter for C# source: one layout for every file, no style options. It also makes mechanical rewrites to the code itself (§ 12), each of which a repository can switch off in `.editorconfig`. `csf <path>...` formats files and directories in place; `csf --check <path>...` writes nothing and exits 1 when a file would change. This document says what csf does, rule by rule, each with the code before and after; the code cites a rule as `spec § N`.
+`csf` is an opinionated formatter for C# source and Razor views: one layout for every file, no style options. It also makes mechanical rewrites to the code itself (§ 12), each of which a repository can switch off in `.editorconfig`. `csf <path>...` formats files and directories in place; `csf --check <path>...` writes nothing and exits 1 when a file would change. This document says what csf does, rule by rule, each with the code before and after; the code cites a rule as `spec § N`.
 
 Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats each `before` block and asserts the `after` block, so an after block is csf's own output; after a rule change, `CSF_UPDATE_SPEC_EXAMPLES=1 dotnet test test/Csf.GoldenTests` rewrites the after blocks (and fails once, naming what it rewrote). A before fence marked `workspace` is formatted inside a small project, as the rules that need one require, and a word `key=value` on it is a line of that example's `.editorconfig`.
 
 ## 1. File-level
 
-- csf writes `.cs` and `.csx` files as UTF-8 with a byte-order mark. A file that starts with `#!` gets none: the system does not find the line behind one, and `./app.cs` would no longer run.
+- csf writes `.cs`, `.csx` and `.cshtml` files as UTF-8 with a byte-order mark. A file that starts with `#!` gets none: the system does not find the line behind one, and `./app.cs` would no longer run.
 - csf keeps a file's own line endings: an all-LF file stays LF, an all-CRLF file stays CRLF. A file that mixes the two is left unchanged, with a warning. `end_of_line` in `.editorconfig` decides only for a file with no line break yet.
-- csf ends a file with exactly one newline; `insert_final_newline` in `.editorconfig` does not change that.
+- csf ends a file with exactly one newline (§ 13 has the one exception, for a view); `insert_final_newline` in `.editorconfig` does not change that.
 - csf strips trailing whitespace from every line, blank lines included.
 - csf collapses a run of blank lines to one.
 - csf keeps every comment and never refuses a file over one. Where a construct has a place of its own for a comment, its section says so. Anywhere else a comment stays between the two tokens it was written between: behind the first when it was written there, above the second when it had a line of its own and csf starts a line with that token. Between two tokens csf writes on one line a `/* */` comment stays inline, and what follows a `//` comment goes on the next line, one level in (a `{` at the indent of the line it belongs to). A directive there keeps a line of its own at column 0.
@@ -97,7 +97,7 @@ public class Order
 
 ## 2. Indentation and line width
 
-- csf indents with 4 spaces per level and writes no tabs; `indent_size` and `indent_style` in `.editorconfig` do not change that.
+- csf indents with 4 spaces per level, 2 in a view (§ 13), and writes no tabs; `indent_size` and `indent_style` in `.editorconfig` do not change that.
 - csf lays code out to fit 80 columns only where § 6 says so: a declaration's name below a type too long for its line, a type too long by itself broken inside its `<...>`, a parameter's attributes above it; where a list hugged to its parentheses would pass 80 columns (below); where a call's lone atom, or lone lambda with an atom body, would pass 80 columns beside its `(` (§ 3, exception 9); where a dictionary entry of two atoms would pass 80 columns on one line (§ 3, exception 10); where an accessor's one-line form would pass 80 columns (§ 3, exception 11); where a single call on an atom would pass 80 columns with its link on the receiver's line (§ 4); where an atom or a pair kept beside an `=` (an initializer, anonymous object or enum member, a parameter default, a `for`, `using (...)` or `fixed (...)` header, a `using var`) would pass 80 columns (§ 3, exception 5); and where a pair would pass 80 columns on its line (§ 3). Every other break is decided by the shape of the code (§ 3) and made at any width.
 - csf aligns nothing in columns: a continuation line is indented one level from the line its construct starts on, never under an opening token or an `=`. The one exception is a list hugged to its parentheses, a lambda's parameters, a tuple's items, a positional pattern's subpatterns, a `for` header's clauses and the declarators of a `using (...)` or `fixed (...)` header: the first item stays beside `(` and each later one lines up with it, one column inside the `(` (`(x,` / ` y) => x + y`; `= (1,` / `   2);`), and what breaks inside an item is indented from that column (§ 3, § 10). Where lining up under a `(` far to the right would run a line past 80 columns, and the list fits with `(` ending its line and its items one level in, it takes that form instead (`Use(` / `    handler: (` / `        first,` / `        second) => ...`); so it does where the hugged form fits only by breaking an atom inside it, whose atoms that form keeps whole (`IMethodSymbol m => (` / `    (m.ReducedFrom ?? m).TypeParameters,` / `    m.TypeArguments),`): atoms break last, so it keeps hugging only where the list moved in would break one too, or run past 80 columns where the hugged form does not. A `//` comment counts for nothing, as in every width test.
 
@@ -3433,9 +3433,477 @@ public class Views
 }
 ```
 
-## 13. Razor
+## 13. Views (`.cshtml`)
 
-Razor (`.cshtml`, `.razor`) formatting is designed and not implemented: csf discovers and formats `.cs` and `.csx` files only.
+csf formats Razor views and pages, `.cshtml`. It formats no `.razor` files yet. The C# in a view follows the sections above, with 2 spaces a level in place of 4; HTML has the rules below. A folder walk, `--staged`, `--since` and `--stdin` take views beside `.cs` files. A view needs no project: csf reads its own text alone, so of the rewrites (§ 12) those that need only the syntax run, and none that writes C# newer than the view's project may allow, such as `[1, 2]` for `{ 1, 2 }`.
+
+Whitespace can be visible in a page, which it never is in C#. So one rule comes before all others: **where the page has whitespace it keeps whitespace, a space or a line break, and where it has none csf adds none**, with one exception, block elements (below). Whitespace in front of an expression on the page is output, as in front of a word; in front of a statement (`@if`, `@{`) it is not, and neither is the line break behind one's `}`. After laying a view out, csf reads the result back and compares the two pages, character by character and on every way through the C#: the same tags, attributes, words, expressions and comments, and a gap exactly where there was one. A construct that would come out different is left as it was written, and what is around it is laid out.
+
+- csf refuses a view only when Razor itself reports an error in it, and says on which line.
+- A view that is no HTML is text (a `robots.txt`, a text mail) or XML (a feed, a sitemap), and each of its line breaks and blank lines counts: they and the tags stay as they are written, and only the C# in it is formatted.
+    - A view that sets a content type without `html` in it is text, whatever tags it holds: `text/plain`, `text/css`, `application/json`, and a table sent as `application/vnd.ms-excel` too. csf reads the type from a string in the view: `Response.ContentType = "text/csv"`, by way of `Context`, `ViewContext.HttpContext` or a local variable as well, inside an `@if`, as one side of a `? :`, as a constant of `MediaTypeNames`, or as the header `Content-Type` by its name. The `Headers` of something else than the response, such as those of a request the view sends, count as well: such a view is a text to csf, and its tags stay as they are written. The same view without a type is HTML to csf ([below](#what-a-view-does-not-say)).
+    - HTML is what has a tag HTML knows. `<` and a letter are none yet: `<https://...>`, `<name@@host>`, `List<string>` and a line of `///` are text. A name of HTML, a custom element (with a hyphen) or a tag helper of ASP.NET Core counts with an attribute, a `/>` or an end tag; the bare start tag alone counts for names no text would hold for something to fill in, such as `<br>`, `<p>` and `<td>`, not for `<title>` or `<input>`. A view whose only tags are a team's own tag helpers without a hyphen is therefore text to csf.
+    - XML is a view that starts with `<?xml`, whose first tag is the root of a known format (`rss`, `feed`, `urlset`, `sitemapindex`, `opml`, `kml`, `gpx`, `plist`), has a prefix (`<soap:Envelope>`) or an `xmlns` that is not XHTML's, which sets any `ContentType` with `xml` in it, or in which a `<link>` or `<source>` holds something.
+- Kept byte for byte: every attribute value, `@:` lines, a string in a directive, the text of a comment, and the content of
+    - `pre`, `textarea`, `script`, `style` and `iframe`;
+    - an element whose own `style` sets `white-space` to anything but `normal` and `nowrap`, or holds C# where such a declaration may stand (`style="@Model.Style"`, not `style="width: @width"` or `style="@(isWide ? "width: 100%" : "")"`), elements in it included, whatever those say themselves; and one with `xml:space="preserve"`;
+    - an `<option>` without a `value`: ASP.NET compares its text with the model's value character by character, to select it;
+    - a `<title>` with a tag in it, which a browser shows as text;
+    - an element with `contenteditable="plaintext-only"`, or `-webkit-user-modify` in its `style`: a browser shows its whitespace as it is;
+    - a `table` whose own `style` says `display: inline`.
+
+  It is kept as well where the start tag stands in a block of C# (`@:<pre>`) or in a string of it (`@Html.Raw("<pre>")`, `@Html.Raw("<div style='white-space: pre'>")`), or where no end tag follows.
+- `{{ ... }}` in text is code to Vue, Angular, Handlebars and their like, and is kept whole like an expression, C# and tags in it included: csf breaks no line in it and changes no whitespace. A `{{` that nothing closes in the same element is text.
+- A tag without its other half (`@:<div>`, a `<li>` whose end tag is left out) is a line of its own; what stands behind it is not indented under it.
+
+### Lines and blank lines
+
+- csf indents with 2 spaces a level, markup and C# alike, and lays out to 80 columns. A continuation line is one level in.
+- One blank line stands before and after anything taller than one line: an element, an expression, a comment with what it stands above; and around every block of code. Nowhere else, whatever the view had: between two parts of one line each there is none, nor just inside a tag or a brace.
+- None stands inside a sentence, a run of words with the elements and expressions beside it.
+- What a blank line in front of the page's first output would add is output itself, so csf adds none there. A file whose last output has no whitespace behind it gets no newline at its end: a partial's last line break is part of the page it lands in.
+
+```cshtml before id=13-11
+User-agent: *
+
+
+@foreach (var path in Model.Hidden) {
+<text>Disallow: @path
+</text>
+}
+
+Sitemap:   @Url.Page("/Sitemap")
+```
+
+```cshtml after id=13-11
+User-agent: *
+
+
+@foreach (var path in Model.Hidden)
+{
+  <text>Disallow: @path
+</text>
+}
+
+Sitemap:   @Url.Page("/Sitemap")
+```
+
+```cshtml before id=13-1
+<section>
+    <h2>Seeds</h2>
+    @if (Model.Open) {
+        <p>We ship on Monday.</p>
+    } else {
+        <p>Closed until spring.</p>
+    }
+
+
+    <p>Questions? Write to us.</p>
+</section>
+```
+
+```cshtml after id=13-1
+<section>
+  <h2>Seeds</h2>
+
+  @if (Model.Open)
+  {
+    <p>We ship on Monday.</p>
+  }
+  else
+  {
+    <p>Closed until spring.</p>
+  }
+
+  <p>Questions? Write to us.</p>
+</section>
+```
+
+### Tags and attributes
+
+- A tag is laid out as a call: with no attribute or one it stays on its line while it fits in 80 columns, with two or more each attribute takes a line of its own, one level in, at any width. `>` and `/>` stand right behind the last attribute, on its line, without a space: `type="text"/>`, `disabled/>`, `<br/>`.
+- An attribute is one part and never breaks, however long. C# between attributes is a part like any other. What is glued together is one part: `data-@key="1"`, `@(name)="1"`, `@a@b`, and the tag `<h@(level)>`.
+- An element that has no content by its name (`<br>`, `<input>`, `<img>`) ends in `/>`, unless an end tag of that name stands in the view. A `/>` on any other element is left. Letter case is left as well, and so are quotes, but for one place.
+- A value without quotes goes on up to the next whitespace, so right in front of a `/>` it gets double quotes: `<input value=a />` becomes `<input value="a"/>`, `<input value=@Model.Query>` becomes `<input value="@Model.Query"/>`. That holds for the last value of a tag, and for one that the attribute order puts there. The others stay as they are. `name=it's` gets its quotes too: a browser reads the same value, but a tag helper, which got `it` before, now gets the whole.
+- **With C# in such a value the quotes may change the page, and are meant to.** Without them, a browser reads the `/` as the value when the C# writes nothing, and only the first word when it writes several. In quotes the value is what the C# writes, which is what the author meant. Where a value is `null` or `false`, ASP.NET Core leaves the attribute out (but for `data-*`), with quotes or without.
+- A tag keeps its end as it is written, a space in front of `/>` or none, and no `/` is added, where a `/` or a quote could become part of a value:
+    - the last value has no quotes, and quotes are not known to be safe: it holds a `"`, a comment or a statement, or C# that may write a quote, such as `Html.Raw`, `Json.Serialize`, a helper that gives markup, a localizer, or a name the view itself gives to one of these; or C# is a part of the attribute's name;
+    - the slash is a part of the value already, as in `<a href=/seeds/>` and `<input value=a/>`. To a tag helper it is not, so quotes would change one or the other;
+    - the last part is C# with a string that may end in a value without quotes: `@(isShort ? "maxlength=5" : "")`. What Razor encodes counts, since a quote in it is written as `&quot;`; `Html.Raw("class=\"a\"")` is closed;
+    - another value without quotes may come to stand there. In `<input value=@Model.Query disabled />` it takes in `disabled` when `Model.Query` is empty; in `<input value=a title="@Model.Title" />` it is the last one when `Model.Title` is `null`. Quotes around that value are the way to a plain end.
+- A tag with a value without quotes that holds C# keeps the order of its attributes, but for the last one, which has its quotes by then.
+
+```cshtml before id=13-2
+<form asp-action="Save" method="post">
+    <label asp-for="Name">Name</label>
+    <input asp-for="Name" class="field" type="text">
+    <span asp-validation-for="Name"></span>
+    <input type="checkbox" name="organic" @(Model.Locked ? "disabled" : "")>
+    <button type="submit" class="primary">
+        Save
+    </button>
+</form>
+```
+
+```cshtml after id=13-2
+<form
+  asp-action="Save"
+  method="post">
+  <label asp-for="Name">Name</label>
+
+  <input
+    asp-for="Name"
+    class="field"
+    type="text"/>
+
+  <span asp-validation-for="Name"></span>
+
+  <input
+    type="checkbox"
+    name="organic"
+    @(Model.Locked ? "disabled" : "")/>
+
+  <button
+    class="primary"
+    type="submit">
+    Save
+  </button>
+</form>
+```
+
+```cshtml before id=13-13
+<input class="field" value=@Model.Query>
+<img alt="A seed" src=~/seed.png />
+<input @(Model.Short ? "maxlength=5" : "") />
+<input value=@Model.Query disabled />
+```
+
+```cshtml after id=13-13
+<input
+  class="field"
+  value="@Model.Query"/>
+
+<img
+  alt="A seed"
+  src="~/seed.png"/>
+
+<input @(Model.Short ? "maxlength=5" : "") />
+
+<input
+  value=@Model.Query
+  disabled />
+```
+
+```cshtml before id=13-3
+<div>
+    <select class="field" asp-for="Size">
+        <option value="">Choose a size</option>
+        <option value="s" selected>Small</option>
+    </select>
+    <textarea rows="3" name="notes">
+ Water
+    weekly</textarea>
+</div>
+```
+
+```cshtml after id=13-3
+<div>
+  <select
+    asp-for="Size"
+    class="field">
+    <option value="">Choose a size</option>
+
+    <option
+      selected
+      value="s">Small</option>
+  </select>
+
+  <textarea
+    name="notes"
+    rows="3">
+ Water
+    weekly</textarea>
+</div>
+```
+
+### Attribute order (`csf_rule_sort_attributes`)
+
+- csf writes a tag's attributes in alphabetical order, whatever their letter case, as it does named arguments (§ 12). A tag is left in its order when C# or a comment stands between its attributes, when a name stands twice (the first wins), when a value without quotes holds C# and gets none, when one holds `Html.Raw`, which may write a quote and so end its value, when one of them is Vue's or Alpine's `v-bind` or `x-bind`, which stands for several (the later one wins), or when one value may change what another reads: it calls code, assigns or counts up, and there is C# in a second one. What a tag helper takes without an `@` counts as C# too, where it reads as a call.
+- Attributes that fill one dictionary of a tag helper stay in the order they are written, in the place of their common name: the later one wins, and a link gets its query in that order. They are `asp-all-route-data` with `asp-route-*`, `params` with `param-*`, and any name beside others that start with it and a hyphen, such as `view-data`; HTML's own `data-*` is sorted.
+
+```cshtml before id=13-4
+<a title="All seeds" href="/seeds" class="more">All</a>
+<a title="@Next()" href="@Next()" class="more">More</a>
+```
+
+```cshtml after id=13-4
+<a
+  class="more"
+  href="/seeds"
+  title="All seeds">All</a>
+
+<a
+  title="@Next()"
+  href="@Next()"
+  class="more">More</a>
+```
+
+```cshtml before id=13-10
+<a class="more" asp-route-sort="name" asp-route-page="2" asp-page="/Seeds">More</a>
+<tr id="row-@(++row)" class="@Colour(row)"></tr>
+```
+
+```cshtml after id=13-10
+<a
+  asp-page="/Seeds"
+  asp-route-sort="name"
+  asp-route-page="2"
+  class="more">More</a>
+
+<tr
+  id="row-@(++row)"
+  class="@Colour(row)"></tr>
+```
+
+```cshtml before id=13-5 csf_rule_sort_attributes=false
+<a title="All seeds" href="/seeds">All</a>
+```
+
+```cshtml after id=13-5
+<a
+  title="All seeds"
+  href="/seeds">All</a>
+```
+
+### Elements and text
+
+- A block element (one the HTML standard displays as a block, a list item or a part of a table, such as `div`, `p`, `li` and `td`) opens when it holds another element or a block of code, or when it does not fit on its line: its content goes one level in and its end tag on a line of its own. This is the one place where csf adds whitespace. A browser displays none there, as long as the element is the block its name says and no style sheet puts something in line there, with `::before` or `::after` ([below](#what-a-view-does-not-say)). One that holds only text or one expression and fits stays on its line. One that is open stays open.
+- An element that says itself that it is none gets no whitespace beside its tags: with `hidden` or `popover`, or a `style` that floats it, positions it or sets another `display`, or a `table` with `align="left"`, `align="right"` or C# in its `align`, which floats it too; nor does a `dialog`, which is not displayed until it is opened, or anything in an `svg` or a `math`.
+- Every other element, a tag helper's own included, is taken to stand in a sentence, where a gap shows. It opens where there is whitespace inside its tags; content glued to a tag stays glued to it.
+- Every element, comment and block of code starts a line of its own where there is whitespace in front of it.
+- A run of text beside one simple element or expression is a pair and stays on one line while it fits; a simple element has at most one attribute and holds nothing, text or one expression. With three or more parts, each takes a line of its own. Text too long for its line goes on in the next one at a space.
+- What is glued to a word stays glued (`<b>5</b>%`, `(@Model.Count)`).
+- Between two characters of Chinese or Japanese a browser drops a line break and shows a space, so there each stays what it is. The same holds beside a `<wbr>` and a zero-width space, written as the character, as `&#8203;` or as `&ZeroWidthSpace;`, but not where the gap is also at the edge of a block of C#, a `<textarea>` or a `<select>`: there it may be lost.
+- Vue drops a gap between two elements when there is a line break in it, and keeps a space. So in a view with a sign of Vue, which is a `{{ ... }}` in its text or an attribute that starts with `v-`, `:` or `@@`, two elements that stand in a sentence with a space between them stay on one line, comments between them included. What C# may write between them counts as an element, and a block such as `@foreach (var a in b) { <i>@a</i> }` that is on one line stays there. To Angular or Handlebars, which such a view may be written for as well, the page is the same either way.
+
+```cshtml before id=13-14
+<p>{{ isOpen ? 'Ring  twice.' : 'Closed' }}   {{ day }}</p>
+<div v-if="isOpen"><a href="/shop">Shop</a> <a href="/seeds">Seeds</a> <p>Come in.</p></div>
+<p>Snow<wbr> drop, @Model.Name, <b>in  a</b> pot of <i>clay</i></p>
+```
+
+```cshtml after id=13-14
+<p>{{ isOpen ? 'Ring  twice.' : 'Closed' }} {{ day }}</p>
+
+<div v-if="isOpen">
+  <a href="/shop">Shop</a> <a href="/seeds">Seeds</a>
+  <p>Come in.</p>
+</div>
+
+<p>
+  Snow<wbr> drop,
+  @Model.Name,
+  <b>in a</b>
+  pot of
+  <i>clay</i>
+</p>
+```
+
+```cshtml before id=13-6
+<ul>
+    <li>Tulip</li> <li>Crocus</li><li>Iris</li>
+    <li>
+        Free over <b>20</b>
+    </li>
+    <li><a href="/sale" class="hot">Sale</a></li>
+</ul>
+<p>Read <a href="/terms">the terms</a> and <a href="/privacy">the privacy note</a> before you pay.</p>
+<p>Bulbs go out in the autumn, a week before the first frost is due where you live.</p>
+```
+
+```cshtml after id=13-6
+<ul>
+  <li>Tulip</li>
+  <li>Crocus</li>
+  <li>Iris</li>
+
+  <li>
+    Free over <b>20</b>
+  </li>
+
+  <li>
+    <a
+      class="hot"
+      href="/sale">Sale</a>
+  </li>
+</ul>
+
+<p>
+  Read
+  <a href="/terms">the terms</a>
+  and
+  <a href="/privacy">the privacy note</a>
+  before you pay.
+</p>
+
+<p>
+  Bulbs go out in the autumn, a week before the first frost is due where you
+  live.
+</p>
+```
+
+### Code
+
+- Braces stand on their own line (§ 5), for `@section` and `@functions` too. `@{` is the exception: Razor wants that brace right behind the `@`.
+- Markup in a block of code is a statement of it, one level in.
+- An expression beside a word or in an attribute's value is written whole on its line, as in an interpolated string (§ 3). One that stands by itself is laid out as C#. Where its chain breaks (§ 4), csf puts it in `@( )`: without the brackets a line break ends the expression.
+- `Model`, `Html`, `Url`, `ViewBag`, `ViewData`, `TempData` `Layout`, `Path` and the other members every view has are read as values, in a view with `@page` those of a page as well (`Request`, `ModelState`), and so is a name the view injects or declares in `@functions`.
+- `@functions` is a type's body: its members are ordered (§ 7) and have a blank line between them (§ 8).
+
+```cshtml before id=13-7
+@{
+    ViewData["Title"] = "Basket";
+    var total = Model.Lines.Sum(l => l.Price);
+}
+<table>
+    @foreach (var line in Model.Lines) {
+        <tr>
+            <td>@line.Name</td> <td>@line.Price</td>
+        </tr>
+    }
+</table>
+@await Html.PartialAsync("_Total", total)
+@Model.Lines.Where(line => line.IsGift).Count()
+@section Scripts {
+    <script src="/basket.js"></script>
+}
+```
+
+```cshtml after id=13-7
+@{
+  ViewData["Title"]
+    = "Basket";
+
+  var total
+    = Model
+      .Lines
+      .Sum(l => l.Price);
+}
+<table>
+  @foreach (var line in Model.Lines)
+  {
+    <tr>
+      <td>@line.Name</td>
+      <td>@line.Price</td>
+    </tr>
+  }
+</table>
+
+@await Html.PartialAsync(
+  "_Total",
+  total)
+
+@(Model
+  .Lines
+  .Where(line => line.IsGift)
+  .Count())
+
+@section Scripts
+{
+  <script src="/basket.js"></script>
+}
+```
+
+### Directives and comments
+
+- Directives at the top of a view go in one order: `@page`, `@namespace`, `@attribute`, `@layout`, `@inherits`, `@implements`, `@typeparam`, `@using`, `@inject`, `@model`, then `@addTagHelper`, `@removeTagHelper` and `@tagHelperPrefix` in the order they were written, since each acts on the ones before it. `@using` is ordered as in § 12, `@inject` by its type. A run with a comment in it keeps its order, as does one that injects a name twice, where the last one counts; and a directive below the first markup keeps its place.
+- One blank line stands between two kinds of directive when there is a blank line among or below them already: a first one would be output.
+- A comment on a line of its own keeps one, at the indent of what follows; one at the end of a line stays there.
+
+```cshtml before id=13-8
+@model Basket
+@using Orchard.Prices
+@inject IClock Clock
+@using Orchard
+
+<p>
+    @* the clock is UTC *@
+    @Clock.Today
+</p>
+```
+
+```cshtml after id=13-8
+@using Orchard
+@using Orchard.Prices
+
+@inject IClock Clock
+
+@model Basket
+
+<p>
+  @* the clock is UTC *@
+  @Clock.Today
+</p>
+```
+
+- `@* @csformat-skip *@` in front of the first markup leaves the view byte for byte (§ 15). `generated_code = true` in `.editorconfig` does the same.
+
+```cshtml before id=13-12
+<p style="white-space: pre-line">Ring twice.
+Back door.</p>
+<select asp-for="Size">
+    <option> Small </option><option value="m">Medium</option>
+</select>
+<input value=@Model.Query type="search">
+<div>Sold out<div hidden>until May</div></div>
+```
+
+```cshtml after id=13-12
+<p style="white-space: pre-line">Ring twice.
+Back door.</p>
+
+<select asp-for="Size">
+  <option> Small </option>
+  <option value="m">Medium</option>
+</select>
+
+<input
+  value=@Model.Query
+  type="search">
+
+<div>
+  Sold out<div hidden>until May</div>
+</div>
+```
+
+```cshtml before id=13-9
+@* @csformat-skip: sent as mail *@
+<table><tr><td>Hello</td></tr></table>
+```
+
+```cshtml after id=13-9
+@* @csformat-skip: sent as mail *@
+<table><tr><td>Hello</td></tr></table>
+```
+
+### What a view does not say
+
+csf reads the view and nothing else: no style sheet, no script, no tag helper, no other view. Where one of those gives whitespace a meaning, csf cannot see it, and a page may be displayed differently after formatting. The way out is `@* @csformat-skip *@` at the top of the view or, where it is about `white-space`, a `style` on the element itself. These are the cases:
+
+- **Style sheets and classes**, a `<style>` in the view included. A class, or a rule for a name, may set `white-space: pre-wrap`, and then the whitespace csf changes in that element is displayed. It may make a block element one that stands in a sentence (`display: inline-block` on `li`), and then the gap csf adds beside it shows; it may write something in line at the edge of a block with `::before` or `::after`, and then the gap csf adds inside its tags shows beside that; or it may select by `:empty`, which an element with a line break in it is not. A `style` that C# or a script sets later is one of these too.
+- **Tag helpers whose content counts.** A tag helper may read its content line by line, as one for Markdown does, or compare it. Of ASP.NET Core's own only the one for `<option>` does. csf lays the content out as any other.
+- **A tag helper under another name.** With `@tagHelperPrefix`, or a tag helper of a team's own that takes the place of an element of HTML, the name does not say what the page gets.
+- **Scripts** that read `innerHTML`, `textContent` or `childNodes`, as an editor on a `contenteditable` element does, or the text of an `<option>` that has a `value`. A program that reads the text of an element is one as well: microdata (`itemprop`), a `<time>` without a `datetime`, a diagram or Markdown in a `<div>`.
+- **Templates of a script.** `{{ ... }}` is known to csf, other delimiters (`{% %}`, `[[ ]]`, `${ }`) are not, nor is a Vue page without any of the signs above, or an expression in one that writes nothing between two elements, or a method of the view with markup in it on one line (`async Task Row() { <b>1</b> <i>2</i> }`): the gap behind its last element may be lost.
+- **What kind of page it is.** A view of JavaScript, CSS, JSON or a calendar with something in it that looks like a tag of HTML is HTML to csf when it sets no content type, when the type comes from a variable, or when the page model, the controller or `_ViewStart` sets it. `Response.ContentType` in the view itself is the way to say it.
+- **XML without a sign of it**: no declaration, no `xmlns`, a root csf does not know, and a name in it that HTML has too (`<books><title>`).
+- **Rare values in a `style`**: `display: ruby` and `display: math`, and on a `table` `all` or a `display` from a `var(...)`.
+- **C# that writes markup**: a value in a `style` that brings a second declaration (`width: @width` where `width` is `"1px; white-space: pre"`), a string from elsewhere that opens an element or ends in half an attribute, an `IHtmlContent` that writes a quote into a value in quotes, and Chinese text beside a gap, or a character of it written as a number (`&#26085;`).
+- **Markup a browser has to mend**: text directly in a `<tr>`, which a browser puts in front of the table, a `<col>` outside a table, a `<title>` in the body, a `<p>` or `<div>` in a `<ruby>`, or elements that end in the wrong order. csf reads the tags as they are written.
+- **C# among the attributes that writes a value without quotes**, out of sight: `<input @Model.Attributes />` becomes `<input @Model.Attributes/>`, and when that writes `maxlength=5`, a browser reads `5/`. An `IHtmlContent` from elsewhere that writes a quote, in a value that got its quotes from csf, is the same.
+- **Where the page lands.** A partial that another view puts into a `<pre>`, into a string or into a text mail.
+
+A view with `@helper`, from ASP.NET MVC 5 and before, is no view to the Razor of ASP.NET Core, which reports an error in it; so csf refuses it, and `--check` fails. Leave such views out with `generated_code = true` under a glob for them in the `.editorconfig` (`[Legacy/**.cshtml]`), or with `@* @csformat-skip *@` at the top of each.
 
 ## 14. `#if` / `#else` / `#endif`
 

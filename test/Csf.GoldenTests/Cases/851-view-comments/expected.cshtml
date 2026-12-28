@@ -1,0 +1,21 @@
+@* about the page *@
+<div>
+  <p>a</p> <!-- why a -->
+  <p>b</p> @* why b *@
+  @* why c *@
+  <p>c</p>
+
+  @* several
+         lines *@
+  <!--[if IE]>
+      <p>old</p>
+    <![endif]-->
+  @if (Model.Open) // when open
+  {
+    // plain
+    <p>d</p>
+    /* block */
+  }
+
+  @* last *@
+</div>

@@ -1,13 +1,12 @@
 # csf — opinionated C# formatter
 
-`csf` is a high-performance, near-zero-config formatter for C# source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
+`csf` is a high-performance, near-zero-config formatter for C# source code and Razor views. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
 
-> **Status:** csf formats `.cs` files end to end: every rule in
-> the spec, the semantic rewrites, whole-solution member and parameter
+> **Status:** csf formats `.cs` files and Razor views and pages (`.cshtml`)
+> end to end: every rule in the spec, the semantic rewrites, whole-solution member and parameter
 > reordering backed by a project loader. It
-> builds as one NativeAOT binary. Razor (`.cshtml` / `.razor`) is **designed but
-> not yet implemented** (see the parked spec). The numbered, citable spec is
-> `docs/formatting-spec.md`.
+> builds as one NativeAOT binary. It does not format Razor components (`.razor`).
+> The numbered, citable spec is `docs/formatting-spec.md`.
 
 ## Quickstart
 
@@ -63,13 +62,13 @@ There are three things you type:
 ```text
 csf [OPTIONS] <PATH>...     Format the given files/directories in place
 csf --check <PATH>...       Report what would change; write no source file
-csf --staged [PATH]         Format the .cs files staged in git under PATH
-csf --since <REV> [PATH]    Format the tracked .cs files changed since REV
+csf --staged [PATH]         Format the files staged in git under PATH
+csf --since <REV> [PATH]    Format the tracked files changed since REV
 csf --stdin <PATH>          Format standard input as PATH; result on stdout
 csf tui                     Open the interactive dashboard
 ```
 
-`PATH` arguments are files, directories (formatted recursively), or globs:
+csf formats `.cs` files and Razor views, `.cshtml`. `PATH` arguments are files, directories (formatted recursively), or globs:
 `*` and `?` match within a name, `**` across folders (`src/**/*.cs`,
 `'**/*Tests.cs'`). A glob is a walk of the folders before its first wildcard,
 kept to the files whose path under them matches, with a walk's skips; a shell
@@ -88,8 +87,8 @@ runs it in csf's own process.
 |------|-------------|
 | `-c`, `--check` | Write no source file; exit 1 if any file would be reformatted. CI-friendly. Loading a project still restores it when its assets are missing or stale, which writes `obj/`. |
 | `--diff` | With `--check`: print the lines that would change as a unified diff on standard output, under each file's `would format:` line. See [The lines a check would change](#the-lines-a-check-would-change). |
-| `--staged` | Format only the `.cs` files staged in the git repository that holds `PATH` (the current folder when none is given), as the pre-commit hooks do. See [Changed files](#changed-files). |
-| `--since <REV>` | Format only the tracked `.cs` files changed since `REV`, in commits or in the working tree. Untracked files are not included. See [Changed files](#changed-files). |
+| `--staged` | Format only the `.cs` and `.cshtml` files staged in the git repository that holds `PATH` (the current folder when none is given), as the pre-commit hooks do. See [Changed files](#changed-files). |
+| `--since <REV>` | Format only the tracked `.cs` and `.cshtml` files changed since `REV`, in commits or in the working tree. Untracked files are not included. See [Changed files](#changed-files). |
 | `--stdin` | Read the source from standard input and format it as the content of `PATH`, writing the result to standard output. The editor integration primitive; see [Editor integration](#editor-integration). |
 | `--no-daemon` | Run in csf's own process instead of through the background server. Also settable via the `CSF_NO_DAEMON` env var. Use it in CI and sandboxes. |
 | `--no-workspace` | Format without loading projects. The file binds against the BCL with the SDK's implicit usings (`System`, `System.Collections.Generic`, `System.IO`, `System.Linq`, `System.Net.Http`, `System.Threading`, `System.Threading.Tasks`) as global usings, at the newest C# (an older project's file may get syntax it cannot compile); a type of the project's own or of a package binds to nothing, and the chain layout reads such a name by its casing (spec § 4). There is no reorder across files and no unused-member removal, and a private method whose uses the BCL alone cannot bind keeps its place (spec § 7). Nothing is reported about what was left out. |
@@ -164,8 +163,8 @@ people and may change.
 those, so a run over a large repository costs what the change costs:
 
 ```bash
-csf --staged                 # the .cs files staged for the next commit
-csf --check --since main     # the tracked .cs files this branch changed
+csf --staged                 # the files staged for the next commit
+csf --check --since main     # the tracked files this branch changed
 csf --since HEAD~3 src/      # only those under src/
 ```
 
@@ -173,14 +172,14 @@ csf --since HEAD~3 src/      # only those under src/
 lists what differs from the revision, committed or in the working tree
 (`git diff <rev>`), which leaves untracked files out. Both take at most one
 path, a folder or a file, and keep to the changes under it; the current folder
-when none is given. A changed file without a `.cs` extension is dropped, and so
+when none is given. A changed file that is neither `.cs` nor `.cshtml` is dropped, and so
 is one git lists that is no longer in the working tree (staged, then deleted).
 The workspace is the one a run over the same files would load, so the
 cross-file rewrites still apply: a parameter reorder rewrites its callers
 outside the changed set as it would for any run. Everything else is as for a
 run over paths: `--check`, the exit codes, the background server and
 `--no-daemon`. With no changed file to format csf says nothing and exits 0, so
-a hook stays silent on a commit without C#. A path outside a git repository, or
+a hook stays silent on a commit without either. A path outside a git repository, or
 a revision git does not know, is an error (exit 3); git must be on the `PATH`.
 In a git hook csf reads the index the commit is made from (`GIT_INDEX_FILE`),
 so `git commit -a` and `git commit <path>` format what they commit.
@@ -446,6 +445,44 @@ Both forms work; `csf_rule_unused_private_member` takes precedence over the
 `csf_rule_unused_private_member = true` re-enables the rule even alongside
 `dotnet_diagnostic.IDE0051.severity = none`).
 
+### Views
+
+A Razor view needs no project: csf reads its text alone, so a run over views only
+loads nothing. The layout of a view, and of the C# in it, is § 13 of the
+[spec](docs/formatting-spec.md). What a repository may set, under `[*.cshtml]`:
+
+- `csf_rule_sort_attributes = false` keeps the attributes of a tag in the order
+  they were written.
+- Any other rewrite csf makes by the syntax alone, and `csf_reorder_members` for
+  the members of `@functions`, by the same keys as for `.cs` files. A key for
+  views says nothing about the `.cs` files, nor the other way round. A rewrite
+  into C# that a project's `LangVersion` may not allow is never made in a view.
+- `generated_code = true` leaves the matching views as they are; so does
+  `@* @csformat-skip *@` at the top of one.
+
+csf compares the page before and after, and keeps a construct as it was written
+where the two would differ. In a view that is no HTML, such as a `robots.txt`, a
+text mail or a feed, or that sets a `ContentType` without `html` in it, the text
+keeps its lines as they are. `dotnet format` formats Razor files as well from
+SDK 11.0.2xx on; let only one of the two format a repository's views.
+
+csf refuses a view only when Razor itself cannot read it. The Razor of ASP.NET
+Core cannot read `@helper`, which ended with ASP.NET MVC 5, so `--check` fails on
+such a view. Leave it out, with `@* @csformat-skip *@` at its top or for a folder
+in the `.editorconfig`:
+
+```ini
+[Legacy/**.cshtml]
+generated_code = true
+```
+
+What the view itself does not say, csf cannot know. A class with
+`white-space: pre-wrap` in a style sheet, or a tag helper that reads its content
+line by line, such as one for Markdown (`<markdown>`), makes the whitespace csf
+changes count. Put `@* @csformat-skip *@` at the top of such a view; for
+`white-space` a `style` on the element itself will do as well. The
+[spec](docs/formatting-spec.md#what-a-view-does-not-say) lists all of these.
+
 ### Choosing rewrites per repository
 
 A repository picks its rewrites in `.editorconfig`, so a team adopting `csf`
@@ -607,7 +644,7 @@ of main satisfies a pin on `0.5` before 0.5.0 is tagged, as a pre-release does.
 
 ### The pre-commit hook
 
-A pre-commit hook formats the `.cs` files a commit changes, plus the callers of
+A pre-commit hook formats the `.cs` and `.cshtml` files a commit changes, plus the callers of
 a method whose parameters it reorders, so later diffs hold your changes and
 little else. Both hooks run `csf --staged` (see [Changed files](#changed-files)):
 csf picks the staged files itself, from the index the commit is made from, and
@@ -655,13 +692,13 @@ and CI runs it.
 
 ### Continuous integration
 
-To make CI fail when any tracked C# file is not formatted, run `csf` in check
+To make CI fail when any tracked C# file or view is not formatted, run `csf` in check
 mode — it exits non-zero if a file would change and never writes. Pass
 `--no-daemon` so the one-shot stays hermetic and never auto-spawns a server:
 
 ```yaml
 - name: csf --check
-  run: csf --no-daemon --check $(git ls-files '*.cs')
+  run: csf --no-daemon --check $(git ls-files '*.cs' '*.cshtml')
 ```
 
 With `--diff` beside `--check`, the job's log also shows the lines that would
@@ -760,20 +797,20 @@ src/
   Csf.Render/     ← Wadler/Hughes pretty-printer
   Csf.Io/         ← read/write with BOM-aware encoding, running git
   Csf.Layout/     ← SyntaxTree → Doc IR (per the spec), the rewriters
-  Csf.Razor/      ← views: the parts of a page, their layout, the check that the page is the same (no command uses it yet)
+  Csf.Razor/      ← views: the parts of a page, their layout, the check that the page is the same
   Csf.RazorParser/ ← Microsoft's Razor parser, copied (its own licence, README.md there)
   Csf.Workspace/  ← project loader (.sln/.slnx + msbuild eval), semantic models
   Csf.Daemon/     ← the background server: runs, workspace sessions, the TUI's protocol
   Csf.Cli/        ← entry point, file discovery, parallelism, round-trip safety
 test/
   Csf.*.Tests/    ← per-component unit tests
-  Csf.GoldenTests/Cases/<N>-<name>/{input.cs,expected.cs}
+  Csf.GoldenTests/Cases/<N>-<name>/{input.cs,expected.cs}, or .cshtml
                   ← snapshot regression suite (the spec encoder)
 ```
 
 ## Adding a regression case
 
-1. Create `test/Csf.GoldenTests/Cases/NNN-name/input.cs` and `expected.cs` (input is what you have, expected is what you want).
+1. Create `test/Csf.GoldenTests/Cases/NNN-name/input.cs` and `expected.cs` (input is what you have, expected is what you want); for a view, `input.cshtml` and `expected.cshtml`.
 2. Run `dotnet test test/Csf.GoldenTests`.
 3. If it fails, the formatter has a bug — fix the code, not the expected.
 
@@ -787,6 +824,10 @@ into every gap between two tokens of every golden input, once each, `/* c */`, `
 the rest of the line moved down, `// c` on a line of its own, and a directive, and requires
 that csf formats the text, keeps what was written exactly once, and leaves its own output
 alone on a second pass.
+
+`ViewCommentSweepTests` does the same for the golden views, with Razor, HTML and C# comments
+in their whitespace. `GeneratedViewTests` makes views by chance, compiles them with the SDK's
+own Razor compiler, runs each before and after csf, and compares what a browser shows.
 
 - A plain `dotnet test` judges a fixed sample of the placements (one in twenty at the end
   of a line, one in two hundred in the middle of one). The scheduled workflow

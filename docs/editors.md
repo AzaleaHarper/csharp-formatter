@@ -1,6 +1,6 @@
 # csf in an editor
 
-`csf --stdin <path>` formats one buffer. The editor writes the buffer's text to
+`csf --stdin <path>` formats one buffer, C# or a Razor view by the path's extension. The editor writes the buffer's text to
 csf's standard input and names the file the buffer holds; csf writes the
 formatted text to standard output. When it cannot format the text it exits with
 2, writes nothing to standard output and says why on standard error, so the
@@ -167,6 +167,9 @@ In `settings.json` (your own, or the project's `.zed/settings.json`):
   `ctrl-shift-i` on Linux, `cmd-shift-i` on macOS, `shift-alt-f` on Windows.
 - **On every save:** `"format_on_save": "on"`, as shown.
 - If `csf` is not on the `PATH` Zed sees, give `command` the full path of csf.
+- **Razor views (`.cshtml`):** they need an entry of their own beside
+  `"CSharp"`, under the name of the language Zed shows for such a file, with the
+  same `formatter`. Not tried.
 - **A remote project (SSH):** the documentation puts "which formatter to use"
   among the project's settings, so the snippet belongs in the project's
   `.zed/settings.json`; Zed's source sends the format request to the remote
@@ -223,6 +226,8 @@ Install the extension, then in `settings.json` (your own, or the workspace's):
   formats C# too.
 - The quotes around `${file}` are needed: the extension puts the path into the
   command as it is and runs the command through a shell.
+- **Razor views (`.cshtml`):** add their language to `"languages"` and give it a
+  block like `"[csharp]"`; the C# extension names it `aspnetcorerazor`. Not tried.
 - Do not use **Format Selection**: the extension would send csf the selected
   text alone, and csf formats whole files.
 
@@ -279,6 +284,9 @@ pages above and was not tried.
 | Trigger the watcher on external changes | off: a change of branch does not format every file it touches |
 | Trigger watcher regardless of syntax errors | off: a file Rider cannot parse is not sent to csf, which would refuse it |
 | Show console | On error: the console opens when the exit code is not 0 |
+
+For Razor views (`.cshtml`) add a second watcher, the same but for its file type.
+Not tried.
 
 The help also names Settings > Tools > Actions on Save > File Watcher, to run
 the watchers when changes are saved.

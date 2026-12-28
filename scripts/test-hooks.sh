@@ -131,6 +131,15 @@ for hook in repo work-repo; do
   check "the commit holds the rewritten caller" committed_differs Lib/Use.cs
   check "nothing is left unstaged" is_clean
 
+  echo "== $hook hook: a staged view is formatted, with no C# staged beside it"
+  sandbox "$hook" "$hook-view"
+  printf '<ul><li>1</li><li>2</li></ul>\n' > Page.cshtml
+  git add Page.cshtml
+  commit view
+  check "the commit succeeds" test "$rc" -eq 0
+  check "nothing is left unstaged" is_clean
+  check "the committed view is formatted" test "$(git show HEAD:Page.cshtml | wc -l)" -eq 4
+
   echo "== $hook hook: a caller with your own unstaged changes aborts, index untouched"
   sandbox "$hook" "$hook-dirty-caller"
   printf '// my unstaged note\n' >> Lib/Use.cs
