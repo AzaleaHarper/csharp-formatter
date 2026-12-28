@@ -91,4 +91,72 @@ public sealed class ProjectLoaderRestoreFallbackTests
             rootDirectory.Delete(recursive: true);
         }
     }
+
+    // What a repository looks like when csf has formatted its project files: each is newer than
+    // its assets file and means what it meant, so the restore finds nothing to do.
+    [Fact]
+    public void A_Project_File_Saved_Without_A_Change_That_Matters_Is_Restored_Once()
+    {
+        var directoryInfo
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    "/var/tmp",
+                    $"csf-restore-once-{Path.GetRandomFileName()}"));
+
+        try
+        {
+            const string Project
+                = """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>""";
+
+            var projectPath
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
+
+            File.WriteAllText(
+                projectPath,
+                Project);
+
+            var filePath
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
+
+            File.WriteAllText(
+                filePath,
+                "class Program { static void Main() { } }");
+
+            ProjectLoader.Load(
+                [
+                    filePath,
+                ]);
+
+            File.WriteAllText(
+                projectPath,
+                $"{Project}\n");
+
+            File.SetLastWriteTimeUtc(
+                RestoreInvoker.AssetsPathFor(projectPath),
+                DateTime.UtcNow
+                    .AddMinutes(-5));
+
+            Assert.True(
+                RestoreInvoker.IsAssetsStaleNow(projectPath));
+
+            using (RunScope.Begin())
+            {
+                ProjectLoader.Load(
+                    [
+                        filePath,
+                    ]);
+            }
+
+            Assert.False(
+                RestoreInvoker.IsAssetsStaleNow(projectPath));
+        }
+        finally
+        {
+            directoryInfo.Delete(recursive: true);
+        }
+    }
 }
