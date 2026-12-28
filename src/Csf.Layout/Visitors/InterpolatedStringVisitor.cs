@@ -98,12 +98,47 @@ internal static class InterpolatedStringVisitor
             return ExpressionVisitor.Build(interpolation.Expression);
         }
 
+        return BuildFlat(interpolation.Expression);
+    }
+
+    private static Doc Clause(
+        SyntaxNode? clause)
+        => clause is null
+        ? DocEmpty.Instance
+        : new DocText(clause.ToString());
+
+    /// <summary>
+    /// Returns the hole delimiter width: one brace per leading <c>$</c> in the start
+    /// token (<c>$$"""</c> holes are <c>{{ }}</c>). The emitted run must match the
+    /// author's count to round-trip.
+    /// </summary>
+    private static int InterpolationBraceCount(
+        string startTokenText)
+    {
+        var dollarCount
+            = 0;
+
+        while (dollarCount < startTokenText.Length
+            && startTokenText[dollarCount] == '$')
+        {
+            dollarCount++;
+        }
+
+        return dollarCount == 0
+            ? 1
+            : dollarCount;
+    }
+
+    /// <summary>An expression on one line, whatever its width.</summary>
+    public static Doc BuildFlat(
+        ExpressionSyntax expression)
+    {
         // The flat-hole scope makes the build-time breakers (chain chop, argument lists)
         // emit their inline form; Flatten then collapses any width-driven break left.
         using var flatHoleScope = SemanticContext.EnterFlatInterpolationHole();
 
         return Flatten(
-            ExpressionVisitor.Build(interpolation.Expression));
+            ExpressionVisitor.Build(expression));
     }
 
     /// <summary>
@@ -139,32 +174,4 @@ internal static class InterpolatedStringVisitor
             DocFirstFit docFirstFit => Flatten(docFirstFit.Preferred),
             _ => doc,
         };
-
-    private static Doc Clause(
-        SyntaxNode? clause)
-        => clause is null
-        ? DocEmpty.Instance
-        : new DocText(clause.ToString());
-
-    /// <summary>
-    /// Returns the hole delimiter width: one brace per leading <c>$</c> in the start
-    /// token (<c>$$"""</c> holes are <c>{{ }}</c>). The emitted run must match the
-    /// author's count to round-trip.
-    /// </summary>
-    private static int InterpolationBraceCount(
-        string startTokenText)
-    {
-        var dollarCount
-            = 0;
-
-        while (dollarCount < startTokenText.Length
-            && startTokenText[dollarCount] == '$')
-        {
-            dollarCount++;
-        }
-
-        return dollarCount == 0
-            ? 1
-            : dollarCount;
-    }
 }

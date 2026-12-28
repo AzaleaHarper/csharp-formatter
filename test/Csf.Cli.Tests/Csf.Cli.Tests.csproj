@@ -16,6 +16,5 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Csf.Cli\Csf.Cli.csproj" />
-    <ProjectReference Include="..\..\src\Csf.Razor\Csf.Razor.csproj" />
   </ItemGroup>
 </Project>
