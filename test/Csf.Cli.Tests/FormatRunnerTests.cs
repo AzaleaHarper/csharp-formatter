@@ -20,6 +20,47 @@ public class FormatRunnerTests
         Directory.CreateDirectory(_tempDir);
     }
 
+    // Nothing but blank lines, or usings the file does not need, leaves nothing to write: the
+    // file becomes an empty one, and is right from then on.
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\n\n\n")]
+    [InlineData("  \n")]
+    [InlineData(" ")]
+    [InlineData("\r\n")]
+    [InlineData("using System;\n")]
+    [InlineData("using System;\r\nusing System.IO;\r\n")]
+    public async Task A_File_With_Nothing_Left_In_It_Settles_In_One_Pass(
+        string content)
+    {
+        var path
+            = Write(
+                content,
+                "X.cs");
+
+        var first
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
+
+        Assert.Equal(
+            FormatStatus.Changed,
+            first.Status);
+
+        Assert.Equal(
+            "",
+            await File.ReadAllTextAsync(path));
+
+        var second
+            = await _runner.FormatAsync(
+                checkOnly: true,
+                path: path);
+
+        Assert.Equal(
+            FormatStatus.NoChange,
+            second.Status);
+    }
+
     [Fact]
     public async Task Already_Formatted_Empty_Class_Is_NoChange()
     {
@@ -36,6 +77,28 @@ public class FormatRunnerTests
         Assert.Equal(
             FormatStatus.NoChange,
             formatResult.Status);
+    }
+
+    // The control: a file of no bytes is left at that.
+    [Fact]
+    public async Task An_Empty_File_Is_NoChange()
+    {
+        var path
+            = Write(
+                "",
+                "X.cs");
+
+        var formatResult
+            = await _runner.FormatAsync(
+                checkOnly: false,
+                path: path);
+
+        Assert.Equal(
+            FormatStatus.NoChange,
+            formatResult.Status);
+
+        Assert.Empty(
+            await File.ReadAllBytesAsync(path));
     }
 
     [Fact]
