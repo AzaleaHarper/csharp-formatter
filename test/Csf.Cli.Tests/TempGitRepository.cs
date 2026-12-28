@@ -48,11 +48,13 @@ internal sealed class TempGitRepository
             "-m",
             message);
 
-    public void Dispose()
+    /// <summary>Deletes a folder that holds git repositories.</summary>
+    internal static void DeleteFolder(
+        string folder)
     {
         // git writes its objects read-only, and Windows does not delete a read-only file.
         foreach (var path in Directory.EnumerateFiles(
-            Root,
+            folder,
             "*",
             SearchOption.AllDirectories))
         {
@@ -62,9 +64,12 @@ internal sealed class TempGitRepository
         }
 
         Directory.Delete(
-            Root,
+            folder,
             recursive: true);
     }
+
+    public void Dispose()
+        => DeleteFolder(Root);
 
     /// <summary>Runs git in the repository and returns its stdout; a failure throws.</summary>
     public string Git(

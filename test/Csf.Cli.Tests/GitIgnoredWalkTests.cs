@@ -590,21 +590,7 @@ public sealed class GitIgnoredWalkTests
             .ToList();
 
     public void Dispose()
-    {
-        foreach (var file in Directory.EnumerateFiles(
-            _root,
-            "*",
-            SearchOption.AllDirectories))
-        {
-            File.SetAttributes(
-                file,
-                FileAttributes.Normal);
-        }
-
-        Directory.Delete(
-            _root,
-            recursive: true);
-    }
+        => TempGitRepository.DeleteFolder(_root);
 
     internal static void Git(
         string workingDirectory,

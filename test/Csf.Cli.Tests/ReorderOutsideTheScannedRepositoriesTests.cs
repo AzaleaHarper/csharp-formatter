@@ -318,7 +318,5 @@ public sealed class ReorderOutsideTheScannedRepositoriesTests
                     character => !char.IsWhiteSpace(character)));
 
     public void Dispose()
-        => Directory.Delete(
-            _root,
-            recursive: true);
+        => TempGitRepository.DeleteFolder(_root);
 }
